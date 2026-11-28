@@ -10,7 +10,7 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "Character sheet",
         "items": [
-          "**Two tabs on one character no longer overwrite each other.** If a character changes in another tab, this one stops saving and tells you, with a button to load the newer copy or keep the one you're looking at.",
+          "**Two tabs on one character no longer overwrite each other.** If a character changes in another browser tab, this one stops saving and tells you, with a button to load the newer copy or keep the one you're looking at.",
           "**Home sits in the middle of the screen.** The empty column down its left side is gone, and so is the empty band under the header on a phone."
         ]
       },

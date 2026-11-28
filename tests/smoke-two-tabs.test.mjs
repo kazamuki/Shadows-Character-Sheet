@@ -11,7 +11,7 @@ import { boot } from "./harness.mjs";
 import { Engine, named, card, withDownloads, GM_ON, seedTable, tableCard, packStored, focused } from "./smokekit.mjs";
 
 const CHAR = "shadows.char.v1.", TABLE = "shadows.table.v1.";
-const BANNER = /changed in another tab/;
+const BANNER = /changed in another browser tab/;
 
 // The other tab: read the entry, edit it, move `changed` a minute on (unless it's asked not to), write it back.
 function otherTab(app, key, edit, { move = true } = {}) {
@@ -152,14 +152,14 @@ test("T1: Remove in another tab isn't undone by a press here", () => {
     app.window.localStorage.removeItem(key);
     commitNote(app, "tab B");
     assert.equal(app.window.localStorage.getItem(key), null, "a press wrote the removed entry back");
-    assert.match(main(app), /removed in another tab/);
+    assert.match(main(app), /removed in another browser tab/);
     assert.ok(app.$("[data-stale-again]") && app.$("[data-stale-home]"));
     if (exit === "again") {
       app.click("[data-stale-again]");
       const e = entryOf(app, key);
       assert.equal(e.ch.notes, "tab B");
       assert.equal(e.exported, null);
-      assert.doesNotMatch(main(app), /removed in another tab/);
+      assert.doesNotMatch(main(app), /removed in another browser tab/);
     } else {
       app.click("[data-stale-home]");
       assert.equal(app.window.eval("S.screen"), "home");
@@ -176,7 +176,7 @@ test("T1: Load after a Remove elsewhere shows the removed line, with focus on Sa
   assert.match(main(app), BANNER);
   app.window.localStorage.removeItem(key);
   app.click("[data-stale-load]");
-  assert.match(main(app), /removed in another tab/);
+  assert.match(main(app), /removed in another browser tab/);
   assert.ok(focused(app).hasAttribute("data-stale-again"), "focus isn't on Save it again");
   assert.deepEqual(app.errors, []);
 });
@@ -209,7 +209,7 @@ test("T1: a table gets the same guard", () => {
     const theirs = otherTab(app, key, e => { e.table.meta.name = "Their name"; });
     renameTable(app, "My name");
     assert.equal(app.window.localStorage.getItem(key), theirs, "the table's save wrote over the other tab's");
-    assert.match(main(app), /This table changed in another tab/);
+    assert.match(main(app), /This table changed in another browser tab/);
     app.click("[data-stale-load]");
     assert.doesNotMatch(main(app), BANNER);
     assert.equal(app.window.eval("S.table.meta.name"), "Their name");
@@ -222,7 +222,7 @@ test("T1: a table gets the same guard", () => {
     app.window.localStorage.removeItem(key);
     renameTable(app, "x");
     assert.equal(app.window.localStorage.getItem(key), null);
-    assert.match(main(app), /This table was removed in another tab/);
+    assert.match(main(app), /This table was removed in another browser tab/);
     app.click("[data-stale-again]");
     assert.equal(entryOf(app, key).table.meta.name, "x");
     assert.equal(entryOf(app, key).exported, null);
@@ -252,7 +252,7 @@ test("T1: a seat's copy on a table draws no character banner", () => {
   const { app, key } = tableOpen();
   otherTab(app, key, e => { e.table.meta.name = "Theirs"; });
   renameTable(app, "Mine");
-  assert.equal((main(app).match(/changed in another tab/g) || []).length, 1, "the table's banner should show once");
+  assert.equal((main(app).match(/changed in another browser tab/g) || []).length, 1, "the table's banner should show once");
   const html = app.window.eval(`drawReadOnly(Engine.migrate(${JSON.stringify(named("Seat"))}), "main")`);
   assert.doesNotMatch(html, BANNER);
 });
@@ -333,7 +333,7 @@ test("T1: with storage that throws, nothing is stale or removed", () => {
     commitNote(app, "one");
     otherTab.event(app, key);
     otherTab.event(app, null);
-    assert.doesNotMatch(main(app), /another tab/);
+    assert.doesNotMatch(main(app), /another browser tab/);
   } finally { proto.getItem = real; }
   assert.equal(entryOf(app, key).ch.notes, "one", "a throwing read stopped the save");
   assert.deepEqual(app.errors, []);
@@ -356,14 +356,14 @@ test("T1: a first save that threw leaves nothing to be 'removed': the couldn't-s
   app.click("#btn-new");
   app.window.eval("S.ch.identity.name = 'One'; update();");
   app.window.eval("S.ch.identity.name = 'Two'; update();");
-  assert.doesNotMatch(main(app), /another tab/, "a failed write was read as a removal");
+  assert.doesNotMatch(main(app), /another browser tab/, "a failed write was read as a removal");
   assert.match(main(app), /couldn't save your last change/);
   undo();
   const t = boot({ storage: { ...GM_ON } });
   const undoT = throwingSet(t);
   t.click("#btn-run-table"); t.$("#tbl-name").value = "Pier"; t.click("#modal [data-nameyes]");
   renameTable(t, "A"); renameTable(t, "B");
-  assert.doesNotMatch(main(t), /another tab/, "a failed table write was read as a removal");
+  assert.doesNotMatch(main(t), /another browser tab/, "a failed table write was read as a removal");
   assert.match(main(t), /couldn't save your last change/);
   undoT();
   assert.deepEqual([...app.errors, ...t.errors], []);
@@ -372,7 +372,7 @@ test("T1: a first save that threw leaves nothing to be 'removed': the couldn't-s
 test("T1: the banner's count follows typing after it came up", () => {
   const { app, key } = maraOpen();
   otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
-  assert.match(main(app), /Nothing here has changed since, so loading it loses nothing/);
+  assert.match(main(app), /Nothing here is being saved. You haven.t changed anything since, so loading it loses nothing/);
   commitNote(app, "one"); commitNote(app, "two");
   assert.match(main(app), /drops your last 2 changes here/, "the count stayed at its first value");
   const { app: t, key: tk } = tableOpen();
@@ -387,12 +387,12 @@ test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is
     const saved = app.window.localStorage.getItem(key);
     app.window.localStorage.removeItem(key);
     commitNote(app, "B");
-    assert.match(main(app), /removed in another tab/);
+    assert.match(main(app), /removed in another browser tab/);
     app.window.localStorage.setItem(key, JSON.stringify(Object.assign(JSON.parse(saved), { changed: "2999-01-01T00:00:00.000Z" })));
     const restored = app.window.localStorage.getItem(key);
     app.click("[data-stale-again]");
     assert.equal(app.window.localStorage.getItem(key), restored, "Save it again overwrote an entry restored elsewhere");
-    assert.match(main(app), /changed in another tab/);
+    assert.match(main(app), /changed in another browser tab/);
     assert.ok(focused(app).hasAttribute("data-stale-load"), "focus didn't land on the flipped banner");
   }
   {
@@ -400,7 +400,7 @@ test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is
     otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
     app.window.localStorage.removeItem(key);
     otherTab.event(app, key);
-    assert.match(main(app), /removed in another tab/, "the event didn't flip changed to removed");
+    assert.match(main(app), /removed in another browser tab/, "the event didn't flip changed to removed");
   }
   {
     const { app, key } = maraOpen();
@@ -411,7 +411,7 @@ test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is
     app.click("#modal [data-staleexport]");
     assert.equal(got.length, 0, "Export the other copy first exported something that wasn't there");
     assert.equal(app.window.localStorage.getItem(key), null, "Keep wrote over a removal");
-    assert.match(main(app), /removed in another tab/);
+    assert.match(main(app), /removed in another browser tab/);
     assert.ok(focused(app).hasAttribute("data-stale-again"), "focus didn't land on the flipped banner");
   }
 });

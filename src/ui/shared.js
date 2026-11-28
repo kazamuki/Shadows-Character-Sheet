@@ -1493,12 +1493,12 @@ function staleBannerHtml(kind){
   if (kind==="char" ? !(S.screen==="sheet" || S.screen==="wizard") || intakeOf(S.ch)!==s.id : S.screen!=="table" || !S.table || (S.table.meta||{}).id!==s.id) return "";
   const what = kind==="table" ? "table" : "character";
   if (s.why==="removed")
-    return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} was removed in another tab.</b> Nothing here is being saved.</div>
+    return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} was removed in another browser tab.</b> Nothing here is being saved.</div>
       <div class="stale-actions"><button class="btn primary sm" data-stale-again>Save it again</button><button class="btn sm" data-stale-home>Go home</button></div></div>`;
   const n=lostNow(kind);
   const second = n>0 ? `Loading it drops your last ${n+" change"+(n===1?"":"s")} here.`
-    : n===0 ? "Loading it drops your changes here." : "Nothing here has changed since, so loading it loses nothing.";
-  return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} changed in another tab.</b> Nothing here is being saved. ${second}</div>
+    : n===0 ? "Loading it drops your changes here." : "You haven't changed anything since, so loading it loses nothing.";
+  return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} changed in another browser tab.</b> Nothing here is being saved. ${second}</div>
       <div class="stale-actions"><button class="btn primary sm" data-stale-load>Load the newer copy</button><button class="btn sm" data-stale-keep>Keep this tab's copy</button></div></div>`;
 }
 // The exits (each clears `stale`; it's page state, never stored). Load the newer copy reopens what's stored, on this tab's page.
@@ -1525,7 +1525,7 @@ function staleLoad(){
 function staleKeepAsk(){
   const s=stale; if (!s) return;
   openModal({ title:"Keep this tab's copy?", returnTo:"[data-stale-keep]",
-    html:`<p>The other tab's changes will be lost. Export them first?</p>`,
+    html:`<p>The other browser tab's changes will be lost. Export them first?</p>`,
     foot:`<button class="btn" data-staleexport>Export the other copy first</button>
       <button class="btn danger" data-stalekeepgo>Keep this tab's copy</button>
       <button class="btn" data-modalclose>Cancel</button>`,
