@@ -6169,7 +6169,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Comparing the raw stored string: a view change or an export rewrites it with no play in it.
      - **Replaces:** Decision 141 in part (a save no longer always wins) and 171 in part (a table gets the same guard). Meets 141's and 212's *Revisit if* (W38).
      - **Revisit if:** a player asks to keep playing in two tabs at once, or a browser is found that throttles the save itself.
-     - **Built:** app 0.82.0, no game-data or schema move, log 2026-11-28 (T1).
+     - **Built:** app 0.82.0, no game-data or schema move, PR #418, log 2026-11-28 (T1).
 
 ## 5. Open Flags
 

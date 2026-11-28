@@ -78,7 +78,9 @@ test("T1: Load the newer copy opens the other tab's character on the same tab", 
   app.click('[data-sec="skills"]');
   otherTab(app, key, e => { e.ch.notes = "tab A"; });
   commitNote(app, "tab B");
+  assert.equal(app.$("#undotoast").hidden, false, "the commit showed no undo toast");
   app.click("[data-stale-load]");
+  assert.equal(app.$("#undotoast").hidden, true, "the dropped copy's Undo outlived Load");
   assert.doesNotMatch(main(app), BANNER);
   assert.equal(app.window.eval("S.section"), "skills", "Load changed the tab of the sheet");
   assert.equal(app.window.eval("S.ch.notes"), "tab A");
@@ -165,6 +167,18 @@ test("T1: Remove in another tab isn't undone by a press here", () => {
     }
     assert.deepEqual(app.errors, []);
   }
+});
+
+test("T1: Load after a Remove elsewhere shows the removed line, with focus on Save it again", () => {
+  const { app, key } = maraOpen();
+  otherTab(app, key, e => { e.ch.notes = "tab A"; });
+  commitNote(app, "tab B");
+  assert.match(main(app), BANNER);
+  app.window.localStorage.removeItem(key);
+  app.click("[data-stale-load]");
+  assert.match(main(app), /removed in another tab/);
+  assert.ok(focused(app).hasAttribute("data-stale-again"), "focus isn't on Save it again");
+  assert.deepEqual(app.errors, []);
 });
 
 test("T1: Export from a stale tab downloads, and marks nothing exported", () => {

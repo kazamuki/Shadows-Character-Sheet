@@ -1481,15 +1481,18 @@ function staleBannerHtml(kind){
 }
 // The exits (each clears `stale`; it's page state, never stored). Load the newer copy reopens what's stored, on this tab's page.
 const focusTitle = () => { const h=$("main") && $("main").querySelector("h1"); if (h) takeFocus(h, true); };
+// Load found it gone since: the removed line, with focus on its first button (the one pressed went with the redraw).
+function staleGone(s){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); takeFocus(document.querySelector("#main [data-stale-again]")); }
 function staleLoad(){
   const s=stale; if (!s) return;
+  hideUndoToast();   // its Undo belongs to the copy being dropped (the order's §8)
   if (s.kind==="table"){
     const e=savedTable(s.id);
-    if (!e){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); return; }
+    if (!e){ staleGone(s); return; }
     openTable(Engine.migrateTable(clone(e.table)), S.tsection);   // gm.js
   } else {
     const e=savedChar(s.id);
-    if (!e){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); return; }
+    if (!e){ staleGone(s); return; }
     openEntry({ id:s.id }, S.section);
   }
   focusTitle();
