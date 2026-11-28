@@ -331,6 +331,12 @@ test("Decision 284: Main shows trained combat skills and folds the rest behind S
   assert.deepEqual(app.errors, []);
 });
 
+// Open a character the way the roster does: its entry in storage, then openEntry by id (it reads the stored copy, Decision 325).
+function openStored(app, ch, section) {
+  app.window.localStorage.setItem("shadows.char.v1." + ch.meta.id, JSON.stringify({ ch, step: 0, maxReached: 0, section, changed: "2026-10-05T10:00:00.000Z", exported: null }));
+  app.window.openEntry({ id: ch.meta.id });
+}
+
 test("Decision 284: the fold outlives a re-render and starts folded for the next character", () => {
   const app = openSheet(trainSome(lockedCharacter(), combatIds().slice(0, 2)), "main");
   app.click("#main [data-untrainedfold]");
@@ -338,7 +344,7 @@ test("Decision 284: the fold outlives a re-render and starts folded for the next
   assert.equal(shownIds(app).length, combatIds().length, "a re-render folded the rows again");
   assert.equal(foldBtn(app).textContent.trim(), "Hide untrained");
   // The next character, opened in the same page (a fresh boot would pass whatever openEntry kept).
-  app.window.openEntry({ ch: trainSome(lockedCharacter(), combatIds().slice(0, 2)), section: "main" });
+  openStored(app, trainSome(lockedCharacter(), combatIds().slice(0, 2)), "main");
   assert.equal(shownIds(app).length, 2, "the next character opens with the rows shown");
   assert.match(foldBtn(app).textContent.trim(), /^Show \d+ untrained$/);
   assert.deepEqual(app.errors, []);
@@ -563,7 +569,7 @@ test("Decision 286: an undo and the next character fold every named own spell, a
   // The same character opened again in the same page (a fresh boot would pass whatever openEntry kept),
   // with a nameless spell added, which reads open.
   const again = activeChar(app); again.panelData.grimoire.push({ custom: true });
-  app.window.openEntry({ ch: again, section: "character" });
+  openStored(app, again, "character");
   assert.deepEqual(ownLines(app).map(x => x.classList.contains("open")), [false, false, false, true], "named spells aren't lines, or the nameless one isn't open");
   assert.deepEqual(app.errors, []);
 });

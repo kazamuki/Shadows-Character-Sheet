@@ -90,7 +90,7 @@ const normSection = s => s==="admin" ? (S.admin?"admin":"main")
 let S = { screen:"home", ch:null, step:0, maxReached:0, section:"main", admin:false };
 // One way home (W64): the wizard, the sheet's menu and the GM table all land
 // here. A character is already saved by every update(), so nothing is lost.
-function homeState(){ return { screen:"home", ch:null, step:0, maxReached:0, section:"main", admin:false }; }
+function homeState(){ stale=null; return { screen:"home", ch:null, step:0, maxReached:0, section:"main", admin:false }; }
 function goHome(){ S=homeState(); renderHome(); }
 
 // W59: one polite live region, outside #main (which every render replaces),
@@ -168,14 +168,77 @@ function savedChar(id){ return Engine.isIntakeId(id) ? readEntry(charKey(id)) : 
 function writeEntry(id, ch, view, changed, exported){
   const json=typeof ch==="string" ? ch : JSON.stringify(ch);
   const rest=JSON.stringify({ step:view.step||0, maxReached:view.maxReached||0, section:view.section||"main", changed, exported:exported||null });
-  localStorage.setItem(charKey(id), `{"ch":${json},${rest.slice(1)}`);
+  const s=`{"ch":${json},${rest.slice(1)}`;
+  localStorage.setItem(charKey(id), s);
+  return s;
+}
+
+// ── Two tabs (Decision 325, W38) ──────────────────────────────────────
+// A tab holding an older copy than the one stored stops saving and says so. The check runs before every write, so a tab the
+// browser throttled (which never hears the `storage` event) is caught all the same; the event is only early. `stale` is page
+// state: never in a character or a table. { kind:"char"|"table", id, why:"changed"|"removed", lost } while this tab mustn't save.
+let stale = null;
+const staleKey = (kind, id) => kind==="table" ? tableKey(id) : charKey(id);   // tableKey is gm.js's, read when called
+const bodyOf = (kind, v) => { const b = v && typeof v==="object" ? (kind==="table" ? v.table : v.ch) : null; return b && typeof b==="object" ? b : null; };
+// The entry as this tab holds it at the moment it takes it: what a write is measured against.
+function baselineOf(kind, id){
+  let raw=null, v=null;
+  try{ raw=localStorage.getItem(staleKey(kind, id)); }catch(e){ raw=null; }
+  try{ v=raw && JSON.parse(raw); }catch(e){ v=null; }
+  const b=bodyOf(kind, v);
+  return { id, json:b?JSON.stringify(b):null, changed:b?v.changed:null, exported:b?v.exported:null, raw:b?raw:null, auditLen:b && Array.isArray(b.audit) ? b.audit.length : 0 };
+}
+// How the stored entry stands against this tab's last write `last`: { s, v, raw }, where `s` is
+// "fresh" | "moved" (the same character with a later `changed`: adopt it) | "changed" | "removed" | "unknown" (the read threw, or the
+// entry is junk: the next write replaces it, as today). Compares `changed`, never the raw string: every update() rewrites the
+// entry's `section` and an export rewrites `exported`, with no play in either. The raw string is only the quick "nothing moved".
+// A read that throws is "unknown", never "removed": readEntry answers null to both.
+function freshness(kind, id, last){
+  if (!last || last.id!==id) return { s:"fresh" };
+  let raw;
+  try{ raw=localStorage.getItem(staleKey(kind, id)); }catch(e){ return { s:"unknown" }; }
+  if (raw===null) return { s:"removed" };
+  if (raw===last.raw) return { s:"fresh" };
+  let v=null; try{ v=JSON.parse(raw); }catch(e){ return { s:"unknown" }; }
+  const b=bodyOf(kind, v); if (!b) return { s:"unknown" };
+  const was=Date.parse(last.changed), now=Date.parse(v.changed);
+  if (!Number.isFinite(now) || (Number.isFinite(was) && now<=was)) return { s:"fresh", v, raw };
+  return { s: JSON.stringify(b)===last.json ? "moved" : "changed", v, raw };
+}
+// Raise the stale state for the open `kind`/`id`; true when it's new. The caller redraws.
+function markStale(kind, id, why){
+  if (stale && stale.kind===kind && stale.id===id && stale.why===why) return false;
+  const last = kind==="table" ? lastTableSaved : lastSaved, cur = kind==="table" ? S.table : S.ch;
+  let lost=null;
+  try{ if (cur && last && JSON.stringify(cur)!==last.json) lost=Math.max(0, (Array.isArray(cur.audit) ? cur.audit.length : 0) - (last.auditLen||0)); }catch(e){}
+  stale={ kind, id, why, lost };
+  return true;
+}
+// The save-time check: may this tab write? Takes what a "moved" or untouched-but-exported entry says (its `changed` and `exported`).
+function mayWrite(kind, id, last){
+  if (stale && stale.kind===kind && stale.id===id) return false;
+  const f=freshness(kind, id, last);
+  if (f.s==="changed" || f.s==="removed"){ markStale(kind, id, f.s); return false; }
+  if (f.v){
+    if (f.s==="moved") last.changed=f.v.changed;
+    last.exported=f.v.exported; last.raw=f.raw;
+  }
+  return true;
+}
+// Is the open copy no longer the newest? Raised here too, for an export that mustn't mark the other tab's play exported.
+function openIsStale(kind, id){
+  if (stale && stale.kind===kind && stale.id===id) return true;
+  const f=freshness(kind, id, kind==="table" ? lastTableSaved : lastSaved);
+  if (f.s==="changed" || f.s==="removed"){ if (markStale(kind, id, f.s)) renderMain(); return true; }
+  return false;
 }
 function saveChar(){
   const ch=S.ch, id=intakeOf(ch); if (!id) return;
   const json=JSON.stringify(ch);
   if (json===untouched) return;
   untouched=null;
-  if (!lastSaved || lastSaved.id!==id){ const e=savedChar(id); lastSaved={ id, json:e?JSON.stringify(e.ch):null, changed:e&&e.changed, exported:e&&e.exported }; }
+  if (!lastSaved || lastSaved.id!==id) lastSaved=baselineOf("char", id);
+  else if (!mayWrite("char", id, lastSaved)) return;
   let changed=lastSaved.changed;
   if (json!==lastSaved.json || !changed){
     const was=Date.parse(changed); let t=Date.now();
@@ -183,8 +246,8 @@ function saveChar(){
     changed=new Date(t).toISOString();
   }
   try{
-    writeEntry(id, json, S, changed, lastSaved.exported);
-    lastSaved.json=json; lastSaved.changed=changed; saveFailed=false;
+    lastSaved.raw=writeEntry(id, json, S, changed, lastSaved.exported);
+    lastSaved.json=json; lastSaved.changed=changed; lastSaved.auditLen=Array.isArray(ch.audit) ? ch.audit.length : 0; saveFailed=false;
   }catch(e){
     // A full or blocked storage used to fail without a word. The page says so
     // until a save goes through (importIssuesHtml): a toast would be gone
@@ -192,12 +255,17 @@ function saveChar(){
     saveFailed=true;
   }
 }
-// Called on every export: the file now holds what's stored.
-function markExported(id){
+// Called on every export: the file now holds what's stored. `open` says the file is the open tab's own copy: from a tab that isn't
+// holding the newest, that copy isn't what's stored, so nothing is marked (a reader of the entry too, Decision 325).
+function markExported(id, open){
+  if (open && openIsStale("char", id)) return;
   const e=savedChar(id); if (!e) return;
   e.exported=e.changed;
-  try{ localStorage.setItem(charKey(id), JSON.stringify(e)); }catch(err){}
-  if (lastSaved && lastSaved.id===id) lastSaved.exported=e.exported;
+  try{
+    const s=JSON.stringify(e);
+    localStorage.setItem(charKey(id), s);
+    if (lastSaved && lastSaved.id===id){ lastSaved.exported=e.exported; lastSaved.raw=s; }
+  }catch(err){}
 }
 function removeChar(id){
   try{ localStorage.removeItem(charKey(id)); }catch(e){}
@@ -300,9 +368,11 @@ function keepPlace(root, draw, fallbacks=[]){
 }
 
 function update(rerenderMain=true){
+  const wasStale=stale;
   saveChar();
   if (S.screen==="table") saveTable();   // gm.js (Decision 172)
   if (rerenderMain){ renderMain(); sweepTip(); }
+  else if (stale!==wasStale) renderMain();   // a refused save must show the banner now: typing in Notes skips the redraw (Decision 325)
   renderLedger(); renderVitals();
   playBeats();   // last: the drawer and the popover are drawn by now (Decision 316)
   if (S.screen==="table"){ paintTonight(); playTableBeats(); }   // gm.js: update(false) skips renderTable, and the strip reports exactly those changes (Decision 270); the table's beats play on the same update (Decision 318)
@@ -1394,8 +1464,98 @@ function loadFindings(c){
   const versionOnly = issues.length===1 && ((c && c.meta) || {}).gamedataVersion !== D.meta.gamedataVersion;
   return { importIssues: issues, importSticky: !versionOnly };
 }
+// The banner for a tab that isn't holding the newest copy (Decision 325): above everything else, on every page, until an exit.
+// Keyed by the id of what the page draws, so a seat's copy on a table's read-only sheet draws no character banner.
+function staleBannerHtml(kind){
+  const s=stale; if (!s || s.kind!==kind) return "";
+  if (kind==="char" ? !(S.screen==="sheet" || S.screen==="wizard") || intakeOf(S.ch)!==s.id : S.screen!=="table" || !S.table || (S.table.meta||{}).id!==s.id) return "";
+  const what = kind==="table" ? "table" : "character";
+  if (s.why==="removed")
+    return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} was removed in another tab.</b> Nothing here is being saved.</div>
+      <div class="stale-actions"><button class="btn primary sm" data-stale-again>Save it again</button><button class="btn sm" data-stale-home>Go home</button></div></div>`;
+  const n=s.lost;
+  const second = n>0 ? `Loading it drops your last ${n+" change"+(n===1?"":"s")} here.`
+    : n===0 ? "Loading it drops your changes here." : "Nothing here has changed since, so loading it loses nothing.";
+  return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} changed in another tab.</b> Nothing here is being saved. ${second}</div>
+      <div class="stale-actions"><button class="btn primary sm" data-stale-load>Load the newer copy</button><button class="btn sm" data-stale-keep>Keep this tab's copy</button></div></div>`;
+}
+// The exits (each clears `stale`; it's page state, never stored). Load the newer copy reopens what's stored, on this tab's page.
+const focusTitle = () => { const h=$("main") && $("main").querySelector("h1"); if (h) takeFocus(h, true); };
+function staleLoad(){
+  const s=stale; if (!s) return;
+  if (s.kind==="table"){
+    const e=savedTable(s.id);
+    if (!e){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); return; }
+    openTable(Engine.migrateTable(clone(e.table)), S.tsection);   // gm.js
+  } else {
+    const e=savedChar(s.id);
+    if (!e){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); return; }
+    openEntry({ id:s.id }, S.section);
+  }
+  focusTitle();
+}
+// Keep this tab's copy: asks first, and offers the other copy as a file (Decision 128's pattern).
+function staleKeepAsk(){
+  const s=stale; if (!s) return;
+  openModal({ title:"Keep this tab's copy?", returnTo:"[data-stale-keep]",
+    html:`<p>The other tab's changes will be lost. Export them first?</p>`,
+    foot:`<button class="btn" data-staleexport>Export the other copy first</button>
+      <button class="btn danger" data-stalekeepgo>Keep this tab's copy</button>
+      <button class="btn" data-modalclose>Cancel</button>`,
+    bind(body, foot){
+      foot.querySelector("[data-staleexport]").onclick=()=>staleKeep(true);
+      foot.querySelector("[data-stalekeepgo]").onclick=()=>staleKeep(false);
+      foot.querySelector("[data-modalclose]").focus();
+    } });
+}
+function staleKeep(exportFirst){
+  const s=stale; closeModal(); if (!s) return;
+  if (exportFirst){   // the stored copy, so it is the one marked exported
+    if (s.kind==="table"){ const e=savedTable(s.id); if (e) exportTable(Engine.migrateTable(clone(e.table))); }
+    else { const e=savedChar(s.id); if (e) exportCharacter(Engine.migrate(clone(e.ch))); }
+  }
+  stale=null;
+  if (s.kind==="table") lastTableSaved=baselineOf("table", s.id); else lastSaved=baselineOf("char", s.id);   // its `changed` moves forward from the stored one (141)
+  update(); focusTitle();
+}
+function staleAgain(){
+  const s=stale; if (!s) return;
+  stale=null;
+  if (s.kind==="table") lastTableSaved=null; else lastSaved=null;
+  update(); focusTitle();
+}
+function staleHome(){ lastTableSaved=null; goHome(); }
+// The other tab's write, as this one hears it. It decides nothing alone: it re-reads storage, as a save would, so a missed or
+// reordered event changes nothing the next save won't find. Home redraws its lists.
+function onOtherTab(ev){
+  try{
+    const k=ev && ev.key;
+    if (S.screen==="home"){
+      if (k===null || [CHAR_PREFIX, TABLE_PREFIX, PACK_PREFIX].some(p=>typeof k==="string" && k.indexOf(p)===0)) keepPlace($("main"), renderHome);
+      return;
+    }
+    const kind = S.screen==="table" ? "table" : S.screen==="sheet" || S.screen==="wizard" ? "char" : "";
+    const id = kind==="table" ? (S.table && S.table.meta && S.table.meta.id) : kind ? intakeOf(S.ch) : "";
+    if (!id || (k!==null && k!==staleKey(kind, id))) return;
+    const last = kind==="table" ? lastTableSaved : lastSaved;
+    if (!last || last.id!==id || (stale && stale.kind===kind && stale.id===id)) return;
+    const f=freshness(kind, id, last);
+    if ((f.s==="changed" || f.s==="removed") && markStale(kind, id, f.s)) renderMain();
+  }catch(e){}
+}
+function bindStaleBanner(){
+  window.addEventListener("storage", onOtherTab);
+  document.addEventListener("click", e=>{
+    const t=e.target && e.target.closest && e.target.closest("[data-stale-load],[data-stale-keep],[data-stale-again],[data-stale-home]"); if (!t) return;
+    if (t.hasAttribute("data-stale-load")) staleLoad();
+    else if (t.hasAttribute("data-stale-keep")) staleKeepAsk();
+    else if (t.hasAttribute("data-stale-again")) staleAgain();
+    else staleHome();
+  });
+}
 function importIssuesHtml(){
-  const failed = saveFailed ? `<div class="import-issues" role="alert">${issuesHtml([{level:"error", msg:"This browser couldn't save your last change. Export the character now so nothing is lost."}])}</div>` : "";
+  const banner=staleBannerHtml("char");
+  const failed = banner ? banner : saveFailed ? `<div class="import-issues" role="alert">${issuesHtml([{level:"error", msg:"This browser couldn't save your last change. Export the character now so nothing is lost."}])}</div>` : "";
   return failed + loadIssuesHtml();
 }
 function loadIssuesHtml(){

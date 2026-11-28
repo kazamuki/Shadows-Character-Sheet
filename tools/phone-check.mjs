@@ -1214,6 +1214,33 @@ async function readoutFloors(browser, file, rows) {
   }
 }
 
+// T1 (Decision 325): two tabs on one character, in one browser context, from file://. A write in page A must reach page B as a
+// `storage` event, so B's banner shows without B being touched; then a press in B must leave A's entry as it was. jsdom can only
+// dispatch the event by hand; this is the one place a real browser's own delivery is checked under constraint 1.
+async function twoTabsCheck(browser, file, rows) {
+  const seed = JSON.stringify({ ch: lockedCharacter(), section: "main" });
+  const key = "shadows.char.v1.TAG-AAAA-BBBB-CCCC";
+  const c = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  await c.addInitScript(s => { try { if (!localStorage.getItem("shadows.active.v1") && !Object.keys(localStorage).some(k => k.startsWith("shadows.char.v1."))) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+  const errors = [];
+  let layout = "";
+  try {
+    const open = async () => { const p = await c.newPage(); p.on("pageerror", e => errors.push(e.message)); await p.goto(pathToFileURL(file).href); await p.click("[data-open]"); await p.waitForSelector(".main-grid"); return p; };
+    const a = await open(), b = await open();
+    await a.evaluate(() => commit("notes", "Notes", () => { S.ch.notes = "tab A"; }));
+    try { await b.waitForSelector(".stale-banner", { timeout: 3000 }); }
+    catch (e) { layout = "page B was not told: no storage event reached it from file://"; }
+    if (!layout) {
+      await b.evaluate(() => commit("notes", "Notes", () => { S.ch.notes = "tab B"; }));
+      const kept = await b.evaluate(k => JSON.parse(localStorage.getItem(k)).ch.notes, key);
+      if (kept !== "tab A") layout = "a press in page B wrote over page A's entry (" + kept + ")";
+    }
+    if (!layout && errors.length) layout = "page errors: " + errors.join("; ");
+  } finally { await c.close(); }
+  if (!layout) console.log("Two tabs: the other tab is told");
+  rows.push({ width: "all", screen: "two tabs (Decision 325)", layout: layout || "page B is told with no press, and a press there writes nothing", ok: !layout });
+}
+
 const browser = await launch();
 // K4 (Decision 307): from 1280px the page scrolls in #app, not the window. `__pg()` is whichever box scrolls, as the app's pageScroller() says,
 // in every page this run opens; each scroll and each read of the scroll position below goes through it.
@@ -1223,6 +1250,12 @@ const rows = [], tableNumbers = [];
 // --readout: only I4's pass.
 if (args.includes("--readout")) {
   try { await readoutFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
+  console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
+  process.exit(rows.some(r => !r.ok) ? 1 : 0);
+}
+// --two-tabs: only T1's pass.
+if (args.includes("--two-tabs")) {
+  try { await twoTabsCheck(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
   console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
   process.exit(rows.some(r => !r.ok) ? 1 : 0);
 }
@@ -1410,6 +1443,7 @@ try {
   await nightFloors(browser, file, rows);
   await tableBeatFloors(browser, file, rows);
   await readoutFloors(browser, file, rows);
+  await twoTabsCheck(browser, file, rows);
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.
   for (const w of LAYOUT_WIDTHS) {
     for (const f of characterFixtures()) {

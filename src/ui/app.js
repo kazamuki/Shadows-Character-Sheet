@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.81.1";
+const APP_VERSION = "0.82.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -238,12 +238,13 @@ function printSheet(ch){
   window.print();
 }
 
-function exportChar(){ return exportCharacter(S.ch); }
+function exportChar(){ return exportCharacter(S.ch, true); }
 // Any character, not only the open one: the replace guard exports the saved
 // character it's about to overwrite (B18).
-function exportCharacter(ch){
+// `open`: the file is the open tab's own copy (markExported leaves the entry alone when this tab isn't holding the newest).
+function exportCharacter(ch, open){
   const c=Engine.buildExport(ch);
-  markExported(intakeOf(c));
+  markExported(intakeOf(c), open);
   const name=(c.identity.name||"character").trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")||"character";
   const blob=new Blob([JSON.stringify(c,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
@@ -429,6 +430,7 @@ function boot(){
     if (inMenu){ const kb=document.querySelector("#hdractions [data-menu-toggle]"); if (kb) kb.focus(); }
     if (t.hasAttribute("data-whatsnew")) openWhatsNew(); else markWhatsNewSeen();
   });
+  bindStaleBanner();   // shared.js: another tab's writes (Decision 325)
   renderHome();
 }
 boot();

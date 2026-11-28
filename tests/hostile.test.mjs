@@ -1796,3 +1796,28 @@ test("J4: a hostile tracker title with markup is escaped in the amount's label a
   assert.equal(activeChar(app).audit.at(-1).label, `${evil} +1`, "the log dropped the name");
   assert.equal(app.$("#undotoast img"), null, "the Activity Log's toast drew an img");
 });
+
+// T1 (Decision 325): the save-time check reads the entry in storage, and storage is untrusted too. A junk `changed`, a `ch` or
+// `table` that isn't an object, or a value that isn't JSON, is "unknown": it reports, never throws, and the next write replaces it.
+test("a hostile entry in storage under an open character or table: a commit and an event never throw (Decision 325)", () => {
+  const junk = [JSON.stringify({ ch: "junk", changed: { x: 1 } }), "not json {", JSON.stringify({ ch: null }), JSON.stringify([1, 2]), JSON.stringify({ changed: "2999-01-01T00:00:00.000Z" })];
+  for (const bad of junk) {
+    const ch = Engine.migrate(writtenInCharacter());
+    const app = boot({ storage: { "shadows.active.v1": { ch, section: "main" } } });
+    app.$$("#main button").find(b => /Open sheet/.test(b.textContent)).click();
+    const key = "shadows.char.v1." + ch.meta.id;
+    app.window.localStorage.setItem(key, bad);
+    app.window.eval("commit('notes', 'Notes', () => { S.ch.notes = 'x'; })");
+    app.window.dispatchEvent(new app.window.StorageEvent("storage", { key, newValue: bad }));
+    assert.deepEqual(app.errors, [], `a character entry of ${bad}`);
+  }
+  for (const bad of junk.map(s => s.replace('"ch"', '"table"'))) {
+    const t = Engine.newTable("Hostile"), key = "shadows.table.v1." + t.meta.id;
+    const app = boot({ storage: { "shadows.feature.gm": "on", [key]: { table: t, section: "notes", changed: "2026-10-05T10:00:00.000Z", exported: null } } });
+    app.$("[data-topen]").click();
+    app.window.localStorage.setItem(key, bad);
+    app.window.eval("tableChange(() => { S.table.meta.name = 'x'; })");
+    app.window.dispatchEvent(new app.window.StorageEvent("storage", { key, newValue: bad }));
+    assert.deepEqual(app.errors, [], `a table entry of ${bad}`);
+  }
+});

@@ -31,7 +31,7 @@ export const FAST = ["engine.test.mjs", "rules.test.mjs", "docs.test.mjs", "buil
 export const AREAS = {
   sheet: ["smoke-sheet-*", "tagbars"],
   table: ["smoke-table-*", "sample-table", "codexpack"],
-  wizard: ["smoke-wizard*", "smoke-roster", "smoke-readout"],
+  wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.
 export const WHOLE_ONLY = ["hostile", "voice"];
