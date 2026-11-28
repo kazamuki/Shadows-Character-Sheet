@@ -1,7 +1,7 @@
 # State of the build
 
-**Updated:** 2026-11-27
-**Versions:** app `0.81.1` · game data `0.60` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Updated:** 2026-11-28
+**Versions:** app `0.82.0` · game data `0.60` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -104,7 +104,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.81.0** (data 0.60, schema 0.36), released 2026-11-27. `main` is 0.81.1, unreleased: S29's Home in one centred column.
+**The live site is v0.81.0** (data 0.60, schema 0.36), released 2026-11-27. `main` is 0.82.0, unreleased: T1's two tabs stop saving and say so, and S29's Home in one centred column.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
@@ -115,7 +115,7 @@ economics) are in `plans/archive/`.
 - **W90**, cybernetics: six questions before a plan.
 
 **Ken alone:** F12 and F32, the characters-you-can-trust plan (`plans/two-tabs-one-character.md`:
-W38 two tabs, W147 old files, W122 Copy; TQ1–TQ7), and the print plan (`plans/print-sheet-scotts-look.md`).
+W147 old files, W122 Copy; TQ5–TQ7: T2 is next), and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
 - **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.

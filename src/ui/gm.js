@@ -18,7 +18,7 @@ const GM_NOT_A_FILE = "That file isn't a character, a table or a pack.";
 // throughout: the app works without storage.
 const TABLE_PREFIX = "shadows.table.v1.";
 const tableKey = id => TABLE_PREFIX + id;
-let lastTableSaved = null;   // { id, json, changed, exported }: the open table as last written
+let lastTableSaved = null;   // { id, json, changed, exported, raw, auditLen }: the open table as last written
 function readTableEntry(key){
   try{
     const r=localStorage.getItem(key), v=r && JSON.parse(r);
@@ -27,15 +27,15 @@ function readTableEntry(key){
 }
 function savedTable(id){ return Engine.isTableId(id) ? readTableEntry(tableKey(id)) : null; }
 function writeTableEntry(id, table, section, changed, exported){
-  localStorage.setItem(tableKey(id), JSON.stringify({ table, section:section||TABLE_SECTIONS[0].id, changed, exported:exported||null }));
+  const s=JSON.stringify({ table, section:section||TABLE_SECTIONS[0].id, changed, exported:exported||null });
+  localStorage.setItem(tableKey(id), s);
+  return s;
 }
 function saveTable(){
   const t=S.table, id=t && t.meta && t.meta.id; if (!Engine.isTableId(id)) return;
   const json=JSON.stringify(t);
-  if (!lastTableSaved || lastTableSaved.id!==id){
-    const e=savedTable(id);
-    lastTableSaved={ id, json:e?JSON.stringify(e.table):null, changed:e&&e.changed, exported:e&&e.exported };
-  }
+  if (!lastTableSaved || lastTableSaved.id!==id) lastTableSaved=baselineOf("table", id);   // shared.js: the one check, Decision 325
+  else if (!mayWrite("table", id, lastTableSaved)) return;
   let changed=lastTableSaved.changed;
   if (json!==lastTableSaved.json || !changed){
     const was=Date.parse(changed); let n=Date.now();
@@ -43,16 +43,19 @@ function saveTable(){
     changed=new Date(n).toISOString();
   }
   try{
-    writeTableEntry(id, t, S.tsection, changed, lastTableSaved.exported);
-    lastTableSaved.json=json; lastTableSaved.changed=changed; saveFailed=false;
+    lastTableSaved.raw=writeTableEntry(id, t, S.tsection, changed, lastTableSaved.exported);
+    lastTableSaved.json=json; lastTableSaved.changed=changed; lastTableSaved.auditLen=Array.isArray(t.audit) ? t.audit.length : 0; saveFailed=false;
   }catch(e){ saveFailed=true; }
 }
 // Called on every export: the file now holds what's stored.
-function markTableExported(id){
+// `open`: the file is the open tab's own copy, so a tab that isn't holding the newest marks nothing (Decision 325).
+function markTableExported(id, open){
+  if (open && openIsStale("table", id)) return;
   const e=savedTable(id); if (!e) return;
   e.exported=e.changed;
-  try{ localStorage.setItem(tableKey(id), JSON.stringify(e)); }catch(err){}
-  if (lastTableSaved && lastTableSaved.id===id){ lastTableSaved.exported=e.exported; if (S.screen==="table") S.keepUnx=false; paintTonight(); }   // the file holds what's saved, so Unexported goes at once, and the close-out's hold on it ends (Decision 270)
+  let s=null;
+  try{ s=JSON.stringify(e); localStorage.setItem(tableKey(id), s); }catch(err){ s=null; }
+  if (lastTableSaved && lastTableSaved.id===id){ lastTableSaved.exported=e.exported; if (s) lastTableSaved.raw=s; if (S.screen==="table") S.keepUnx=false; paintTonight(); }   // the file holds what's saved, so Unexported goes at once, and the close-out's hold on it ends (Decision 270)
 }
 function removeTable(id){
   try{ localStorage.removeItem(tableKey(id)); }catch(e){}
@@ -205,7 +208,7 @@ function undoTableEntry(table, entry){
 }
 const tableName = (t, none="Untitled table") => String((t && t.meta && t.meta.name) || "").trim() || none;
 function openTable(t, section){
-  lastTableSaved=null; untouched=null;
+  lastTableSaved=null; untouched=null; stale=null;
   S={ screen:"table", ch:null, step:0, maxReached:0, section:"main", admin:false, table:t, tsection:TABLE_SECTIONS.some(s=>s.id===section) ? section : TABLE_SECTIONS[0].id };
   rebaseTable();
   // A table opens at the top of its tab with its heading focused, whatever Home was scrolled to (Decision 270).
@@ -213,9 +216,9 @@ function openTable(t, section){
   update();
   const h=$("main") && $("main").querySelector("h1"); if (h) takeFocus(h, true);
 }
-function exportTable(t){
+function exportTable(t, open){
   const c=Engine.migrateTable(clone(t));
-  markTableExported(c.meta.id);
+  markTableExported(c.meta.id, open);
   const name=String(c.meta.name||"").trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")||"table";
   const blob=new Blob([JSON.stringify(c,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
@@ -333,7 +336,8 @@ function bindGmHome(tables){
   bindPacksHome(main);
   const run=$("btn-run-table");
   if (run) run.onclick=()=>openNameModal({ title:"Run a table", yes:"Create", then:name=>{ openTable(Engine.newTable(name)); const b=document.querySelector("[data-snew]"); if (b) b.focus(); } });
-  const open = e => e && openTable(Engine.migrateTable(clone(e.table)), e.section);
+  // The stored copy as it is now, not the one Home drew: another tab may have played since (Decision 325).
+  const open = e => { if (!e) return; const now=savedTable(e.id); if (!now){ notice("That table isn't in this browser any more."); renderHome(); return; } openTable(Engine.migrateTable(clone(now.table)), now.section); };
   main.querySelectorAll("[data-topen]").forEach(b=>b.onclick=()=>open(byId(b.dataset.topen)));
   main.querySelectorAll("[data-texport]").forEach(b=>b.onclick=()=>{ exportTable(byId(b.dataset.texport).table); renderHome(); });
   main.querySelectorAll("[data-tremove]").forEach(b=>b.onclick=()=>askRemoveTable(byId(b.dataset.tremove)));
@@ -399,7 +403,7 @@ function renderTableChrome(){
   kb.onclick=e=>{ e.stopPropagation(); const willOpen=menu.hidden; menu.hidden=!willOpen; kb.setAttribute("aria-expanded", willOpen?"true":"false"); };
   act.querySelector("[data-trename]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false");
     openNameModal({ title:"Rename table", value:t.meta.name, yes:"Save", then:name=>{ tableChange(()=>{ t.meta.name=name; }); const k=document.querySelector("[data-menu-toggle]"); if (k) k.focus(); } }); };
-  act.querySelector("[data-texport-open]").onclick=()=>{ menu.hidden=true; exportTable(S.table); };
+  act.querySelector("[data-texport-open]").onclick=()=>{ menu.hidden=true; exportTable(S.table, true); };
   act.querySelector("[data-tactivity]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus(); openActivity(); };
   // Focus ⋮ first: the item that was clicked is about to be hidden, and a box returns focus to what opened it.
   act.querySelector("[data-tkeys]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus(); openKeys(); };
@@ -682,7 +686,7 @@ function goClock(cid){
 }
 // Export from the strip: the file, a notice naming it, and focus on what is left of the strip (the marker is gone).
 function exportFromStrip(){
-  const name=exportTable(S.table);
+  const name=exportTable(S.table, true);
   notice(`Exported ${name}.`);
   const first=tonightEl && tonightEl.querySelector("[data-tn]");
   if (first) first.focus({ preventScroll:true }); else if (tonightEl){ tonightEl.tabIndex=-1; tonightEl.focus({ preventScroll:true }); }
@@ -696,7 +700,7 @@ function renderTable(){
   if (!TABLE_SECTIONS.some(s=>s.id===S.tsection)) S.tsection=TABLE_SECTIONS[0].id;
   const t=S.table, main=$("main");
   const made=Date.parse(t.meta.created);
-  const failed = saveFailed ? `<div class="import-issues" role="alert">${issuesHtml([{level:"error", msg:"This browser couldn't save your last change. Export the table now so nothing is lost."}])}</div>` : "";
+  const failed = staleBannerHtml("table") || (saveFailed ? `<div class="import-issues" role="alert">${issuesHtml([{level:"error", msg:"This browser couldn't save your last change. Export the table now so nothing is lost."}])}</div>` : "");
   packsNow();   // a fresh read of the browser's packs on every full draw
   const threatPage = S.tsection==="threats" && threatPageNow();
   const encPage = S.tsection==="encounters" && encOpenNow();
@@ -3314,7 +3318,7 @@ function bindCloseEnd(main, s){
   const leave = () => { S.coEnd=null; scrollPageTop(); update(); focus("[data-sco-h]"); };
   main.querySelector("[data-coend-back]").onclick=leave;
   main.querySelector("[data-coend-done]").onclick=leave;
-  main.querySelector("[data-coend-export]").onclick=()=>{ const name=exportTable(S.table); notice(`Exported ${name}.`); focus("[data-coend-done]"); };
+  main.querySelector("[data-coend-export]").onclick=()=>{ const name=exportTable(S.table, true); notice(`Exported ${name}.`); focus("[data-coend-done]"); };
 }
 function bindCloseOut(main, s){
   const id=s.id, c=S.closeOut;

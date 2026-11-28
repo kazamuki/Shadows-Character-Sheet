@@ -878,13 +878,17 @@ function rosterCardHtml(e){
       <button class="btn sm" data-remove="${id}">Remove</button>
     </div></li>`;
 }
-function openEntry(e){
+// Opens what's stored now, not the copy Home drew: another tab may have played since (Decision 325). `section`: the tab of the
+// sheet to land on (Load the newer copy keeps this tab's).
+function openEntry(drawn, section){
+  const e=savedChar(drawn.id);
+  if (!e){ notice("That character isn't in this browser any more."); renderHome(); return; }
   const c=Engine.migrate(clone(e.ch));
-  lastSaved=null; untouched=null;
+  lastSaved=null; untouched=null; stale=null;
   // Resume must migrate like every other load path: a draft saved under an
   // older schema otherwise comes back with its data where no reader looks.
   S = c.creation.locked
-    ? Object.assign({screen:"sheet", ch:c, step:0, maxReached:STEPS.length-1, section:normSection(e.section)}, loadFindings(c))
+    ? Object.assign({screen:"sheet", ch:c, step:0, maxReached:STEPS.length-1, section:normSection(section || e.section)}, loadFindings(c))
     : {screen:"wizard", ch:c, step:stepOf(e.step), maxReached:Math.max(stepOf(e.step), stepOf(e.maxReached)), section:"main"};
   update();
 }

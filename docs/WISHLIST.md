@@ -42,7 +42,7 @@ and that Goes with is mutual.
 ### Wizard
 
 **W122 — Make a copy of a character, from Home.** *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7) · **Goes with:** W38, W147, W181
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7) · **Goes with:** W147, W181
 
 Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
 *To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). Whether copying a locked character gives a locked one or an unlocked draft is a
@@ -531,18 +531,6 @@ then grow the list kind by kind as each behaviour is made data-driven.
 
 ### Files, tabs & the hosted site
 
-**W38 — Two tabs open on one character overwrite each other.** *Claude, raised in S6c · ⏭*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T1, widened 2026-11-27 to tables (TQ4); order approved 2026-11-28, [T1-two-tabs](plans/two-tabs-one-character/T1-two-tabs.md) · **Goes with:** W147, W122
-
-Open the same character in two browser tabs, play in one, then touch anything
-in the other: the second tab saves its older copy over the first's, and the
-play is gone with no warning. The roster (Decision 141) doesn't cause this, and
-the single-slot app had it too, but a list of characters makes several open
-tabs more likely. *The fix:* listen for the `storage` event. When another tab
-writes the entry for the open character, stop saving from this tab and say so,
-with a button to reload from the newer copy. *To respect:* the app works
-without storage, so the listener is guarded like every other read.
-
 **W63 — The hosted sheet is a demo; the full game is a pack you slot in.** *Ken · 🔎 · Rule or shape · raised 2026-10-04 · reopens GQ10 in part*\
 **Plan:** none yet
 
@@ -623,7 +611,7 @@ never needs it, and can't sign in), the player owning the character, and
 `migrate()` as the gate on every copy that comes down.
 
 **W147 — An old file with no TAG opens as a new character every time.** *Claude, from the sheet critique with the TestCharacters · 🔎 · Fix · raised 2026-11-11*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5) · **Goes with:** W38, W122
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5) · **Goes with:** W122
 
 A file saved before characters carried a TAG has no `meta.id`, so `migrate()`
 mints a fresh one on each load (`engine.js`, `newIntakeId()`). Import the same

@@ -3940,6 +3940,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a player loses play to two tabs on one character (W38), or storage fills in play.
      - **Built:** app 0.28.0; the audit plan's S6c. Log 2026-09-25 (S6c).
      → **Superseded in part by Decision 171** — with GM mode on, Home lists tables too, and its Import reads a table file.
+     → **Superseded in part by Decision 325** — a tab holding an older copy than the one stored stops saving and says so.
 
 142. **A Professional's free advantage is marked by `source: "natural"`, and `notes` is only text.**
      *2026-09-25 · Ken + Claude · Touches: advantages, notes, source, naturalAdvantages, Professional, advSpent, canonicalEntry, Admin mode, migrate, undo, audit trail, character schema 0.13, A11, C8*
@@ -4338,6 +4339,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** as 170.
      → **Superseded in part by Decisions 176, 181 and 208** — audit trail is S10's; Import reads packs; the header holds Find and Jot beside the menu.
      → **Superseded in part by Decision 212** — a table is undoable: every change is an entry in its activity log.
+     → **Superseded in part by Decision 325** — the same guard on a table: a tab holding an older copy stops saving and says so.
 
 172. **GM mode's interface is a fifth classic script, `src/ui/gm.js`, after `sheet.js`; its engine stays in `engine.js`.**
      *2026-10-05 · Ken + Claude · Touches: src/ui/gm.js, script order, index.html, build.test.mjs, BROWSER_JS, CODE_FILES, Decision 86, engine.js, Tables section, harness*
@@ -6154,6 +6156,20 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. 323's shape and list are used as merged.
      - **Revisit if:** players stop using the free notes (fold them in, by a migrate step that keeps the text), or a player wants a note shared with the GM.
      - **Built:** app 0.81.0, character schema 0.35 → 0.36 (`migrate()` step), no game-data move (Decision 68), PR (this one), log 2026-11-27 (S30 PR 2).
+
+325. **A tab that isn't holding the newest copy of its character or table stops saving and says so, until the player loads the newer copy or keeps their own.**
+     *2026-11-28 · Ken + Claude · Touches: saveChar, saveTable, lastSaved, lastTableSaved, markExported, markTableExported, openEntry, storage event, stale banner, Home, shadows.char.v1, shadows.table.v1, W38*
+     - **Decided:** Before every write, `saveChar` and `saveTable` read the stored entry. If its `changed` is later than this tab's last write and its content differs, or it's gone, this tab writes nothing and a banner says so. **Load the newer copy** reopens what's stored; **Keep this tab's copy** asks, then writes over it with a later `changed`; a removed entry offers **Save it again** or **Go home**. A `storage` event raises it early and redraws Home. An export or a view change elsewhere moves no `changed` and stales nothing. Drafts and export from a stale tab (marks nothing) follow the same rule.
+     - **Why:** the last writer won, so a second tab silently overwrote play, and undo couldn't help (W38). The save-time check holds where no event arrives; the event is only early.
+     - **Rejected:**
+       - Merging: two patches to one array don't compose, and silently wrong sometimes is worse than a stop.
+       - A heartbeat lock on the first tab: timers, crash recovery, and it blocks reading in a second tab.
+       - `BroadcastChannel`, or warning and still saving: the stored entry is the truth, and a warning arrives after the loss.
+       - Characters only (TQ4): the same code twice.
+       - Comparing the raw stored string: a view change or an export rewrites it with no play in it.
+     - **Replaces:** Decision 141 in part (a save no longer always wins) and 171 in part (a table gets the same guard). Meets 141's and 212's *Revisit if* (W38).
+     - **Revisit if:** a player asks to keep playing in two tabs at once, or a browser is found that throttles the save itself.
+     - **Built:** app 0.82.0, no game-data or schema move, PR #418, log 2026-11-28 (T1).
 
 ## 5. Open Flags
 

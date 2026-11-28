@@ -1723,3 +1723,15 @@ is the place; no new markup in `index.html` beyond what's there); Decision 164
 (focus keeps its place when the rail redraws); and the pinned vitals
 (Decision 160), which take the right side from 1280px, so a GM screen with a
 pinned stat block (W77) and the rail leaves the page the middle.
+
+**W38 — Two tabs open on one character overwrite each other.** → *T1, app 0.82.0, Decision 325 (2026-11-28)* *Claude, raised in S6c · ✅*\
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T1, widened 2026-11-27 to tables (TQ4); order approved 2026-11-28, [T1-two-tabs](plans/two-tabs-one-character/T1-two-tabs.md) · **Goes with:** W147, W122
+
+Open the same character in two browser tabs, play in one, then touch anything
+in the other: the second tab saves its older copy over the first's, and the
+play is gone with no warning. The roster (Decision 141) doesn't cause this, and
+the single-slot app had it too, but a list of characters makes several open
+tabs more likely. *The fix:* listen for the `storage` event. When another tab
+writes the entry for the open character, stop saving from this tab and say so,
+with a button to reload from the newer copy. *To respect:* the app works
+without storage, so the listener is guarded like every other read.

@@ -24,11 +24,16 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.81.1
+## [Unreleased] — app 0.82.0
 
 ### Character sheet
 
+- **Two tabs on one character no longer overwrite each other.** If a character changes in another browser tab, this one stops saving and tells you, with a button to load the newer copy or keep the one you're looking at.
 - **Home sits in the middle of the screen.** The empty column down its left side is gone, and so is the empty band under the header on a phone.
+
+### GM mode
+
+- **The same goes for a table** open in two tabs.
 
 ## v0.81.0 — 2026-11-27
 
