@@ -393,6 +393,7 @@ test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is
     app.click("[data-stale-again]");
     assert.equal(app.window.localStorage.getItem(key), restored, "Save it again overwrote an entry restored elsewhere");
     assert.match(main(app), /changed in another tab/);
+    assert.ok(focused(app).hasAttribute("data-stale-load"), "focus didn't land on the flipped banner");
   }
   {
     const { app, key } = maraOpen();
@@ -411,6 +412,7 @@ test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is
     assert.equal(got.length, 0, "Export the other copy first exported something that wasn't there");
     assert.equal(app.window.localStorage.getItem(key), null, "Keep wrote over a removal");
     assert.match(main(app), /removed in another tab/);
+    assert.ok(focused(app).hasAttribute("data-stale-again"), "focus didn't land on the flipped banner");
   }
 });
 

@@ -1505,6 +1505,8 @@ function staleBannerHtml(kind){
 const focusTitle = () => { const h=$("main") && $("main").querySelector("h1"); if (h) takeFocus(h, true); };
 // Load found it gone since: the removed line, with focus on its first button (the one pressed went with the redraw).
 function staleGone(s){ stale=Object.assign({}, s, { why:"removed" }); renderMain(); takeFocus(document.querySelector("#main [data-stale-again]")); }
+// The banner flipped under a press: the button pressed went with the redraw, so focus lands on the new banner's first button.
+function staleRedrawn(){ renderMain(); takeFocus(document.querySelector("#main .stale-actions button")); }
 function staleLoad(){
   const s=stale; if (!s) return;
   hideUndoToast();   // its Undo belongs to the copy being dropped (the order's §8)
@@ -1535,7 +1537,7 @@ function staleKeepAsk(){
 }
 function staleKeep(exportFirst){
   const s=stale; closeModal(); if (!s) return;
-  if (reflip()){ renderMain(); return; }   // the entry was removed since the banner said changed: nothing to export or keep over
+  if (reflip()){ staleRedrawn(); return; }   // the entry was removed since the banner said changed: nothing to export or keep over
   if (exportFirst){   // the stored copy, so it is the one marked exported
     if (s.kind==="table"){ const e=savedTable(s.id); if (e) exportTable(Engine.migrateTable(clone(e.table))); }
     else { const e=savedChar(s.id); if (e) exportCharacter(Engine.migrate(clone(e.ch))); }
@@ -1546,7 +1548,7 @@ function staleKeep(exportFirst){
 }
 function staleAgain(){
   const s=stale; if (!s) return;
-  if (reflip()){ renderMain(); return; }   // the entry came back elsewhere: saving it again would overwrite it unasked
+  if (reflip()){ staleRedrawn(); return; }   // the entry came back elsewhere: saving it again would overwrite it unasked
   stale=null;
   if (s.kind==="table") lastTableSaved=null; else lastSaved=null;
   update(); focusTitle();
