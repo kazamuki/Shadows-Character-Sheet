@@ -150,7 +150,7 @@ Three work orders, one at a time, in this order: the data-loss fix first.
 | Session | What | Tier | Waits on |
 |---|---|---|---|
 | **T1** | **Built 2026-11-28 (app 0.82.0, Decision 325).** **Two tabs** (3a), order approved 2026-11-28: [`two-tabs-one-character/T1-two-tabs.md`](two-tabs-one-character/T1-two-tabs.md): the save-time check and the stale state in one `shared.js` helper; the banner and its two buttons; the `storage` listener (early warning, Remove, Home re-render); `saveChar` and, per TQ4, `saveTable` | Rule or shape (no save-file shape moves); app minor | TQ1–TQ4 |
-| **T2** | **An old file keeps one TAG** (3b): `migrate()`'s derived TAG; Decision 133's "anything else invalid gets a fresh TAG" changes for an id-less file with a `created` | Rule or shape (no schema bump: the shape doesn't move, the backfill rule does); app patch | TQ5 |
+| **T2** | **An old file keeps one TAG** (3b), order drafted 2026-11-28, not approved: [`two-tabs-one-character/T2-old-file-tag.md`](two-tabs-one-character/T2-old-file-tag.md) (TQ10–TQ12; its pre-flight found the time alone isn't unique): `migrate()`'s derived TAG; Decision 133's "anything else invalid gets a fresh TAG" changes for an id-less file with a `created` | Rule or shape (no schema bump: the shape doesn't move, the backfill rule does); app patch | TQ5 |
 | **T3** | **Make a copy** (3c): Copy on Home's row, the new TAG and `created`, the empty audit trail, the open | Rule or shape; app minor | TQ6, TQ7 |
 
 **T1's test shape** (carried from the first draft): smoke tests in jsdom with two `boot()`s sharing one storage —
