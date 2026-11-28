@@ -346,3 +346,83 @@ test("T1: stale state is page state: it is never written into a character or a t
   assert.ok(!/stale/.test(app.window.localStorage.getItem(key)));
   assert.ok(!/stale/.test(JSON.stringify(app.window.eval("S.ch"))));
 });
+
+// ── Review round: what a failed write, more typing, a second move elsewhere and a caret each did ──
+const throwingSet = app => { const p = app.window.Storage.prototype, real = p.setItem; p.setItem = function () { throw new app.window.DOMException("full", "QuotaExceededError"); }; return () => { p.setItem = real; }; };
+
+test("T1: a first save that threw leaves nothing to be 'removed': the couldn't-save line shows, never the removed banner", () => {
+  const app = boot({ storage: {} });
+  const undo = throwingSet(app);
+  app.click("#btn-new");
+  app.window.eval("S.ch.identity.name = 'One'; update();");
+  app.window.eval("S.ch.identity.name = 'Two'; update();");
+  assert.doesNotMatch(main(app), /another tab/, "a failed write was read as a removal");
+  assert.match(main(app), /couldn't save your last change/);
+  undo();
+  const t = boot({ storage: { ...GM_ON } });
+  const undoT = throwingSet(t);
+  t.click("#btn-run-table"); t.$("#tbl-name").value = "Pier"; t.click("#modal [data-nameyes]");
+  renameTable(t, "A"); renameTable(t, "B");
+  assert.doesNotMatch(main(t), /another tab/, "a failed table write was read as a removal");
+  assert.match(main(t), /couldn't save your last change/);
+  undoT();
+  assert.deepEqual([...app.errors, ...t.errors], []);
+});
+
+test("T1: the banner's count follows typing after it came up", () => {
+  const { app, key } = maraOpen();
+  otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
+  assert.match(main(app), /Nothing here has changed since, so loading it loses nothing/);
+  commitNote(app, "one"); commitNote(app, "two");
+  assert.match(main(app), /drops your last 2 changes here/, "the count stayed at its first value");
+  const { app: t, key: tk } = tableOpen();
+  otherTab.event(t, tk, null, otherTab(t, tk, e => { e.table.meta.name = "Theirs"; }));
+  renameTable(t, "m1"); renameTable(t, "m2");
+  assert.match(main(t), /drops your last \d+ changes? here/);
+});
+
+test("T1: once stale, a Remove undone elsewhere or a change removed elsewhere is re-read before anything writes", () => {
+  {
+    const { app, key } = maraOpen();
+    const saved = app.window.localStorage.getItem(key);
+    app.window.localStorage.removeItem(key);
+    commitNote(app, "B");
+    assert.match(main(app), /removed in another tab/);
+    app.window.localStorage.setItem(key, JSON.stringify(Object.assign(JSON.parse(saved), { changed: "2999-01-01T00:00:00.000Z" })));
+    const restored = app.window.localStorage.getItem(key);
+    app.click("[data-stale-again]");
+    assert.equal(app.window.localStorage.getItem(key), restored, "Save it again overwrote an entry restored elsewhere");
+    assert.match(main(app), /changed in another tab/);
+  }
+  {
+    const { app, key } = maraOpen();
+    otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
+    app.window.localStorage.removeItem(key);
+    otherTab.event(app, key);
+    assert.match(main(app), /removed in another tab/, "the event didn't flip changed to removed");
+  }
+  {
+    const { app, key } = maraOpen();
+    const got = withDownloads(app);
+    otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
+    app.click("[data-stale-keep]");
+    app.window.localStorage.removeItem(key);   // removed while the ask is open, no event
+    app.click("#modal [data-staleexport]");
+    assert.equal(got.length, 0, "Export the other copy first exported something that wasn't there");
+    assert.equal(app.window.localStorage.getItem(key), null, "Keep wrote over a removal");
+    assert.match(main(app), /removed in another tab/);
+  }
+});
+
+test("T1: the stale redraw keeps the caret in a Notes textarea", () => {
+  const { app, key } = maraOpen();
+  commitNote(app, "hello world");
+  app.click('[data-sec="notes"]');
+  const ta = app.$("textarea[data-notes]");
+  ta.focus(); ta.setSelectionRange(5, 5);
+  otherTab.event(app, key, null, otherTab(app, key, e => { e.ch.notes = "A"; }));
+  const now = app.$("textarea[data-notes]");
+  assert.equal(app.window.document.activeElement, now, "focus left the field");
+  assert.equal(now.selectionStart, 5, "the caret reset");
+  app.window.eval("S.ch.notes='x'; update(false);");
+});

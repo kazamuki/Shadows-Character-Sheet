@@ -197,7 +197,7 @@ function freshness(kind, id, last){
   if (!last || last.id!==id) return { s:"fresh" };
   let raw;
   try{ raw=localStorage.getItem(staleKey(kind, id)); }catch(e){ return { s:"unknown" }; }
-  if (raw===null) return { s:"removed" };
+  if (raw===null) return { s: last.raw==null ? "fresh" : "removed" };   // a first write that threw left nothing to remove (Decision 325)
   if (raw===last.raw) return { s:"fresh" };
   let v=null; try{ v=JSON.parse(raw); }catch(e){ return { s:"unknown" }; }
   const b=bodyOf(kind, v); if (!b) return { s:"unknown" };
@@ -209,10 +209,32 @@ function freshness(kind, id, last){
 function markStale(kind, id, why){
   if (stale && stale.kind===kind && stale.id===id && stale.why===why) return false;
   const last = kind==="table" ? lastTableSaved : lastSaved, cur = kind==="table" ? S.table : S.ch;
-  let lost=null;
-  try{ if (cur && last && JSON.stringify(cur)!==last.json) lost=Math.max(0, (Array.isArray(cur.audit) ? cur.audit.length : 0) - (last.auditLen||0)); }catch(e){}
-  stale={ kind, id, why, lost };
+  stale={ kind, id, why };
   return true;
+}
+// What loading the newer copy would drop: the trail entries this tab made since its last write; null when this tab's copy is unchanged
+// since. Counted at every draw, so typing after the banner came up is in it.
+function lostNow(kind){
+  const last = kind==="table" ? lastTableSaved : lastSaved, cur = kind==="table" ? S.table : S.ch;
+  try{ if (cur && last && JSON.stringify(cur)!==last.json) return Math.max(0, (Array.isArray(cur.audit) ? cur.audit.length : 0) - (last.auditLen||0)); }catch(e){}
+  return null;
+}
+// Once stale, the stored entry can still move: a Remove undone elsewhere, or a changed entry removed. Re-read why; true if it flipped.
+function reflip(){
+  const s=stale; if (!s) return false;
+  let raw; try{ raw=localStorage.getItem(staleKey(s.kind, s.id)); }catch(e){ return false; }
+  const why = raw===null ? "removed" : "changed";
+  if (why===s.why) return false;
+  stale=Object.assign({}, s, { why });
+  return true;
+}
+// A redraw for the stale state keeps the caret: the focus comes back through keepPlace, but a textarea's selection would reset to 0.
+function redrawStale(){
+  const f=document.activeElement, m=$("main");
+  const key = f && /^(INPUT|TEXTAREA)$/.test(f.tagName||"") && m && m.contains(f) ? dataKey(f) : null;
+  let a=null, b=null; if (key){ try{ a=f.selectionStart; b=f.selectionEnd; }catch(e){} }
+  renderMain();
+  if (key && a!==null){ const g=document.activeElement; if (g && g.matches && g.matches(key)){ try{ g.setSelectionRange(a, b); }catch(e){} } }
 }
 // The save-time check: may this tab write? Takes what a "moved" or untouched-but-exported entry says (its `changed` and `exported`).
 function mayWrite(kind, id, last){
@@ -229,7 +251,7 @@ function mayWrite(kind, id, last){
 function openIsStale(kind, id){
   if (stale && stale.kind===kind && stale.id===id) return true;
   const f=freshness(kind, id, kind==="table" ? lastTableSaved : lastSaved);
-  if (f.s==="changed" || f.s==="removed"){ if (markStale(kind, id, f.s)) renderMain(); return true; }
+  if (f.s==="changed" || f.s==="removed"){ if (markStale(kind, id, f.s)) redrawStale(); return true; }
   return false;
 }
 function saveChar(){
@@ -372,7 +394,7 @@ function update(rerenderMain=true){
   saveChar();
   if (S.screen==="table") saveTable();   // gm.js (Decision 172)
   if (rerenderMain){ renderMain(); sweepTip(); }
-  else if (stale!==wasStale) renderMain();   // a refused save must show the banner now: typing in Notes skips the redraw (Decision 325)
+  else if (stale!==wasStale) redrawStale();   // a refused save must show the banner now: typing in Notes skips the redraw (Decision 325)
   renderLedger(); renderVitals();
   playBeats();   // last: the drawer and the popover are drawn by now (Decision 316)
   if (S.screen==="table"){ paintTonight(); playTableBeats(); }   // gm.js: update(false) skips renderTable, and the strip reports exactly those changes (Decision 270); the table's beats play on the same update (Decision 318)
@@ -1473,7 +1495,7 @@ function staleBannerHtml(kind){
   if (s.why==="removed")
     return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} was removed in another tab.</b> Nothing here is being saved.</div>
       <div class="stale-actions"><button class="btn primary sm" data-stale-again>Save it again</button><button class="btn sm" data-stale-home>Go home</button></div></div>`;
-  const n=s.lost;
+  const n=lostNow(kind);
   const second = n>0 ? `Loading it drops your last ${n+" change"+(n===1?"":"s")} here.`
     : n===0 ? "Loading it drops your changes here." : "Nothing here has changed since, so loading it loses nothing.";
   return `<div class="import-issues stale-banner" role="alert"><div class="stale-msg"><b>This ${what} changed in another tab.</b> Nothing here is being saved. ${second}</div>
@@ -1513,6 +1535,7 @@ function staleKeepAsk(){
 }
 function staleKeep(exportFirst){
   const s=stale; closeModal(); if (!s) return;
+  if (reflip()){ renderMain(); return; }   // the entry was removed since the banner said changed: nothing to export or keep over
   if (exportFirst){   // the stored copy, so it is the one marked exported
     if (s.kind==="table"){ const e=savedTable(s.id); if (e) exportTable(Engine.migrateTable(clone(e.table))); }
     else { const e=savedChar(s.id); if (e) exportCharacter(Engine.migrate(clone(e.ch))); }
@@ -1523,6 +1546,7 @@ function staleKeep(exportFirst){
 }
 function staleAgain(){
   const s=stale; if (!s) return;
+  if (reflip()){ renderMain(); return; }   // the entry came back elsewhere: saving it again would overwrite it unasked
   stale=null;
   if (s.kind==="table") lastTableSaved=null; else lastSaved=null;
   update(); focusTitle();
@@ -1541,9 +1565,10 @@ function onOtherTab(ev){
     const id = kind==="table" ? (S.table && S.table.meta && S.table.meta.id) : kind ? intakeOf(S.ch) : "";
     if (!id || (k!==null && k!==staleKey(kind, id))) return;
     const last = kind==="table" ? lastTableSaved : lastSaved;
-    if (!last || last.id!==id || (stale && stale.kind===kind && stale.id===id)) return;
+    if (!last || last.id!==id) return;
+    if (stale && stale.kind===kind && stale.id===id){ if (reflip()) redrawStale(); return; }
     const f=freshness(kind, id, last);
-    if ((f.s==="changed" || f.s==="removed") && markStale(kind, id, f.s)) renderMain();
+    if ((f.s==="changed" || f.s==="removed") && markStale(kind, id, f.s)) redrawStale();
   }catch(e){}
 }
 function bindStaleBanner(){
