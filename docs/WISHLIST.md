@@ -611,7 +611,7 @@ never needs it, and can't sign in), the player owning the character, and
 `migrate()` as the gate on every copy that comes down.
 
 **W147 — An old file with no TAG opens as a new character every time.** *Claude, from the sheet critique with the TestCharacters · 🔎 · Fix · raised 2026-11-11*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5; order [`T2-old-file-tag.md`](plans/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12) · **Goes with:** W122
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5; order approved 2026-11-28, [`T2-old-file-tag.md`](plans/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12 on their defaults) · **Goes with:** W122
 
 A file saved before characters carried a TAG has no `meta.id`, so `migrate()`
 mints a fresh one on each load (`engine.js`, `newIntakeId()`). Import the same

@@ -2,9 +2,10 @@
 
 **Plan:** [`../two-tabs-one-character.md`](../two-tabs-one-character.md), session T2 (§3b). **The ask:** W147 (Claude, from the
 sheet critique with the TestCharacters). TQ5 was answered on its default, 2026-11-27: "TAG from its created date".
-**Status:** **drafted 2026-11-28** by Claude (Opus, T1's reviewer), at Ken's request through the conductor. **Not approved.**
-TQ10–TQ12 (§4) are open, and **TQ10 changes how TQ5's answer is built**. The pre-flight shows that the plan's rule as written
-loses a character (below).
+**Status:** **drafted 2026-11-28** by Claude (Opus, T1's reviewer), at Ken's request through the conductor. **Approved by Ken 2026-11-28**, in the conductor session ("Approve,
+defaults"): TQ10 (a) the TAG from `created` and the trimmed name; TQ11 (a) a file with a valid `created` is seated; TQ12 (a)
+the lookup by `created` and name. **TQ10 changes how TQ5's answer is built**: the pre-flight shows that the plan's rule as
+written loses a character (below).
 **Branch:** from `main`; PR to `main`. Nothing ships switched off.
 **Runs beside:** nothing. T3 (Copy) follows.
 
