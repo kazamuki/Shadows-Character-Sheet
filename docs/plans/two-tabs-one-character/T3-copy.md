@@ -3,8 +3,8 @@
 **Plan:** [`../two-tabs-one-character.md`](../two-tabs-one-character.md), session T3 (§3c). **The ask:** W122 (Claude, from
 P13). TQ6 was answered on its default, 2026-11-27: "Exact copy, draft later" (the draft copy is W181). TQ7 was answered
 on its default: no Copy on a table.
-**Status:** **drafted 2026-11-30** by Claude (Opus, T2's reviewer), at Ken's request through the conductor. Waiting on
-Ken's approval and on TQ13 and TQ14 (§4).
+**Status:** **drafted 2026-11-30** by Claude (Opus, T2's reviewer), at Ken's request through the conductor. **Approved by Ken
+2026-11-30**, in the conductor session ("Approve"): TQ13 (a) "<name> (copy)"; TQ14 (a) "Opens the copy".
 **Branch:** from `main`; PR to `main`. Nothing ships switched off.
 **Runs beside:** nothing. It is the plan's last session.
 
