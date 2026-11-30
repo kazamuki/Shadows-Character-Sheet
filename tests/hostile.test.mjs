@@ -16,7 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, loadEngine } from "./harness.mjs";
-import { edit, openSheet, writtenInCharacter, activeChar } from "./smokekit.mjs";
+import { edit, openSheet, writtenInCharacter, activeChar, importFile } from "./smokekit.mjs";
 
 const { Engine, D } = loadEngine();
 
@@ -1820,4 +1820,44 @@ test("a hostile entry in storage under an open character or table: a commit and 
     app.window.dispatchEvent(new app.window.StorageEvent("storage", { key, newValue: bad }));
     assert.deepEqual(app.errors, [], `a table entry of ${bad}`);
   }
+});
+
+// Decision 326: an old file's TAG is derived from its created and its name, and the name is the file's to choose.
+test("a hostile name on an untagged file derives a valid TAG, renders as text on Home and the sheet, and a table copy keyed by it is kept", async () => {
+  const MADE = "2026-09-23T03:05:27.428Z";
+  const names = [P("name"), "x".repeat(100000), { toString: () => "boom" }, ["a", "b"], "__proto__", "  padded  "];
+  for (const name of names) {
+    const c = Engine.newCharacter();
+    c.identity.name = name; c.meta.created = MADE; delete c.meta.id;
+    const m = Engine.migrate(JSON.parse(JSON.stringify(c)));
+    assert.ok(Engine.isIntakeId(m.meta.id), `a TAG wasn't derived for ${String(name).slice(0, 20)}`);
+    assert.doesNotThrow(() => Engine.tagFromMade(MADE, name));
+    assert.ok(Engine.isIntakeId(Engine.tagFromMade(MADE, name)));
+  }
+  assert.equal(({}).pwned, undefined);
+
+  // Imported on Home and opened: the name is text everywhere it is drawn.
+  const hostile = hostileCharacter();
+  hostile.meta.created = MADE; delete hostile.meta.id;
+  const app = boot();
+  await importFile(app, hostile);
+  assert.deepEqual(injected(app, "sheet"), [], "the name reached the sheet as markup");
+  app.click("[data-menu-toggle]"); app.click("[data-home]");
+  assert.deepEqual(injected(app, "home"), [], "the name reached Home as markup");
+  assert.deepEqual(app.errors, []);
+
+  // A table copy keyed under the file's derived TAG is kept, as one that carried that TAG would be.
+  const old = Engine.newCharacter();
+  old.identity.name = P("name"); old.creation.locked = true; old.meta.created = MADE; delete old.meta.id;
+  const tag = Engine.migrate(JSON.parse(JSON.stringify(old))).meta.id;
+  const t = Engine.newTable("Hostile");
+  const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
+  t.players.find(p => p.id === pid).seats.push({ tag, status: "active", names: [] });
+  t.copies = [{ tag, importedAt: "2026-10-01T10:00:00.000Z", character: old }];
+  const kept = Engine.migrateTable(JSON.parse(JSON.stringify(t)));
+  assert.deepEqual(Array.from(kept.copies, x => x.tag), [tag], "a copy under its own derived TAG was dropped");
+  // The same copy, but with the TAG written into the file, reads the same: a hostile file could always write one.
+  const tagged = JSON.parse(JSON.stringify(old)); tagged.meta.id = tag;
+  const t2 = JSON.parse(JSON.stringify(t)); t2.copies = [{ tag, importedAt: "2026-10-01T10:00:00.000Z", character: tagged }];
+  assert.deepEqual(Array.from(Engine.migrateTable(t2).copies, x => x.character.meta.id), [tag]);
 });

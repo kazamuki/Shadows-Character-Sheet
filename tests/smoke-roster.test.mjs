@@ -510,3 +510,66 @@ test("Z1 9: a Ghost TAG and a TAGless number read as before, with the new bars",
   assert.equal(off.$("#main .intake .intake-no").textContent, bare.meta.id.slice(4));
   assert.equal(barsOf(off.$("#main .intake")), runsOf(bare.meta.id), "a TAGless number's bars are still the stored TAG's");
 });
+
+// ── Decision 326 (W147): an old file with no TAG keeps one TAG ───────────
+// Built like the files from before TAGs: no meta.id, the same created on three (a script made them).
+const ONE_MS = "2026-09-23T03:05:27.428Z";
+const oldFile = (name, created = ONE_MS, updated = "2026-09-23T03:05:27.469Z") => {
+  const c = named(name);
+  delete c.meta.id; c.meta.created = created; c.meta.updated = updated; c.meta.schemaVersion = "0.8";
+  return c;
+};
+const PIN = { "Dax Harlan": "TAG-YJ2C-K2VJ-5CCR", "Juno Reyes": "TAG-SPB4-6FMR-SC3R", "Wren Calloway": "TAG-QCET-JSGB-BD8D", "Kade Mercer": "TAG-G8KD-7DKB-JH27" };
+
+test("326: an old file imported twice is one character", async () => {
+  const app = boot();
+  withDownloads(app);
+  await importFile(app, oldFile("Dax Harlan"));
+  assert.equal(app.$("#modal[open]"), null);
+  sheetHome(app);
+  await importFile(app, oldFile("Dax Harlan"));
+  assert.equal(app.$("#modal[open]"), null, "the same old file asked, or was taken for another character");
+  sheetHome(app);
+  assert.deepEqual(app.$$("#main .roster-card .roster-name").map(n => n.textContent), ["Dax Harlan"]);
+  assert.deepEqual(app.errors, []);
+});
+
+test("326: three old files from one millisecond are three characters, and a fourth is a fourth", async () => {
+  const app = boot();
+  withDownloads(app);
+  for (const [name, at] of [["Dax Harlan", ONE_MS], ["Juno Reyes", ONE_MS], ["Wren Calloway", ONE_MS], ["Kade Mercer", "2026-09-23T03:05:27.426Z"]]) {
+    await importFile(app, oldFile(name, at, name === "Juno Reyes" ? "2026-09-23T03:05:27.471Z" : undefined));
+    assert.equal(app.$("#modal[open]"), null, `${name} asked to replace someone`);
+    sheetHome(app);
+  }
+  assert.deepEqual(app.$$("#main .roster-card .roster-name").map(n => n.textContent).sort(), ["Dax Harlan", "Juno Reyes", "Kade Mercer", "Wren Calloway"]);
+  for (const [name, tag] of Object.entries(PIN)) assert.equal(entryOf(app, tag).ch.identity.name, name, `${name} isn't stored under its pinned TAG`);
+  assert.deepEqual(app.errors, []);
+});
+
+test("326: an old file whose character is already on Home under another TAG asks before it replaces", async () => {
+  const refreshed = Engine.migrate(named("Dax Harlan"));
+  refreshed.meta.created = ONE_MS; refreshed.meta.updated = "2026-11-12T10:00:00.000Z"; refreshed.notes = "played since";
+  const app = boot({ storage: { ["shadows.char.v1." + refreshed.meta.id]: { ch: refreshed, step: 0, maxReached: 0, section: "main", changed: refreshed.meta.updated, exported: refreshed.meta.updated } } });
+  withDownloads(app);
+  await importFile(app, oldFile("Dax Harlan"));
+  assert.ok(app.$("#modal[open]"), "no ask: the old file was added as a second Dax");
+  assert.match(app.$("#modal").textContent, /Open an older copy of Dax Harlan\?/);
+  app.click("#modal [data-modalclose]");
+  assert.equal(charKeys(app).length, 1, "Cancel still added a second Dax");
+  assert.equal(entryOf(app, refreshed.meta.id).ch.notes, "played since", "Dax's play was lost");
+  assert.deepEqual(app.errors, []);
+});
+
+test("326: a Dax made at another time, and another name made at the same time, are added without asking", async () => {
+  const refreshed = Engine.migrate(named("Dax Harlan"));
+  refreshed.meta.created = ONE_MS; refreshed.meta.updated = "2026-11-12T10:00:00.000Z";
+  const app = boot({ storage: { ["shadows.char.v1." + refreshed.meta.id]: { ch: refreshed, step: 0, maxReached: 0, section: "main", changed: refreshed.meta.updated, exported: null } } });
+  withDownloads(app);
+  await importFile(app, oldFile("Dax Harlan", "2026-09-23T03:05:27.426Z"));
+  assert.equal(app.$("#modal[open]"), null);
+  sheetHome(app);
+  await importFile(app, oldFile("Juno Reyes"));
+  assert.equal(app.$("#modal[open]"), null);
+  assert.equal(charKeys(app).length, 3, "a different character was read as Dax");
+});

@@ -337,13 +337,25 @@ test("255: a batch that seats two shows its notice without an Undo, the card rea
   const app = fresh();
   addPlayer(app, "Brogan");
   const hurt = dez(); hurt.trackers.damage = 40;
-  const noTag = charFile("Vex", "2026-10-02T10:00:00.000Z"); delete noTag.meta.id;
+  const noTag = charFile("Vex", "2026-10-02T10:00:00.000Z"); delete noTag.meta.id; delete noTag.meta.created;   // no created either: an old file that has one is seated (Decision 326)
   await pickFiles(app, importBtn(app, "Brogan"), [hurt, wren(), noTag]);
   assert.equal(cards(app).length, 2);
   assert.match(app.$("#undotoast").textContent, /Seated Dez[\s\S]*Seated Wren[\s\S]*file2\.json: Vex has no TAG yet\. Open the file on Home, then export it again\./);
   assert.equal(app.$("[data-toastundo]"), null, "a batch of two has no Undo that takes back one");
   assert.match(cardLines(cards(app)[0])[0], /^HP −\d+\/\d+/, "past zero reads as the sheet's −N");
   assert.doesNotMatch(cards(app)[1].textContent, /Pain Lv/, "an unhurt character has no Pain line");
+  assert.deepEqual(app.errors, []);
+});
+
+test("326: an old file onto a player is seated, and the same file again isn't seated twice", async () => {
+  const app = fresh();
+  addPlayer(app, "Brogan");
+  const old = charFile("Vex", "2026-10-02T10:00:00.000Z"); delete old.meta.id; old.meta.created = "2026-09-23T03:05:27.428Z";
+  await pickFiles(app, importBtn(app, "Brogan"), [old]);
+  assert.equal(cards(app).length, 1, "an old file with a created wasn't seated");
+  assert.match(app.$("#undotoast").textContent, /Seated Vex/);
+  await pickFiles(app, importBtn(app, "Brogan"), [old]);
+  assert.equal(cards(app).length, 1, "the same old file seated twice");
   assert.deepEqual(app.errors, []);
 });
 

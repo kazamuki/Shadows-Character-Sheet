@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.82.0",
+    "version": "0.82.1",
     "date": null,
     "intro": [],
     "items": [],
@@ -11,13 +11,15 @@ window.SHADOWS_CHANGELOG = [
         "title": "Character sheet",
         "items": [
           "**Two tabs on one character no longer overwrite each other.** If a character changes in another browser tab, this one stops saving and tells you, with a button to load the newer copy or keep the one you're looking at.",
+          "**An old character file opens as the same character every time.** Importing a file from before characters had a TAG used to add a second copy each time; now it updates the one you have.",
           "**Home sits in the middle of the screen.** The empty column down its left side is gone, and so is the empty band under the header on a phone."
         ]
       },
       {
         "title": "GM mode",
         "items": [
-          "**The same goes for a table** open in two tabs."
+          "**The same goes for a table** open in two tabs.",
+          "**An old file can be seated at a table** instead of being turned away."
         ]
       }
     ]

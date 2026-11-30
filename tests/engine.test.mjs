@@ -2654,6 +2654,77 @@ test("Decision 133: a 0.11 NCR- number becomes a TAG with the same twelve charac
   assert.equal(Engine.migrate(JSON.parse(JSON.stringify(m))).meta.id, "TAG-7K2M-Q9XD-4HNB", "the carried-over TAG didn't hold");
 });
 
+/** An id-less file from before TAGs, as a script or an old export made it (Decision 326). */
+function oldFile(name, created) {
+  const c = subject();
+  c.identity.name = name; c.meta.created = created;
+  delete c.meta.id; c.meta.schemaVersion = "0.8";
+  return c;
+}
+const ONE_MS = "2026-09-23T03:05:27.428Z";
+const DAX = "TAG-YJ2C-K2VJ-5CCR", JUNO = "TAG-SPB4-6FMR-SC3R", WREN = "TAG-QCET-JSGB-BD8D", KADE = "TAG-G8KD-7DKB-JH27", NONAME = "TAG-FN35-5RE8-EPBF";
+
+test("326: an untagged file's TAG comes from when it was made and its name, the same every time", () => {
+  const got = [["Dax Harlan", ONE_MS, DAX], ["Juno Reyes", ONE_MS, JUNO], ["Wren Calloway", ONE_MS, WREN],
+    ["Kade Mercer", "2026-09-23T03:05:27.426Z", KADE], ["  Dax Harlan  ", ONE_MS, DAX], ["", ONE_MS, NONAME]];
+  for (const [name, at, want] of got) {
+    const m = Engine.migrate(oldFile(name, at));
+    assert.equal(m.meta.id, want, `${JSON.stringify(name)}`);
+    assert.equal(Engine.migrate(JSON.parse(JSON.stringify(m))).meta.id, want, "migrating it again moved its TAG");
+    assert.equal(Engine.migrate(oldFile(name, at)).meta.id, want, "a second load gave another TAG");
+  }
+});
+
+test("326: two characters made in one millisecond keep two TAGs", () => {
+  const ids = ["Dax Harlan", "Juno Reyes", "Wren Calloway"].map(n => Engine.migrate(oldFile(n, ONE_MS)).meta.id);
+  assert.equal(new Set(ids).size, 3);
+  assert.deepEqual(ids, [DAX, JUNO, WREN]);
+});
+
+test("326: a file with no usable created still gets a random TAG", () => {
+  for (const junk of [undefined, "", "2026", "2026-09-23", "2026-13-40T99:99:99.999Z", "2026-09-23T03:05:27Z", "2026-09-23T03:05:27.428+00:00", 42, null, {}, []]) {
+    const mk = () => { const c = oldFile("Dax Harlan", junk); if (junk === undefined) delete c.meta.created; return c; };
+    const a = Engine.migrate(mk()).meta.id, b = Engine.migrate(mk()).meta.id;
+    assert.ok(Engine.isIntakeId(a) && Engine.isIntakeId(b), `${JSON.stringify(junk)}`);
+    assert.notEqual(a, b, `${JSON.stringify(junk)} gave the same TAG twice`);
+  }
+  const c = Engine.migrate(oldFile("Dax Harlan", undefined));
+  assert.equal(c.meta.created, undefined, "migrate() invented a time (Decision 63)");
+});
+
+test("326: an NCR- number and a real TAG are kept, whatever created says", () => {
+  const n = oldFile("Dax Harlan", ONE_MS); n.meta.id = "NCR-7K2M-Q9XD-4HNB";
+  assert.equal(Engine.migrate(n).meta.id, "TAG-7K2M-Q9XD-4HNB");
+  const t = oldFile("Dax Harlan", ONE_MS); t.meta.id = "TAG-AAAA-BBBB-CCCC";
+  assert.equal(Engine.migrate(t).meta.id, "TAG-AAAA-BBBB-CCCC");
+});
+
+test("326: fileTag, madeAt, tagFromMade and untaggedMatch are total", () => {
+  for (const junk of [null, undefined, 5, "x", [], {}, { meta: "x" }, { meta: { id: 5, created: 5 }, identity: 3 }]) {
+    assert.doesNotThrow(() => { Engine.madeAt(junk); Engine.fileTag(junk); Engine.untaggedMatch(junk, junk); Engine.untaggedMatch(oldFile("A", ONE_MS), [junk, null, 5]); });
+    assert.equal(Engine.fileTag(junk), null);
+    assert.ok(Engine.isIntakeId(Engine.tagFromMade(junk, junk)));
+  }
+  assert.equal(Engine.madeAt("2026"), null);
+  assert.equal(Engine.madeAt(ONE_MS), ONE_MS);
+  assert.equal(Engine.fileTag({ meta: { id: "NCR-7K2M-Q9XD-4HNB" } }), "TAG-7K2M-Q9XD-4HNB");
+});
+
+test("326: untaggedMatch takes only the same created and name, and the newest of two", () => {
+  const mk = (name, created, updated, id) => { const c = oldFile(name, created); c.meta.id = id; c.meta.updated = updated; return c; };
+  const raw = oldFile("Dax Harlan", ONE_MS);
+  const list = [mk("Dax Harlan", ONE_MS, "2026-10-01T00:00:00.000Z", "TAG-AAAA-AAAA-AAAA"),
+    mk("Dax Harlan", ONE_MS, "2026-10-05T00:00:00.000Z", "TAG-BBBB-BBBB-BBBB"),
+    mk("Juno Reyes", ONE_MS, "2026-10-09T00:00:00.000Z", "TAG-CCCC-CCCC-CCCC"),
+    mk("Dax Harlan", "2026-09-23T03:05:27.426Z", "2026-10-09T00:00:00.000Z", "TAG-DDDD-DDDD-DDDD")];
+  assert.equal(Engine.untaggedMatch(raw, list), "TAG-BBBB-BBBB-BBBB");
+  assert.equal(Engine.untaggedMatch(raw, list.slice(2)), null, "a different name or created was adopted");
+  assert.equal(Engine.untaggedMatch(raw, [mk("  Dax Harlan ", ONE_MS, "2026-10-01T00:00:00.000Z", "TAG-EEEE-EEEE-EEEE")]), "TAG-EEEE-EEEE-EEEE");
+  const tagged = oldFile("Dax Harlan", ONE_MS); tagged.meta.id = "TAG-FFFF-FFFF-FFFF";
+  assert.equal(Engine.untaggedMatch(tagged, list), null, "a file with its own TAG was looked up");
+  assert.equal(Engine.untaggedMatch(oldFile("Dax Harlan", "2026"), list), null);
+});
+
 test("W31: a held Ghost TAG names the TAG and says what it is; the number never moves", () => {
   const c = subject();
   const id = c.meta.id;
@@ -11816,7 +11887,7 @@ test("254: a removed seat's copy outlives other undos, so the dialog's promise h
 test("255: a file with no TAG is refused, writing nothing, and a non-character object isn't called a draft", () => {
   const { t, pid } = seated();
   const before = plain(t);
-  const noTag = seatFile("Vex", "2026-10-01T10:00:00.000Z"); delete noTag.meta.id;
+  const noTag = seatFile("Vex", "2026-10-01T10:00:00.000Z"); delete noTag.meta.id; delete noTag.meta.created;   // no created either: Decision 326 seats the rest
   const r = Engine.importSeat(t, pid, noTag);
   eq([r.ok, r.why], [false, "Vex has no TAG yet. Open the file on Home, then export it again."]);
   assert.equal(Engine.importSeat(t, pid, noTag).ok, false, "the same file twice seats nothing");
@@ -11825,6 +11896,35 @@ test("255: a file with no TAG is refused, writing nothing, and a non-character o
   eq(t, before, "nothing is written");
   const old = seatFile("Old", "2026-10-01T10:00:00.000Z"); old.meta.id = "NCR-AAAA-BBBB-CCCC";
   assert.ok(Engine.importSeat(t, pid, old).ok, "an NCR- id is a TAG migrate() converts");
+});
+
+test("326: importSeat seats an untagged file with a created, and the same file again is the same copy", () => {
+  const { t, pid } = seated();
+  const f = seatFile("Vex", "2026-10-01T10:00:00.000Z"); delete f.meta.id; f.meta.created = ONE_MS;
+  const a = Engine.importSeat(t, pid, f);
+  eq([a.ok, a.did, a.tag], [true, "seated", Engine.tagFromMade(ONE_MS, "Vex")]);
+  const b = Engine.importSeat(t, pid, f);
+  eq([b.ok, b.did, b.tag], [true, "same", a.tag]);
+  eq([t.players[0].seats.length, t.copies.length], [2, 2]);
+  const g = seatFile("Vex", "2026-10-01T10:00:00.000Z"); delete g.meta.id; delete g.meta.created;
+  assert.equal(Engine.importSeat(t, pid, g).why, "Vex has no TAG yet. Open the file on Home, then export it again.");
+});
+
+test("326: importSeat reads an untagged file as the seat whose copy has its created and name", () => {
+  const t = Engine.newTable("Seats");
+  const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
+  const refreshed = seatFile("Dax Harlan", "2026-11-12T10:00:00.000Z"); refreshed.meta.id = "TAG-SERS-5VDS-4TQR"; refreshed.meta.created = ONE_MS;
+  const r0 = Engine.importSeat(t, pid, refreshed);
+  assert.ok(r0.ok, r0.why);
+  const old = seatFile("Dax Harlan", "2026-09-23T03:05:27.469Z"); delete old.meta.id; old.meta.created = ONE_MS;
+  const before = plain(t);
+  const r = Engine.importSeat(t, pid, old);
+  eq([r.ok, r.older, r.tag], [false, true, r0.tag]);
+  eq(t, before, "nothing is written");
+  const other = seatFile("Juno Reyes", "2026-09-23T03:05:27.469Z"); delete other.meta.id; other.meta.created = ONE_MS;
+  const o = Engine.importSeat(t, pid, other);
+  eq([o.ok, o.did, o.tag], [true, "seated", JUNO], "a different name was read as Dax's seat");
+  eq(t.players[0].seats.length, 2);
 });
 
 test("255: seatView carries the sheet's own HP past zero and Pain's down, for the card to read", () => {

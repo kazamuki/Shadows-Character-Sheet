@@ -1735,3 +1735,16 @@ tabs more likely. *The fix:* listen for the `storage` event. When another tab
 writes the entry for the open character, stop saving from this tab and say so,
 with a button to reload from the newer copy. *To respect:* the app works
 without storage, so the listener is guarded like every other read.
+
+**W147 — An old file with no TAG opens as a new character every time.** → *T2, app 0.82.1, Decision 326 (2026-11-30)* *Claude, from the sheet critique with the TestCharacters · ✅ · Fix · raised 2026-11-11*\
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5; order approved 2026-11-28, [`T2-old-file-tag.md`](plans/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12 on their defaults) · **Goes with:** W122
+
+A file saved before characters carried a TAG has no `meta.id`, so `migrate()`
+mints a fresh one on each load (`engine.js`, `newIntakeId()`). Import the same
+old file twice and Home shows two copies of the character. The older-copy guard
+(B18) can't help, because the two never share an id. Four of the five local
+test characters were like this. *To respect:* `migrate()` stays total and keeps
+minting for a file that truly has none (constraints 8 and 10); a player
+importing a different character with the same name must still get a second
+entry. One shape to weigh is matching an id-less file to a saved character by
+`meta.created` and name, with the player confirming.
