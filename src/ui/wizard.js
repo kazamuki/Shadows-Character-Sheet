@@ -962,13 +962,13 @@ function renderHome(){
       if ((kind==="table" || kind==="pack") && featureOn("gm")){ gmImportFile(raw, kind, f.name); return; }
       if (kind!=="character"){ notice(featureOn("gm") ? GM_NOT_A_FILE : "That file isn't a character."); return; }
       let c;
-      const asRead=JSON.parse(JSON.stringify(raw));   // migrate() fills raw's own TAG in, so what the file brought is read before it
+      const asRead=clone(raw);   // migrate() fills raw's own TAG in, so what the file brought is read before it
       try{ c=Engine.migrate(raw); }
       catch(err){ notice("That file didn't parse as a character: "+err.message); return; }
       // An old file with no TAG: if this browser already holds that character (same created
       // and name) under another TAG, read the file as it, so the older-copy ask decides (Decision 326).
       if (!savedChar(intakeOf(c)) && Engine.fileTag(asRead)===null){
-        const hit=Engine.untaggedMatch(asRead, rosterEntries().map(e=>Engine.migrate(JSON.parse(JSON.stringify(e.ch)))));
+        const hit=Engine.untaggedMatch(asRead, rosterEntries().map(e=>Engine.migrate(clone(e.ch))));
         if (hit) c.meta.id=hit;
       }
       const locked=!!(c.creation && c.creation.locked), id=intakeOf(c);
