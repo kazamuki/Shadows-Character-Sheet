@@ -3833,6 +3833,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** W31 gives the character a way to be TAGless or carry a Ghost TAG, which changes the label, never the stored number.
      - **Built:** app 0.24.1, character schema 0.12; `engine.test.mjs` and `smoke.test.mjs` (Decision 133), mutation-tested.
      → **Superseded in part by Decisions 146 and 155** — 146: a held Ghost TAG labels the TAG. 155: a TAGless character's number is shown without the TAG- prefix.
+     → **Superseded in part by Decision 326** — a file with no TAG and a valid created gets a TAG derived from it and its name, not a random one.
 
 134. **Focused Skills are data: ids, a category pick and an all-skills price, read by one generic reader.**
      *2026-09-24 · Ken + Claude · Touches: focusedSkills, focusedSkillPicks, Focused Skill Max Bonus, maxSkillRank, skillRankCap, canBoost, ipCost, ip.skillIncreaseCost, Jack of All Trades, Mercenary, Cleaner, Natural Advantages, focusedSkills panel, specializationText panel, A8, B12–B14, F33*
@@ -5387,6 +5388,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** S3c builds the read-only sheet (a card opens it), GQ1 reorders the tabs, or a GM wants a seat moved between players without a re-import.
      - **Built:** table schema 0.18, switched off (173); PR #268; log 2026-10-29 (S3b).
      → **Superseded in part by Decision 256** — a card with a copy opens the read-only sheet; the seat's page is a press away.
+     → **Superseded in part by Decision 326** — a file with no TAG but a valid created is seated, not refused.
 
 256. **A seat's copy reads on the real sheet: the sheet's own renderers draw a fresh copy from the engine, no sheet binder runs on it, and every control but a reader is inert.**
      *2026-10-30 · Ken + Claude · Touches: read-only sheet, seatCharacter, seat page, openSeat, openFound, Find, Print, bindSheet, bindMain, bindSheetReaders, commit, update, saveChar, S.ch, TIPS, tipChar, panelRows, GQ13, Decision 139, Decision 141, Decision 254, Decision 255*
@@ -6170,6 +6172,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 141 in part (a save no longer always wins) and 171 in part (a table gets the same guard). Meets 141's and 212's *Revisit if* (W38).
      - **Revisit if:** a player asks to keep playing in two tabs at once, or a browser is found that throttles the save itself.
      - **Built:** app 0.82.0, no game-data or schema move, PR #418, log 2026-11-28 (T1).
+
+326. **A character file with no TAG gets one derived from when it was made and its name, so the same old file is always the same character.**
+     *2026-11-30 · Ken + Claude · Touches: meta.id, meta.created, identity.name, migrate, newIntakeId, TAG, importSeat, Import, Home, roster, supersedes, guardReplace, untaggedMatch, W147, TQ5, TQ10, TQ11, TQ12*
+     - **Decided:** When a file's `meta.id` is neither a TAG nor an `NCR-` number, and its `meta.created` is an ISO time in the app's own shape, `migrate()` gives it the TAG hashed from that time and its trimmed name. Any other file still gets a random TAG. A seat's import takes such a file instead of refusing it. An untagged file whose `created` and name match a character already on Home, or already seated, is read as that character, so the older-copy ask decides.
+     - **Why:** an old file got a new random TAG on every load, so importing it twice made two characters (W147). The time alone isn't enough: a script made three test characters in one millisecond, and a hash of the time alone silently replaced one with another. The name tells them apart, and a rename can't break the match, because an old file never changes.
+     - **Rejected:**
+       - The time alone (the plan's sketch): one character silently replaced another (the T2 pre-flight).
+       - Asking on import whenever a name and a time match (W147's sketch, TQ5 (b)): it asks a question the data can answer.
+       - Matching by name alone (128's rejection): two players can share a name. A match to the millisecond can't be shared.
+     - **Replaces:** Decision 133 in part ("anything else invalid still gets a fresh TAG": not when it has a `created`) and 255 in part (a file with no TAG is seated, not refused, when it has a `created`).
+     - **Revisit if:** two different characters are found with one name and one `created`, or the hash has to change (it can't without making old files new characters again).
+     - **Built:** app 0.82.1, no schema move, PR #420, log 2026-11-30 (T2).
 
 ## 5. Open Flags
 

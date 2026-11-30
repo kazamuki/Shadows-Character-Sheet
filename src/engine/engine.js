@@ -35,6 +35,54 @@ const Engine = (() => {
     return `TAG-${s.slice(0,4)}-${s.slice(4,8)}-${s.slice(8,12)}`;
   }
 
+  // An old file with no TAG (Decision 326, W147). It is given one derived from when it was
+  // made and its name, so the same file is always the same character. The time alone isn't
+  // enough: a script made three of the test characters in one millisecond. Only the app's own
+  // toISOString() shape counts, because a hand-made "2026" belongs to no one character.
+  // PINNED: this derivation may never change once shipped. A different output makes every
+  // old file a new character again. tests/engine.test.mjs pins its results.
+  const MADE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+  const madeAt = v => typeof v==="string" && MADE_RE.test(v) && Number.isFinite(Date.parse(v)) ? v : null;
+  // FNV-1a, 32 bits, over UTF-16 code units, from the standard offset basis.
+  function fnv32(s){ let h=0x811c9dc5; for (let i=0;i<s.length;i++) h=Math.imul(h ^ s.charCodeAt(i), 16777619)>>>0; return h; }
+  const sixChars = h => Array.from({length:6}, (_, i)=>INTAKE_ALPHABET[(h >>> (5*i)) & 31]).join("");
+  function tagFromMade(created, name){
+    const input = `${created}|${typeof name==="string" ? name.trim() : ""}`;
+    const s = sixChars(fnv32("A|"+input)) + sixChars(fnv32("B|"+input));
+    return `TAG-${s.slice(0,4)}-${s.slice(4,8)}-${s.slice(8,12)}`;
+  }
+  // A raw file's own TAG, as migrate() will keep it (a TAG, or an NCR- number's carry-over);
+  // null when migrate() makes one up. The one predicate Home's Import and importSeat share.
+  function fileTag(raw){
+    try {
+      const id = raw && typeof raw==="object" && raw.meta && typeof raw.meta==="object" ? raw.meta.id : null;
+      if (isIntakeId(id)) return id;
+      const old = typeof id==="string" && OLD_INTAKE_RE.exec(id);
+      return old ? `TAG-${old[1]}` : null;
+    } catch (e) { return null; }
+  }
+  // Decision 326: the TAG of the most recently changed character in `chars` (migrated
+  // characters, Home's or a table's copies) with the same created and trimmed name as an
+  // untagged file; otherwise null. Total: junk lists and entries are skipped.
+  function untaggedMatch(raw, chars){
+    try {
+      if (fileTag(raw)!==null || !Array.isArray(chars)) return null;
+      const made = madeAt(raw.meta && raw.meta.created);
+      if (!made) return null;
+      const nm = raw.identity && typeof raw.identity==="object" && typeof raw.identity.name==="string" ? raw.identity.name.trim() : "";
+      let best = null, bestMs = -Infinity;
+      for (const c of chars){
+        if (!c || typeof c!=="object" || !c.meta || typeof c.meta!=="object" || !isIntakeId(c.meta.id)) continue;
+        if (c.meta.created!==made) continue;
+        const cn = c.identity && typeof c.identity==="object" && typeof c.identity.name==="string" ? c.identity.name.trim() : "";
+        if (cn!==nm) continue;
+        const ms = Date.parse(c.meta.updated), v = Number.isFinite(ms) ? ms : -Infinity;
+        if (best===null || v > bestMs){ best = c.meta.id; bestMs = v; }
+      }
+      return best;
+    } catch (e) { return null; }
+  }
+
   function newCharacter(){
     return {
       meta:{ schemaVersion:SCHEMA_VERSION, id:newIntakeId(), gamedataVersion:D().meta.gamedataVersion,
@@ -6168,10 +6216,16 @@ const Engine = (() => {
     // the number is a TAG, and a 0.11 NCR- number keeps its twelve characters
     // under the new prefix, so a player's older export is still the same
     // character. Anything else in the field (a hand edit, a payload) is
-    // replaced, not trusted.
+    // replaced, not trusted: with a TAG derived from the file's created time
+    // and name when it has a valid created (Decision 326, W147), so the same
+    // old file is always the same character; with a random one when not.
+    // migrate() still invents no time (Decision 63): created is read, never written.
     const old = typeof c.meta.id==="string" && OLD_INTAKE_RE.exec(c.meta.id);
     if (old) c.meta.id = `TAG-${old[1]}`;
-    if (!isIntakeId(c.meta.id)) c.meta.id = newIntakeId();
+    if (!isIntakeId(c.meta.id)){
+      const made = madeAt(c.meta.created);
+      c.meta.id = made ? tagFromMade(made, c.identity && c.identity.name) : newIntakeId();
+    }
     c.meta.schemaVersion = SCHEMA_VERSION;
     return c;
   }
@@ -9039,11 +9093,16 @@ const Engine = (() => {
       const name = _isObj(ch.identity) ? _str(ch.identity.name).trim() : "";
       if (!(_isObj(ch.creation) && ch.creation.locked===true))
         return { ok:false, why:`${name || "This character"} isn't locked yet: there's no sheet to read.` };
-      // A file with no TAG would be given a new one on every import, and seat twice.
-      const had = _isObj(raw.meta) ? raw.meta.id : null;
-      if (!isIntakeId(had) && !(typeof had==="string" && OLD_INTAKE_RE.test(had))) return { ok:false, why:`${name || "This character"} has no TAG yet. Open the file on Home, then export it again.` };
-      const tag = _isObj(ch.meta) ? ch.meta.id : null;
+      // A file with no TAG and no valid created would be given a new one on every import, and seat twice.
+      // One with a created has a derived TAG (Decision 326), so it is seated like any other.
+      if (fileTag(raw)===null && !madeAt(_isObj(raw.meta) ? raw.meta.created : null)) return { ok:false, why:`${name || "This character"} has no TAG yet. Open the file on Home, then export it again.` };
+      let tag = _isObj(ch.meta) ? ch.meta.id : null;
       if (!isIntakeId(tag)) return { ok:false, why:"That isn't a character." };
+      // An untagged file whose created and name match a seat's copy under another TAG is that seat.
+      if (fileTag(raw)===null && !_findSeat(t, tag)){
+        const hit = untaggedMatch(raw, _copyRecords(t).map(x=>x.character));
+        if (hit && _findSeat(t, hit)){ tag = hit; ch.meta.id = hit; }
+      }
       const player = _playerRecords(t).find(p=>p.id===playerId);
       if (!player) return { ok:false, why:"No such player." };
       const shown = name || tag;
@@ -10943,7 +11002,7 @@ const Engine = (() => {
     D, dataPath, formulaText, creditSymbol, glossary, skillById, advById, disById,
     conditionById, locationById, damageTypeById, damageCategoryById, aberrationById, spellById,
     // The character file: create, load, check, export
-    newCharacter, isIntakeId, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
+    newCharacter, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
     statMax, statMaxText, statAtCap, humanMax, statOverCaps, statOverCap, derivedParts, startingCredits,
     // Stats, skills and derived values
     powerLevel, archetype, classification, canBuyAdvantage, archetypeContent, writeInOptions, poolsOf, poolIdFree, newPoolId, addPower, addCustomPower, ownPowers, improvePower, newPower, removePower, statMod, statValue, statTable, baseStatTable, statReading, termSpans, term, word, words, archStatBonus, scalingRow,

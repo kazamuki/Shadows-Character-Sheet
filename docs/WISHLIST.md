@@ -42,7 +42,7 @@ and that Goes with is mutual.
 ### Wizard
 
 **W122 — Make a copy of a character, from Home.** *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7) · **Goes with:** W147, W181
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7) · **Goes with:** W181
 
 Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
 *To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). Whether copying a locked character gives a locked one or an unlocked draft is a
@@ -610,19 +610,6 @@ It carries W29's stages 2–3. *It must respect:* constraint 1 (the folder copy
 never needs it, and can't sign in), the player owning the character, and
 `migrate()` as the gate on every copy that comes down.
 
-**W147 — An old file with no TAG opens as a new character every time.** *Claude, from the sheet critique with the TestCharacters · 🔎 · Fix · raised 2026-11-11*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5; order approved 2026-11-28, [`T2-old-file-tag.md`](plans/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12 on their defaults) · **Goes with:** W122
-
-A file saved before characters carried a TAG has no `meta.id`, so `migrate()`
-mints a fresh one on each load (`engine.js`, `newIntakeId()`). Import the same
-old file twice and Home shows two copies of the character. The older-copy guard
-(B18) can't help, because the two never share an id. Four of the five local
-test characters were like this. *To respect:* `migrate()` stays total and keeps
-minting for a file that truly has none (constraints 8 and 10); a player
-importing a different character with the same name must still get a second
-entry. One shape to weigh is matching an id-less file to a saved character by
-`meta.created` and name, with the player confirming.
-
 ### GM mode
 
 W29 is the whole of GM mode. The rest are Ken's notes from playing with the
@@ -1015,7 +1002,7 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W182.** Everything above is open. What was built is in
+- **Next free number: W183.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
@@ -1034,3 +1021,8 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 **Plan:** none yet
 
 A site profile's Exposure rows (`exposure-names`) still take a crew name as typed text on a datalist, the way a line's Crew did before Decision 310. If the wish is the same one, it is the crew picker (`crewPickHtml`, `bindCrewPick`) over each row's name. S28 left it out on purpose; a row is one name, not a list, so check that before reusing the picker as it is.
+
+**W182 — An old file imported first, then its re-export with its own TAG, makes two copies.** *Claude, from T2's review (PR #420), 2026-11-30; Ken: wishlist it · 💡 · Rule or shape · raised 2026-11-30*\
+**Plan:** none yet
+
+The mirror of TQ12. An id-less old file is imported first and stored under its derived TAG (Decision 326). Later a pre-T2 re-export of the same character arrives carrying its own random TAG, and Home or a seat adds it as a second copy with no ask, because the two TAGs differ and nothing compares `created` and name when the file has a TAG. A fix would let a file's own TAG be overridden by a match on `created` and name, which is a rule of its own under Decisions 133 and 141 (a file's TAG is its identity), so it needs a proposal, not a patch.
