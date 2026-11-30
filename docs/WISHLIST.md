@@ -1002,7 +1002,7 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W182.** Everything above is open. What was built is in
+- **Next free number: W183.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
@@ -1021,3 +1021,8 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 **Plan:** none yet
 
 A site profile's Exposure rows (`exposure-names`) still take a crew name as typed text on a datalist, the way a line's Crew did before Decision 310. If the wish is the same one, it is the crew picker (`crewPickHtml`, `bindCrewPick`) over each row's name. S28 left it out on purpose; a row is one name, not a list, so check that before reusing the picker as it is.
+
+**W182 — An old file imported first, then its re-export with its own TAG, makes two copies.** *Claude, from T2's review (PR #420), 2026-11-30; Ken: wishlist it · 💡 · Rule or shape · raised 2026-11-30*\
+**Plan:** none yet
+
+The mirror of TQ12. An id-less old file is imported first and stored under its derived TAG (Decision 326). Later a pre-T2 re-export of the same character arrives carrying its own random TAG, and Home or a seat adds it as a second copy with no ask, because the two TAGs differ and nothing compares `created` and name when the file has a TAG. A fix would let a file's own TAG be overridden by a match on `created` and name, which is a rule of its own under Decisions 133 and 141 (a file's TAG is its identity), so it needs a proposal, not a patch.
