@@ -6183,7 +6183,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Matching by name alone (128's rejection): two players can share a name. A match to the millisecond can't be shared.
      - **Replaces:** Decision 133 in part ("anything else invalid still gets a fresh TAG": not when it has a `created`) and 255 in part (a file with no TAG is seated, not refused, when it has a `created`).
      - **Revisit if:** two different characters are found with one name and one `created`, or the hash has to change (it can't without making old files new characters again).
-     - **Built:** app 0.82.1, no schema move, PR (this one), log 2026-11-30 (T2).
+     - **Built:** app 0.82.1, no schema move, PR #420, log 2026-11-30 (T2).
 
 ## 5. Open Flags
 
