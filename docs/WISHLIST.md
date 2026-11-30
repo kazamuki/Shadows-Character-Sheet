@@ -42,7 +42,7 @@ and that Goes with is mutual.
 ### Wizard
 
 **W122 — Make a copy of a character, from Home.** *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7) · **Goes with:** W181
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7; order drafted 2026-11-30, [`T3-copy.md`](plans/two-tabs-one-character/T3-copy.md), TQ13 and TQ14 open) · **Goes with:** W181
 
 Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
 *To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). Whether copying a locked character gives a locked one or an unlocked draft is a
