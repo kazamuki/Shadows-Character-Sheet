@@ -6197,7 +6197,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Copy on a table (TQ7): a table's sessions belong to one group.
      - **Replaces:** Decision 141 in part (Home's row is Open, Export, Copy and Remove).
      - **Revisit if:** W181 is built, or a GM asks to copy a table.
-     - **Built:** app 0.83.0, no schema move, PR #<n>, log 2026-11-30 (T3).
+     - **Built:** app 0.83.0, no schema move, PR #422, log 2026-11-30 (T3).
 
 ## 5. Open Flags
 
