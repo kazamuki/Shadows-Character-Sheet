@@ -1,6 +1,6 @@
 # Plan — Characters you can trust: two tabs, old files, a copy (W38, W147, W122)
 
-**Status:** proposed 2026-09-25 for W38 alone; **widened 2026-11-27** by Claude (Opus, the conductor) at Ken's
+**Status:** **all three sessions built (T1 #418, T2 #420, T3 2026-11-30).** Proposed 2026-09-25 for W38 alone; **widened 2026-11-27** by Claude (Opus, the conductor) at Ken's
 request ("Widen it"), to W147 and W122, and to tables, which save the same way and didn't exist in September.
 **Approved by Ken 2026-11-27**, in the conductor session, every question on its default: TQ4 "Tables too", TQ5 "TAG
 from its created date", TQ6 "Exact copy, draft later" (the draft copy is W181), TQ1–TQ3 and TQ7 "All four defaults". Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its questions
@@ -152,7 +152,7 @@ Three work orders, one at a time, in this order: the data-loss fix first.
 |---|---|---|---|
 | **T1** | **Built 2026-11-28 (app 0.82.0, Decision 325).** **Two tabs** (3a), order approved 2026-11-28: [`two-tabs-one-character/T1-two-tabs.md`](two-tabs-one-character/T1-two-tabs.md): the save-time check and the stale state in one `shared.js` helper; the banner and its two buttons; the `storage` listener (early warning, Remove, Home re-render); `saveChar` and, per TQ4, `saveTable` | Rule or shape (no save-file shape moves); app minor | TQ1–TQ4 |
 | **T2** | **Built 2026-11-30 (app 0.82.1, Decision 326).** **An old file keeps one TAG** (3b), order approved 2026-11-28: [`two-tabs-one-character/T2-old-file-tag.md`](two-tabs-one-character/T2-old-file-tag.md) (TQ10–TQ12 on their defaults; its pre-flight found the time alone isn't unique): `migrate()`'s derived TAG; Decision 133's "anything else invalid gets a fresh TAG" changes for an id-less file with a `created` | Rule or shape (no schema bump: the shape doesn't move, the backfill rule does); app patch | TQ5 |
-| **T3** | **Make a copy** (3c), order drafted 2026-11-30: [`two-tabs-one-character/T3-copy.md`](two-tabs-one-character/T3-copy.md) (TQ13 and TQ14 open; its pre-flight found a copy moves no reader but its identity): Copy on Home's row, the new TAG and `created`, the empty audit trail, the open | Rule or shape; app minor | TQ6, TQ7 (answered); TQ13, TQ14 |
+| **T3** | **Built 2026-11-30 (app 0.83.0, Decision 327).** **Make a copy** (3c), order approved 2026-11-30: [`two-tabs-one-character/T3-copy.md`](two-tabs-one-character/T3-copy.md) (TQ13 and TQ14 on their defaults; its pre-flight found a copy moves no reader but its identity): Copy on Home's row, the new TAG and `created`, the empty audit trail, the open | Rule or shape; app minor | TQ6, TQ7, TQ13, TQ14 (all answered) |
 
 **T1's test shape** (carried from the first draft): smoke tests in jsdom with two `boot()`s sharing one storage —
 tab B's write refused after tab A's, tab A's play intact, both buttons; a hand-dispatched `StorageEvent`; a

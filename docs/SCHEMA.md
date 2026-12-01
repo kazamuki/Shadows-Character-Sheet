@@ -3942,6 +3942,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.28.0; the audit plan's S6c. Log 2026-09-25 (S6c).
      → **Superseded in part by Decision 171** — with GM mode on, Home lists tables too, and its Import reads a table file.
      → **Superseded in part by Decision 325** — a tab holding an older copy than the one stored stops saving and says so.
+     → **Superseded in part by Decision 327** — Home's row gains Copy, which adds an entry with a new TAG.
 
 142. **A Professional's free advantage is marked by `source: "natural"`, and `notes` is only text.**
      *2026-09-25 · Ken + Claude · Touches: advantages, notes, source, naturalAdvantages, Professional, advSpent, canonicalEntry, Admin mode, migrate, undo, audit trail, character schema 0.13, A11, C8*
@@ -6184,6 +6185,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 133 in part ("anything else invalid still gets a fresh TAG": not when it has a `created`) and 255 in part (a file with no TAG is seated, not refused, when it has a `created`).
      - **Revisit if:** two different characters are found with one name and one `created`, or the hash has to change (it can't without making old files new characters again).
      - **Built:** app 0.82.1, no schema move, PR #420, log 2026-11-30 (T2).
+
+327. **Home's Copy makes a new character from one you have: the same sheet and play, with a new TAG, a new created and no history.**
+     *2026-11-30 · Ken + Claude · Touches: Copy, Home, roster, rosterCardHtml, copyEntry, copyCharacter, meta.id, meta.created, meta.updated, audit, undo, identity.name, untaggedMatch, W122, W181, TQ6, TQ7, TQ13, TQ14*
+     - **Decided:** Every character on Home has Copy. It reads the stored entry, and `Engine.copyCharacter` gives the same character with a new TAG, `created` and `updated` of now, an empty audit trail, and the name "<name> (copy)". It is saved at once as its own entry, never exported, at the original's step or tab, and opens. The original isn't touched, and a seat that names it still does.
+     - **Why:** a second Werewolf, or a variant of one, started from nothing (W122). The TAG is new because a TAG is issued once (128). The trail is empty so that the copy's Activity log and undo hold only what happened to the copy. The `created` is new so that 326's lookup by `created` and name never reads an old file as the copy.
+     - **Rejected:**
+       - A draft copy from the creation choices (TQ6 (c)): the sheet keeps no creation snapshot apart from play. It's W181.
+       - Keeping the original's `created`: rename the copy back, and an old file's lookup could read it as the original.
+       - Keeping the audit trail: undo in the copy would reach play from before the copy existed.
+       - Copy on a table (TQ7): a table's sessions belong to one group.
+     - **Replaces:** Decision 141 in part (Home's row is Open, Export, Copy and Remove).
+     - **Revisit if:** W181 is built, or a GM asks to copy a table.
+     - **Built:** app 0.83.0, no schema move, PR #<n>, log 2026-11-30 (T3).
 
 ## 5. Open Flags
 

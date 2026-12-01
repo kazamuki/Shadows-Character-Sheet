@@ -15068,3 +15068,59 @@ test("324: a hostile file's noteCards and session ids come out clean", () => {
   }
   assert.equal(Engine.addNoteCard(null, {}).ok, false); assert.equal(Engine.editNoteCard({}, "x", {}).ok, false);
 });
+
+// ── Decision 327 (W122): a copy of a character ───────────────────────────
+const copyable = () => {
+  const ch = subject({ bod: 6 });
+  ch.identity.name = "Mara Vance"; ch.trackers.damage = 4; ch.trackers.luck.spent = 2; ch.notes = "owes Kell";
+  ch.meta.created = "2026-01-02T03:04:05.006Z"; ch.meta.updated = "2026-01-03T03:04:05.006Z";
+  ch.audit = ["a", "b", "c"].map((label, i) => ({ seq: i + 1, date: "2026-01-03T03:04:05.006Z", kind: "edit", label, patch: [{ op: "set", path: ["notes"], before: "" }] }));
+  return Engine.migrate(ch);
+};
+
+test("327: copyCharacter gives a new TAG, created and updated, an empty trail and the name with (copy)", () => {
+  const ch = copyable(), before = JSON.parse(JSON.stringify(ch));
+  assert.equal(ch.audit.length, 3, "the fixture lost its audit trail in migrate()");
+  const t0 = Date.now(), c = Engine.copyCharacter(ch), t1 = Date.now();
+  assert.ok(Engine.isIntakeId(c.meta.id), "the copy's TAG isn't valid");
+  assert.notEqual(c.meta.id, ch.meta.id);
+  for (const k of ["created", "updated"]) {
+    assert.notEqual(c.meta[k], ch.meta[k], `the copy kept ${k}`);
+    const ms = Date.parse(c.meta[k]); assert.ok(ms >= t0 && ms <= t1, `${k} isn't now`);
+  }
+  assert.equal(JSON.stringify(c.audit), "[]");
+  assert.equal(c.identity.name, "Mara Vance (copy)");
+  assert.equal(c.trackers.damage, 4); assert.equal(c.notes, "owes Kell");
+  assert.equal(JSON.stringify(ch), JSON.stringify(before), "copyCharacter changed the character it was given");
+});
+
+test("327: a copy reads the same as its original", () => {
+  // Every one-argument export, except the ones that read the TAG or the trail, or make a random id.
+  const skip = new Set(["fileTag", "migrate", "undoLastAction", "newPoolId", "newTable", "migratePack", "copyCharacter", "newCharacter", "newIntakeId", "untaggedMatch", "tagNumber"]);   // tagNumber reads the TAG itself
+  for (const locked of [true, false]) {
+    const ch = copyable(); ch.creation.locked = locked;
+    const c = Engine.copyCharacter(ch); c.identity.name = ch.identity.name;
+    const run = (fn, x) => { try { return JSON.stringify(fn(JSON.parse(JSON.stringify(x)))); } catch (e) { return "threw " + e.message; } };
+    const moved = [];
+    let n = 0;
+    for (const [name, fn] of Object.entries(Engine)) {
+      if (typeof fn !== "function" || fn.length !== 1 || skip.has(name)) continue;
+      n++;
+      if (run(fn, ch) !== run(fn, c)) moved.push(name);
+    }
+    assert.ok(n > 100, `only ${n} readers compared`);
+    assert.deepEqual(moved, [], `readers that moved between a ${locked ? "sheet" : "draft"} and its copy`);
+  }
+});
+
+test("327: copyCharacter is total, and an unnamed character's copy stays unnamed", () => {
+  for (const junk of [null, 5, "x", [], {}, { meta: "x" }]) {
+    const c = Engine.copyCharacter(junk);
+    assert.ok(Engine.isIntakeId(c.meta.id), `no TAG from ${JSON.stringify(junk)}`);
+    assert.equal(JSON.stringify(c.audit), "[]");
+  }
+  for (const name of ["", "   "]) {
+    const ch = Engine.newCharacter(); ch.identity.name = name;
+    assert.equal(Engine.copyCharacter(ch).identity.name, "");
+  }
+});
