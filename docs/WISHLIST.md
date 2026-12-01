@@ -41,15 +41,8 @@ and that Goes with is mutual.
 
 ### Wizard
 
-**W122 — Make a copy of a character, from Home.** *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7; order drafted 2026-11-30, [`T3-copy.md`](plans/two-tabs-one-character/T3-copy.md), TQ13 and TQ14 open) · **Goes with:** W181
-
-Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
-*To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). Whether copying a locked character gives a locked one or an unlocked draft is a
-choice someone could make differently: a numbered decision. *Ken (TQ6, 2026-11-27): an exact copy now; the draft copy is W181.*
-
 **W181 — Copy as a draft: a variant of a character, from its creation choices.** *Ken, from the characters-you-can-trust plan (TQ6), 2026-11-27 · 💡 · Rule or shape*\
-**Plan:** none yet · **Goes with:** W122
+**Plan:** none yet
 
 W122's Copy (T3) makes an exact copy, play and all. For "Mara, if she'd taken Hacking", a player wants the wizard reopened at
 Review with the original's creation choices and none of its play. *To respect:* the sheet keeps no creation snapshot apart

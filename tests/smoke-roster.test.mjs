@@ -573,3 +573,114 @@ test("326: a Dax made at another time, and another name made at the same time, a
   assert.equal(app.$("#modal[open]"), null);
   assert.equal(charKeys(app).length, 3, "a different character was read as Dax");
 });
+
+// ── Decision 327 (W122): Copy on Home ────────────────────────────────────
+const entryRaw = (app, key) => app.window.localStorage.getItem(key);
+const CHARK = "shadows.char.v1.";
+const copyBtn = (app, name) => card(app, name).querySelector("[data-copychar]");
+const toastText = app => (app.$("#undotoast") || {}).textContent || "";
+const namesOnHome = app => app.$$("#main .roster-card .roster-name").map(n => n.textContent).sort();
+const maraHome = () => {
+  const mara = Engine.migrate(named("Mara Vance"));
+  mara.audit = [{ seq: 1, date: "2026-09-24T09:00:00.000Z", kind: "edit", label: "Earlier play", patch: [{ op: "set", path: ["notes"], before: "" }] }];
+  const at = "2026-09-24T10:00:00.000Z";
+  const app = boot({ storage: { [CHARK + mara.meta.id]: { ch: mara, section: "loadout", changed: at, exported: at } } });
+  return { app, mara, key: CHARK + mara.meta.id };
+};
+const removeCard = (app, name) => { card(app, name).querySelector("[data-remove]").click(); app.click("#modal [data-removego]"); };
+
+test("327: Copy on Home opens the copy, and Home lists both", () => {
+  const { app, key } = maraHome();
+  const raw = entryRaw(app, key);
+  copyBtn(app, "Mara Vance").click();
+  assert.equal(app.window.eval("S.screen"), "sheet");
+  assert.equal(app.window.eval("S.ch.identity.name"), "Mara Vance (copy)");
+  assert.equal(app.window.eval("S.section"), "loadout", "the copy didn't open on the original's tab");
+  assert.match(toastText(app), /This is Mara Vance \(copy\)\. The original is still on Home\./);
+  assert.equal(entryRaw(app, key), raw, "the original's entry changed");
+  sheetHome(app);
+  assert.deepEqual(namesOnHome(app), ["Mara Vance", "Mara Vance (copy)"]);
+  assert.match(card(app, "Mara Vance (copy)").textContent, /Changes not exported yet/);
+  assert.equal(charKeys(app).length, 2);
+  assert.deepEqual(app.errors, []);
+});
+
+test("327: Copy reads the stored entry, not the one Home drew", () => {
+  const { app, key } = maraHome();
+  const e = JSON.parse(entryRaw(app, key)); e.ch.notes = "another tab wrote this";
+  e.changed = "2026-09-24T10:05:00.000Z";
+  app.window.localStorage.setItem(key, JSON.stringify(e));   // no storage event: a throttled tab
+  copyBtn(app, "Mara Vance").click();
+  assert.equal(app.window.eval("S.ch.notes"), "another tab wrote this");
+});
+
+test("327: an old file is never read as a copy, even one renamed back", async () => {
+  const app = boot();
+  withDownloads(app);
+  await importFile(app, oldFile("Dax Harlan"));
+  sheetHome(app);
+  copyBtn(app, "Dax Harlan").click();
+  app.window.eval("S.ch.identity.name = 'Dax Harlan'; update();");   // renamed back: the name can't keep the lookup off it
+  const copyId = app.window.eval("S.ch.meta.id");
+  assert.notEqual(copyId, PIN["Dax Harlan"]);
+  sheetHome(app);
+  const original = app.$$("#main .roster-card").find(c => c.textContent.includes(PIN["Dax Harlan"]));
+  original.querySelector("[data-remove]").click();
+  app.click("#modal [data-removego]");
+  assert.deepEqual(charKeys(app), [CHARK + copyId]);
+  const copyRaw = entryRaw(app, CHARK + copyId);
+  await importFile(app, oldFile("Dax Harlan"));
+  assert.equal(app.$("#modal[open]"), null, "the old file asked, or replaced something");
+  sheetHome(app);
+  assert.equal(charKeys(app).length, 2, "the old file was read as the copy");
+  assert.equal(entryRaw(app, CHARK + copyId), copyRaw, "the copy was touched");
+  assert.deepEqual(app.errors, []);
+});
+
+test("327: undo in a copy never reaches the original, and Remove of one leaves the other", () => {
+  const { app, key } = maraHome();
+  const raw = entryRaw(app, key);
+  copyBtn(app, "Mara Vance").click();
+  app.window.eval("commit('trackers', 'Took a hit', () => { S.ch.trackers.damage = 3; })");
+  assert.equal(app.window.eval("S.ch.audit.length"), 1);
+  app.click("[data-toastundo]");
+  assert.equal(app.window.eval("S.ch.trackers.damage"), 0);
+  assert.equal(app.window.eval("S.ch.audit.length"), 0);
+  assert.equal(app.window.eval("Engine.undoLastAction(S.ch).why"), "Nothing to undo.");
+  app.window.eval("S.section = 'progression'; update();");   // the Activity log's own Undo has nothing left to take back
+  assert.equal(app.$("[data-undolast]").disabled, true, "the copy's Undo last action still offers something");
+  assert.equal(entryRaw(app, key), raw, "the original's entry changed");
+  sheetHome(app);
+  removeCard(app, "Mara Vance (copy)");
+  assert.deepEqual(namesOnHome(app), ["Mara Vance"]);
+  copyBtn(app, "Mara Vance").click(); sheetHome(app);
+  removeCard(app, "Mara Vance");
+  assert.deepEqual(namesOnHome(app), ["Mara Vance (copy)"]);
+  assert.deepEqual(app.errors, []);
+});
+
+test("327: a draft copies as a draft, on its step", () => {
+  const half = Engine.migrate(named("Half-Built")); half.creation.locked = false;
+  const at = "2026-09-24T10:00:00.000Z";
+  const app = boot({ storage: { [CHARK + half.meta.id]: { ch: half, step: 3, maxReached: 5, section: "main", changed: at, exported: null } } });
+  copyBtn(app, "Half-Built").click();
+  assert.equal(app.window.eval("S.screen"), "wizard");
+  assert.equal(app.window.eval("S.step"), 3);
+  assert.equal(app.window.eval("S.ch.identity.name"), "Half-Built (copy)");
+  app.window.eval("renderHome()");
+  assert.deepEqual(namesOnHome(app), ["Half-Built", "Half-Built (copy)"]);
+  assert.match(card(app, "Half-Built (copy)").textContent, /Draft · step 4/);
+});
+
+test("327: a copy the browser can't save adds nothing and says so", () => {
+  const { app, key } = maraHome();
+  const proto = app.window.Storage.prototype, real = proto.setItem;
+  proto.setItem = function (k, v) { if (String(k).startsWith(CHARK) && k !== key) throw new Error("full"); return real.call(this, k, v); };
+  copyBtn(app, "Mara Vance").click();
+  proto.setItem = real;
+  assert.equal(app.window.eval("S.screen"), "home");
+  assert.equal(app.$$("#main .roster-card").length, 1);
+  assert.equal(charKeys(app).length, 1);
+  assert.match(toastText(app), /This browser couldn't save a copy\. Export or remove a character to make room, then try again\./);
+  assert.doesNotMatch(toastText(app), /isn't in this browser any more/);
+});

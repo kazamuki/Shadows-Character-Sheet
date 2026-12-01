@@ -1861,3 +1861,24 @@ test("a hostile name on an untagged file derives a valid TAG, renders as text on
   const t2 = JSON.parse(JSON.stringify(t)); t2.copies = [{ tag, importedAt: "2026-10-01T10:00:00.000Z", character: tagged }];
   assert.deepEqual(Array.from(Engine.migrateTable(t2).copies, x => x.character.meta.id), [tag]);
 });
+
+// Decision 327: Copy on a hostile file makes a copy that is still only text, and a huge name copies without a throw.
+test("327: a hostile character copied from Home renders as text on Home, the sheet and the toast", () => {
+  const app = boot({ storage: { "shadows.active.v1": { ch: hostileCharacter(), section: "main" } } });
+  const copy = app.$("#main [data-copychar]");
+  assert.ok(copy, "no Copy on the hostile character's card");
+  copy.dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+  assert.equal(app.window.eval("S.screen"), "sheet");
+  const found = [...injected(app, "sheet"), ...injected(app, "toast")];
+  app.window.eval("renderHome()");
+  found.push(...injected(app, "home"));
+  assert.deepEqual(found, []);
+  assert.equal(app.$$("#main .roster-card").length, 2);
+  assert.deepEqual(app.errors, []);
+});
+
+test("327: a 100,000-character name copies without a throw", () => {
+  const ch = Engine.newCharacter(); ch.identity.name = "x".repeat(100000);
+  const c = Engine.copyCharacter(ch);
+  assert.equal(c.identity.name.length, 100000 + " (copy)".length);
+});

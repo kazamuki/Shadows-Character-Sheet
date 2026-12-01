@@ -5919,6 +5919,18 @@ const Engine = (() => {
       ac.focusAllocation[id] = (ac.focusAllocation[id]||0) + v;
     ac.statBonusAllocation = {};
   }
+  // Decision 327: a copy of a character, the same sheet and play with a new identity. A new TAG (128: never reissued), a
+  // created and updated of now, and an empty trail (undo in the copy holds only the copy's own play). Total: any input is
+  // read through migrate() first, and the one passed in is never written.
+  function copyCharacter(ch){
+    const c = migrate(JSON.parse(JSON.stringify(ch && typeof ch==="object" && !Array.isArray(ch) ? ch : {})));
+    const now = new Date().toISOString();
+    c.meta.id = newIntakeId(); c.meta.created = now; c.meta.updated = now;
+    c.audit = [];
+    const name = typeof c.identity.name==="string" ? c.identity.name.trim() : "";
+    c.identity.name = name ? `${name} (copy)` : "";
+    return c;
+  }
   function migrate(c){
     if (!c || typeof c !== "object") c = {};
     // meta is filled explicitly below: seeding gamedataVersion from the current
@@ -11002,7 +11014,7 @@ const Engine = (() => {
     D, dataPath, formulaText, creditSymbol, glossary, skillById, advById, disById,
     conditionById, locationById, damageTypeById, damageCategoryById, aberrationById, spellById,
     // The character file: create, load, check, export
-    newCharacter, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
+    newCharacter, copyCharacter, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
     statMax, statMaxText, statAtCap, humanMax, statOverCaps, statOverCap, derivedParts, startingCredits,
     // Stats, skills and derived values
     powerLevel, archetype, classification, canBuyAdvantage, archetypeContent, writeInOptions, poolsOf, poolIdFree, newPoolId, addPower, addCustomPower, ownPowers, improvePower, newPower, removePower, statMod, statValue, statTable, baseStatTable, statReading, termSpans, term, word, words, archStatBonus, scalingRow,

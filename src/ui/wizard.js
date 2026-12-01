@@ -849,7 +849,7 @@ function renderReview(){
 
 // ── Home ─────────────────────────────────────────────────────────────
 // The roster (R10, Decision 141): every character this browser keeps, the
-// most recently changed first, each with open, export and remove. A card
+// most recently changed first, each with open, export, copy (Decision 327) and remove. A card
 // says when its changes haven't reached a file, because browser storage is
 // a convenience and the exported file is the copy that lasts.
 function whenText(iso){
@@ -875,6 +875,7 @@ function rosterCardHtml(e){
     <div class="roster-actions">
       <button class="btn primary sm" data-open="${id}">${locked?"Open sheet":"Resume draft"}</button>
       <button class="btn sm" data-exportchar="${id}">Export</button>
+      <button class="btn sm" data-copychar="${id}">Copy</button>
       <button class="btn sm" data-remove="${id}">Remove</button>
     </div></li>`;
 }
@@ -891,6 +892,19 @@ function openEntry(drawn, section){
     ? Object.assign({screen:"sheet", ch:c, step:0, maxReached:STEPS.length-1, section:normSection(section || e.section)}, loadFindings(c))
     : {screen:"wizard", ch:c, step:stepOf(e.step), maxReached:Math.max(stepOf(e.step), stepOf(e.maxReached)), section:"main"};
   update();
+}
+// Decision 327: Copy reads what's stored now, not the entry Home drew (Decision 325), makes the copy in the engine, saves it as its
+// own entry at the original's step or tab, and opens it. A refused write adds nothing and leaves Home as it was.
+const COPY_FAILED = "This browser couldn't save a copy. Export or remove a character to make room, then try again.";
+function copyEntry(drawn){
+  const e=savedChar(drawn.id);
+  if (!e){ notice("That character isn't in this browser any more."); renderHome(); return; }
+  const c=Engine.copyCharacter(clone(e.ch)), id=c.meta.id;
+  try{ writeEntry(id, c, e, c.meta.updated, null); }
+  catch(err){ renderHome(); notice(COPY_FAILED); return; }
+  openEntry({ id });
+  const name=charName(c, "");
+  notice(name ? `This is ${name}. The original is still on Home.` : "This is a copy. The original is still on Home.");
 }
 function exportEntry(e){ exportCharacter(Engine.migrate(clone(e.ch))); }
 function askRemove(e){
@@ -945,6 +959,7 @@ function renderHome(){
   const main=$("main");
   main.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openEntry(byId(b.dataset.open)));
   main.querySelectorAll("[data-exportchar]").forEach(b=>b.onclick=()=>{ exportEntry(byId(b.dataset.exportchar)); renderHome(); });
+  main.querySelectorAll("[data-copychar]").forEach(b=>b.onclick=()=>copyEntry(byId(b.dataset.copychar)));
   main.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>askRemove(byId(b.dataset.remove)));
   // A tap anywhere on a card opens it; its buttons keep their own.
   main.querySelectorAll("[data-card]").forEach(li=>li.onclick=ev=>{ if (!ev.target.closest("button")) openEntry(byId(li.dataset.card)); });

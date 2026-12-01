@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-11-30
-**Versions:** app `0.82.1` · game data `0.60` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.83.0` · game data `0.60` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -104,7 +104,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.81.0** (data 0.60, schema 0.36), released 2026-11-27. `main` is 0.82.1, unreleased: T1's two tabs stop saving and say so, T2's old files keep one TAG, and S29's Home in one centred column.
+**The live site is v0.81.0** (data 0.60, schema 0.36), released 2026-11-27. `main` is 0.83.0, unreleased: T1's two tabs stop saving and say so, T2's old files keep one TAG, T3's Copy on Home, and S29's Home in one centred column.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
@@ -114,8 +114,7 @@ economics) are in `plans/archive/`.
 - **The book's TOL for Entries 08 and 10** prints 2 and 3 in `2612`; the Stat Audit, the pack and the book's own formula give 1 and 2 (`audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`). Ken's, in the CRB; the pack test names the pair until it lands.
 - **W90**, cybernetics: six questions before a plan.
 
-**Ken alone:** F12 and F32, the characters-you-can-trust plan (`plans/two-tabs-one-character.md`:
-W122 Copy; TQ6 and TQ7 were answered on their defaults: T3 is next), and the print plan (`plans/print-sheet-scotts-look.md`).
+**Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
 - **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.

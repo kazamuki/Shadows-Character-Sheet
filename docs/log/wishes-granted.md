@@ -1748,3 +1748,9 @@ minting for a file that truly has none (constraints 8 and 10); a player
 importing a different character with the same name must still get a second
 entry. One shape to weigh is matching an id-less file to a saved character by
 `meta.created` and name, with the player confirming.
+
+**W122 — Make a copy of a character, from Home.** → *T3, app 0.83.0, Decision 327 (2026-11-30)* *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
+**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7; order approved 2026-11-30, [`T3-copy.md`](plans/two-tabs-one-character/T3-copy.md), TQ13 and TQ14 on their defaults) · **Goes with:** W181
+
+Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
+*To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). *Ken (TQ6, 2026-11-27): an exact copy now; the draft copy is W181.*
