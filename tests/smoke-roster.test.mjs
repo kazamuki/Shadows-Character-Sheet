@@ -647,6 +647,8 @@ test("327: undo in a copy never reaches the original, and Remove of one leaves t
   assert.equal(app.window.eval("S.ch.trackers.damage"), 0);
   assert.equal(app.window.eval("S.ch.audit.length"), 0);
   assert.equal(app.window.eval("Engine.undoLastAction(S.ch).why"), "Nothing to undo.");
+  app.window.eval("S.section = 'progression'; update();");   // the Activity log's own Undo has nothing left to take back
+  assert.equal(app.$("[data-undolast]").disabled, true, "the copy's Undo last action still offers something");
   assert.equal(entryRaw(app, key), raw, "the original's entry changed");
   sheetHome(app);
   removeCard(app, "Mara Vance (copy)");
