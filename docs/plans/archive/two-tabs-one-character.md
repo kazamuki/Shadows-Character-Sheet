@@ -1,6 +1,6 @@
 # Plan — Characters you can trust: two tabs, old files, a copy (W38, W147, W122)
 
-**Status:** **all three sessions built (T1 #418, T2 #420, T3 2026-11-30).** Proposed 2026-09-25 for W38 alone; **widened 2026-11-27** by Claude (Opus, the conductor) at Ken's
+**Status:** **closed 2026-11-30, kept as history.** **all three sessions built (T1 #418, T2 #420, T3 2026-11-30).** Proposed 2026-09-25 for W38 alone; **widened 2026-11-27** by Claude (Opus, the conductor) at Ken's
 request ("Widen it"), to W147 and W122, and to tables, which save the same way and didn't exist in September.
 **Approved by Ken 2026-11-27**, in the conductor session, every question on its default: TQ4 "Tables too", TQ5 "TAG
 from its created date", TQ6 "Exact copy, draft later" (the draft copy is W181), TQ1–TQ3 and TQ7 "All four defaults". Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its questions
