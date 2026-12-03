@@ -1725,7 +1725,7 @@ is the place; no new markup in `index.html` beyond what's there); Decision 164
 pinned stat block (W77) and the rail leaves the page the middle.
 
 **W38 — Two tabs open on one character overwrite each other.** → *T1, app 0.82.0, Decision 325 (2026-11-28)* *Claude, raised in S6c · ✅*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T1, widened 2026-11-27 to tables (TQ4); order approved 2026-11-28, [T1-two-tabs](plans/two-tabs-one-character/T1-two-tabs.md) · **Goes with:** W147, W122
+**Plan:** [two-tabs-one-character](../plans/archive/two-tabs-one-character.md) T1, widened 2026-11-27 to tables (TQ4); order approved 2026-11-28, [T1-two-tabs](../plans/archive/two-tabs-one-character/T1-two-tabs.md) · **Goes with:** W147, W122
 
 Open the same character in two browser tabs, play in one, then touch anything
 in the other: the second tab saves its older copy over the first's, and the
@@ -1737,7 +1737,7 @@ with a button to reload from the newer copy. *To respect:* the app works
 without storage, so the listener is guarded like every other read.
 
 **W147 — An old file with no TAG opens as a new character every time.** → *T2, app 0.82.1, Decision 326 (2026-11-30)* *Claude, from the sheet critique with the TestCharacters · ✅ · Fix · raised 2026-11-11*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T2 (TQ5; order approved 2026-11-28, [`T2-old-file-tag.md`](plans/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12 on their defaults) · **Goes with:** W122
+**Plan:** [two-tabs-one-character](../plans/archive/two-tabs-one-character.md) T2 (TQ5; order approved 2026-11-28, [`T2-old-file-tag.md`](../plans/archive/two-tabs-one-character/T2-old-file-tag.md), TQ10–TQ12 on their defaults) · **Goes with:** W122
 
 A file saved before characters carried a TAG has no `meta.id`, so `migrate()`
 mints a fresh one on each load (`engine.js`, `newIntakeId()`). Import the same
@@ -1750,7 +1750,7 @@ entry. One shape to weigh is matching an id-less file to a saved character by
 `meta.created` and name, with the player confirming.
 
 **W122 — Make a copy of a character, from Home.** → *T3, app 0.83.0, Decision 327 (2026-11-30)* *Claude, from P13 · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [two-tabs-one-character](plans/two-tabs-one-character.md) T3 (TQ6, TQ7; order approved 2026-11-30, [`T3-copy.md`](plans/two-tabs-one-character/T3-copy.md), TQ13 and TQ14 on their defaults) · **Goes with:** W181
+**Plan:** [two-tabs-one-character](../plans/archive/two-tabs-one-character.md) T3 (TQ6, TQ7; order approved 2026-11-30, [`T3-copy.md`](../plans/archive/two-tabs-one-character/T3-copy.md), TQ13 and TQ14 on their defaults) · **Goes with:** W181
 
 Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
 *To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). *Ken (TQ6, 2026-11-27): an exact copy now; the draft copy is W181.*

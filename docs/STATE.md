@@ -104,7 +104,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.81.0** (data 0.60, schema 0.36), released 2026-11-27. `main` is 0.83.0, unreleased: T1's two tabs stop saving and say so, T2's old files keep one TAG, T3's Copy on Home, and S29's Home in one centred column.
+**The live site is v0.83.0** (data 0.60, schema 0.36), released 2026-11-30: T1's two tabs stop saving and say so, T2's old files keep one TAG, T3's Copy on Home, and S29's Home in one centred column.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
