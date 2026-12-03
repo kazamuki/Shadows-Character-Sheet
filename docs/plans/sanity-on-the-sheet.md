@@ -10,7 +10,8 @@ questions (O for the floor under it: every other letter is taken).
   lowers it in play" names the one cut a player *chooses* in play. The sheet already does this; nothing changes.
 
 **Status:** **drafted 2026-12-03** by Claude (Opus), in the session that synced the 2026-12-03 mirror (PR #426), at
-Ken's request ("Draft the order"). **Not approved.** OQ1–OQ7 (§4) wait on Ken.
+Ken's request ("Draft the order"). **Approved by Ken 2026-12-03**, in that session ("Approve, all defaults"): OQ1–OQ7
+are each their default.
 **Branch:** from `origin/main`; PR to `main`. Nothing ships switched off.
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): a Sonnet builder titled `O1 build`, then
 a fresh Opus reviewer titled `O1 review` once the PR is open. §15 is the hand-over.

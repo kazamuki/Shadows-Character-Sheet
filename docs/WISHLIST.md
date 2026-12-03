@@ -151,7 +151,7 @@ P20b taught Take a hit and Rest what a held **trait** does (Scrapper, Giant, Thi
 *To respect:* P20b's `meleeTaken` stage (Decision 236: after Natural Armor, before Wither Ward) is where a reduction joins the hit. Most rows need to know a power is **running**, which nothing stores yet (W110, P21's PQ2). Battle Hardened and Elemental Blood need a **saved pick** (a schema bump, with P21 §7's Skill Paragon and Weapon Expert group). Silverscar needs the hit to know **silver**, which `damageTypes` doesn't say. Regeneration reads the Form (Decision 195). Likely two orders: the hit, then healing. Each row's sentence is in `plans/archive/sheet-wishlist/P21-inventory.md` (c44–c53, b21).
 
 **W134 — Sanity Loss and Recovery on the sheet.** *Claude, from the 2026-10-22 mirror · 💡 · Rule or shape · raised 2026-10-22*\
-**Plan:** [sanity-on-the-sheet](plans/sanity-on-the-sheet.md), order O1 (drafted 2026-12-03, waiting on Ken) · **Goes with:** W90
+**Plan:** [sanity-on-the-sheet](plans/sanity-on-the-sheet.md), order O1 (approved 2026-12-03, all defaults) · **Goes with:** W90
 
 *the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules. It has them now.*
 
