@@ -150,7 +150,6 @@ Full text in `SCHEMA.md` §5; who can clear each is in `STATE.md` §3.
 | `F5` | Adv/Disadv audit flags — three of four closed by the CRB v4 pass. Remaining: Cyber-Prophe… | Design (after F6) |
 | `F6` | Cyborg rewrite (NCI tiers, Set Bonuses, Kicker Dice, TOL pressure) — ships as `status: "… | Design |
 | `F12` | Minor Milestones pool sourced from REF (v3.5); WIP refers to an unwritten Advancement Sec… | Ken |
-| `F19` | Cyborg install cost mechanism — Sanity erosion vs. temporary Health Level cost, still undecided (Scott unsure which) | Design |
 | `F32` | Arcanist Major Milestones: bring in REF_CRB's, or wait for 0411? | Ken |
 | `F42` | Which damage Resistance answers: Thermal → Burning and Electric → Electric are mapped; no damage type is cold, so Freezing answers nothing, and no Resistance answers Elemental magic. Stubbed as written (Decision 219) | Deighton |
 | `F43` | The TN and TH of the WILL Essence check that keeps a held spell (W87). Also: one check or one per spell, and whether no dice left (holds at the Evocation rank) leaves a 1-die floor. The prompt says the GM sets them; nothing is decided by the sheet (Decision 224) | Deighton |

@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-03
-**Versions:** app `0.83.0` · game data `0.60` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.83.1` · game data `0.61` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -81,7 +81,7 @@ is the authority on a flag's full text.
 | **Gear & Combat** | ✅ built, plan closed | Deighton: **F42** (which damage Resistance answers), **F48** (the book's ten untyped weapons) |
 | **Milestones** — F12, F32 | ✅ built: any Minor repeats, each with its chooser | Ken: **F32** (Arcanist Majors; until then **Add one** is the stand-in) and **F12** |
 | **Advantages/Disadvantages fine print** | 🔶 mostly settled · two `excludes` pairs (235, 296) | Deighton. The CRB names no other pair, so none is invented |
-| **Cyborg** — F6, F19 | ⏸ **cut and retired from the picker** (277): a saved one opens and plays as before; cybernetics become a list and a mini-game, Professionals only | **W90** holds the six questions before a plan. Then W61 folds saved Cyborgs into Custom and F6, F19 and F5 close |
+| **Cyborg** — F6 | ⏸ **cut and retired from the picker** (277): a saved one opens and plays as before; cybernetics become a list and a mini-game, Professionals only | **W90** holds the six questions before a plan. Then W61 folds saved Cyborgs into Custom and F6 and F5 close (F19 closed 2026-12-03: the book prices a part in Maximum SAN) |
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
 | **Arcanist / Magic** | 🔶 built · Origins still `draft` | Deighton: **F43** (the held spell's check). Deighton + Scott + Bill + Ken: Origins and spheres/implements; not blocking |
 | **GM mode** — `plans/gm-loose-ends.md` | 🔶 launched; both its plans are closed (`plans/archive/`), the second on 2026-12-03. S32, the loose ends, has an approved order | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
@@ -110,14 +110,14 @@ economics) are in `plans/archive/`.
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
 - **GM mode's loose ends** (`plans/gm-loose-ends.md`, S32): approved 2026-12-03 (GQ103–GQ106 on their defaults), ready to build. An unnamed seat reads as its player's character (W171), and W157, W173, W175, W179 and W169. GM mode's second plan closed the same day; what waited on Scott is W183–W185.
 - **Loadout and gear** (`plans/loadout-and-gear-v2.md`; the first plan, L1–L5b, is archived): what's left is the natural-weapon follow-ons, each waiting on an answer: L8 the Werewolf's damage (LQ40), L9 a trained weapon as natural (W160), L10 hand cyberware (W90). Bone Spines' grappling waits on Deighton (F55).
-- **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129, W134 and W128 once their rules exist, and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
+- **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129 and W128 once their rules exist, W134 now that the book has Sanity (its questions below), and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
 - **The book's TOL for Entries 08 and 10** prints 2 and 3 in `2612`; the Stat Audit, the pack and the book's own formula give 1 and 2 (`audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`). Ken's, in the CRB; the pack test names the pair until it lands.
 - **W90**, cybernetics: six questions before a plan.
 
 **Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
-- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
+- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book. **Sanity, now in the book (W134):** does the 10% floor hold Current SAN (the sheet lets it reach 0) and a Disadvantage-cut maximum (the sheet stops at 1), and does a Disadvantage taken in play still cut Maximum SAN, as the sheet does? Proposals in W134.
 - **Deighton, on vehicles (W91, off the plan):** 17 of the 28 follow-up questions
   (`reference/rulings-2026-10-23.md`), SH3, VK1b, and his in-person talk on
   vehicles without PROT and RES. The loadout plan's §6 lists the rest.

@@ -3825,3 +3825,43 @@ test("CRB: a weapon tag that says a ruling the book doesn't is marked with a rul
     assert.ok(owed.length, `${t.id} is ahead of the book, and no open line under 0460 in plans/crb-catch-up.md names it in italics and cites Decision ${cites[1]}`);
   }
 });
+
+// ── Sanity and the Sovereign Soul (the 2026-12-03 mirror) ─────────────
+// The mirror's 2026-12-03 refresh put Sanity in the book (`0300`, `0540`,
+// `0550`) and raised an Unwilling target's TH in `0480`. Pinned here: the
+// numbers the sheet already carries. The SAN loss by severity, the low-SAN
+// bands and recovery in Downtime aren't on the sheet yet (W134).
+
+test('0480 Sovereign Soul: "Unconscious ally | +1 TH", "Unwilling | +5 TH", the sheet\'s three rows', () => {
+  const md = crb("0480_Magic.md").replace(/\r/g, "");
+  const at = md.indexOf("## Sovereign Soul");
+  assert.ok(at >= 0, "0480 has no Sovereign Soul section any more");
+  const part = md.slice(at, md.indexOf("\n## ", at + 5));
+  const row = name => { const m = part.match(new RegExp(`\\|\\s*${name}\\s*\\|\\s*([^|]+?)\\s*\\|`)); return m && m[1]; };
+  const ss = D.spellcraftRules.sovereignSoul;
+  assert.equal(ss.willingConscious, row("Willing and conscious"), "Willing and conscious");
+  assert.equal(ss.unconsciousAlly, row("Unconscious ally"), "Unconscious ally");
+  assert.equal(ss.unwilling, row("Unwilling"), "Unwilling");
+});
+
+test('0300 Sanity: "It starts at EMP x 10%, caps at 95%, while never dropping below 10%"', () => {
+  assert.match(crb("0300_Core_Mechanics.md"), /It starts at EMP x 10%, caps at 95%, while never dropping below 10%\./, "0300's Sanity line moved");
+  const san = D.derived.find(d => d.id === "SAN");
+  assert.deepEqual([san.formula.stat, san.formula.times, san.floor, san.cap], ["EMP", 10, 10, 95]);
+  const at = emp => { const ch = subject(); ch.stats.EMP.base = emp; return Engine.sanState(ch); };
+  assert.equal(at(1).max, 10, "EMP 1 sits on the floor");
+  assert.equal(at(7).max, 70);
+  assert.equal(at(10).max, 95, "EMP 10 stops at the cap");
+});
+
+test('0450: "Restoring 10 lost SAN costs 50" IP', () => {
+  const md = crb("0450_Advancement.md").replace(/\r/g, "");
+  const m = md.match(/Restoring (\d+) lost SAN costs (\d+)/);
+  assert.ok(m, "0450's Sanity row moved");
+  const ch = subject();
+  ch.stats.EMP.base = 7;
+  ch.trackers.san.loss = 20;
+  const c = Engine.ipCost(ch, "restore", "san", Number(m[1]));
+  assert.equal(c.ok, true, c.why);
+  assert.deepEqual([c.cost, c.from, c.to], [Number(m[2]), 20, 10], "the book's price");
+});
