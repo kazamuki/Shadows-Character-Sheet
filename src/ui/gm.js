@@ -1940,7 +1940,7 @@ function siteTrackHtml(p, site, info, read){
   return head + (String(track.triggers||"").trim() ? `<p class="site-text">${esc(track.triggers)}</p>` : "")
     + (read ? "" : datalistHtml("exposure-names", names))
     + `<ul class="int-list" data-erows>${exposureRowsHtml(info, read)}</ul>
-    ${read ? "" : `<div class="crew-btns" role="group" aria-label="Add a seat to the track" data-eseats>${exposureSeatsHtml(info)}</div>
+    ${read ? "" : `<div class="crew-btns" role="group" aria-label="Add a seat to the track" data-eseats${exposureSeatsHtml(info) ? "" : " hidden"}>${exposureSeatsHtml(info)}</div>
     <p><button type="button" class="btn sm" data-eadd>Add someone</button></p>`}
     <ul class="site-list">${(track.steps||[]).map(s=>`<li><strong>${esc(s.at)}</strong> ${esc(s.text)}</li>`).join("")}</ul>`
     + siteText("Marks here", track.marks, "h4");
@@ -1949,7 +1949,7 @@ function siteTrackHtml(p, site, info, read){
 function siteProfileHtml(p, info, read){
   if (!info.link) return "";
   const s=info.site;
-  if (!s) return `<p class="step-note" data-psite-gone>${esc(String(info.link.name||"").trim() || "This site profile")} isn't in any pack imported.</p>`;
+  if (!s) return `<p class="step-note" data-psite-gone>${esc(String(info.link.name||"").trim() || "This site profile")} isn't in any imported pack.</p>`;
   return `<div class="site-profile" data-psite-profile>
     <h2 class="cast-h rec-name site-name">${esc(s.name)}</h2>
     <p class="roster-meta">${esc([gazName(s.category), s.canon].filter(x=>String(x||"").trim()).join(" · "))}</p>
@@ -1997,15 +1997,16 @@ function bindSiteProfile(main, id, own, focus){
     li.querySelector("[data-eplus]").disabled=r.n>=99;
   };
   const reading=!main.querySelector("[data-eadd]");
-  const seatBox=main.querySelector("[data-eseats]");
-  const redraw=()=>{ box.innerHTML=exposureRowsHtml(info(), reading); bindRows(); if (seatBox) seatBox.innerHTML=exposureSeatsHtml(info()); };
+  // With every seat on the track the group is hidden, so a reader isn't left an empty "Add a seat to the track".
+  const seatBox=main.querySelector("[data-eseats]"), paintSeats=()=>{ if (!seatBox) return; seatBox.innerHTML=exposureSeatsHtml(info()); seatBox.hidden=!seatBox.firstChild; };
+  const redraw=()=>{ box.innerHTML=exposureRowsHtml(info(), reading); bindRows(); paintSeats(); };
   const bindRows=()=>box.querySelectorAll("[data-erow]").forEach(li=>{
     const i=Number(li.dataset.erow), q=sel=>li.querySelector(sel);
     const step=d=>{ const list=rows(); if (!list[i]) return; list[i].n=Math.max(0, Math.min(99, list[i].n+d)); save(list); paintRow(i);
       const other=d>0 ? "[data-eminus]" : "[data-eplus]", same=d>0 ? "[data-eplus]" : "[data-eminus]"; if (q(same).disabled) q(other).focus(); };
     q("[data-eplus]").onclick=()=>step(1);
     q("[data-eminus]").onclick=()=>step(-1);
-    const name=q("[data-ename]"), fn=()=>{ const list=rows(); if (!list[i]) return; list[i].name=name.value; save(list); if (seatBox) seatBox.innerHTML=exposureSeatsHtml(info());
+    const name=q("[data-ename]"), fn=()=>{ const list=rows(); if (!list[i]) return; list[i].name=name.value; save(list); paintSeats();
       for (const [k, label] of Object.entries(exposureLabels(name.value, i))) q(`[data-${k}]`).setAttribute("aria-label", label); };
     if (name){ name.addEventListener("input", fn); name.addEventListener("change", fn); }
     const del=q("[data-edel]"); if (del) del.onclick=()=>{

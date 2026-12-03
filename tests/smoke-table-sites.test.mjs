@@ -212,7 +212,7 @@ test("251: with its pack gone, a place keeps its site and says so", () => {
   store.removeItem("shadows.pack.v1." + PK);
   app.window.eval("renderTable()");
   assert.equal(app.$("[data-psite-profile]"), null);
-  assert.match(app.$("[data-psite-gone]").textContent, /^The Long Stretch isn't in any pack imported\.$/);
+  assert.match(app.$("[data-psite-gone]").textContent, /^The Long Stretch isn't in any imported pack\.$/);
   assert.ok(app.$("[data-psite]"), "the select is still offered");
   assert.equal(app.$$("[data-clock]").length, 1, "the clocks show");
   assert.equal(app.window.eval("JSON.stringify(S.table.places[0].exposure)"), JSON.stringify([{ name: "Vex", n: 1 }]), "the rows are kept");
@@ -244,8 +244,10 @@ test("W175: a seat button adds an Exposure row named for the seat, count 0, and 
   assert.equal(rowsOf(app).length, 2);
   both(app, '[data-ename="1"]', "Dex");
   assert.deepEqual(buttons(), [], "typing a name that answers to a seat takes its button too");
+  assert.equal(app.$("[data-eseats]").hidden, true, "with no seat left the group is hidden, not an empty group");
   app.click('[data-edel="1"]');
   assert.deepEqual(buttons(), ["Dex"], "and removing the row brings it back");
+  assert.equal(app.$("[data-eseats]").hidden, false);
   assert.deepEqual(app.errors, []);
 });
 
