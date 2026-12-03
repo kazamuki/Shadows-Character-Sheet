@@ -760,21 +760,6 @@ is a choice to make for every page at once, not one-off; and Jot's note stays a 
 
 CRB 0530 (Visibility) gives each light level a Stealth bonus beside its attack penalty: Dim +1, Dark +3, Blind +5. The `visibility` table holds only `attack`, so a Dim or Dark tip says what the light does to an attack and nothing about Stealth. Adding the numbers is a Content change (`gamedataVersion`, Decision 68), and a Stealth check would read them, so it's a rules-and-UI order of its own, not a rider on E8. *To respect:* the numbers come from the CRB mirror, never typed in code (Decision 135), and Night Vision and Night Eyes shift the level a check reads as (Decision 233, 237), so work out which light a Stealth check uses before wiring it.
 
-**W157 — RES reads gone for a scrapped piece in GM mode's seat line and on paper.** *Ken, from E4's order (EQ50), PR #341, 2026-11-14 · 🔧 · Fix*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-E4 struck RES on the sheet for a body piece at Integrity 0, because the engine already stops applying it (CRB 0460 §Integrity). Two places still print it as a number: GM mode's seat line ("RES +6 · INT 0/10 · Scrap", `gm.js` `seatArmorText`; the compromised case already says "RES is gone", and `smoke-table-seat-fight.test.mjs` pins "· Scrap"), and the printed sheet's RES column (`sheet.js` print view, beside "0 / 10 scrap"). *To respect:* Decisions 191 and 257 (the seat reads the sheet's pipeline), and the print sheet's text-only armour row.
-
-**W173 — The browser's own Print on a table page.** *Ken, from S26 · ⏭ · Fix (UI) · raised 2026-11-19*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-S26's Print button prints a session, a cast member or an encounter as it reads. The browser's own Print (Ctrl+P, the menu) on a table page still prints `#printSheet`, which is empty or holds the last character printed. It would have to tell a character's print from a table page's. *To respect:* the character's print must not move (Decision 304).
-
-**W179 — The Players tab says whether a character has a piece of gear.** *Deighton via GQ29, from S27's order (GQ89), 2026-11-27 · 💡 · Fix*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-Deighton's wording in GQ29 was "whether a character has a piece of gear". That is per character, so it isn't on the Reference (which lists what gear *is*, Decision 322); the Players tab holds each seat's sheet. A small read: a line on a seat that names a piece of gear the character carries, found by Find.
-
 **W180 — The Recovery panel's "With Skill" actions.** *Ken + Claude, from the 2026-11-20 mirror audit (GQ92), 2026-11-27 · 💡 · Content*\
 **Plan:** none yet
 
@@ -1040,13 +1025,6 @@ tests. Point them at `0432_Advantages.md` and `0431_Disadvantages.md`, check eac
 L5b's order asked for a fixture diff: every archetype, specialization and form, holding every power plus a knife, a pistol and a grenade, with `naturalAttacks`, `archetypeWeapons` and `weaponLine` read on `origin/main` and on the branch, and the fields that moved listed. The builder wrote it as a throwaway script, and the next order that touches a weapon line would write it again (the [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) follow-ons, L8 to L10, each do). The ask: a tool in `tools/`, beside `phone-check`, that does it (`node tools/weapon-diff.mjs`) and prints which fields moved and in how many cases, with a switch to run the running powers too. It reads `origin/main` through a `git worktree` and loads the engine by `vm`, as `tests/harness.mjs` does, so it needs no `node_modules` in the second tree.
 *To respect:* it's a report, not a guard; an order says which moves are expected.
 
-**W165 — An unnamed character seats under its TAG.** *Ken + Claude, from S23's build and review · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-A character with no name is a seat called by its raw TAG (`TAG-…`) on the card, the page, Find and Activity. The engine's `seatView.name` falls back to the TAG, and crew-by-name matching reads it, so a relabel in the UI alone would disagree with those. *Ask:* should it read "Unnamed" with the TAG beneath, and does matching keep the TAG? *To respect:* Decision 255 (a seat answers to names).
-
-*Ken's answer, 2026-11-19: build it as W171.*
-
 **W166 — "formula" beside an NPC's TOL and WILL is unexplained.** *Ken + Claude, from S23's build and review · 💡 · Fix · raised 2026-11-19*\
 **Plan:** none yet
 
@@ -1068,22 +1046,12 @@ The read view runs want, pushed, line, clocks, got; the form runs want, got, lin
 
 `.modal-head h2` is Cerulean Nights, and DESIGN.md keeps the display face for names and the brand. The modal is shared with the sheet, so a change moves the sheet's dialogs too; it needs its own order.
 
-**W169 — Threats' "Slot in a pack" is software voice.** *Ken + Claude, from S23's build and review · 💡 · Voice · raised 2026-11-19*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-The empty Threats tab's button says "Slot in a pack". A voice pass (`VOICE-APP.md`).
-
 **W170 — The Tonight strip on a phone: Down on a page's bar, and chips beside a long "Add to encounter".** *Ken + Claude, from S23's build and review · 💡 · Fix · raised 2026-11-19*\
 **Plan:** none yet
 
 *Left over from S23 (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`), §6). Not in S32's loose ends: it waits on Ken's ask, a second row or a shorter Add.*
 
 S23 keeps Down on a tab's own bar at 375px (it fits there). On a page's bar the strip holds a fixed 14rem for the lead and Unexported, and a third chip cut both to stubs (measured at 375px). At 1024px four chips and Back still don't all fit beside Add to encounter, though the button now gives way first (13rem). *Ask:* a second row, or a shorter Add, for a page's bar. *To respect:* Fight first (Ken), Decision 270.
-
-**W171 — An unnamed character's seat reads "<player>'s character", with its TAG beneath.** *Ken, from S23's review · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-Today `seatView.name` falls back to the raw TAG. Change it in the engine so the card, the page, Find, Activity and crew-by-name matching all agree on "<player>'s character", the TAG shown beneath it. It's a shape change to what a seat answers to (Decision 255), so it takes a decision and a sweep of every reader of the name. Answers W165.
 
 **W172 — A jobs board: CRANK jobs posted before they run.** *Ken + Claude, from S11b · 💡 · Rule or shape · raised 2026-11-19*\
 **Plan:** none yet
@@ -1113,11 +1081,6 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 - Most of these don't touch rules. If one starts to — e.g. it wants to show a
   computed number the engine doesn't have yet — that part stops and goes to
   Deighton.
-
-**W175 — A site profile's Exposure "Add someone" should pick its crew with buttons too.** *Claude, from S28's build (§7), 2026-11-20 · 💡 · Fix (UI) · raised 2026-11-20*\
-**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
-
-A site profile's Exposure rows (`exposure-names`) still take a crew name as typed text on a datalist, the way a line's Crew did before Decision 310. If the wish is the same one, it is the crew picker (`crewPickHtml`, `bindCrewPick`) over each row's name. S28 left it out on purpose; a row is one name, not a list, so check that before reusing the picker as it is.
 
 **W182 — An old file imported first, then its re-export with its own TAG, makes two copies.** *Claude, from T2's review (PR #420), 2026-11-30; Ken: wishlist it · 💡 · Rule or shape · raised 2026-11-30*\
 **Plan:** none yet

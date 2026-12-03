@@ -1754,3 +1754,40 @@ entry. One shape to weigh is matching an id-less file to a saved character by
 
 Home offers Open, Export and Remove, and no copy, so a second character of the same archetype, or a variant of one, starts from nothing.
 *To respect:* Decision 128 (a TAG is issued once: a copy gets a new one). *Ken (TQ6, 2026-11-27): an exact copy now; the draft copy is W181.*
+
+**W157 — RES reads gone for a scrapped piece in GM mode's seat line and on paper.** → *S32, app 0.84.0, no decision (a Fix) (2026-12-03)* *Ken, from E4's order (EQ50), PR #341, 2026-11-14 · 🔧 · Fix*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+E4 struck RES on the sheet for a body piece at Integrity 0, because the engine already stops applying it (CRB 0460 §Integrity). Two places still print it as a number: GM mode's seat line ("RES +6 · INT 0/10 · Scrap", `gm.js` `seatArmorText`; the compromised case already says "RES is gone", and `smoke-table-seat-fight.test.mjs` pins "· Scrap"), and the printed sheet's RES column (`sheet.js` print view, beside "0 / 10 scrap"). *To respect:* Decisions 191 and 257 (the seat reads the sheet's pipeline), and the print sheet's text-only armour row.
+
+**W165 — An unnamed character seats under its TAG.** → *S32, app 0.84.0, Decision 328 (answered by W171) (2026-12-03)* *Ken + Claude, from S23's build and review · 💡 · Rule or shape · raised 2026-11-19*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+A character with no name is a seat called by its raw TAG (`TAG-…`) on the card, the page, Find and Activity. The engine's `seatView.name` falls back to the TAG, and crew-by-name matching reads it, so a relabel in the UI alone would disagree with those. *Ask:* should it read "Unnamed" with the TAG beneath, and does matching keep the TAG? *To respect:* Decision 255 (a seat answers to names).
+
+*Ken's answer, 2026-11-19: build it as W171.*
+
+**W171 — An unnamed character's seat reads "<player>'s character", with its TAG beneath.** → *S32, app 0.84.0, Decision 328 (2026-12-03)* *Ken, from S23's review · 💡 · Rule or shape · raised 2026-11-19*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+Today `seatView.name` falls back to the raw TAG. Change it in the engine so the card, the page, Find, Activity and crew-by-name matching all agree on "<player>'s character", the TAG shown beneath it. It's a shape change to what a seat answers to (Decision 255), so it takes a decision and a sweep of every reader of the name. Answers W165.
+
+**W173 — The browser's own Print on a table page.** → *S32, app 0.84.0, Decision 329 (2026-12-03)* *Ken, from S26 · ⏭ · Fix (UI) · raised 2026-11-19*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+S26's Print button prints a session, a cast member or an encounter as it reads. The browser's own Print (Ctrl+P, the menu) on a table page still prints `#printSheet`, which is empty or holds the last character printed. It would have to tell a character's print from a table page's. *To respect:* the character's print must not move (Decision 304).
+
+**W175 — A site profile's Exposure "Add someone" should pick its crew with buttons too.** → *S32, app 0.84.0, no decision (a Fix) (2026-12-03)* *Claude, from S28's build (§7), 2026-11-20 · 💡 · Fix (UI) · raised 2026-11-20*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+A site profile's Exposure rows (`exposure-names`) still take a crew name as typed text on a datalist, the way a line's Crew did before Decision 310. If the wish is the same one, it is the crew picker (`crewPickHtml`, `bindCrewPick`) over each row's name. S28 left it out on purpose; a row is one name, not a list, so check that before reusing the picker as it is.
+
+**W179 — The Players tab says whether a character has a piece of gear.** → *S32, app 0.84.0, Decision 330 (2026-12-03)* *Deighton via GQ29, from S27's order (GQ89), 2026-11-27 · 💡 · Fix*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+Deighton's wording in GQ29 was "whether a character has a piece of gear". That is per character, so it isn't on the Reference (which lists what gear *is*, Decision 322); the Players tab holds each seat's sheet. A small read: a line on a seat that names a piece of gear the character carries, found by Find.
+
+**W169 — Threats' "Slot in a pack" is software voice.** → *S32, app 0.84.0, no decision (GQ106: "import" everywhere) (2026-12-03)* *Ken + Claude, from S23's build and review · 💡 · Voice · raised 2026-11-19*\
+**Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
+
+The empty Threats tab's button says "Slot in a pack". A voice pass (`VOICE-APP.md`).

@@ -24,9 +24,15 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.83.1
+## [Unreleased] — app 0.84.0
 
 - An Arcanist's spell that reaches into an **unwilling** target's body is now **+5 TH**, as the rulebook prints it (it was +3).
+- **Ctrl/⌘+P prints what the page in front offers.** A table's session, cast member or encounter prints as its Print button does, a seat's read-only sheet or your own sheet prints that character, and any other table page prints as it reads. Before, the browser's own Print gave an empty sheet or the last one you printed.
+- **A character with no name reads as its player's** ("Priya's character") on its card, its page, Find and Activity, with its TAG beneath, instead of a bare TAG.
+- **Find finds a seat by what its character carries:** a weapon, a piece of armor or a piece of gear, written-in ones too.
+- **An Exposure track's seats are buttons.** On a site's Exposure track, each active seat without a row is a button that adds one named for it. **Add someone** stays for anyone else.
+- **A scrapped or Compromised armor piece's RES is struck through** on an encounter's seat line and on the printed sheet, as it is on the sheet.
+- **A pack is "imported", not "slotted in".** The Threats tab's button, its toasts, Help and a pack's card all say so.
 
 ## v0.83.0 — 2026-11-30
 

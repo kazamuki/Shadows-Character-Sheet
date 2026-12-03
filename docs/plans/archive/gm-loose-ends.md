@@ -14,6 +14,7 @@ for its questions, from **GQ103**), because GM mode's second plan closed into it
 (moves the sheet's dialogs too), W170 (Ken's ask), W172 (no board, GQ74).
 **Status:** **drafted 2026-12-03** by Claude (Opus), in the session that closed GM mode's plan, at Ken's request ("Lets do
 the GM Loose ends"). **Approved by Ken 2026-12-03**, in that session ("I agree with those 4 questions' defaults"): GQ103–GQ106 are each their default.
+**Built 2026-12-03** (S32 build; app 0.84.0, Decisions 328–330). Archived with the PR, kept as history.
 **Branch:** from `origin/main`; PR to `main`. Nothing ships switched off (GM mode is launched, Decision 260).
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): a Sonnet builder titled `S32 build`, then a
 fresh Opus reviewer titled `S32 review` once the PR is open. §15 is the hand-over.

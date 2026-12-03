@@ -8782,12 +8782,25 @@ const Engine = (() => {
         test("clock", c.id, _str(c.name).trim() || "A clock", [["Clock", _str(c.name)], ["Advances", _str(c.advances)], ["When full", _str(c.whenFull)]]);
         if (hits.length && hits[hits.length-1].kind==="clock" && hits[hits.length-1].id===c.id) { hits[hits.length-1].owner = owner.id; hits[hits.length-1].ownerKind = c.on.kind; }
       }
-      // A seat (Decision 255): by its character's name, the names it answers to, its player and its TAG.
+      // A seat (Decisions 255, 330): by its character's name, the names it answers to, its player, its TAG and its gear.
       for (const p of _playerRecords(t)) for (const s of _seatRecords(p)){
         const v = seatView(t, s.tag);
-        if (v) test("seat", s.tag, v.name, [["Character", _copyName(_copyOf(t, s.tag))], ...v.names.map(n=>["Answers to", n]), ["Player", v.player.name], ["TAG", s.tag]]);
+        if (v) test("seat", s.tag, v.name, [["Character", _copyName(_copyOf(t, s.tag))], ...v.names.map(n=>["Answers to", n]), ["Player", v.player.name], ["TAG", s.tag], ..._seatGear(t, s.tag)]);
       }
       return hits;
+    } catch (e) { return []; }
+  }
+  // The names of what a seat's character carries, weapons then armor then gear, as the sheet shows them, read off a
+  // fresh migrated copy (Decisions 256, 330). Nothing is stored. A seat with no copy has none.
+  function _seatGear(t, tag){
+    try {
+      const ch = seatCharacter(t, tag);
+      if (!ch) return [];
+      const names = [];
+      listOf(ch, "weapons").forEach((_, i)=>{ const l = weaponLine(ch, i); if (l) names.push(l.name); });
+      armorState(ch).pieces.forEach(p=>names.push(p.name));
+      listOf(ch, "gear").forEach((_, i)=>{ const l = gearLine(ch, i); if (l) names.push(l.name); });
+      return names.map(n=>typeof n==="string" ? n.trim() : "").filter(Boolean).map(n=>["Gear", n]);
     } catch (e) { return []; }
   }
   // Does a stat block hold a number anywhere: a stat, an authored stat or a skill total?
@@ -9040,14 +9053,18 @@ const Engine = (() => {
   }
   const _copyOf = (t, tag) => _copyRecords(t).find(x=>x.tag===tag) || null;
   const _copyName = copy => { const ch = copy && copy.character; return _isObj(ch) && _isObj(ch.identity) ? _str(ch.identity.name).trim() : ""; };
+  const _unnamedLabel = who => { const w = _str(who).trim(); return w ? `${w}'s character` : "An unnamed character"; };
   // Every typed name that means a seat, and the heading each seat goes by. A name two seats answer to maps to null.
   function _seatIndex(t){
-    const sets = new Map(), head = new Map(), copies = new Map();
+    const sets = new Map(), head = new Map(), named = new Map(), copies = new Map();
     for (const x of _copyRecords(t)) if (!copies.has(x.tag)) copies.set(x.tag, x);
     for (const p of _playerRecords(t)) for (const s of _seatRecords(p)){
       const own = _copyName(copies.get(s.tag));
       const typed = (Array.isArray(s.names) ? s.names : []).filter(x=>typeof x==="string");
-      head.set(s.tag, own || typed.map(x=>x.trim()).find(Boolean) || s.tag);
+      const called = own || typed.map(x=>x.trim()).find(Boolean) || "";
+      named.set(s.tag, !!called);
+      // A seat with no name is its player's character: a label, never a name, so it is in neither sets nor by (Decision 328).
+      head.set(s.tag, called || _unnamedLabel(p.name));
       for (const n of [own, ...typed]){
         const k = _fold(n);
         if (!k) continue;
@@ -9057,7 +9074,7 @@ const Engine = (() => {
     }
     const by = new Map();
     for (const [k, set] of sets) by.set(k, set.size===1 ? [...set][0] : null);
-    return { by, head, sets };
+    return { by, head, sets, named };
   }
   // The TAG of the one seat a typed name answers to (its character's own name or one the GM added,
   // ignoring case and spacing), else null: no seat, or more than one. Every status counts (254).
@@ -9117,8 +9134,9 @@ const Engine = (() => {
       }
       const player = _playerRecords(t).find(p=>p.id===playerId);
       if (!player) return { ok:false, why:"No such player." };
-      const shown = name || tag;
       const have = _findSeat(t, tag), copy = _copyOf(t, tag);
+      // A seat already at the table goes by its own label (typed names included); a new one by its player's.
+      const shown = name || (have ? _seatIndex(t).head.get(tag) : _unnamedLabel(player.name));
       let did = "seated";
       if (have){
         const now = _copyMs(ch), was = copy ? _copyMs(copy.character) : -Infinity;
@@ -9221,6 +9239,7 @@ const Engine = (() => {
                status:SEAT_STATUSES.includes(found.seat.status) ? found.seat.status : "active",
                names:(Array.isArray(found.seat.names) ? found.seat.names : []).filter(x=>typeof x==="string"),
                name:idx.head.get(tag),
+               named:idx.named.get(tag)===true,
                clashes:_seatClashes(found.seat, copy, idx),
                copy:copy && _isObj(copy.character) ? _copyView(copy) : null,
                history:_seatHistory(t, tag, idx) };
@@ -9245,7 +9264,7 @@ const Engine = (() => {
       const hit = new Set(typed.map(n=>seatFor(t, n)).filter(Boolean));
       const out = [];
       for (const g of playerList(t)) for (const v of g.active){
-        if (v.name===v.tag) continue;
+        if (!v.named) continue;
         out.push({ tag:v.tag, name:v.name, player:g.player.name, in:hit.has(v.tag) });
       }
       return out;
@@ -9386,7 +9405,7 @@ const Engine = (() => {
   }
   function packCheck(p){
     const m = _isObj(p) && _isObj(p.meta) ? p.meta : {};
-    const refuse = typeof m.id==="string" && PACK_ID_RE.test(m.id) ? null : "This pack has no id, so it can't be slotted in.";
+    const refuse = typeof m.id==="string" && PACK_ID_RE.test(m.id) ? null : "This pack has no id, so it can't be imported.";
     const warnings = _versionNewer(m.packSchemaVersion, PACK_SCHEMA_VERSION)
       ? ["This pack was saved by a newer version of the app. What this version doesn't know is kept, but not shown."] : [];
     return { refuse, warnings };

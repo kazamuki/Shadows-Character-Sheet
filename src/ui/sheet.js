@@ -3297,7 +3297,9 @@ function pArmorRows(ch){
   return Engine.armorState(ch).pieces.map(p=>({ name: p.slot==="body" ? p.name : `${p.name} (${(R.slotNames||{})[p.slot]||p.slot})`,
     prot:p.prot||"", res:p.slot==="body"?"+"+p.res:"",
     integrity:p.slot==="body"?`${p.integrity} / ${p.integrityMax}${p.scrapped?" scrap":p.compromised?" Compromised":""}`:"",
-    worn:p.worn?"✓":"" }));
+    worn:p.worn?"✓":"",
+    // A scrapped or Compromised piece's RES is gone: struck on paper as on screen, the number kept (W157).
+    cls:p.slot==="body" && armorIsDown(p) ? { res:"p-res-off" } : null }));
 }
 function pSkillIcons(s){
   const pri = iconSvg(s.primaryStat), syn = iconSvg(s.synergyStat);
@@ -3340,7 +3342,7 @@ function pRowsTableHtml(rows, cols, labels, blankRows, cls){
   const data = rows && rows.length ? rows : Array.from({length:blankRows},()=>({}));
   return `<table class="p-table${cls?" "+cls:""}"><thead><tr>${labels.map(l=>`<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>` +
     data.map(r=>r.heading!=null ? `<tr class="p-cat"><td colspan="${cols.length}">${esc(r.heading)}${r.note?`<span class="p-small">${esc(r.note)}</span>`:""}</td></tr>`
-      : `<tr${r.tight?` class="p-tight"`:""}>${cols.map(c=>`<td>${pLine(r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+      : `<tr${r.tight?` class="p-tight"`:""}>${cols.map(c=>`<td${r.cls && r.cls[c] ? ` class="${r.cls[c]}"` : ""}>${pLine(r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
 }
 function pTraitsTableHtml(list, lookupFn, label, blankRows){
   const rows = (list && list.length) ? list.map(x=>{

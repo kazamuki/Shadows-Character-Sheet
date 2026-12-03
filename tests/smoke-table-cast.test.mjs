@@ -1052,12 +1052,12 @@ test("Decision 181: Home's Import slots a pack in; Your packs lists it with no t
   const app = boot({ storage: GM_ON });
   await importFile(app, syntheticPack());
   assert.equal(app.window.eval("S.screen"), "home");
-  assert.match(app.$("#undotoast").textContent, /Test Pack slotted in: 3 entries\./);
+  assert.match(app.$("#undotoast").textContent, /Test Pack imported: 3 entries\./);
   assert.equal(packKeys(app).length, 1);
   assert.equal(app.$("#main .tables"), null, "a pack made a table list");
   assert.equal(packCards(app).length, 1);
   const c = packCards(app)[0];
-  assert.match(c.textContent, /Test Pack/); assert.match(c.textContent, /version v2 \(test\)/); assert.match(c.textContent, /3 entries/); assert.match(c.textContent, /slotted in/);
+  assert.match(c.textContent, /Test Pack/); assert.match(c.textContent, /version v2 \(test\)/); assert.match(c.textContent, /3 entries/); assert.match(c.textContent, /imported/);
   assert.equal(app.doc.activeElement, c, "focus isn't on the new pack's card");
   assert.equal(app.$("h2#packs-h").textContent, "Your packs");
   app.click("[data-premove]");
@@ -1103,7 +1103,7 @@ test("Decision 181: an older copy of a pack asks, a newer one replaces silently,
   assert.equal(JSON.parse(app.window.localStorage.getItem("shadows.pack.v1." + PACK_ID)).pack.meta.name, "Newer");
   assert.equal(packKeys(app).length, 1);
   await importFile(app, { meta: { kind: "shadows-pack", id: "PK-bad" }, entries: [{ id: "a" }] });
-  assert.match(app.$("#undotoast").textContent, /This pack has no id, so it can't be slotted in\./);
+  assert.match(app.$("#undotoast").textContent, /This pack has no id, so it can't be imported\./);
   assert.equal(packKeys(app).length, 1);
   await importFile(app, { meta: { kind: "other" } });
   assert.match(app.$("#undotoast").textContent, /isn't a character, a table or a pack/);
@@ -1115,7 +1115,7 @@ test("Decision 182: a table has a Threats tab, second; with no pack it says so a
   runTable(app, "Bare");
   assert.deepEqual(app.$$("#topnav .tab").map(b => b.textContent.trim()), ["Sessions", "Players", "Cast", "City", "Threats", "Encounters", "Reference", "Notes"]);
   threatsTab(app);
-  assert.match(app.$("#main").textContent, /No threats yet\. Slot in the pack that came with your GM material to see its threats here\./);
+  assert.match(app.$("#main").textContent, /No threats yet. Import the pack that came with your GM material to see its threats here\./);
   assert.ok(app.$("[data-pslot]"));
   await pickPack(app, { meta: { kind: "shadows-table" } });
   assert.match(app.$("#undotoast").textContent, /That file isn't a pack\./);
@@ -1383,7 +1383,7 @@ test("Decision 182: removing the pack leaves every copy whole; From reads as tex
   assert.equal(app.$('[data-cf="name"]').value, "Vinnie"); assert.equal(app.$('[data-cstat="BOD"]').value, "8");
   assert.equal(app.window.eval("S.table.cast[0].from.name"), "Gull");
   threatsTab(app);
-  assert.match(app.$("#main").textContent, /No threats yet\. Slot in the pack that came with your GM material to see its threats here\./);
+  assert.match(app.$("#main").textContent, /No threats yet. Import the pack that came with your GM material to see its threats here\./);
   assert.deepEqual(app.errors, []);
 });
 

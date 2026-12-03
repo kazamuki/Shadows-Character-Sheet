@@ -5390,6 +5390,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** table schema 0.18, switched off (173); PR #268; log 2026-10-29 (S3b).
      → **Superseded in part by Decision 256** — a card with a copy opens the read-only sheet; the seat's page is a press away.
      → **Superseded in part by Decision 326** — a file with no TAG but a valid created is seated, not refused.
+     → **Superseded in part by Decision 328** — a seat with no name is called "<player>'s character", not its TAG.
+     → **Superseded in part by Decision 330** — Find finds a seat by its gear as well.
 
 256. **A seat's copy reads on the real sheet: the sheet's own renderers draw a fresh copy from the engine, no sheet binder runs on it, and every control but a reader is inert.**
      *2026-10-30 · Ken + Claude · Touches: read-only sheet, seatCharacter, seat page, openSeat, openFound, Find, Print, bindSheet, bindMain, bindSheetReaders, commit, update, saveChar, S.ch, TIPS, tipChar, panelRows, GQ13, Decision 139, Decision 141, Decision 254, Decision 255*
@@ -5921,6 +5923,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing.
      - **Revisit if:** a GM wants a blank encounter for paper play (the worksheet, 252), a page prints badly enough to need its own layout, or places and factions want Print.
      - **Built:** as 303.
+     → **Superseded in part by Decision 329** — the browser's own Print (Ctrl/⌘+P) now reaches table pages and does what the page's Print does.
 
 305. **A session copies out as Markdown: its journal, then its threads, lines, jots and award log, in the page's own words.**
      *2026-11-19 · Ken + Claude · Touches: Copy as Markdown, sessionMarkdown, the session page, JOURNAL, sentenceHtml, coLogLine, coJobsLine, jottedHtml, the clipboard, .md, W86, GQ78, GQ79, Decision 205, Decision 208*
@@ -6198,6 +6201,40 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 141 in part (Home's row is Open, Export, Copy and Remove).
      - **Revisit if:** W181 is built, or a GM asks to copy a table.
      - **Built:** app 0.83.0, no schema move, PR #422, log 2026-11-30 (T3).
+
+328. **A seat with no name is called "<player>'s character", its TAG beneath; the label answers to nothing.**
+     *2026-12-03 · Ken + Claude · Touches: seatView, _seatIndex, head, named, playerList, seatPicks, namesSeatsFirst, importSeat, crewView, Find, Activity, the seat card, the seat page, W165, W171, GQ103, Decision 254, Decision 255, Decision 262*
+     - **Decided:** A seat whose character has no name and whose GM has added none is labelled "<player>'s character" in the engine, so every reader shows the same words ("An unnamed character" when the player has no name either). The card and the page show its TAG beneath. `seatView` gains `named`; no reader compares a name to a TAG. The label is never a name: no typed name answers to it, and the seat still gets no crew button until it has a name.
+     - **Why:** A TAG reads as a code, and the player is how a GM knows whose it is. Putting it in the engine keeps every reader agreeing (W165's worry). Matching never read the TAG, so only labels change.
+     - **Rejected:**
+       - "Unnamed": two at one table read the same, and it says nothing about whose it is.
+       - Relabelling in the UI alone: Find, Activity and the award log would disagree.
+       - Letting the label answer to typed names (GQ103): it changes the moment the character is named, and a line written to it would lose its seat.
+     - **Replaces:** Decision 255 in part (what a seat with no name is called).
+     - **Revisit if:** two unnamed seats for one player turn up at a real table and the TAG beneath isn't enough.
+     - **Built:** app 0.84.0, no schema move, PR for S32, log 2026-12-03 (S32).
+
+329. **The browser's own Print does what the page's Print does.**
+     *2026-12-03 · Ken + Claude · Touches: beforeprint, afterprint, printSheet, printTablePage, prepareTablePrint, #printSheet, table-print, the seat's sheet, the player's sheet, W173, GQ104, Decision 304*
+     - **Decided:** Ctrl/⌘+P or the browser's menu prints what the page in front offers. On a seat's read-only sheet, or the player's own running sheet, it's that character's print. On any other table page, a session's, cast member's or encounter's included, it's the page as it reads (304). Where nothing applies (Home, the wizard) nothing changes. One `beforeprint` listener does it, and does nothing while a button's own print is already prepared.
+     - **Why:** A GM who pressed Ctrl+P on a page got an empty sheet or someone else's. The prep was already written and is generic over the page.
+     - **Rejected:**
+       - Leaving the browser's Print alone (304's choice): it couldn't tell a character's print from a page's; a `beforeprint` that reads what's on screen can.
+       - Blocking Ctrl+P on a table page: it hides the problem.
+     - **Replaces:** Decision 304 in part (its *Rejected* "The browser's own Print reaching table pages").
+     - **Revisit if:** a browser fires `beforeprint` after capturing the page (the prep would miss), or a page needs a print of its own.
+     - **Built:** as 328.
+
+330. **Find finds a seat by what its character carries.**
+     *2026-12-03 · Ken + Claude · Touches: tableSearch, Find, the seat hit, gear, weapons, armor, _seatGear, W179, GQ29, GQ89, Decision 255, Decision 322*
+     - **Decided:** Find matches a seat with a copy on the names of its character's weapons, armor and gear, written-in ones included, and the hit names the field **Gear** and the piece. It reads a fresh copy (256) and stores nothing.
+     - **Why:** Deighton's ask (GQ29): whether a character has a piece of gear. The Reference lists what gear is (322). Which character has it is a seat's, and Find is where a GM looks.
+     - **Rejected:**
+       - A "carries" line on every seat card: the card spread is full, and 255's order is Health, Awareness and Conditions first.
+       - A gear filter on the Players tab: a new control for a rare question.
+     - **Replaces:** Decision 255 in part (Find finds a seat by its names; now also by its gear).
+     - **Revisit if:** gear names crowd Find's results at a large table.
+     - **Built:** as 328.
 
 ## 5. Open Flags
 

@@ -203,6 +203,7 @@
 #printSheet table.p-table tr.p-cat td{ background:#f4f0f8; font-weight:600; color:var(--p-violet);
   border-bottom:.75pt solid var(--p-rule) }
 #printSheet table.p-table td.num{ text-align:center; white-space:nowrap }
+#printSheet table.p-table td.p-res-off{ text-decoration:line-through; color:#777 }
 
 #printSheet .p-notes{ border:.75pt solid var(--p-rule); border-radius:3px; min-height:150mm;
   background-image:repeating-linear-gradient(to bottom, transparent, transparent 6.5mm, var(--p-rule) 6.5mm, var(--p-rule) calc(6.5mm + .5pt));
