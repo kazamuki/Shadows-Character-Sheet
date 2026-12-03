@@ -11,9 +11,9 @@ questions (O for the floor under it: every other letter is taken).
 
 **Status:** **drafted 2026-12-03** by Claude (Opus), in the session that synced the 2026-12-03 mirror (PR #426), at
 Ken's request ("Draft the order"). **Approved by Ken 2026-12-03**, in that session ("Approve, all defaults"): OQ1–OQ7
-are each their default.
+are each their default. **Built** 2026-12-03 as app 0.85.0, game data 0.62, Decision 331 (the PR is in `log/shipped.md`).
 **Branch:** from `origin/main`; PR to `main`. Nothing ships switched off.
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): a Sonnet builder titled `O1 build`, then
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): a Sonnet builder titled `O1 build`, then
 a fresh Opus reviewer titled `O1 review` once the PR is open. §15 is the hand-over.
 **Runs beside:** nothing. It touches `engine.js` (`derived`, `sanState`, the IP and Steadied restores), `shadows-data.js`
 (the SAN row, a new `sanityRules`), `sheet.js` (the four SAN readouts, the Trackers card and two new panels), `shared.js`

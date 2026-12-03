@@ -82,7 +82,7 @@ function wizardRailHtml(ch){
     h += `<div class="vgroup">`;
     h += vrow("HP", pain.hpLeft+" / "+hp.total, pain.down?"over":"hp");
     h += vrow("Pain", pain.down?"DOWN":"Lv "+pain.level+(pain.level?" ("+signed(pain.skillPenalty)+" skill)":""), pain.level?"over":"");
-    h += vrow("SAN", san.current+" / "+san.max+"%", san.current<=san.max/2?"over":"");
+    h += vrow("SAN", san.current+" / "+san.max+"%", san.band?"over":"");
     h += vrow("LUCK", luck.current+" / "+luck.max, luck.current===0?"over":"gold");
     const sfr = Engine.sfr(ch);
     if (sfr && sfr.value!=null) h += vrow("SFR", Math.max(0,sfr.value-(ch.trackers.sfr.spent||0))+" / "+sfr.value);

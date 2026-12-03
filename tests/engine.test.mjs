@@ -15210,3 +15210,21 @@ test("328: a re-import of an unnamed seat goes by the seat's own label, typed na
   assert.match(older.why || "", /Ruth Adair/);
   eq(Engine.importSeat(t, other, f).name, "Ruth Adair");
 });
+
+test("O1 10: Steadied restores only what shows", () => {
+  const ch = msChar(); ch.stats.EMP.base = 7;
+  ch.trackers.san.loss = 200;
+  assert.equal(Engine.minorChoice(ch, "steadied").options.find(o => o.id === "san").amount, 10);
+  assert.equal(Engine.takeMinorChoice(ch, "steadied", "san").ok, true);
+  assert.equal(Engine.sanState(ch).lost, 50, "60 showing, less 10; not 190");
+});
+
+test("O1: every write of trackers.san.loss goes through the one writer (Decision 331)", () => {
+  // The floor holds only if nothing else writes the loss: IP's restore and Steadied go through sanLoss too.
+  const at = (file) => readFileSync(join(ROOT, file), "utf8").replace(/\r/g, "").split("\n")
+    .map((l, i) => [i + 1, l]).filter(([, l]) => /san\.loss\s*=(?!=)/.test(l));
+  const eng = at("src/engine/engine.js");
+  assert.equal(eng.length, 1, `writes outside sanSetLost: ${eng.map(([n, l]) => `${n}: ${l.trim()}`).join(" | ")}`);
+  assert.match(eng[0][1], /ch\.trackers\.san\.loss = next;/);
+  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) assert.deepEqual(at(f), [], f);
+});

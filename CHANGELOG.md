@@ -24,8 +24,12 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.84.0
+## [Unreleased] — app 0.85.0
 
+- **Sanity has a floor: it never drops below 10%**, and a cut from a Disadvantage stops there too. The loss stepper stops at the floor and says so.
+- **The Sanity card has a SAN Breaker Check.** It shows what to roll (your Current SAN, less Pain's penalty, never below 10), and a break by Minor, Major or Severe takes its SAN and its Condition in one press and one Undo.
+- **Low Sanity shows what it costs while you're in it,** on the Sanity card, its popover and Main, and the number reads red while a band applies. **Recover** brings SAN back with days of rest: 5% a day, doubled by VR therapy (a Mindscape Visor you carry ticks it for you).
+- Buying SAN back with IP, and Steadied, now restore only the SAN that shows.
 - An Arcanist's spell that reaches into an **unwilling** target's body is now **+5 TH**, as the rulebook prints it (it was +3).
 - **Ctrl/⌘+P prints what the page in front offers.** A table's session, cast member or encounter prints as its Print button does, a seat's read-only sheet or your own sheet prints that character, and any other table page prints as it reads. Before, the browser's own Print gave an empty sheet or the last one you printed.
 - **A character with no name reads as its player's** ("Priya's character") on its card, its page, Find and Activity, with its TAG beneath, instead of a bare TAG.

@@ -15,6 +15,50 @@ what the app does now, the decision named in the pointer is the authority.
 
 ### Trackers & vitals
 
+**W134 — Sanity Loss and Recovery on the sheet.** *Claude, from the 2026-10-22 mirror, raised 2026-10-22 → O1, Decision 331, app 0.85.0 (unreleased): the floor of 10, a SAN Breaker Check by severity, the low-SAN bands while they apply, and Recover by days of rest. Maximum SAN from chrome stayed W90's. Order: [sanity-on-the-sheet](../plans/archive/sanity-on-the-sheet.md)*
+
+*the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules. It has them now.*
+
+**Unblocked 2026-12-03** (the book has the rules), and in scope under the freeze, all three questions below answered by Ken the same day. Its order is O1. W90 holds only its Maximum SAN from chrome.
+
+**The book carries it since the 2026-12-03 mirror** (Scott's accepted proposal, retired from the mirror the
+same day). `0300` › Sanity: **Current** and **Maximum SAN**, and the SAN Breaker Check (d% at or under
+Current SAN). `0540` › Sanity Loss: a break costs **5%, 10% or 20%** by severity (Minor, Major, Severe) and a
+Condition for the scene (Disoriented; Frightened of the source; Stunned 1 round, then Frightened); the same
+trigger once a scene; prolonged isolation a Minor check a week; a charging Arcanist who breaks loses the
+charge. **Four bands** below 50% (40–49 −1 to WILL Essence checks against fear; 30–39 −1 to all WILL checks;
+20–29 that and Minor Insanity rank 1; 10–19 −2 and rank 2), lasting while SAN sits in them; **the floor**,
+10%, where a break moves nothing. `0550` › Sanity: **5% a day** of uninterrupted rest or meditation, VR
+therapy doubles it, never above Maximum SAN; Maximum SAN comes back only through IP or removing the
+hardware (60/60 pulling a 5-point implant sits at 60/65).
+
+The sheet's SAN card counts loss and nothing else. Today it **matches** the book on the maximum's formula,
+floor and cap (EMP × 10, 10, 95), on Disadvantages cutting the maximum at creation (P20a; `0300`'s "only
+installing cyberware lowers it *in play*" leaves creation alone), and on IP's price (`0450`: 10 lost SAN for
+50 IP, pinned in `rules.test.mjs`). It **differs** in two places, both for Deighton:
+
+**Questions before a plan** (proposals, nothing built). **1 and 2 answered by Ken, 2026-12-03: the floor is
+always 10**, for Current and Maximum SAN alike. Below it a SAN Breaker Check becomes almost impossible to
+pass, and the 95% cap is the same idea from the other side: there is always a chance to hold and a chance
+to break. **Q3 answered by Ken, 2026-12-03:** a Disadvantage taken in play (a GM grants one) lowers Maximum SAN as at
+creation; `0300`'s "only cyberware" means it's the only cut a player chooses in play. The sheet already does this.
+1. ✅ **The floor under Current SAN.** `0300` and `0540`: SAN "never drops below 10%". The sheet lets the loss
+   tracker take Current SAN to 0. *Proposed:* Current SAN stops at 10; a loss past it isn't recorded, and the
+   card says you're on the floor (what comes next is the table's, as `0540` says).
+2. ✅ **The floor under Maximum SAN.** A Disadvantage's cut can take the maximum below 10 (EMP 3 with
+   Hallucinations is 30 − 25 = 5; the sheet's floor for a cut is 1, Decision 235). *Proposed:* the 10% floor
+   holds the maximum too, so a cut stops at 10. *(Building it moves Decision 235's `modFloor` for SAN from 1
+   to 10: a numbered decision in the W134 order.)*
+3. ✅ **A Disadvantage taken in play.** `0300` says only cyberware lowers Maximum SAN in play; the sheet cuts it
+   for a Disadvantage held at any time (one an Admin adds after lock, say). *Proposed:* a held Disadvantage's
+   cut is part of the character wherever it was taken, as at creation, and `0300`'s line is about what
+   happens to you, not what you are.
+
+*To respect:* Minor Insanity from a band is a band effect, not a held Disadvantage: it doesn't lower SAN
+again (`0540` says so, and P20a's cut must not fire for it) and leaves when SAN climbs out. A charge lost to
+a break joins `spellcraftRules.charging`'s break text. Severity buttons and recovery go through `commit()`
+like every SAN change. Maximum SAN from chrome is W90's, with the install it reads.
+
 **W176 — Spend several at once on a tracker.** *Ken + Claude, from the pools-and-numbers plan, 2026-11-22 → pools-and-numbers J4, Decision 315, app 0.76.0 (unreleased): a tracker's − and + take a typed amount, one change and one Undo, counted against the round as the amount. Order: [J4-spend-several](../plans/archive/pools-and-numbers/J4-spend-several.md)*
 
 **W1 — Trackers wastes the right half of the screen.** *Ken · → Decision 112, app 0.20.0: two columns from 1000px, the body on the left*

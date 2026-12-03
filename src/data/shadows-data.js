@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.61",
+    "gamedataVersion": "0.62",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -207,7 +207,7 @@ window.SHADOWS_DATA = {
       },
       "floor": 10,
       "cap": 95,
-      "modFloor": 1,
+      "modFloor": 10,
       "description": "Your connection to reality and its people, based on EMP alone. No one is perfectly sane: maximum SAN is 95%."
     }
   ],
@@ -4948,6 +4948,36 @@ window.SHADOWS_DATA = {
     }
   },
 
+  /* SANITY -- 0540's SAN Breaker Check, "Where your Head Sits" and 0550's Sanity recovery (W134, O1). The sheet never
+     rolls the d%: it shows the target, takes the loss and the Condition by severity, and says which band applies.
+     A band's Minor Insanity is shown and never held, so it doesn't lower Maximum SAN (0540). */
+  "sanityRules": {
+    "breakerText": "Roll d% at or under your Current SAN. Hold, and nothing is lost. Break, and you lose SAN by severity and take a Condition for the rest of the scene.",
+    "severities": [
+      { "id": "minor", "name": "Minor", "loss": 5, "conditions": ["disoriented"], "example": "A corpse in the wrong place; a Mark revealed; a Zombie getting back up." },
+      { "id": "major", "name": "Major", "loss": 10, "conditions": ["frightened"], "noSource": ["disoriented"], "example": "A friend's body; a Ghoul feeding; a Fledgling frenzying on someone it knows." },
+      { "id": "severe", "name": "Severe", "loss": 20, "conditions": ["stunned", "frightened"], "stunNote": "1 round", "example": "Something coming through a Gate; the attention of a Court-level power." }
+    ],
+    "onceText": "The same horror asks once a scene, and usually only the first time you meet it.",
+    "isolationText": "Alone too long, it's a Minor check, once a week.",
+    "chargeText": "Charging a spell? A break loses the charge, the same as taking a hit.",
+    "floorText": "SAN never drops below 10%. On the floor, a break moves nothing: you and your GM decide together what comes next.",
+    "bands": [
+      { "from": 40, "to": 49, "text": "−1 to WILL Essence checks against fear." },
+      { "from": 30, "to": 39, "text": "−1 to all WILL Essence checks." },
+      { "from": 20, "to": 29, "text": "−1 to all WILL Essence checks, and Minor Insanity, rank 1.", "minorInsanity": 1 },
+      { "from": 10, "to": 19, "text": "−2 to all WILL Essence checks, and Minor Insanity, rank 2.", "minorInsanity": 2 }
+    ],
+    "minorInsanityText": "Minor Insanity works as the Disadvantage: you and your GM work out the trait. This kind doesn't lower your SAN, and it lifts when you climb back out.",
+    "recovery": {
+      "perDay": 5,
+      "vrMultiplier": 2,
+      "gear": "mindscape-visor",
+      "text": "Uninterrupted rest or meditation brings back 5% SAN a day, never above your Maximum SAN.",
+      "vrText": "VR therapy doubles the daily rate."
+    }
+  },
+
   /* RECOVERY -- Natural and Focused Healing from 0550 Downtime and 0540's
      "Getting Back on your Feet" (combat plan Session 4, Decision 100). The
      app never rolls and never decides a GM's call: Natural Healing proposes
@@ -5124,7 +5154,7 @@ window.SHADOWS_DATA = {
       "trackers": {
         "title": "Trackers",
         "intro": "Your damage, and the pools you spend and refill as the night goes.",
-        "for": "Your damage in full: Health Levels, Pain, your armor's Integrity, **Take a hit** and **Rest**. Then the pools you spend and get back: Sanity, LUCK, Çredits and CRANK, and SFR and your archetype's own if you have them. **Manual Adjustments** is for what the sheet doesn't add up by itself: an item, a ruling, a scar.",
+        "for": "Your damage in full: Health Levels, Pain, your armor's Integrity, **Take a hit** and **Rest**. Then the pools you spend and get back: Sanity (**SAN Breaker Check** takes its loss and Condition by severity; **Recover** brings it back with days of rest), LUCK, Çredits and CRANK, and SFR and your archetype's own if you have them. **Manual Adjustments** is for what the sheet doesn't add up by itself: an item, a ruling, a scar.",
         "when": ["during", "between"],
         "words": ["SAN", "LUCK", "health-levels", "prot", "res", "integrity", { "resource": "credits" }, { "resource": "crank" }, { "resource": "sfr" }],
         "tips": [

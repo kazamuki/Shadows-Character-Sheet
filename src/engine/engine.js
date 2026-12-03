@@ -958,6 +958,10 @@ const Engine = (() => {
     }
     // Manual adjustments (flat, post-compute)
     out.TOL += adjFor(ch,"TOL"); out.WILL += adjFor(ch,"WILL"); out.SAN += adjFor(ch,"SAN");
+    // 0300: SAN "never drops below 10%", and Ken ruled it holds for an adjustment too (O1, OQ6): the row's own floor,
+    // read again after the last thing that moves it. No other derived stat is touched.
+    const sanRow = D().derived.find(d=>d.id==="SAN");
+    if (sanRow && typeof sanRow.floor==="number" && typeof out.SAN==="number") out.SAN = Math.max(sanRow.floor, out.SAN);
     // Aberrations the character has (Decision 110) move a derived stat after
     // its own floor: Drained takes max TOL below 1, never below adjustFloor.
     // Never lifts a value already under that floor from something else.
@@ -3398,10 +3402,68 @@ const Engine = (() => {
              spendActions, refresh: L.refresh };
   }
 
+  // Sanity (0300, 0540, 0550; O1). `loss` is the stored input as written; `lost` is the SAN that is actually gone
+  // (never past the floor), and what IP and Steadied restore from. A stored loss past the floor reads as the floor
+  // and is normalised by the next writer, never by a reader or migrate() (constraint 7).
+  const sanityRules = () => (D().sanityRules)||{};
+  function sanFloor(){ const r = D().derived.find(d=>d.id==="SAN"); return r && typeof r.floor==="number" ? r.floor : 0; }
+  function sanStored(ch){
+    const t = ch && ch.trackers && ch.trackers.san, n = t && typeof t==="object" ? t.loss : 0;
+    return typeof n==="number" && Number.isFinite(n) && n>0 ? n : 0;
+  }
   function sanState(ch){
-    const max = derived(ch).SAN;
-    const loss = ch.trackers.san.loss||0;
-    return { max, loss, current: Math.max(0, max - loss) };
+    const max = derived(ch).SAN, floor = sanFloor(), loss = sanStored(ch);
+    const current = Math.min(max, Math.max(floor, max - loss));
+    const lost = max - current;
+    const band = ((sanityRules().bands)||[]).find(b=>current>=b.from && current<=b.to) || null;
+    // 0540 takes Pain off Breaker Checks; the SAN Breaker Check is one. Never below the Pain table's floor.
+    const ps = painState(ch), pain = -(Number(ps.breakerPenalty)||0) || 0;
+    const bf = typeof ps.breakerFloor==="number" ? ps.breakerFloor : floor;
+    return { max, loss, current, lost, floor, onFloor: current===floor && lost>0, band,
+             breaker:{ target: Math.max(bf, current - pain), pain, floor: bf } };
+  }
+  // The one writer of `trackers.san.loss`: it stops at the floor and stores nothing past it.
+  function sanSetLost(ch, to, from, wanted){
+    if (!ch.trackers.san || typeof ch.trackers.san!=="object") ch.trackers.san = { loss:0 };
+    const room = Math.max(0, sanState(ch).max - sanFloor());
+    const next = Math.max(0, Math.min(room, to));
+    ch.trackers.san.loss = next;
+    return { ok:true, from, to:next, stopped: wanted>room };
+  }
+  function sanLoss(ch, delta){
+    if (!Number.isInteger(delta)) return { ok:false, why:"Say a whole number of SAN." };
+    const from = sanState(ch).lost;
+    return sanSetLost(ch, from + delta, from, from + delta);
+  }
+  function setSanLost(ch, n){
+    if (typeof n!=="number" || !Number.isFinite(n)) return { ok:false, why:"Say a whole number of SAN." };
+    return sanSetLost(ch, Math.floor(n), sanState(ch).lost, Math.floor(n));
+  }
+  // A break: its SAN and its Condition(s) in one write. On the floor the SAN stops and the Condition still lands.
+  function sanBreak(ch, o){
+    const opts = o && typeof o==="object" ? o : {};
+    const sev = (sanityRules().severities||[]).find(x=>x.id===opts.severity);
+    if (!sev) return { ok:false, why:"Choose Minor, Major or Severe." };
+    const ids = opts.sourcePresent===false && Array.isArray(sev.noSource) ? sev.noSource : sev.conditions;
+    const source = typeof opts.source==="string" ? opts.source.trim() : "";
+    const r = sanLoss(ch, sev.loss);
+    const added = [];
+    for (const id of ids){
+      const entry = { id };
+      if (id==="frightened" && source) entry.note = "of " + source;
+      if (id==="stunned" && sev.stunNote) entry.note = sev.stunNote;
+      if (addCondition(ch, entry).ok) added.push(id);     // one already held doesn't stack: skipped, not a refusal
+    }
+    return { ok:true, why:"", severity:sev.id, lost: r.to - r.from, conditions:added, held: ids.filter(i=>!added.includes(i)), onFloor:r.stopped, source };
+  }
+  function sanRecovery(ch, o){
+    const R = sanityRules().recovery || {}, opts = o && typeof o==="object" ? o : {};
+    const perDay = Math.max(0, Number(R.perDay)||0), days = Math.max(0, Math.floor(Number(opts.days))||0);
+    const multiplier = opts.vr===true ? Math.max(1, Number(R.vrMultiplier)||1) : 1;
+    const lost = sanState(ch).lost, def = R.gear ? equipmentById(R.gear) : null;
+    const gear = def && carriedGear(ch, def.id) ? { id:def.id, name:def.name } : null;
+    return { perDay, days, multiplier, proposed: Math.max(0, Math.min(Math.floor(lost), Math.floor(perDay * days * multiplier))), lost, gear,
+             text:R.text||"", vrText:R.vrText||"" };
   }
 
   // Focused Skills (Decision 134). Whatever specialization the character chose
@@ -3586,8 +3648,8 @@ const Engine = (() => {
     if (targetType==="restore"){
       const R = (D().ip||{}).restore || {};
       if (targetId==="san"){
-        // Nothing caps the stored loss at the maximum, but SAN below zero isn't lost SAN: only what shows is sold.
-        const st = sanState(ch), loss = Math.min(Math.floor(st.loss), st.max), per = Number(R.sanPerPoint);
+        // Nothing caps the stored loss, but SAN below the floor isn't lost SAN: only what shows is sold (`lost`).
+        const loss = Math.floor(sanState(ch).lost), per = Number(R.sanPerPoint);
         if (!(per>0)) return {ok:false, why:"SAN has no restore price."};
         if (!loss) return {ok:false, why:"No SAN is lost."};
         if (typeof n!=="number" || !Number.isInteger(n) || n<1) return {ok:false, why:"Choose a whole number of SAN."};
@@ -3655,7 +3717,7 @@ const Engine = (() => {
       trimSelections(ch, "disadvantage", targetId);
     }
     else if (targetType==="restore"){
-      if (targetId==="san") ch.trackers.san.loss = c.to;      // c.to is below the maximum, so the loss it leaves is real
+      if (targetId==="san") setSanLost(ch, c.to);             // through the one writer (Decision 331); c.to is what stays lost, whole
       else ch.trackers.massiveLevels = Math.max(0, hlState(ch).massive - 1);
     }
     else { if (!ch.skills[targetId]) ch.skills[targetId]={rank:0, ipe:0}; ch.skills[targetId].ipe += 1; }
@@ -3988,7 +4050,7 @@ const Engine = (() => {
       const hs = hlState(ch), san = sanState(ch);
       for (const o of Array.isArray(spec.options) ? spec.options : []){
         if (o && o.kind==="san"){
-          const n = Math.min(nonNegInt(o.points), san.loss);
+          const n = Math.min(nonNegInt(o.points), Math.floor(san.lost));
           out.options.push({ id:"san", name: n ? `Restore ${n} SAN` : "Restore SAN", sub:"", amount:n, off: n ? "" : "Nothing to restore." });
         } else if (o && o.kind==="massiveLevel"){
           const n = Math.min(Math.max(1, nonNegInt(o.levels)), hs.massive);
@@ -4045,7 +4107,7 @@ const Engine = (() => {
       } };
     // restore: clamp to what was lost; nothing here ever adds a level or SAN.
     return { ok:true, label:o.name, apply:()=>{
-      if (o.id==="san") ch.trackers.san.loss = Math.max(0, sanState(ch).loss - o.amount);
+      if (o.id==="san") sanLoss(ch, -o.amount);              // the one writer (Decision 331); it stops at nothing lost
       else ch.trackers.massiveLevels = Math.max(0, hlState(ch).massive - o.amount);
     } };
   }
@@ -11050,7 +11112,7 @@ const Engine = (() => {
     optionLock, requirementState, picksFor, setSelection, trimSelections, addPickInPlay, maneuverChecks, attackNotes, checkNotes,
     specializationNeed, specializationIds, specializationChosen, specializationLabel,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
-    painState, luckState, sanState, conditionState, addCondition, removeCondition, setConditionMarks,
+    painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     naturalHealing, heal, healStep, resolveReset, applyReset,
     // Loadout: weapons, gear, armor

@@ -1465,3 +1465,130 @@ test("L2 10 (sheet): each pick on an open custom weapon is one undoable action, 
   assert.match(app.$("#undotoast").textContent, /ACC is a whole number, 0 or more/, "a refused ACC gave no reason");
   assert.deepEqual(app.errors, []);
 });
+
+// ---- O1: Sanity on the sheet (W134). ----
+function sanSubject(emp = 7, loss = 0) {
+  const ch = lockedCharacter();
+  ch.identity.archetype = "professional";
+  ch.stats.EMP.base = emp;
+  ch.trackers.san.loss = loss;
+  return ch;
+}
+const conds = app => [...activeChar(app).trackers.conditions.map(c => c.id)].sort();
+
+test("O1 11: one press of a break is one commit and one Undo", () => {
+  const app = openSheet(sanSubject(7, 0), "trackers");
+  const before = activeChar(app).audit.length;
+  app.click('[data-actopen="sanbreak"]');
+  assert.match(app.$('[data-actpanel="sanbreak"]').textContent, /Roll 70% or under/);
+  assert.equal(app.$("[data-actapply]").disabled, true, "nothing chosen yet");
+  const major = app.$('[data-act="sev"][value="major"]'); major.focus(); major.click();
+  assert.equal(app.window.document.activeElement.value, "major", "choosing a severity keeps focus on that radio");
+  setField(app, '[data-act="source"]', "the Ghoul");
+  app.click("[data-actapply]");
+  const ch = activeChar(app);
+  assert.equal(ch.audit.length, before + 1, "one commit");
+  assert.equal(ch.trackers.san.loss, 10);
+  assert.deepEqual(conds(app), ["frightened"]);
+  assert.equal(ch.trackers.conditions[0].note, "of the Ghoul");
+  assert.equal(ch.audit[ch.audit.length - 1].label, "SAN Breaker Check: Major, −10 SAN, Frightened (of the Ghoul)");
+  assert.equal(app.window.document.activeElement.dataset.actopen, "sanbreak", "focus returns to the button that opened it");
+  app.click("[data-toastundo]");
+  assert.equal(activeChar(app).trackers.san.loss, 0);
+  assert.deepEqual(conds(app), []);
+  assert.deepEqual(app.errors, []);
+});
+
+test("O1 11b: Major with no source is Disoriented; on the floor the SAN stops and the Condition lands; Stunned already held is skipped", () => {
+  const nosrc = openSheet(sanSubject(7, 0), "trackers");
+  nosrc.click('[data-actopen="sanbreak"]'); nosrc.click('[data-act="sev"][value="major"]');
+  const here = nosrc.$('[data-act="srcHere"]'); here.checked = false; here.dispatchEvent(new nosrc.window.Event("change", { bubbles: true }));
+  nosrc.click("[data-actapply]");
+  assert.deepEqual(conds(nosrc), ["disoriented"]);
+  const floor = openSheet(sanSubject(7, 60), "trackers");
+  assert.match(floor.$("[data-sanfloor]").textContent, /SAN never drops below 10%/);
+  assert.equal(floor.$('[data-san="1"]').disabled, true, "+1 loss stops at the floor");
+  floor.click('[data-actopen="sanbreak"]'); floor.click('[data-act="sev"][value="minor"]'); floor.click("[data-actapply]");
+  assert.equal(activeChar(floor).trackers.san.loss, 60);
+  assert.deepEqual(conds(floor), ["disoriented"]);
+  assert.match(activeChar(floor).audit.at(-1).label, /on the floor, Disoriented/);
+  const held = sanSubject(7, 0); held.trackers.conditions.push({ id: "stunned" });
+  const h = openSheet(held, "trackers");
+  h.click('[data-actopen="sanbreak"]'); h.click('[data-act="sev"][value="severe"]'); h.click("[data-actapply]");
+  assert.deepEqual(conds(h), ["frightened", "stunned"]);
+  assert.equal(activeChar(h).trackers.san.loss, 20);
+  assert.deepEqual([...nosrc.errors, ...floor.errors, ...h.errors], []);
+});
+
+test("O1 12: Recover with a carried Mindscape Visor ticks VR therapy and names it", () => {
+  const ch = sanSubject(7, 30); ch.gear.push({ id: "mindscape-visor", qty: 1, notes: "" });
+  const app = openSheet(ch, "trackers");
+  app.click('[data-actopen="sanrest"]');
+  const panel = () => app.$('[data-actpanel="sanrest"]').textContent;
+  assert.match(panel(), /VR therapy \(your Mindscape Visor\)/);
+  assert.equal(app.$('[data-act="vr"]').checked, true);
+  setField(app, '[data-act="days"]', "2");
+  assert.equal(app.$('[data-act="san"]').value, "20", "5 a day, doubled, two days");
+  setField(app, '[data-act="san"]', "200");
+  assert.equal(app.$('[data-act="san"]').value, "20", "typing past the proposal is clamped, and the field shows the clamp");
+  setField(app, '[data-act="san"]', "5");
+  assert.equal(app.$('[data-act="san"]').value, "5", "editable down");
+  setField(app, '[data-act="san"]', "20");
+  app.click("[data-actapply]");
+  assert.equal(activeChar(app).trackers.san.loss, 10);
+  assert.equal(activeChar(app).audit.at(-1).label, "Recovered 2 days (VR therapy): +20 SAN");
+  assert.equal(activeChar(app).gear[0].qty, 1, "the visor is never used up");
+  const bare = openSheet(sanSubject(7, 30), "trackers");
+  bare.click('[data-actopen="sanrest"]');
+  assert.equal(bare.$('[data-act="vr"]').checked, false);
+  setField(bare, '[data-act="days"]', "3");
+  bare.click("[data-actapply]");
+  assert.equal(activeChar(bare).trackers.san.loss, 15);
+  const none = openSheet(sanSubject(7, 0), "trackers");
+  none.click('[data-actopen="sanrest"]');
+  assert.equal(none.$("[data-actapply]").disabled, true);
+  assert.match(none.$('[data-actpanel="sanrest"]').textContent, /No SAN is lost/);
+  assert.deepEqual([...app.errors, ...bare.errors, ...none.errors], []);
+});
+
+test("O1 13: the band line shows while it applies; danger follows the band, not half the maximum", () => {
+  const at = (emp, loss) => openSheet(sanSubject(emp, loss), "trackers");
+  const plain = at(9, 0);                                            // 90, no band
+  assert.equal(plain.$("[data-sanband]"), null);
+  assert.equal(plain.$(".vpill.san.danger"), null);
+  const mid = at(9, 45);                                             // 45: under half of 90, but only just a band
+  assert.match(mid.$("[data-sanband]").textContent, /[-−]1 to WILL Essence checks against fear/);
+  assert.ok(mid.$(".vpill.san.danger"), "danger from the band");
+  const half = at(9, 40);                                            // 50: half of 90 is 45, so the old rule said fine, the book says no effect
+  assert.equal(half.$("[data-sanband]"), null);
+  assert.equal(half.$(".vpill.san.danger"), null);
+  const deep = at(7, 55);                                            // 15: Minor Insanity 2, shown and never held
+  assert.match(deep.$("[data-sanband]").textContent, /Minor Insanity, rank 2/);
+  assert.equal(activeChar(deep).disadvantages.length, 0, "a band holds no Disadvantage");
+  assert.equal(Engine.sanState(activeChar(deep)).max, 70, "and lowers no maximum");
+  assert.deepEqual([...plain.errors, ...mid.errors, ...half.errors, ...deep.errors], []);
+});
+
+test("O1 14: the stepper's field shows what shows, and a typed loss past the floor stops there", () => {
+  const app = openSheet(sanSubject(7, 200), "trackers");
+  assert.equal(app.$("[data-sanset]").value, "60");
+  setField(app, "[data-sanset]", "500");
+  assert.equal(activeChar(app).trackers.san.loss, 60);
+  assert.match(activeChar(app).audit.at(-1).label, /Set SAN loss → 60/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("O1 15: entering a band moves its line once; Undo and a recovery never do", () => {
+  const app = openSheet(sanSubject(9, 40), "trackers");               // 50: no band
+  assert.equal(app.$("[data-sanband]"), null);
+  app.click('[data-actopen="sanbreak"]'); app.click('[data-act="sev"][value="minor"]'); app.click("[data-actapply]");
+  assert.ok(app.$(".sanband.sanbandin"), "the band line took the beat as the loss entered it");
+  assert.equal(app.$(".vpill.hp.struck, .big.struck"), null, "a SAN loss is not a hit on the HP readouts");
+  app.click('[data-san="1"]');                                         // 44: the same band, no second beat
+  assert.equal(app.$(".sanband.sanbandin"), null);
+  app.click('[data-san="-1"]');
+  assert.equal(app.$(".sanband.sanbandin"), null, "a recovery never beats");
+  app.click("[data-toastundo]");
+  assert.equal(app.$(".sanband.sanbandin"), null, "Undo never beats");
+  assert.deepEqual(app.errors, []);
+});

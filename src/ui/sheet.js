@@ -292,7 +292,7 @@ function derivedBreakdownStr(ch, id){
     s += partsStr;
     const least=typeof def.modFloor==="number" && core+partsSum<def.modFloor ? def.modFloor : null;
     const other=total-(least!=null ? least : core+partsSum);
-    if (least!=null) s += ` → ${least}% (never lower)`;
+    if (least!=null) s += ` → ${least}% (floor ${least})`;
     if (other)       s += ` ${other>0?"+":"−"} ${Math.abs(other)} bonus`;
     if (least==null || other) s += ` → ${total}%`;
     return s;
@@ -357,7 +357,7 @@ function sheetVitalsBar(ch){
   h+=pill((pain.level?"danger":"")+landedCls("pain"),"pain","Pain",pain.down?"DOWN":(pain.level?`Lv ${pain.level} <small>${signed(pain.skillPenalty)}</small>`:"&mdash;"),"pain");
   const cs=Engine.conditionState(ch);
   if (cs.active.length) h+=pill(cs.isHelpless?"danger":"","","Cond",cs.isHelpless?"HELPLESS":`${cs.active.length}`,"cond");
-  h+=pill(san.current<=san.max/2?"san danger":"san","sanity","SAN",`${countHtml("san", san.current)}<small>/${san.max}%</small>`,"san");
+  h+=pill(san.band?"san danger":"san","sanity","SAN",`${countHtml("san", san.current)}<small>/${san.max}%</small>`,"san");
   h+=pill(luck.current===0?"luck danger":"luck","luck","LUCK",`${countHtml("luck", luck.current)}<small>/${luck.max}</small>`,"luck");
   if (sf && sf.value!=null){ const left=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     h+=pill("sfr","sfr","SFR",`${countHtml("sfr", left)}<small>/${sf.value}</small>`); }
@@ -388,7 +388,7 @@ function vitalsPanelHtml(ch){
   h += vrow("HP", (pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft))+" / "+hp.total, pain.down?"over":"hp", "", "hp");
   h += vrow("Pain", pain.down?"DOWN":"Lv "+pain.level+(pain.level?" ("+signed(pain.skillPenalty)+" skill)":""), pain.level?"over":"", "", "pain");
   if (cs.active.length) h += vrow("Cond", cs.isHelpless?"HELPLESS":cs.active.length, "over", "", "cond");
-  h += vrow("SAN", countHtml("san", san.current)+" / "+san.max+"%", san.current<=san.max/2?"over":"", "", "san");
+  h += vrow("SAN", countHtml("san", san.current)+" / "+san.max+"%", san.band?"over":"", "", "san");
   h += vrow("LUCK", countHtml("luck", luck.current)+" / "+luck.max, luck.current===0?"over":"gold", "", "luck");
   if (sfr && sfr.value!=null) h += vrow("SFR", countHtml("sfr", Math.max(0,sfr.value-(ch.trackers.sfr.spent||0)))+" / "+sfr.value);
   h += vrow(CR, countHtml("cred", numText(ch.trackers.credits.current)), "gold", "", "cred");
@@ -547,8 +547,8 @@ function renderShMain(){
     pain.level?`Lv ${pain.level}`:"—", (pain.level?painPenaltyLine(pain,false)+(painWhyLine(pain)?` · ${esc(painWhyLine(pain))}`:""):(painWhyLine(pain)?`no penalties · ${esc(painWhyLine(pain))}`:"no penalties"))
       + (held.held.length ? `<br>${esc(holdingSentence(held))}` : ""), null, "", "pain");
   h += vitalVerbsHtml(ch);     // W42: its own row, straight under Health and Pain
-  h += cond(`san ${san.current<=san.max/2?"danger":""}`,"Sanity","sanity",
-    `${countHtml("san", san.current)}<small>/${san.max}%</small>`, "", pct(san.current,san.max), "", "san");
+  h += cond(`san ${san.band?"danger":""}`,"Sanity","sanity",
+    `${countHtml("san", san.current)}<small>/${san.max}%</small>`, sanBandHtml(ch, san), pct(san.current,san.max), "", "san");
   h += cond(`luck ${luck.current===0?"danger":""}`,"Luck","luck",
     `${countHtml("luck", luck.current)}<small>/${luck.max}</small>`, "", pct(luck.current,luck.max), "", "luck");
   const hasSfr = sf && sf.value!=null, crk = Engine.crankState(ch);
@@ -1397,8 +1397,10 @@ function hitPanelHtml(ch, r){
 // a time, the hit panel included.
 function newActForm(kind){
   return { kind, sources:{}, atZero:"", dyingCheck:"", days:"1", speed:false, hp:"",
-           clear:{}, stop:{}, massive:"", difficulty:"medium", roll:"", shCheck:"", shRoll:"", dose:"1", fromGear:null };
+           clear:{}, stop:{}, massive:"", difficulty:"medium", roll:"", shCheck:"", shRoll:"", dose:"1", fromGear:null,
+           sev:"", srcHere:true, source:"", vr:null, san:"" };
 }
+const isSanAct = st => st.kind==="sanbreak" || st.kind==="sanrest";
 const actOpt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
 const actNum=(st,k,label,extra="")=>`<label class="field"><span>${label}</span><input type="number" min="0" data-act="${k}" value="${esc(st[k])}" ${extra}></label>`;
 const actPassFail=(st,k)=>`<select data-act="${k}" aria-label="result">${actOpt("","Did you pass?",!st[k])}${actOpt("pass","Passed",st[k]==="pass")}${actOpt("fail","Failed",st[k]==="fail")}</select>`;
@@ -1549,9 +1551,52 @@ function wearPanelHtml(ch, st){
     r.after<=0?` ${esc(R.compromisedNote||"")}`:""}</p></div>`;
   return h + actButtons(r.ok, "Apply wear") + `</div>`;
 }
+// O1 (W134): the SAN Breaker Check. The target is the engine's (Current SAN less Pain's Breaker penalty, never below the
+// floor); Held writes nothing; a break is one commit with its SAN and its Condition.
+const sanBreakWords = (ch, r, sev) => {
+  const names = r.conditions.map(id=>(Engine.conditionById(id)||{name:id}).name);
+  const src = r.source && r.conditions.includes("frightened") ? ` (of ${r.source})` : "";
+  return `SAN Breaker Check: ${sev.name}, ${r.lost ? `−${r.lost} SAN` : "on the floor"}${names.length ? `, ${names.join(" and ")}${src}` : ""}`;
+};
+function sanBreakInput(st){ return { severity:st.sev, sourcePresent:st.srcHere!==false, source:st.source }; }
+function sanBreakPanelHtml(ch, st){
+  const R=D.sanityRules||{}, san=Engine.sanState(ch), b=san.breaker;
+  const sevs=R.severities||[], sev=sevs.find(x=>x.id===st.sev);
+  const condNames = x => (x.conditions||[]).map(id=>(Engine.conditionById(id)||{name:id}).name).join(" and ");
+  let h=`<div class="hitpanel" data-actpanel="sanbreak"><h3>SAN Breaker Check</h3>
+    <p class="hitresult"><span class="big" data-sanbreakto>Roll ${b.target}% or under</span></p>
+    <p class="hitnote">${esc(b.pain ? `Current SAN ${san.current}%, ${signed(-b.pain)} for Pain${b.target===b.floor && san.current-b.pain<b.floor ? `, never below ${b.floor}%` : ""}.` : `Your Current SAN, ${san.current}%.`)}</p>
+    <p class="hitnote">${esc(R.breakerText||"")} ${esc(R.onceText||"")} ${esc(R.isolationText||"")} ${esc(R.chargeText||"")}</p>
+    <div class="hitrow"><button class="btn" data-actcancel="1">Held</button></div>
+    <div class="sanbreak-choices" role="radiogroup" aria-label="Broke" data-sanbreakfields><span class="sanbreak-head">Broke</span>${sevs.map(x=>`<label class="check sanbreak-opt"><input type="radio" name="sanbreak-sev" data-act="sev" data-sev="${esc(x.id)}" value="${esc(x.id)}" ${st.sev===x.id?"checked":""}><span><b>${esc(x.name)}</b>: −${x.loss} SAN, ${esc(condNames(x))}${x.stunNote?` (Stunned for ${esc(x.stunNote)})`:""}. <span class="sub">${esc(x.example)}</span></span></label>`).join("")}</div>`;
+  if (sev && sev.noSource) h+=`<div class="hitrow"><label class="check"><input type="checkbox" data-act="srcHere" ${st.srcHere!==false?"checked":""}> Is the source still there?</label>${
+    st.srcHere!==false ? `<label class="field"><span>Frightened of what? (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label>` : ""}</div>`;
+  else if (sev && sev.conditions.includes("frightened")) h+=`<div class="hitrow"><label class="field"><span>Frightened of what? (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label></div>`;
+  if (san.current<=san.floor) h+=`<p class="hitnote" data-sanbreakfloor>${esc(R.floorText||"")}</p>`;
+  return h + actButtons(!!sev, "Apply") + `</div>`;
+}
+// Recover: 0550's 5 a day, doubled by VR therapy, never past what is lost. The engine proposes; the number can come down.
+function sanRestInput(ch, st){
+  const gear=Engine.sanRecovery(ch, {days:st.days}).gear, vr = st.vr==null ? !!gear : !!st.vr;
+  const rec=Engine.sanRecovery(ch, { days:st.days, vr });
+  const n = st.san==="" ? rec.proposed : Math.max(0, Math.min(rec.proposed, Math.floor(Number(st.san))||0));
+  return { rec, vr, n };
+}
+function sanRestPanelHtml(ch, st){
+  const R=(D.sanityRules||{}).recovery||{}, { rec, vr, n }=sanRestInput(ch, st);
+  const ok = rec.lost>0 && rec.days>0 && n>0;
+  const sum = `${rec.perDay}%${vr ? ` × ${rec.multiplier} (VR therapy)` : ""}${rec.days===1 ? " a day" : ` × ${rec.days} days`} = ${rec.proposed}`;
+  return `<div class="hitpanel" data-actpanel="sanrest"><h3>Recover</h3><p class="hitnote">${esc(R.text||"")} ${esc(R.vrText||"")}</p>
+    <p class="hitnote" data-sanrestsum>${esc(sum)}${rec.proposed<rec.perDay*rec.days*(vr?rec.multiplier:1) ? ` (only ${rec.lost} is lost)` : ""}</p>
+    <div class="hitrow">${actNum(st,"days","Days of rest")}
+      <label class="check"><input type="checkbox" data-act="vr" ${vr?"checked":""}> VR therapy${rec.gear ? ` (your ${esc(rec.gear.name)})` : ""}</label>
+      ${actNum({ san: n }, "san", "SAN recovered")}</div>
+    ${rec.lost>0 ? "" : `<p class="hitwhy">No SAN is lost.</p>`}${actButtons(ok, "Recover")}</div>`;
+}
 function actPanelHtml(ch){
   const st=S.act;
-  return st.kind==="reset" ? resetPanelHtml(ch, st) : st.kind==="rest" ? restPanelHtml(ch, st)
+  return st.kind==="sanbreak" ? sanBreakPanelHtml(ch, st) : st.kind==="sanrest" ? sanRestPanelHtml(ch, st)
+       : st.kind==="reset" ? resetPanelHtml(ch, st) : st.kind==="rest" ? restPanelHtml(ch, st)
        : st.kind==="focused" ? focusedPanelHtml(ch, st) : st.kind==="nanomed" ? nanomedPanelHtml(ch, st)
        : st.kind==="wear" ? wearPanelHtml(ch, st) : "";
 }
@@ -1599,9 +1644,18 @@ function vitalVerbsHtml(ch){
     <button class="btn sm primary" data-hitopen="1">Take a hit</button>
     ${down?`<p class="vital-verbs-note" id="vital-verbs-zero">At zero, every hit asks a WILL check. Use Take a hit.</p>`:""}</div>`;
 }
-const sanControlsHtml = ch =>`<button class="btn sm" data-san="-1">−1 loss</button>
-    <input type="number" min="0" data-sanset value="${ch.trackers.san.loss}" aria-label="SAN lost">
-    <button class="btn sm" data-san="1">+1 loss</button>`;
+// O1 (W134): the SAN the loss has taken, never past the floor, and the line that says so when it stops there.
+const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.current<=san.floor;
+  return `<button class="btn sm" data-san="-1">−1 loss</button>
+    <input type="number" min="0" data-sanset value="${san.lost}" aria-label="SAN lost">
+    <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>+1 loss</button>${
+    floored ? `<span class="sub" id="san-floor" data-sanfloor>${esc((D.sanityRules||{}).floorText||"")}</span>` : ""}`; };
+// The band that applies (0540, "Where your Head Sits"): its effect while you are in it, and Minor Insanity named, never held.
+function sanBandHtml(ch, san){
+  const b=san.band; if (!b) return "";
+  const R=D.sanityRules||{};
+  return `<span class="sub sanband${landedCls("sanband")}" data-sanband>${termsHtml(b.text)}${
+    b.minorInsanity ? ` ${esc(R.minorInsanityText||"")}` : ""}</span>`; }
 const luckControlsHtml = luck => luck.spendActions.map(sa=>`<button class="btn sm" data-luckspend="${sa.cost}" ${luck.current<sa.cost?"disabled":""} title="${esc(sa.effect)}">${esc(sa.action)} (−${sa.cost})</button>`).join("") +
     `<button class="btn sm" data-luckregain="1" ${luck.spent<=0?"disabled":""}>Regain (+1)</button>`;
 const creditControlsHtml = () => `<input type="number" data-cramt placeholder="amount" aria-label="credit amount">
@@ -1714,7 +1768,7 @@ function vitalPopover(ch, key){
     html: now(pain.down?"DOWN":pain.level?`Pain Lv ${pain.level}`:"No Pain", pain.level||pain.down?"bad":"",
       pain.level?esc(painPenaltyLine(pain,false)):"no penalties") + holdingNoteHtml(ch) + conditionsHtml(ch) };
   if (key==="san"){ const san=Engine.sanState(ch);
-    return { title:"Sanity", html: now(`${countHtml("san", san.current)} / ${san.max}%`, san.current<=san.max/2?"bad":"san", "", "san") +
+    return { title:"Sanity", html: now(`${countHtml("san", san.current)} / ${san.max}%`, san.band?"bad":"san", "", "san") + sanBandHtml(ch, san) +
       `<div class="trk-row">${sanControlsHtml(ch)}</div>` }; }
   if (key==="luck"){ const luck=Engine.luckState(ch);
     return { title:"LUCK", html: now(`${countHtml("luck", luck.current)} / ${luck.max}`, luck.current===0?"bad":"gold", "", "luck") +
@@ -1796,7 +1850,7 @@ function renderShTrackers(){
       <button class="btn sm" data-actopen="rest" ${open?"disabled":""}>Rest</button>
       <button class="btn sm" data-actopen="focused" ${open?"disabled":""}>Focused Healing</button>
       <button class="btn sm" data-actopen="nanomed" ${open?"disabled":""}>Nanomed Kit</button></div></div>`;
-  if (S.act && S.act.kind!=="wear") h += actPanelHtml(ch);
+  if (S.act && S.act.kind!=="wear" && !isSanAct(S.act)) h += actPanelHtml(ch);
 
   // Armor: the worn body piece's Integrity, and the after-fight wear roll.
   const worn = Engine.armorState(ch).worn;
@@ -1818,9 +1872,13 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
 
   // SAN
   h += `<div class="trk" data-float="san"><h2>Sanity</h2>
-    <span class="big ${san.current<=san.max/2?"bad":""}">${countHtml("san", san.current)} / ${san.max}%</span>
-    ${sanControlsHtml(ch)}
-    <span class="sub">Max is ${esc(Engine.derivedParts(ch,"SAN").length ? derivedBreakdownStr(ch,"SAN") : Engine.formulaText((D.derived.find(d=>d.id==="SAN")||{}).formula))}, computed. Track loss here; recovery is a story, not a button.</span></div>`;
+    <span class="big ${san.band?"bad":""}">${countHtml("san", san.current)} / ${san.max}%</span>
+    ${sanControlsHtml(ch)}${sanBandHtml(ch, san)}
+    <div class="trk-actions">
+      <button class="btn sm" data-actopen="sanbreak" ${open?"disabled":""}>SAN Breaker Check</button>
+      <button class="btn sm" data-actopen="sanrest" ${open?"disabled":""}>Recover</button></div>
+    <span class="sub">Max is ${esc(Engine.derivedParts(ch,"SAN").length ? derivedBreakdownStr(ch,"SAN") : Engine.formulaText((D.derived.find(d=>d.id==="SAN")||{}).formula))}, computed.</span></div>`;
+  if (S.act && (S.act.kind==="sanbreak" || S.act.kind==="sanrest")) h += actPanelHtml(ch);
 
   // LUCK
   h += `<div class="trk" data-float="luck"><h2>LUCK</h2>
@@ -4039,6 +4097,8 @@ function bindHitModal(body, foot){
 // whatever root draws them: Trackers, or a vitals popover. One binder, so a
 // popover's Hurt 5 is Trackers' Hurt 5 — the same commit(), the same audit
 // label, the same undo — never a second code path.
+// O1: a closed SAN panel hands focus back to the button that opened it.
+function focusSanButton(kind){ const b=document.querySelector(attrSel("data-actopen", kind)); if (b) b.focus(); }
 function bindVitalControls(root){
   const ch=S.ch; if (!ch) return;
   const num = el => el && el.value!=="" ? Number(el.value) : null;
@@ -4123,10 +4183,11 @@ function bindVitalControls(root){
   // SAN
   root.querySelectorAll("[data-san]").forEach(b=>b.onclick=()=>{
     const d=Number(b.dataset.san);
-    commit("san", `SAN loss ${signed(d)}`, ()=>{ ch.trackers.san.loss=Math.max(0,(ch.trackers.san.loss||0)+d); });
+    if (b.disabled) return;
+    commit("san", `SAN loss ${signed(d)}`, ()=>{ Engine.sanLoss(ch, d); });
   });
   const ss=root.querySelector("[data-sanset]");
-  if (ss) ss.onchange=()=>{ const v=Math.max(0,Number(ss.value)||0); commit("san", `Set SAN loss → ${v}`, ()=>{ ch.trackers.san.loss=v; }); };
+  if (ss) ss.onchange=()=>{ const v=Math.max(0,Number(ss.value)||0), to=Engine.setSanLost(clone(ch), v).to; commit("san", `Set SAN loss → ${to}`, ()=>{ Engine.setSanLost(ch, v); }); };
 
   // LUCK
   root.querySelectorAll("[data-luckspend]").forEach(b=>b.onclick=()=>{
@@ -4340,7 +4401,7 @@ function bindSheet(){
   // Turn Reset, Rest, Focused Healing, After the fight (Decision 100): one
   // form in S.act, one commit() on Apply, the same as a hit.
   main.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch }); renderMain(); });
-  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ S.act=null; renderMain(); });
+  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind; S.act=null; renderMain(); if (was==="sanbreak") focusSanButton(was); });
   main.querySelectorAll("[data-act]").forEach(el=>el.onchange=()=>{
     const st=S.act; if (!st) return;
     const k=el.dataset.act, v=el.type==="checkbox" ? el.checked : el.value;
@@ -4352,6 +4413,7 @@ function bindSheet(){
       if (st.kind==="rest" && (k==="days" || k==="speed")) st.hp="";     // re-propose BOD × days
       if (st.kind==="nanomed" && k==="dose") st.hp="";                   // re-propose BOD / dose
       if (k==="shCheck") st.shRoll="";
+      if (st.kind==="sanrest" && (k==="days" || k==="vr")) st.san="";     // re-propose 5 a day
     }
     renderMain();
   });
@@ -4386,6 +4448,19 @@ function bindSheet(){
         Engine.heal(ch, input);
         if (carried) Engine.useGear(ch, carried.index, 1);
       });
+    } else if (st.kind==="sanbreak"){
+      const sev=((D.sanityRules||{}).severities||[]).find(x=>x.id===st.sev), bi=sanBreakInput(st);
+      const r=Engine.sanBreak(clone(ch), bi);
+      if (!r.ok || !sev){ notice(r.why || "Choose how bad it was."); return; }
+      S.act=null;
+      commit("san", sanBreakWords(ch, r, sev), ()=>{ Engine.sanBreak(ch, bi); });
+      focusSanButton("sanbreak");
+    } else if (st.kind==="sanrest"){
+      const { rec, vr, n }=sanRestInput(ch, st);
+      if (!(n>0)){ notice(rec.lost>0 ? "Say how many days." : "No SAN is lost."); return; }
+      S.act=null;
+      commit("san", `Recovered ${plural(rec.days,"day")}${vr ? " (VR therapy)" : ""}: +${n} SAN`, ()=>{ Engine.sanLoss(ch, -n); });
+      focusSanButton("sanrest");
     } else if (st.kind==="wear"){
       const w=Engine.armorState(ch).worn; if (!w) return;
       const r=Engine.armorWear(clone(ch), w.index, input);

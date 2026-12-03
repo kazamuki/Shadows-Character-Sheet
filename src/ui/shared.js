@@ -441,17 +441,19 @@ function commit(kind, label, fn){
 let landedNow=null;
 function landedFrom(before, ch){
   if (!ch.creation || !ch.creation.locked) return null;
+  // O1: a loss that enters a lower SAN band moves that band's line once, hit or no hit. A recovery never does.
+  const sb=Engine.sanState(before).band, sa=Engine.sanState(ch).band, sanBand = !!sa && (!sb || sa.from<sb.from);
   const b=Engine.hlState(before), a=Engine.hlState(ch);
-  if (a.damage<=b.damage && a.massive<=b.massive) return null;
+  if (a.damage<=b.damage && a.massive<=b.massive) return sanBand ? { hit:false, cells:new Set(), pain:false, sanBand } : null;
   const was=hlCells(before), cells=new Set();
   hlCells(ch).forEach((c,i)=>{ const o=was[i]; if (!o || c.frac>o.frac || (c.massive && !o.massive)) cells.add(i); });
   const pb=Engine.painState(before), pa=Engine.painState(ch);
-  return { cells, pain: pa.level>pb.level || (pa.down && !pb.down) };
+  return { hit:true, cells, pain: pa.level>pb.level || (pa.down && !pb.down), sanBand };
 }
 // A heal's green line (Decision 316) is class-borne like the flash: a heal isn't a hit, so `mended` and `struck` never meet.
-const landedCls = (what, i) => what==="hp" && !landedNow ? (beatsNow && beatsNow.healed && !calm() ? " mended" : "")
+const landedCls = (what, i) => what==="hp" && (!landedNow || !landedNow.hit) ? (beatsNow && beatsNow.healed && !calm() ? " mended" : "")
   : !landedNow ? "" : what==="hp" ? " struck"
-  : what==="pain" ? (landedNow.pain ? " painup" : "") : landedNow.cells.has(i) ? " landed" : "";
+  : what==="pain" ? (landedNow.pain ? " painup" : "") : what==="sanband" ? (landedNow.sanBand ? " sanbandin" : "") : landedNow.cells.has(i) ? " landed" : "";
 
 // ── What an action changed moves once (Decision 316, I1) ──────────────
 // commit() notes what the six numbers and the Health Level cells were and are (beatsFrom, in S.beats); the render after it

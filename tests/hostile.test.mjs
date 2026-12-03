@@ -1882,3 +1882,38 @@ test("327: a 100,000-character name copies without a throw", () => {
   const c = Engine.copyCharacter(ch);
   assert.equal(c.identity.name.length, 100000 + " (copy)".length);
 });
+
+// O1 §11: the Sanity readers and writers are total on a hostile file and on a missing, string or junk `trackers.san`.
+test("O1: sanState, sanLoss, setSanLost, sanBreak and sanRecovery are total on hostile and broken SAN trackers", () => {
+  const variants = [
+    c => c,
+    c => { delete c.trackers.san; },
+    c => { c.trackers.san = "lots"; },
+    c => { c.trackers.san = { loss: "x" }; },
+    c => { c.trackers.san = { loss: -40 }; },
+    c => { c.trackers.san = { loss: NaN }; },
+    c => { c.trackers.san = { loss: 1e9 }; },
+    c => { c.trackers.san = null; },
+  ];
+  for (const [i, mut] of variants.entries()) {
+    const ch = Engine.migrate(hostileCharacter());
+    mut(ch);
+    const s = Engine.sanState(ch);
+    for (const k of ["max", "current", "lost", "floor"]) assert.ok(Number.isFinite(s[k]), `variant ${i}: ${k} is ${s[k]}`);
+    assert.ok(s.current >= s.floor && s.current <= s.max, `variant ${i}: current ${s.current} outside ${s.floor}–${s.max}`);
+    assert.ok(Number.isFinite(s.breaker.target) && s.breaker.target >= s.breaker.floor, `variant ${i}: breaker target`);
+    for (const sev of ["minor", "major", "severe", "<b>", undefined, null, 5]) {
+      const r = Engine.sanBreak(JSON.parse(JSON.stringify(ch)), { severity: sev, source: P("src"), sourcePresent: undefined });
+      assert.equal(typeof r.ok, "boolean");
+    }
+    assert.equal(Engine.sanBreak(JSON.parse(JSON.stringify(ch)), null).ok, false);
+    for (const o of [null, undefined, "x", { days: "7" }, { days: -3, vr: true }, { days: NaN }, { days: 1e12, vr: true }]) {
+      const r = Engine.sanRecovery(ch, o);
+      assert.ok(Number.isFinite(r.proposed) && r.proposed >= 0 && r.proposed <= s.lost, `variant ${i}: proposed ${r.proposed}`);
+    }
+    for (const d of [1, -1, 1.5, NaN, "3", null, 1e9]) assert.equal(typeof Engine.sanLoss(JSON.parse(JSON.stringify(ch)), d).ok, "boolean");
+    for (const n of [5, -5, NaN, "9", null, 1e9]) assert.equal(typeof Engine.setSanLost(JSON.parse(JSON.stringify(ch)), n).ok, "boolean");
+    const w = JSON.parse(JSON.stringify(ch)); Engine.sanLoss(w, 1e9);
+    assert.ok(Engine.sanState(w).current >= s.floor && w.trackers.san.loss <= s.max - s.floor, `variant ${i}: a writer stored past the floor`);
+  }
+});

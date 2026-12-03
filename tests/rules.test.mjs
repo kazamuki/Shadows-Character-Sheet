@@ -1992,11 +1992,11 @@ test("P12a 4b: a SAN loss past the maximum sells only the SAN that shows, and a 
   fund(ch, 1000);
   const max = Engine.sanState(ch).max;
   ch.trackers.san.loss = max + 20;                         // the stepper only floors the loss at 0
-  assert.equal(Engine.sanState(ch).current, 0);
-  assert.equal(Engine.ipCost(ch, "restore", "san", max + 1).ok, false, "SAN below zero was offered");
-  assert.equal(Engine.ipCost(ch, "restore", "san", max).cost, max * 5);
+  assert.equal(Engine.sanState(ch).current, 10, "SAN stops at the floor of 10 (O1)");
+  assert.equal(Engine.ipCost(ch, "restore", "san", max - 9).ok, false, "SAN below the floor was offered");
+  assert.equal(Engine.ipCost(ch, "restore", "san", max - 10).cost, (max - 10) * 5);
   assert.equal(Engine.spendIP(ch, "restore", "san", "", { count: 10 }).ok, true);
-  assert.equal(Engine.sanState(ch).current, 10, "10 IP-bought points must show as 10 SAN");
+  assert.equal(Engine.sanState(ch).current, 20, "10 IP-bought points must show as 10 more SAN than the floor's 10");
   const frac = ipChar(); fund(frac, 100);
   frac.trackers.san.loss = 2.5;
   assert.equal(Engine.ipCost(frac, "restore", "san", 1).from, 2, "a fractional loss is floored");
@@ -2555,11 +2555,11 @@ test("P20a 1: a Sanity cut comes off max SAN, everywhere it's read", () => {
   // The cut comes after the cap of 95 (PQ7): EMP 10 is 95, and Blood Lust takes it to 90.
   assert.equal(san20(sub20(emp20(10))), 95);
   assert.equal(san20(hold19(sub20(emp20(10)), "disadvantages", "blood-lust")), 90);
-  // …and after the floor of 10, with max SAN never below 1 (PQ6).
+  // …and after the floor of 10, with max SAN never below 10 either (O1; PQ6 had 1).
   const low = hold19(hold19(sub20(emp20(1)), "disadvantages", "berserker"), "disadvantages", "hallucinations");
-  assert.equal(san20(low), 1);
-  assert.equal(Engine.sanState(low).max, 1);
-  assert.equal(san20(hold19(sub20(emp20(1)), "disadvantages", "blood-lust")), 5, "EMP 1 is 10, less 5");
+  assert.equal(san20(low), 10);
+  assert.equal(Engine.sanState(low).max, 10, "the floor of 10 holds a cut (O1, 0300; Decision 235 had 1)");
+  assert.equal(san20(hold19(sub20(emp20(1)), "disadvantages", "blood-lust")), 10, "EMP 1 is 10, and the cut of 5 vanishes on the floor");
   // A manual adjustment still reads after the cut.
   const adj = hold19(sub20(emp20(6)), "disadvantages", "berserker");
   adj.trackers.adjustments.push({ target: "SAN", amount: 3, note: "x" });
@@ -2573,7 +2573,7 @@ test("P20a 1: a Sanity cut comes off max SAN, everywhere it's read", () => {
   assert.equal(Engine.spendIP(ip, "disadvantage", "minor-insanity").ok, true);
   assert.equal(Engine.sanState(ip).max, 50, "a rank bought off raises the max by 5");
   ip.trackers.san.loss = 80;
-  assert.equal(Engine.sanState(ip).current, 0);
+  assert.equal(Engine.sanState(ip).current, 10);
   // None held: SAN is the formula for every EMP, as on main.
   for (let emp = 1; emp <= 10; emp++) assert.equal(san20(sub20(emp20(emp))), Math.min(95, Math.max(10, emp * 10)), `EMP ${emp}`);
 });
@@ -3864,4 +3864,147 @@ test('0450: "Restoring 10 lost SAN costs 50" IP', () => {
   const c = Engine.ipCost(ch, "restore", "san", Number(m[1]));
   assert.equal(c.ok, true, c.why);
   assert.deepEqual([c.cost, c.from, c.to], [Number(m[2]), 20, 10], "the book's price");
+});
+
+// ---- O1: Sanity on the sheet (W134). The book is 0300, 0540 and 0550; Ken ruled the floor 2026-12-03. ----
+const o1 = (emp = 7) => { const ch = subject(); ch.stats.EMP.base = emp; return ch; };
+const o1Conds = ch => [...ch.trackers.conditions.map(c => c.id).sort()];
+
+test("O1 1: Current SAN stops at 10, and a loss past it isn't recorded", () => {
+  const ch = o1(7);
+  ch.trackers.san.loss = 55;
+  assert.equal(Engine.sanState(ch).current, 15);
+  const a = Engine.sanLoss(ch, 10);
+  assert.deepEqual([a.ok, a.from, a.to, a.stopped], [true, 55, 60, true]);
+  assert.equal(Engine.sanState(ch).current, 10);
+  assert.equal(ch.trackers.san.loss, 60, "nothing past the floor is stored");
+  const b = Engine.sanLoss(ch, 5);
+  assert.equal(b.ok, true);
+  assert.equal(ch.trackers.san.loss, 60);
+  const s = Engine.sanState(ch);
+  assert.deepEqual([s.current, s.lost, s.floor, s.onFloor], [10, 60, 10, true]);
+  assert.equal(Engine.sanLoss(ch, 1.5).ok, false, "a non-integer is refused");
+  assert.equal(Engine.sanLoss(ch, -70).ok, true);
+  assert.equal(ch.trackers.san.loss, 0, "recovery stops at nothing lost");
+  const f = o1(7); assert.equal(Engine.setSanLost(f, 500).ok, true);
+  assert.equal(f.trackers.san.loss, 60);
+});
+
+test("O1 2: a cut stops Maximum SAN at 10 (0300), so a cut at EMP 1 vanishes", () => {
+  assert.equal(D.derived.find(d => d.id === "SAN").modFloor, 10);
+  const hall = hold19(sub20(emp20(3)), "disadvantages", "hallucinations");
+  assert.equal(san20(hall), 10, "EMP 3 is 30, less 25");
+  assert.equal(san20(hold19(sub20(emp20(1)), "disadvantages", "minor-insanity")), 10, "EMP 1 is 10 with nothing, and with a cut");
+  assert.equal(san20(hold19(sub20(emp20(6)), "disadvantages", "berserker")), 45);
+});
+
+test("O1 3: an Admin adjustment doesn't take SAN under 10", () => {
+  const ch = o1(2);
+  ch.trackers.adjustments.push({ target: "SAN", amount: -15, note: "x" });
+  assert.equal(san20(ch), 10);
+  assert.equal(Engine.sanState(ch).current, 10);
+});
+
+test("O1 4: a stored loss past the floor reads as the floor, and IP sells only what shows", () => {
+  const ch = ipChar(); ch.stats.EMP.base = 7; fund(ch, 1000);
+  ch.trackers.san.loss = 200;
+  const s = Engine.sanState(ch);
+  assert.deepEqual([s.current, s.lost], [10, 60]);
+  assert.equal(ch.trackers.san.loss, 200, "reading never rewrites the stored input");
+  assert.equal(Engine.ipCost(ch, "restore", "san", 61).ok, false);
+  assert.equal(Engine.ipCost(ch, "restore", "san", 60).cost, 300);
+  assert.equal(Engine.spendIP(ch, "restore", "san", "", { count: 10 }).ok, true);
+  assert.equal(Engine.sanState(ch).lost, 50, "the stored 200 is normalised by the writer");
+});
+
+test("O1 5: 0540's severities: Minor 5 Disoriented, Major 10 Frightened or Disoriented, Severe 20 Stunned and Frightened", () => {
+  const md = crb("0540_Conditions_and_Recovery.md");
+  const at = md.indexOf("## Sanity Loss"), part = md.slice(at, md.indexOf("### Where your Head Sits", at));
+  const book = {};
+  for (const m of part.matchAll(/^\|\s*(Minor|Major|Severe)\s*\|\s*(\d+)%\s*\|\s*([^|]+?)\s*\|/gm)) book[m[1].toLowerCase()] = { loss: Number(m[2]), cond: m[3] };
+  const rules = D.sanityRules, sev = id => rules.severities.find(s => s.id === id);
+  assert.deepEqual(Object.keys(book).sort(), ["major", "minor", "severe"], "0540's table moved");
+  assert.equal(sev("minor").loss, book.minor.loss); assert.match(book.minor.cond, /Disoriented/);
+  assert.equal(sev("major").loss, book.major.loss); assert.match(book.major.cond, /Frightened.*Disoriented if nothing is present/);
+  assert.equal(sev("severe").loss, book.severe.loss); assert.match(book.severe.cond, /Stunned for 1 round, then Frightened/);
+  assert.deepEqual([...sev("minor").conditions], ["disoriented"]);
+  assert.deepEqual([...sev("major").conditions], ["frightened"]); assert.deepEqual([...sev("major").noSource], ["disoriented"]);
+  assert.deepEqual([...sev("severe").conditions], ["stunned", "frightened"]);
+  const run = (severity, extra = {}) => { const ch = o1(7); const r = Engine.sanBreak(ch, { severity, ...extra }); return { ch, r }; };
+  let t = run("minor"); assert.equal(t.r.ok, true); assert.equal(t.ch.trackers.san.loss, 5); assert.deepEqual(o1Conds(t.ch), ["disoriented"]);
+  t = run("major", { sourcePresent: true, source: "the Ghoul" });
+  assert.equal(t.ch.trackers.san.loss, 10); assert.deepEqual(o1Conds(t.ch), ["frightened"]);
+  assert.equal(t.ch.trackers.conditions[0].note, "of the Ghoul");
+  t = run("major", { sourcePresent: false }); assert.deepEqual(o1Conds(t.ch), ["disoriented"]);
+  t = run("severe", { sourcePresent: true }); assert.equal(t.ch.trackers.san.loss, 20); assert.deepEqual(o1Conds(t.ch), ["frightened", "stunned"]);
+  assert.equal(t.ch.trackers.conditions.find(c => c.id === "stunned").note, "1 round");
+  // Stunned already held: skipped, not a refusal.
+  const held = o1(7); Engine.addCondition(held, { id: "stunned" });
+  const r = Engine.sanBreak(held, { severity: "severe" });
+  assert.equal(r.ok, true); assert.deepEqual(o1Conds(held), ["frightened", "stunned"]);
+  assert.equal(Engine.sanBreak(o1(7), { severity: "nope" }).ok, false);
+});
+
+test("O1 6: a break on the floor moves no SAN and still takes its Condition", () => {
+  const ch = o1(7); ch.trackers.san.loss = 60;
+  const r = Engine.sanBreak(ch, { severity: "major", sourcePresent: true });
+  assert.deepEqual([r.ok, r.onFloor, r.lost], [true, true, 0]);
+  assert.equal(ch.trackers.san.loss, 60);
+  assert.deepEqual(o1Conds(ch), ["frightened"]);
+  assert.match(D.sanityRules.floorText, /you and your GM decide together what comes next/);
+});
+
+test("O1 7: 0540's bands, from 49 down to 10, and none at 50", () => {
+  const md = crb("0540_Conditions_and_Recovery.md");
+  const at = md.indexOf("### Where your Head Sits"), part = md.slice(at, md.indexOf("**Minor Insanity**", at));
+  const book = [...part.matchAll(/^\|\s*(\d+)-(\d+)%\s*\|\s*([^|]+?)\s*\|/gm)].map(m => ({ from: Number(m[1]), to: Number(m[2]), text: m[3] }));
+  const bands = [...D.sanityRules.bands];
+  assert.equal(book.length, 5, "0540's band table moved");
+  assert.equal(book[0].from, 50);
+  for (const b of bands) {
+    const row = book.find(r => r.from === b.from && r.to === b.to);
+    assert.ok(row, `no 0540 row for ${b.from}-${b.to}`);
+    assert.equal(/Minor Insanity, Rank (\d)/.exec(row.text)?.[1] ?? undefined, b.minorInsanity == null ? undefined : String(b.minorInsanity));
+    const norm = t => t.replace(/, and Minor Insanity.*/, "").replace(/[.]$/, "").replace(/−/g, "-").toLowerCase();
+    assert.equal(norm(row.text), norm(b.text), `${b.from}-${b.to}`);
+  }
+  // The bands partition 10-49 with no gap or overlap.
+  const covered = new Set(); for (const b of bands) for (let n = b.from; n <= b.to; n++) { assert.ok(!covered.has(n), `${n} twice`); covered.add(n); }
+  for (let n = 10; n <= 49; n++) assert.ok(covered.has(n), `${n} uncovered`);
+  const at8 = loss => { const ch = o1(8); ch.trackers.san.loss = loss; return Engine.sanState(ch); };   // max 80
+  assert.equal(at8(30).band, null, "50 has no effect");
+  for (const [cur, from] of [[49, 40], [40, 40], [39, 30], [29, 20], [20, 20], [19, 10], [10, 10]]) assert.equal(at8(80 - cur).band.from, from, String(cur));
+  for (const loss of [0, 31, 41, 51, 61, 70]) assert.equal(at8(loss).max, 80, "a band never lowers the maximum");
+  const lowSan = o1(8); lowSan.trackers.san.loss = 60;
+  assert.equal([...Engine.derivedParts(lowSan, "SAN")].length, 0, "a band adds no derived part");
+  assert.equal(Engine.derived(lowSan).SAN, 80);
+});
+
+test("O1 8: the SAN Breaker target is Current SAN less Pain's Breaker penalty, never below 10", () => {
+  const mk = (emp, loss, damage) => { const ch = subject({ bod: 10 }); ch.stats.EMP.base = emp; ch.trackers.san.loss = loss; ch.trackers.damage = damage; return ch; };
+  const a = mk(6, 15, 25); assert.equal(Engine.painState(a).level, 2);
+  const s = Engine.sanState(a);
+  assert.deepEqual([s.current, s.breaker.pain, s.breaker.target], [45, 10, 35]);
+  const b = mk(2, 8, 40); assert.equal(Engine.painState(b).level, 3);
+  assert.deepEqual([Engine.sanState(b).current, Engine.sanState(b).breaker.target, Engine.sanState(b).breaker.floor], [12, 10, 10]);
+  const c = mk(6, 15, 0); assert.deepEqual([Engine.sanState(c).breaker.pain, Engine.sanState(c).breaker.target], [0, 45]);
+});
+
+test("O1 9: 0550: 5 a day, VR therapy doubles it, never past Maximum SAN", () => {
+  assert.match(crb("0550_Downtime.md"), /You recover \*\*5% SAN\*\* per day of uninterrupted rest or meditation, never above your Maximum SAN\. VR therapy \(such as a Mindscape Visor\) recovers double your daily rate\./);
+  assert.deepEqual([D.sanityRules.recovery.perDay, D.sanityRules.recovery.vrMultiplier], [5, 2]);
+  const ch = o1(7); ch.trackers.san.loss = 20;
+  assert.equal(Engine.sanRecovery(ch, { days: 3 }).proposed, 15);
+  assert.equal(Engine.sanRecovery(ch, { days: 3, vr: true }).proposed, 20, "30, but only 20 is lost");
+  assert.equal(Engine.sanRecovery(ch, { days: 1, vr: true }).proposed, 10);
+  assert.equal(Engine.sanRecovery(o1(7), { days: 3 }).proposed, 0);
+  assert.equal(Engine.sanRecovery(ch, { days: 3 }).gear, null);
+  ch.gear.push({ id: "mindscape-visor", qty: 1, notes: "" });
+  assert.ok(Engine.sanRecovery(ch, { days: 1 }).gear, "a carried Mindscape Visor is named");
+});
+
+test("O1 8b: Maximum SAN cut reads the floor in the breakdown", () => {
+  const ch = hold19(sub20(emp20(1)), "disadvantages", "minor-insanity");
+  assert.equal(Engine.sanState(ch).max, 10);
+  assert.deepEqual([...Engine.derivedParts(ch, "SAN")].map(p => p.amount), [-5], "the cut is still listed; the floor is why it does nothing");
 });
