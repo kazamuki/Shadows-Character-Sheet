@@ -453,7 +453,7 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 @keyframes landed{0%{box-shadow:0 0 0 2px var(--magenta), 0 0 18px var(--magenta); background-color:rgba(188,72,154,.35)}
   100%{box-shadow:0 0 0 0 transparent; background-color:transparent}}
 @keyframes struck{0%{text-shadow:0 0 14px var(--magenta); color:var(--magenta-text)} 100%{}}
-.hl.landed, .hl-mini .seg.landed, .cond.painup, .vpill.painup, .pick.painup{animation:landed .7s ease-out}
+.hl.landed, .hl-mini .seg.landed, .cond.painup, .vpill.painup, .pick.painup, .sanband.sanbandin{animation:landed .7s ease-out}
 .cond.painup, .vpill.painup, .pick.painup{animation-iteration-count:2}
 .cond.struck .big, .vpill.struck .vv, .big.struck{animation:struck .7s ease-out}
 /* Decision 316 — what an action changed moves once. A number counts to where it landed (script, in a frame), the change
@@ -558,7 +558,7 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
   .beat-burst{display:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .hl.landed, .hl-mini .seg.landed, .cond.painup, .vpill.painup, .pick.painup,
+  .hl.landed, .hl-mini .seg.landed, .cond.painup, .vpill.painup, .pick.painup, .sanband.sanbandin,
   .cond.struck .big, .vpill.struck .vv, .big.struck,
   .intake.issued .intake-bars, .intake.issued .intake-no, .intake.issued .intake-label, .intake.flipping .intake-bars{animation:none}
   .intake-flip{transition:none}

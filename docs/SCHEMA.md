@@ -5148,6 +5148,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 231 in part (ten entries' effects become computed rows). Extends 77 (the first real `excludes` pair) and 135 (`modFloor` is read by code).
      - **Revisit if:** Deighton drops Age's MOB cap (W130); a GM needs a cap to hold in play; Wealthy's monthly pay becomes a Milestone payday (W129); a Wealthy character locked before 0.50.0 should be paid (a `migrate()` question).
      - **Built:** app 0.50.0, game data 0.42, no schema bump, PR #216. Log 2026-10-17 (P20a).
+     → **Superseded in part by Decision 331** — SAN's `modFloor` is 10, not 1, and the floor it rejected after a cut is now the rule: a cut at EMP 1 vanishes.
 
 236. **Pain, rest and Take a hit read the traits that change them: Terminal Disease adds Pain, Pain Tolerance ignores it, Rapid Healing multiplies rest, and Scrapper, Giant and Thick Skull answer a hit.**
      *2026-10-18 · Ken + Claude · Touches: painState, painLevel grant, onlyIfHurt, painIgnore, naturalHealing, Rest, Speed Heal, healTimes, naturalHealingTimes, resolveHit, hit.melee, meleeTaken, hitAsks, head doubling, Thick Skull, Terminal Disease, Pain Tolerance, Rapid Healing, Fast Metabolism, Scrapper, Giant, Take a hit, print Pain ladder*
@@ -6235,6 +6236,15 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 255 in part (Find finds a seat by its names; now also by its gear).
      - **Revisit if:** gear names crowd Find's results at a large table.
      - **Built:** as 328.
+
+331. **Sanity plays as the book has it: a floor of 10 under Current and Maximum SAN, a SAN Breaker Check that takes its loss and Condition by severity, the low-SAN bands while they apply, and recovery by days of rest.**
+     *2026-12-03 · Ken + Claude · Touches: sanState, derived, modFloor, sanityRules, sanLoss, setSanLost, sanBreak, sanRecovery, ipCost restore, Steadied, the Sanity card, SAN Breaker Check, Recover, SAN danger, landedFrom, Minor Insanity, Mindscape Visor, W134*
+     - **Decided:** SAN never shows below its row's `floor` (10): Maximum SAN after a cut (`modFloor` 10) and an Admin adjustment, and Current SAN, with `lost` the SAN that shows gone. Every writer goes through `sanLoss`, which stops there. `sanityRules` holds `0540`'s severities and bands and `0550`'s recovery (5 a day, ×2 with VR therapy). The Breaker target is Current SAN less Pain's Breaker penalty, never below 10. A band's Minor Insanity is shown, never held. IP and Steadied restore from `lost`. SAN reads danger while a band applies.
+     - **Why:** `0300`, `0540` and `0550` (the 2026-12-03 mirror); Ken, 2026-12-03: below 10 a Breaker Check is almost impossible to pass, as the cap of 95 keeps a failure possible.
+     - **Rejected:** keeping `modFloor` 1 (the book's floor is 10, and Ken ruled it holds a cut); storing loss past the floor (the book's numbers stop moving); SAN recovery inside HP's Rest (OQ4); a band's Minor Insanity as a held row (`0540`: it doesn't lower SAN); danger at half the maximum (the book's effects start under 50).
+     - **Replaces:** Decision 235 in part (`modFloor` 1 → 10; its rejected "flooring it at 10 after a cut" is now the rule, and a cut at EMP 1 vanishes).
+     - **Revisit if:** cyberware lowers Maximum SAN (W90: it reads the same floor); a GM needs SAN below 10; Deighton rules a band's "−1" is a die.
+     - **Built:** app 0.85.0, game data 0.62, no schema move, PR #(number), O1. Log 2026-12-03.
 
 ## 5. Open Flags
 

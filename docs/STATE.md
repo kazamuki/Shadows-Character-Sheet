@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-03
-**Versions:** app `0.84.0` · game data `0.61` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.85.0` · game data `0.62` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -108,17 +108,17 @@ economics) are in `plans/archive/`.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
-- **Sanity on the sheet** (`plans/sanity-on-the-sheet.md`, O1, W134): approved 2026-12-03 (OQ1–OQ7 on their defaults), ready to build. The floor of 10, a SAN Breaker Check by severity, the low-SAN bands and recovery by rest.
+- **Sanity on the sheet** (`plans/archive/sanity-on-the-sheet.md`, O1, W134) is built (0.85.0, Decision 331, the PR open for review): the floor of 10, a SAN Breaker Check by severity, the low-SAN bands and Recover by days of rest. Maximum SAN from chrome is W90's.
 - **GM mode's loose ends** (`plans/archive/gm-loose-ends.md`, S32) are built (0.84.0, Decisions 328–330, the PR open for review): an unnamed seat reads as its player's character, the browser's own Print works on every page, Find reads gear, Exposure takes seats as buttons, a downed piece's RES is struck, and "slot in" is "import". What waits on Scott is W183–W185.
 - **Loadout and gear** (`plans/loadout-and-gear-v2.md`; the first plan, L1–L5b, is archived): what's left is the natural-weapon follow-ons, each waiting on an answer: L8 the Werewolf's damage (LQ40), L9 a trained weapon as natural (W160), L10 hand cyberware (W90). Bone Spines' grappling waits on Deighton (F55).
-- **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129 and W128 once their rules exist, W134 now that the book has Sanity (its questions answered, ready for an order), and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
+- **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129 and W128 once their rules exist, and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
 - **The book's TOL for Entries 08 and 10** prints 2 and 3 in `2612`; the Stat Audit, the pack and the book's own formula give 1 and 2 (`audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`). Ken's, in the CRB; the pack test names the pair until it lands.
 - **W90**, cybernetics: six questions before a plan.
 
 **Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
-- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book. **Sanity (W134)** needs nothing from Deighton: Ken answered its three questions on 2026-12-03 (the floor is always 10; a Disadvantage taken in play cuts Maximum SAN, as at creation).
+- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
 - **Deighton, on vehicles (W91, off the plan):** 17 of the 28 follow-up questions
   (`reference/rulings-2026-10-23.md`), SH3, VK1b, and his in-person talk on
   vehicles without PROT and RES. The loadout plan's §6 lists the rest.

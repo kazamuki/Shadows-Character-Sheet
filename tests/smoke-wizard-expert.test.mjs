@@ -535,9 +535,9 @@ test("P20a 9: the breakdowns name the parts", () => {
   assert.equal(bd(`c.stats.EMP.base = 6; ${hold("disadvantages", "minor-insanity", 3)}`, "SAN"), "EMP 6 × 10 = 60% − 15 Minor Insanity → 45%");
   // The cap comes first and is named as the cap; the cut comes after it.
   assert.equal(bd(`c.stats.EMP.base = 10; ${hold("disadvantages", "blood-lust")}`, "SAN"), "EMP 10 × 10 = 100% → 95% (cap 95) − 5 Blood Lust → 90%");
-  // The floor of 1 is its own clause.
+  // The floor of 10 is its own clause: it lifts the cut, and the line says so (O1).
   const low = bd(`c.stats.EMP.base = 1; ${hold("disadvantages", "berserker")}; ${hold("disadvantages", "hallucinations")}`, "SAN");
-  assert.equal(low, "EMP 1 × 10 = 10% − 15 Berserker − 25 Hallucinations → 1% (never lower)");
+  assert.equal(low, "EMP 1 × 10 = 10% − 15 Berserker − 25 Hallucinations → 10% (floor 10)");
   for (const s of [bd(`c.stats.EMP.base = 6; ${hold("disadvantages", "berserker")}`, "SAN"), low]) assert.doesNotMatch(s, /floor \/ cap/);
   // The Trackers tab's Sanity says the same, not "EMP × 10" over a cut number (Reviewer, P20a).
   const berserk = lockedCharacter(); berserk.stats.EMP.base = 6; berserk.disadvantages = [trait20("berserker")];

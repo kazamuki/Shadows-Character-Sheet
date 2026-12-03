@@ -15210,3 +15210,11 @@ test("328: a re-import of an unnamed seat goes by the seat's own label, typed na
   assert.match(older.why || "", /Ruth Adair/);
   eq(Engine.importSeat(t, other, f).name, "Ruth Adair");
 });
+
+test("O1 10: Steadied restores only what shows", () => {
+  const ch = msChar(); ch.stats.EMP.base = 7;
+  ch.trackers.san.loss = 200;
+  assert.equal(Engine.minorChoice(ch, "steadied").options.find(o => o.id === "san").amount, 10);
+  assert.equal(Engine.takeMinorChoice(ch, "steadied", "san").ok, true);
+  assert.equal(Engine.sanState(ch).lost, 50, "60 showing, less 10; not 190");
+});
