@@ -4958,17 +4958,17 @@ window.SHADOWS_DATA = {
       { "id": "major", "name": "Major", "loss": 10, "conditions": ["frightened"], "noSource": ["disoriented"], "example": "A friend's body; a Ghoul feeding; a Fledgling frenzying on someone it knows." },
       { "id": "severe", "name": "Severe", "loss": 20, "conditions": ["stunned", "frightened"], "stunNote": "1 round", "example": "Something coming through a Gate; the attention of a Court-level power." }
     ],
-    "onceText": "The same trigger is checked once per scene, and usually only the first time you meet it.",
-    "isolationText": "Prolonged isolation is a Minor check once a week.",
+    "onceText": "The same horror asks once a scene, and usually only the first time you meet it.",
+    "isolationText": "Alone too long, it's a Minor check, once a week.",
     "chargeText": "Charging a spell? A break loses the charge, the same as taking a hit.",
     "floorText": "SAN never drops below 10%. On the floor, a break moves nothing: you and your GM decide together what comes next.",
     "bands": [
       { "from": 40, "to": 49, "text": "−1 to WILL Essence checks against fear." },
       { "from": 30, "to": 39, "text": "−1 to all WILL Essence checks." },
-      { "from": 20, "to": 29, "text": "−1 to all WILL Essence checks.", "minorInsanity": 1 },
-      { "from": 10, "to": 19, "text": "−2 to all WILL Essence checks.", "minorInsanity": 2 }
+      { "from": 20, "to": 29, "text": "−1 to all WILL Essence checks, and Minor Insanity, rank 1.", "minorInsanity": 1 },
+      { "from": 10, "to": 19, "text": "−2 to all WILL Essence checks, and Minor Insanity, rank 2.", "minorInsanity": 2 }
     ],
-    "minorInsanityText": "Minor Insanity works as the Disadvantage: work out the trait with your GM. Gained this way, it doesn't lower your SAN, and it lifts when you climb out of the band.",
+    "minorInsanityText": "Minor Insanity works as the Disadvantage: you and your GM work out the trait. This kind doesn't lower your SAN, and it lifts when you climb back out.",
     "recovery": {
       "perDay": 5,
       "vrMultiplier": 2,

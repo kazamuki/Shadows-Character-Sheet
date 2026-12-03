@@ -1482,7 +1482,8 @@ test("O1 11: one press of a break is one commit and one Undo", () => {
   app.click('[data-actopen="sanbreak"]');
   assert.match(app.$('[data-actpanel="sanbreak"]').textContent, /Roll 70% or under/);
   assert.equal(app.$("[data-actapply]").disabled, true, "nothing chosen yet");
-  app.click('[data-act="sev"][value="major"]');
+  const major = app.$('[data-act="sev"][value="major"]'); major.focus(); major.click();
+  assert.equal(app.window.document.activeElement.value, "major", "choosing a severity keeps focus on that radio");
   setField(app, '[data-act="source"]', "the Ghoul");
   app.click("[data-actapply]");
   const ch = activeChar(app);
@@ -1528,6 +1529,11 @@ test("O1 12: Recover with a carried Mindscape Visor ticks VR therapy and names i
   assert.equal(app.$('[data-act="vr"]').checked, true);
   setField(app, '[data-act="days"]', "2");
   assert.equal(app.$('[data-act="san"]').value, "20", "5 a day, doubled, two days");
+  setField(app, '[data-act="san"]', "200");
+  assert.equal(app.$('[data-act="san"]').value, "20", "typing past the proposal is clamped, and the field shows the clamp");
+  setField(app, '[data-act="san"]', "5");
+  assert.equal(app.$('[data-act="san"]').value, "5", "editable down");
+  setField(app, '[data-act="san"]', "20");
   app.click("[data-actapply]");
   assert.equal(activeChar(app).trackers.san.loss, 10);
   assert.equal(activeChar(app).audit.at(-1).label, "Recovered 2 days (VR therapy): +20 SAN");

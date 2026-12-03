@@ -571,6 +571,9 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .hitrow{display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:8px 0}
 .hitrow label.field{margin:0; min-width:110px}
 .hitrow input[type=number], .hitrow input[inputmode=numeric]{width:84px; text-align:center}
+.sanbreak-choices{display:flex; flex-direction:column; gap:6px; margin:8px 0}
+.sanbreak-head{font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; opacity:.75}
+.sanbreak-choices label.check{align-items:flex-start; padding-bottom:0}
 .hitrow label.check{display:flex; align-items:center; gap:6px; font-size:.82rem; padding-bottom:8px}
 .hitarmor{font-family:var(--mono); font-size:.78rem; color:var(--cyan); padding-bottom:8px}
 .hitarmor .res-off{color:var(--dim); text-decoration:line-through}

@@ -1567,11 +1567,11 @@ function sanBreakPanelHtml(ch, st){
     <p class="hitresult"><span class="big" data-sanbreakto>Roll ${b.target}% or under</span></p>
     <p class="hitnote">${esc(b.pain ? `Current SAN ${san.current}%, ${signed(-b.pain)} for Pain${b.target===b.floor && san.current-b.pain<b.floor ? `, never below ${b.floor}%` : ""}.` : `Your Current SAN, ${san.current}%.`)}</p>
     <p class="hitnote">${esc(R.breakerText||"")} ${esc(R.onceText||"")} ${esc(R.isolationText||"")} ${esc(R.chargeText||"")}</p>
-    <div class="hitrow"><button class="btn" data-actcancel="1">Held</button> <span class="hitnote">Nothing is lost.</span></div>
-    <fieldset class="hitrow" data-sanbreakfields><legend>Broke</legend>${sevs.map(x=>`<label class="check"><input type="radio" name="sanbreak-sev" data-act="sev" value="${esc(x.id)}" ${st.sev===x.id?"checked":""}> <b>${esc(x.name)}</b>: −${x.loss} SAN, ${esc(condNames(x))}${x.stunNote?` (Stunned for ${esc(x.stunNote)})`:""}. <span class="sub">${esc(x.example)}</span></label>`).join("")}</fieldset>`;
+    <div class="hitrow"><button class="btn" data-actcancel="1">Held</button></div>
+    <div class="sanbreak-choices" role="radiogroup" aria-label="Broke" data-sanbreakfields><span class="sanbreak-head">Broke</span>${sevs.map(x=>`<label class="check sanbreak-opt"><input type="radio" name="sanbreak-sev" data-act="sev" data-sev="${esc(x.id)}" value="${esc(x.id)}" ${st.sev===x.id?"checked":""}><span><b>${esc(x.name)}</b>: −${x.loss} SAN, ${esc(condNames(x))}${x.stunNote?` (Stunned for ${esc(x.stunNote)})`:""}. <span class="sub">${esc(x.example)}</span></span></label>`).join("")}</div>`;
   if (sev && sev.noSource) h+=`<div class="hitrow"><label class="check"><input type="checkbox" data-act="srcHere" ${st.srcHere!==false?"checked":""}> Is the source still there?</label>${
-    st.srcHere!==false ? `<label class="field"><span>Frightened of what (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label>` : ""}</div>`;
-  else if (sev && sev.conditions.includes("frightened")) h+=`<div class="hitrow"><label class="field"><span>Frightened of what (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label></div>`;
+    st.srcHere!==false ? `<label class="field"><span>Frightened of what? (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label>` : ""}</div>`;
+  else if (sev && sev.conditions.includes("frightened")) h+=`<div class="hitrow"><label class="field"><span>Frightened of what? (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label></div>`;
   if (san.current<=san.floor) h+=`<p class="hitnote" data-sanbreakfloor>${esc(R.floorText||"")}</p>`;
   return h + actButtons(!!sev, "Apply") + `</div>`;
 }
@@ -1579,7 +1579,7 @@ function sanBreakPanelHtml(ch, st){
 function sanRestInput(ch, st){
   const gear=Engine.sanRecovery(ch, {days:st.days}).gear, vr = st.vr==null ? !!gear : !!st.vr;
   const rec=Engine.sanRecovery(ch, { days:st.days, vr });
-  const n = st.san==="" ? rec.proposed : Math.max(0, Math.min(Math.floor(rec.lost), Math.floor(Number(st.san))||0));
+  const n = st.san==="" ? rec.proposed : Math.max(0, Math.min(rec.proposed, Math.floor(Number(st.san))||0));
   return { rec, vr, n };
 }
 function sanRestPanelHtml(ch, st){
@@ -1590,7 +1590,7 @@ function sanRestPanelHtml(ch, st){
     <p class="hitnote" data-sanrestsum>${esc(sum)}${rec.proposed<rec.perDay*rec.days*(vr?rec.multiplier:1) ? ` (only ${rec.lost} is lost)` : ""}</p>
     <div class="hitrow">${actNum(st,"days","Days of rest")}
       <label class="check"><input type="checkbox" data-act="vr" ${vr?"checked":""}> VR therapy${rec.gear ? ` (your ${esc(rec.gear.name)})` : ""}</label>
-      ${actNum({ san: st.san==="" ? rec.proposed : st.san }, "san", "SAN recovered")}</div>
+      ${actNum({ san: n }, "san", "SAN recovered")}</div>
     ${rec.lost>0 ? "" : `<p class="hitwhy">No SAN is lost.</p>`}${actButtons(ok, "Recover")}</div>`;
 }
 function actPanelHtml(ch){
@@ -1654,7 +1654,7 @@ const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.curre
 function sanBandHtml(ch, san){
   const b=san.band; if (!b) return "";
   const R=D.sanityRules||{};
-  return `<span class="sub sanband${landedCls("sanband")}" data-sanband>${esc(b.text)}${b.minorInsanity ? ` ${termsHtml("Minor Insanity")}, rank ${b.minorInsanity}.` : ""}${
+  return `<span class="sub sanband${landedCls("sanband")}" data-sanband>${termsHtml(b.text)}${
     b.minorInsanity ? ` ${esc(R.minorInsanityText||"")}` : ""}</span>`; }
 const luckControlsHtml = luck => luck.spendActions.map(sa=>`<button class="btn sm" data-luckspend="${sa.cost}" ${luck.current<sa.cost?"disabled":""} title="${esc(sa.effect)}">${esc(sa.action)} (−${sa.cost})</button>`).join("") +
     `<button class="btn sm" data-luckregain="1" ${luck.spent<=0?"disabled":""}>Regain (+1)</button>`;
