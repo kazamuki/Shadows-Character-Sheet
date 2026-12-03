@@ -3717,7 +3717,7 @@ const Engine = (() => {
       trimSelections(ch, "disadvantage", targetId);
     }
     else if (targetType==="restore"){
-      if (targetId==="san") ch.trackers.san.loss = c.to;      // c.to is below the maximum, so the loss it leaves is real
+      if (targetId==="san") setSanLost(ch, c.to);             // through the one writer (Decision 331); c.to is what stays lost, whole
       else ch.trackers.massiveLevels = Math.max(0, hlState(ch).massive - 1);
     }
     else { if (!ch.skills[targetId]) ch.skills[targetId]={rank:0, ipe:0}; ch.skills[targetId].ipe += 1; }
@@ -4107,7 +4107,7 @@ const Engine = (() => {
       } };
     // restore: clamp to what was lost; nothing here ever adds a level or SAN.
     return { ok:true, label:o.name, apply:()=>{
-      if (o.id==="san") ch.trackers.san.loss = Math.max(0, sanState(ch).lost - o.amount);
+      if (o.id==="san") sanLoss(ch, -o.amount);              // the one writer (Decision 331); it stops at nothing lost
       else ch.trackers.massiveLevels = Math.max(0, hlState(ch).massive - o.amount);
     } };
   }
