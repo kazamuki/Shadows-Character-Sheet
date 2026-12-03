@@ -6244,7 +6244,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** keeping `modFloor` 1 (the book's floor is 10, and Ken ruled it holds a cut); storing loss past the floor (the book's numbers stop moving); SAN recovery inside HP's Rest (OQ4); a band's Minor Insanity as a held row (`0540`: it doesn't lower SAN); danger at half the maximum (the book's effects start under 50).
      - **Replaces:** Decision 235 in part (`modFloor` 1 → 10; its rejected "flooring it at 10 after a cut" is now the rule, and a cut at EMP 1 vanishes).
      - **Revisit if:** cyberware lowers Maximum SAN (W90: it reads the same floor); a GM needs SAN below 10; Deighton rules a band's "−1" is a die.
-     - **Built:** app 0.85.0, game data 0.62, no schema move, PR #(number), O1. Log 2026-12-03.
+     - **Built:** app 0.85.0, game data 0.62, no schema move, PR #429, O1. Log 2026-12-03.
 
 ## 5. Open Flags
 
