@@ -610,7 +610,7 @@ build (switched off) and from its work orders. Each sits alongside W29's plan,
 not inside it, until a work order picks it up.
 
 **W29 — A GM mode: link to the table's characters, read them, leave notes.** *Ken · 🔎 · raised 2026-09-24*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md): what's left of the file-based stage and the GM toolkit (the first plan, S1–S21, is `plans/archive/gm-mode.md`); live sync (stages 2–3) is [accounts-and-sync](plans/accounts-and-sync.md)'s N4–N5
+**Plan:** [accounts-and-sync](plans/accounts-and-sync.md)'s N4–N5, for live sync (stages 2–3). The file-based stage and the toolkit were GM mode's two plans, both closed and in `plans/archive/` (`gm-mode.md`, S1–S21, and `gm-mode-next.md`, S22–S31); what they left is W183–W185 and the other wishes in this section
 
 Raised 2026-09-24, at the end of the whole-app audit. Today a GM who wants a
 player's HP, Conditions or loadout asks for it, or collects exported files by
@@ -673,7 +673,9 @@ own; how long player data is kept; and whether this is the character sheet's
 job or the GM toolkit's.
 
 **W68 — How well a cast member knows each of the crew: a face, a regular, a name.** *Ken · 💡 · Rule or shape · raised 2026-10-07 in W29 S10c's order*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S28, as its question GQ31 (a new stored field), [order](plans/gm-mode-next/S28-cast-at-a-glance.md): answered on its default, not built
+**Plan:** none yet
+
+*GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`) asked this as GQ31 in S28's order, and Ken took the default: not built.*
 
 A GM's hint for the scene: does Dez half-recognise Rook ("you look familiar"),
 know them by sight ("I know you"), or know their name ("hey there, Rook")?
@@ -730,17 +732,17 @@ is a choice to make for every page at once, not one-off; and Jot's note stays a 
 CRB 0530 (Visibility) gives each light level a Stealth bonus beside its attack penalty: Dim +1, Dark +3, Blind +5. The `visibility` table holds only `attack`, so a Dim or Dark tip says what the light does to an attack and nothing about Stealth. Adding the numbers is a Content change (`gamedataVersion`, Decision 68), and a Stealth check would read them, so it's a rules-and-UI order of its own, not a rider on E8. *To respect:* the numbers come from the CRB mirror, never typed in code (Decision 135), and Night Vision and Night Eyes shift the level a check reads as (Decision 233, 237), so work out which light a Stealth check uses before wiring it.
 
 **W157 — RES reads gone for a scrapped piece in GM mode's seat line and on paper.** *Ken, from E4's order (EQ50), PR #341, 2026-11-14 · 🔧 · Fix*\
-**Plan:** none yet
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 E4 struck RES on the sheet for a body piece at Integrity 0, because the engine already stops applying it (CRB 0460 §Integrity). Two places still print it as a number: GM mode's seat line ("RES +6 · INT 0/10 · Scrap", `gm.js` `seatArmorText`; the compromised case already says "RES is gone", and `smoke-table-seat-fight.test.mjs` pins "· Scrap"), and the printed sheet's RES column (`sheet.js` print view, beside "0 / 10 scrap"). *To respect:* Decisions 191 and 257 (the seat reads the sheet's pipeline), and the print sheet's text-only armour row.
 
 **W173 — The browser's own Print on a table page.** *Ken, from S26 · ⏭ · Fix (UI) · raised 2026-11-19*\
-**Plan:** none yet
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 S26's Print button prints a session, a cast member or an encounter as it reads. The browser's own Print (Ctrl+P, the menu) on a table page still prints `#printSheet`, which is empty or holds the last character printed. It would have to tell a character's print from a table page's. *To respect:* the character's print must not move (Decision 304).
 
 **W179 — The Players tab says whether a character has a piece of gear.** *Deighton via GQ29, from S27's order (GQ89), 2026-11-27 · 💡 · Fix*\
-**Plan:** none yet
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 Deighton's wording in GQ29 was "whether a character has a piece of gear". That is per character, so it isn't on the Reference (which lists what gear *is*, Decision 322); the Players tab holds each seat's sheet. A small read: a line on a seat that names a piece of gear the character carries, found by Find.
 
@@ -748,6 +750,69 @@ Deighton's wording in GQ29 was "whether a character has a piece of gear". That i
 **Plan:** none yet
 
 The book's Recovery has *With Skill* actions (Medical: Stop the Bleeding, Treat the Agonized, Stabilize the Dying; Battle Chems) that the Reference's Recovery panel lacks. A gap, not drift (`docs/audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`). A small Content order: new `recoveryRules` data and a panel part in `_refRecovery`.
+
+**W183 — Scott's play report on the live version, and a closing critique.** *Ken, from closing GM mode's next plan (its S22), 2026-12-03 · 💡 · Docs, then whatever it finds*\
+**Plan:** none yet · **Goes with:** W184, W185
+
+*Was S22 in GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md` §2–§4), where it was meant to come first.*
+
+GM mode changed a lot after Scott last ran a session with it: the at-the-table plan's U1–U5 (Decisions 269–272), then S23–S31
+(the leftovers, NPC rules, CRANK, a session's record, Reference+, the cast at a glance, Home's rest, notes with categories and
+tags, Help on every page). Nobody has watched a GM run a whole night on what's live. The wish has two halves:
+- **Scott runs a session on the live version** (`charactersheet.shadowsrpg.com`) and says what got in the way. He tells Ken when
+  it's done; nobody asks him to reopen a page (STATE's standing rule for Scott).
+- **A closing critique.** A session re-runs `/impeccable critique` on the Dead Air sample table (`samples/`, how to open it is in
+  `CLAUDE.md`). The last plan's scores ran 24 → 25 → 27 → 28 → 28 → 27, and the snapshots are in `.impeccable/critique/`.
+
+*What it decides:* which of this section's wishes matter, and in what order. The ones most likely to move: W146 (the dispatch;
+GQ20 says hand entry works, so it's built only if that drifts), W151 (a new thread from Jot), W166–W168 and W170 (S23's
+leftovers), and W172 (a jobs board). A report that names something new gets a W of its own.
+*To respect:* it's a report, not a build; whatever it finds goes through the usual tiers.
+
+**W184 — Supernatural Orders in the NPC builder.** *Ken, from closing GM mode's next plan (its S12a), 2026-12-03 · 💡 · Content · waits on Scott*\
+**Plan:** none yet · **Goes with:** W183, W185
+
+*Was S12a in GM mode's next plan (closed 2026-12-03); first drafted as S12 in `plans/archive/gm-mode.md` §6, "What's left".
+S12b, the Site Profiles half, was built (Decisions 250–251).*
+
+A supernatural threat in the Codex has an **Order** as well as an Origin: Vampiric, Therianthropic, Fae, Undead, Spirit,
+Elemental, Beast. Each applies a stat modifier during construction (Vampiric REF +1 · BOD +1 · EMP −1, and so on) and opens
+with the traits its members share. The cast member's builder offers Origin only today. **GQ17 approved the Orders on
+2026-10-10** (Ken), so the rules aren't in question: the source is.
+- **Waiting on Scott:** the Orders table, with its Profile and Formation columns, lives only in `WIP_Threat_Codex_v2` (its
+  `### Orders`, at the mirror `c99bb58`). It has to move into the mirrored `2610` first. The order's pre-flight checks the
+  source folder, not just the mirror, for the table and for the "proposed modifier" heading gone.
+- **What it builds** (S12's draft): the seven Orders and their modifiers; the Bound / Changed / Other case rule, whose overlap
+  and cap rules are arithmetic the builder can do, and whose −2 it flags for the GM as v2 says; the ~28 entries' Orders, and
+  the lieutenants as roster examples. The shape is meant to be there already (`rules`, `resolution`, `vulnerabilities`,
+  `overrides`, clocks), so it should be content. If it needs code, that's a finding about S8's and S9's shape.
+- **Rides with it, Scott's too:** GQ5, whether the Origin Matrix's 7 × 8 concept grid is canon and with which origins (default:
+  not in the app until it's in the Codex); and approving the fifteen Site Profiles, or saying what changes. Until he does,
+  the Threat Codex pack keeps its draft label (`contentVersion`).
+*To respect:* the pack is built from `private/` (`npm run codex-pack`), never hand-edited; Decisions 180–182 (packs), 250–251
+(Site Profiles), and 293 (TOL and WILL, which an Order's modifier moves).
+
+**W185 — The Codex's Shared Rules and its new card format.** *Ken, from closing GM mode's next plan (its S17), 2026-12-03 · 💡 · Content + shape · waits on Scott*\
+**Plan:** none yet · **Goes with:** W183, W184
+
+*Was S17 in GM mode's next plan (closed 2026-12-03); its row is also in `plans/archive/gm-mode.md` §6, "Still to build".*
+
+`WIP_Threat_Codex_v2` has a **Shared Rules** section the cards lean on, and a card format that the mirrored `2612` entries
+don't use yet:
+- **The rules:** a swarm takes at most 1 from a single-target attack; an NPC parries with the weapon's skill plus its Parry;
+  social checks are against Difficulty 15; the Free, Fast and full Action. They'd be a Reference panel beside the others
+  (Decision 322's Reference+).
+- **The card:** each entry's **Tag line** (Origin, Order and Case: "Street · Therianthropic · Bound", which players can read
+  with a Tactics check), **Role line** and **Hook** (one italic line on how to run it), shown on its Threats card.
+- **Waiting on Scott:** bringing `2612`'s entries into v2's format. Then the pack builder in `private/` follows first (a Fix
+  the size of Y0's), then this order.
+- **GQ22 rides with it:** eight trait names on entries aren't in the glossary under that name (the Pointman's *Controlled
+  Violence*, *Clear the Room* and *Take the Hit*; *Ghost Roads* and *Terrain Native*; two design notes set in bold;
+  *Sanctified Rosary — if carried*), and the entries print *Handgun*, *Rifle* and *SMG* for the skills *Handguns*, *Rifles*
+  and *SMGs*. The full question is in `plans/archive/gm-mode.md` §9. Default: the names stay as printed until Scott fixes
+  them while he's rewriting the entries, or says they stay.
+*To respect:* the Reference reads the pack and the data, never a second copy of the words (322); a Tag line is player-visible
+in the fiction, so check it with Scott before the card shows it to anyone but the GM.
 
 ### For the designers
 
@@ -947,44 +1012,54 @@ L5b's order asked for a fixture diff: every archetype, specialization and form, 
 *To respect:* it's a report, not a guard; an order says which moves are expected.
 
 **W165 — An unnamed character seats under its TAG.** *Ken + Claude, from S23's build and review · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 A character with no name is a seat called by its raw TAG (`TAG-…`) on the card, the page, Find and Activity. The engine's `seatView.name` falls back to the TAG, and crew-by-name matching reads it, so a relabel in the UI alone would disagree with those. *Ask:* should it read "Unnamed" with the TAG beneath, and does matching keep the TAG? *To respect:* Decision 255 (a seat answers to names).
 
 *Ken's answer, 2026-11-19: build it as W171.*
 
 **W166 — "formula" beside an NPC's TOL and WILL is unexplained.** *Ken + Claude, from S23's build and review · 💡 · Fix · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** none yet
+
+*Left over from S23 (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`), §6). Not in S32's loose ends: the copy is the rule's word, so Deighton reads it first.*
 
 Decision 293's note (`formula 12`, `override · formula 12`) has no tip. It wants a tip and its copy, through the voice pass. *To respect:* it is the rule's word, so Deighton reads the copy.
 
 **W167 — A member's read view orders its fields as its form does, and a session's Debrief and Close-out agree.** *Ken + Claude, from S23's build and review · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** none yet
+
+*Left over from S23 (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`), §6). Not in S32's loose ends: it reopens Decision 271, so it waits on Ken's ruling on which order wins.*
 
 The read view runs want, pushed, line, clocks, got; the form runs want, got, line, pushed. A session reads Close-out before Debrief and edits Debrief first. Making them agree **reopens Decision 271** (the dossier's order), so it needs a ruling on which order wins.
 
 **W168 — Modal titles are in the display face.** *Ken + Claude, from S23's build and review · 💡 · Fix · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** none yet
+
+*Left over from S23 (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`), §6). Not in S32's loose ends: the modal is shared, so it moves the sheet's dialogs too.*
 
 `.modal-head h2` is Cerulean Nights, and DESIGN.md keeps the display face for names and the brand. The modal is shared with the sheet, so a change moves the sheet's dialogs too; it needs its own order.
 
 **W169 — Threats' "Slot in a pack" is software voice.** *Ken + Claude, from S23's build and review · 💡 · Voice · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 The empty Threats tab's button says "Slot in a pack". A voice pass (`VOICE-APP.md`).
 
 **W170 — The Tonight strip on a phone: Down on a page's bar, and chips beside a long "Add to encounter".** *Ken + Claude, from S23's build and review · 💡 · Fix · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** none yet
+
+*Left over from S23 (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`), §6). Not in S32's loose ends: it waits on Ken's ask, a second row or a shorter Add.*
 
 S23 keeps Down on a tab's own bar at 375px (it fits there). On a page's bar the strip holds a fixed 14rem for the lead and Unexported, and a third chip cut both to stubs (measured at 375px). At 1024px four chips and Back still don't all fit beside Add to encounter, though the button now gives way first (13rem). *Ask:* a second row, or a shorter Add, for a page's bar. *To respect:* Fight first (Ken), Decision 270.
 
 **W171 — An unnamed character's seat reads "<player>'s character", with its TAG beneath.** *Ken, from S23's review · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23's verdicts, left over
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 Today `seatView.name` falls back to the raw TAG. Change it in the engine so the card, the page, Find, Activity and crew-by-name matching all agree on "<player>'s character", the TAG shown beneath it. It's a shape change to what a seat answers to (Decision 255), so it takes a decision and a sweep of every reader of the name. Answers W165.
 
 **W172 — A jobs board: CRANK jobs posted before they run.** *Ken + Claude, from S11b · 💡 · Rule or shape · raised 2026-11-19*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S11b, GQ74
+**Plan:** none yet
+
+*S11b (GM mode's next plan (closed 2026-12-03, `plans/archive/gm-mode-next.md`)) left this as GQ74's default: no board, a contract is a thread.*
 
 A GM who wants to post jobs, see which the crew has taken and keep the ones nobody did could use a board on the Sessions tab. S11b (Decision 302) settles a job at the close-out and keeps no jobs record: a contract is a thread, and Next session lists the open ones. A board would point at the same threads, adding a posted, taken and done state, and who the crew took it for. Worth building if Scott's play (S22) asks for it.
 
@@ -995,7 +1070,7 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W183.** Everything above is open. What was built is in
+- **Next free number: W186.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
@@ -1011,7 +1086,7 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
   Deighton.
 
 **W175 — A site profile's Exposure "Add someone" should pick its crew with buttons too.** *Claude, from S28's build (§7), 2026-11-20 · 💡 · Fix (UI) · raised 2026-11-20*\
-**Plan:** none yet
+**Plan:** [gm-loose-ends](plans/gm-loose-ends.md), order S32
 
 A site profile's Exposure rows (`exposure-names`) still take a crew name as typed text on a datalist, the way a line's Crew did before Decision 310. If the wish is the same one, it is the crew picker (`crewPickHtml`, `bindCrewPick`) over each row's name. S28 left it out on purpose; a row is one name, not a list, so check that before reusing the picker as it is.
 

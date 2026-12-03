@@ -1,8 +1,10 @@
 # Plan — GM mode: what's next
 
+**Closed 2026-12-03, kept as history** (Ken). Every session that waited on nobody is built: S23–S31 and S11a/S11b (Decisions 278, 293–305, 308–310, 322–324; apps 0.67.0–0.81.1). What waited on Scott moved to the wishlist with its context, so it isn't lost in an archive: S22, his play report and a closing critique, is **W183**; S12a, the Supernatural Orders, is **W184**; S17, the Codex's Shared Rules and card format, is **W185** (with GQ5, GQ22 and the Site Profiles' approval riding along). §4's to-do list for Scott lives on in those three and in `STATE.md`. §6's leftover leads are W165–W172: the ones that wait on nobody are the one-session order [`../gm-loose-ends.md`](../gm-loose-ends.md) (S32), the rest say on their own entries what they wait on.
+
 **Status:** **approved by Ken 2026-11-06** (in the GM-at-the-table conductor session), when that plan closed.
-GM mode's first plan, [`archive/gm-mode.md`](archive/gm-mode.md) (W29), built S1–S21 and launched in 0.57.0
-(Decision 260), and [`archive/gm-at-the-table.md`](archive/gm-at-the-table.md) made it work in play (U1–U5,
+GM mode's first plan, [`archive/gm-mode.md`](gm-mode.md) (W29), built S1–S21 and launched in 0.57.0
+(Decision 260), and [`archive/gm-at-the-table.md`](gm-at-the-table.md) made it work in play (U1–U5,
 Decisions 269–272). Both are history now. This plan holds only what's left, re-vetted with Ken: what stays a
 session, what waits on Scott, and what went to the wishlist.
 **Tier of this document:** *Docs*. Each session names its own tier.
