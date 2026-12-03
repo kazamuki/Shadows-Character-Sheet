@@ -1,6 +1,6 @@
 # Plan — GM mode: the table, its cast and its city (W29)
 
-**Closed 2026-11-07, kept as history** (Ken). Built through S21 and launched in 0.57.0 (Decision 260). What was left was re-vetted with Ken and moved to a short plan of its own, [`../gm-mode-next.md`](../gm-mode-next.md): its sessions, Scott's to-dos and the open GQs (GQ5, GQ7, GQ22). The dispatch (S2, S4, handouts) is W146, built only if it's needed. The orders table and the built orders stay in [`gm-mode/`](gm-mode/README.md).
+**Closed 2026-11-07, kept as history** (Ken). Built through S21 and launched in 0.57.0 (Decision 260). What was left was re-vetted with Ken and moved to a short plan of its own, [`../gm-mode-next.md`](gm-mode-next.md): its sessions, Scott's to-dos and the open GQs (GQ5, GQ7, GQ22). The dispatch (S2, S4, handouts) is W146, built only if it's needed. The orders table and the built orders stay in [`gm-mode/`](gm-mode/README.md).
 
 **Status:** proposed 2026-10-02 and taken to Scott and Deighton first, since
 they are the GMs who'd use it; **approved a session at a time** since S1's
@@ -867,7 +867,7 @@ The open sessions of the *Still to build* table, as drafted. S12 and S13 are hal
 
 #### S11 — CRANK work
 
-*Split 2026-11-18: S11a, the generator, is built (Decision 297); S11b, the jobs board, has no order (`plans/gm-mode-next.md`).*
+*Split 2026-11-18: S11a, the generator, is built (Decision 297); S11b, the jobs board, has no order (`plans/archive/gm-mode-next.md`).*
 
 - The generator's five columns as data; roll or pick; a job record; the
   jobs board; closing a job proposes one payout to split and each

@@ -1303,7 +1303,7 @@ Disadvantage's buy-off follows it.
 
 ### GM mode
 
-**W140 — Notes that organise themselves: tags, categories, and the session they came from.** *Ken · → S30, Decisions 323 and 324, app 0.81.0 (unreleased): a note has a category and tags, grouped and filtered by them and by session, at the table (323) and on the sheet (324). Order: [S30-notes](plans/gm-mode-next/S30-notes.md)*
+**W140 — Notes that organise themselves: tags, categories, and the session they came from.** *Ken · → S30, Decisions 323 and 324, app 0.81.0 (unreleased): a note has a category and tags, grouped and filtered by them and by session, at the table (323) and on the sheet (324). Order: [S30-notes](plans/archive/gm-mode-next/S30-notes.md)*
 
 A GM takes notes for many reasons: a name to remember, a rule to look up, a
 hook for later, what a player promised. Today a table note is a dated line
@@ -1319,7 +1319,7 @@ schema bump with a `migrateTable()` step if the note's shape moves (170).
 Look first at how much of this the cast's and threads' links already give
 before inventing a new kind of link.
 
-**W55 — Sticky notes on the Notes tab.** *Ken · → S30 PR 2, Decision 324, app 0.81.0 (unreleased): the Notes tab lists the player's notes with a category, tags and a session, above the free notes. Order: [S30-notes](plans/gm-mode-next/S30-notes.md)*
+**W55 — Sticky notes on the Notes tab.** *Ken · → S30 PR 2, Decision 324, app 0.81.0 (unreleased): the Notes tab lists the player's notes with a category, tags and a session, above the free notes. Order: [S30-notes](plans/archive/gm-mode-next/S30-notes.md)*
 
 Small notes a player pins as cards at the top of Notes (a contact's number,
 a debt, tonight's lead), with the free-form page still below them. A note is
@@ -1552,7 +1552,7 @@ Below 640px a Reference panel's table is `width:max-content` inside its `.ref-fr
 *Built as E7 (2026-11-14): `.ref-frame table.ref` is `width:100%` for the sheet's and GM's Reference alike, and E6's two overrides are gone. *Checks* is 391px in a 343px frame at 375 and scrolls inside it; every other panel fits.*
 
 **W161 — Reputation and Burned, as CRANK rep.** → *S25, app 0.73.0, Decisions 295 and 296 (2026-11-18)* *Ken + Claude, from moving the mirror to 2026-11-15 · 💡 · Content · raised 2026-11-16*\
-**Plan:** [gm-mode-next S25](plans/gm-mode-next.md), folded into its order, drafted 2026-11-18: [`S25-crank.md`](plans/gm-mode-next/S25-crank.md)
+**Plan:** [gm-mode-next S25](plans/archive/gm-mode-next.md), folded into its order, drafted 2026-11-18: [`S25-crank.md`](plans/archive/gm-mode-next/S25-crank.md)
 
 The book rewrote Reputation on 2026-11-01: it runs on CRANK rep, max rank 3, and its ranks start CRANK rep at 5 / 12 / 20 (`0432`). It added **Burned**
 (`0431`: 1 point, max 3, −2 CRANK rep a rank, removed only by earning CRANK rep back to 0). Each says it "can't be taken with" the other. The sheet's
@@ -1573,7 +1573,7 @@ tabs on purpose (Decision 256), so this is a different line for a read-only view
 *Built as K3: a seat's copy draws no sheet guide line, whichever switch is on; Progression's rule line there is `sheetGuide.seat.introProgression` (the player logs sessions on their own sheet); the table's Help on a seat names the open tab and lists its words.*
 
 **W141 — Fix `.form-toggle`'s dark-mode frame, app-wide.** → *S23, app 0.73.0 (2026-11-18): `--toggle-ring` and `--toggle-on`, 3:1 in the dark theme, pinned in `build.test.mjs`* *Ken · 🔎 · Fix · raised 2026-10-31*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23, folded into its order, drafted 2026-11-18: [`S23-leftovers.md`](plans/gm-mode-next/S23-leftovers.md)
+**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S23, folded into its order, drafted 2026-11-18: [`S23-leftovers.md`](plans/archive/gm-mode-next/S23-leftovers.md)
 
 The shared `.form-toggle` (`shadows.css`) frames its buttons with `--frame`. Measured in Chromium on the
 Keys box (S19): in the dark theme the ring against the box is **1.61:1**, and the pressed On button against the
@@ -1584,7 +1584,7 @@ one box at a time. *To respect:* the contrast guards in `build.test.mjs` parse t
 sizes; every screen that uses `.form-toggle` in both themes.
 
 **W145 — GM tabs with their own icons.** → *S23, app 0.73.0 (2026-11-18): `gmtab_*` Lucide icons, one per GM tab* *Ken · 🔎 · Fix · raised 2026-11-06*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S23, folded into its order with Lucide icons for now (GQ60, Ken 2026-11-18): [`S23-leftovers.md`](plans/gm-mode-next/S23-leftovers.md)
+**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S23, folded into its order with Lucide icons for now (GQ60, Ken 2026-11-18): [`S23-leftovers.md`](plans/archive/gm-mode-next/S23-leftovers.md)
 
 U4 (UQ16) kept the borrowed icons until Scott's set arrives. The GM's section tabs borrow the player sheet's icons (`TABLE_SECTIONS[].ui` → `uiIcon()`, `gm.js`): Players has
 Main's, Encounters has Trackers'. Scott is to draw six of the GM's own; when they come they go into `src/data/`
@@ -1592,7 +1592,7 @@ and the `ui` keys change, with no layout change since the slots are the same siz
 (no `gamedataVersion`, Decision 68), one stroke and weight with the sheet's set.
 
 **W73 — A session can have a name.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken · ⏭ · Rule or shape · raised 2026-10-08 in S5a's review*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S26, [order](plans/gm-mode-next/S26-session-record.md) built · **Goes with:** W84, W86
+**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W84, W86
 
 A table refers to its past by session: *"when did we learn that? Session 2,
 The Ledger."* S5a (Decisions 203–204) gives a session a number the GM sets and
@@ -1604,7 +1604,7 @@ session already there); the number stays the identity and the sort (Ken,
 S5a's review: "last session" is by number), and the title is text only.
 
 **W84 — Print a cast member, an encounter, a session's journal.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken · 🔎 · Fix (UI) · raised 2026-10-09 in S13a's order (SQ4)*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S26, [order](plans/gm-mode-next/S26-session-record.md) built (was the first plan's S13b) · **Goes with:** W73, W86
+**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built (was the first plan's S13b) · **Goes with:** W73, W86
 
 The plan's S13 lists printing beside the GM screen: a cast member's page
 (the stat block, If Pushed, their line), an encounter (its rows, Conditions
@@ -1616,7 +1616,7 @@ markup in `index.html` (constraint 3); and the award log prints in the
 player's words, as the page reads it (205).
 
 **W86 — A session copied out as Markdown.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken, from Deighton · 🔎 · Fix (UI) · raised 2026-10-09 in S14's order*\
-**Plan:** [gm-mode-next](plans/gm-mode-next.md) S26, [order](plans/gm-mode-next/S26-session-record.md) built · **Goes with:** W73, W84, W140
+**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W73, W84, W140
 
 Deighton keeps his notes in Obsidian, as an outline of bulleted lists. A
 session's journal, its interaction lines and its jotted notes (Decision 208)
@@ -1646,7 +1646,7 @@ title and max the player types. Tracker titles come from the data today, so
 this needs a little code.
 
 **W77 — A cast member's page, laid out for the table.** → *S28, app 0.75.0, Decisions 258 and 308–310 (2026-11-20)* *Ken · 🔎 · Fix (UI) · raised 2026-10-08*\
-**Plan:** [gm-mode-next](../plans/gm-mode-next.md) closed as built by S28 ([order](../plans/gm-mode-next/S28-cast-at-a-glance.md), nothing left to build, 2026-11-20): the first plan's S18 built the bar, the status under the name and the docked stat block (Decision 258) · **Goes with:** W78, W80, W81
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) closed as built by S28 ([order](../plans/archive/gm-mode-next/S28-cast-at-a-glance.md), nothing left to build, 2026-11-20): the first plan's S18 built the bar, the status under the name and the docked stat block (Decision 258) · **Goes with:** W78, W80, W81
 
 Three things about the page a GM opens mid-scene:
 - **Back and Add to <encounter> always in reach.** They sit at the top today
@@ -1666,7 +1666,7 @@ a preference of this browser as 160's is, not of the table.
 <encounter> live there, and stay put while the page scrolls.
 
 **W78 — The cast list shows each member's stat block, to read.** → *S28, app 0.75.0, Decision 308 (2026-11-20)* *Ken · 🔎 · Fix (UI) · raised 2026-10-08*\
-**Plan:** [gm-mode-next](../plans/gm-mode-next.md) S28, [order](../plans/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 308) · **Goes with:** W77
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S28, [order](../plans/archive/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 308) · **Goes with:** W77
 
 A GM scanning the cast for who to throw at the crew opens each member to
 see their numbers. The wish: each card on the Cast tab shows the block as it
@@ -1678,7 +1678,7 @@ cast still has to scroll well on a tablet, so the shape (every card, a fold,
 or a toggle like *Who knows what*) needs a look.
 
 **W81 — Origin and Enemy role look like what they do.** → *S28, app 0.75.0, Decision 309 (2026-11-20)* *Ken · ⏭ · Fix (UI) · raised 2026-10-08*\
-**Plan:** [gm-mode-next](../plans/gm-mode-next.md) S28, [order](../plans/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 309) · **Goes with:** W77
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S28, [order](../plans/archive/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 309) · **Goes with:** W77
 
 On a cast member's page, **Origin** and **Enemy role** are text fields with a
 list of suggestions from the slotted packs (a `datalist`). They behave like a
@@ -1690,7 +1690,7 @@ no slotted pack lists); the browser's own datalist styling varies, so check it
 on a tablet.
 
 **W142 — The cast's crew lines as buttons too.** → *S28, app 0.75.0, Decision 310 (2026-11-20)* *Ken · 🔎 · Rule or shape · raised 2026-10-31*\
-**Plan:** [gm-mode-next](../plans/gm-mode-next.md) S28, [order](../plans/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 310); set aside by S21 §7 until it landed
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S28, [order](../plans/archive/gm-mode-next/S28-cast-at-a-glance.md): built in app 0.75.0 (Decision 310); set aside by S21 §7 until it landed
 
 S21 turns an encounter's Add a PC and a session's Who was there into a row of buttons, one per active
 seat, with Add a player for anyone else. A line between the crew and the cast (**Between them and the

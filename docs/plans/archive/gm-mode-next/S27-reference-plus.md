@@ -16,7 +16,7 @@ newer (the conductor checked).
 
 Ken (2026-11-20): no newer mirror than `c99bb58` (GQ86 answered), and nobody has audited the data against it. **The audit
 is done, in the pre-flight, and is written up in
-[`docs/audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`](../../audits/2026-11-20_reference-and-codex-pack-vs-mirror.md)**:
+[`docs/audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`](../../../audits/2026-11-20_reference-and-codex-pack-vs-mirror.md)**:
 every Reference panel's data and every pack record against `private/`, by script where a string match is the right test
 and by hand where the panel is a paraphrase. In short:
 

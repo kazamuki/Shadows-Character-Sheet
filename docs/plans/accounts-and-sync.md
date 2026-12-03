@@ -1,8 +1,9 @@
 # Plan — Shadows accounts: sign in, your sheets anywhere, join a table
 
 **Status:** proposed 2026-10-28 by Claude (Opus), from a planning talk with
-Ken. **Not to be built until GM mode's plan ([`gm-mode-next.md`](gm-mode-next.md), which carries what was left of
-[`archive/gm-mode.md`](archive/gm-mode.md)) is done** (Ken, 2026-10-28). Ken answered the first eight questions that day (§5,
+Ken. **Not to be built until GM mode's plan ([`archive/gm-mode-next.md`](archive/gm-mode-next.md), which carried what was left of
+[`archive/gm-mode.md`](archive/gm-mode.md)) is done** (Ken, 2026-10-28). *That plan closed 2026-12-03 with what waited on
+Scott moved to the wishlist (W183–W185). Whether that clears this gate, or Scott's play report (W183) comes first, is Ken's call.* Ken answered the first eight questions that day (§5,
 NQ1–NQ8). The rest have defaults. The next step is approving the plan, and
 after that comes N0's setup, which is Ken's work and needs no work order.
 **Tier of this document:** *Docs*. Each session names its own tier, and every
