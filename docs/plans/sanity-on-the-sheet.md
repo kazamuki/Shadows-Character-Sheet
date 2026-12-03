@@ -11,16 +11,15 @@ questions (O for the floor under it: every other letter is taken).
 
 **Status:** **drafted 2026-12-03** by Claude (Opus), in the session that synced the 2026-12-03 mirror (PR #426), at
 Ken's request ("Draft the order"). **Not approved.** OQ1–OQ7 (§4) wait on Ken.
-**Branch:** from `origin/main` **after #426 merges** (it moves game data to 0.61 and writes W134 as this order reads it);
-PR to `main`. Nothing ships switched off.
+**Branch:** from `origin/main`; PR to `main`. Nothing ships switched off.
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): a Sonnet builder titled `O1 build`, then
 a fresh Opus reviewer titled `O1 review` once the PR is open. §15 is the hand-over.
 **Runs beside:** nothing. It touches `engine.js` (`derived`, `sanState`, the IP and Steadied restores), `shadows-data.js`
 (the SAN row, a new `sanityRules`), `sheet.js` (the four SAN readouts, the Trackers card and two new panels), `shared.js`
 (the landed beat), and tests.
 
-**Pre-flight** at `a5bbfea` (PR #426's branch: `main` at `0d452c8` plus the sync). Probed through `loadEngine()` and read
-in the code. **Re-run it once #426 merges:** the line numbers are as of that commit.
+**Pre-flight** at `048c3b7` (`main`, after #426, the 2026-12-03 sync). Probed through `loadEngine()` and read in the
+code. **Re-run it if anything has merged since:** the line numbers are as of that commit.
 - **`sanState`** (`engine.js:3401`) is `{ max, loss, current: max(0, max − loss) }`. EMP 7 with 55 lost is 15; with 80
   lost it is **0**, and `ipCost(…, "restore", "san", 70)` is `ok` (it sells SAN below the book's floor).
 - **The maximum's floor.** `derived()` applies the SAN row's `floor: 10` and `cap: 95` (`engine.js:939–945`), then a held
@@ -76,9 +75,9 @@ Done when:
 ## 2. Tier, versions, numbers
 
 **Rule or shape**: engine behaviour (a floor, new writers) and player-facing choices someone could have made otherwise.
-- **App:** minor (a new capability): the next minor after `main`'s (0.84.0 if #426's 0.83.1 is the last).
+- **App:** minor (a new capability): 0.84.0 if `main` is still at 0.83.1.
 - **Game data:** bumped (computed Maximum SAN moves for a character whose cut took it below 10; new rules a character
-  observes). The next after `main`'s (0.62 if #426's 0.61 is the last).
+  observes): 0.62 if `main` is still at 0.61.
 - **Character schema:** none. `trackers.san.loss` stays the one stored input; a Condition entry already holds a `note`.
 - **Decision:** one, **N** (the next free number on `origin/main` when built), superseding **235 in part**.
 - **Samples:** rerun `node tools/sample-table.mjs` after the data bump.
@@ -122,7 +121,7 @@ INDEX line `→ **superseded in part by N**`.
 | IP restore | `min(floor(loss), max)` (`engine.js:3590`) | `sanState(ch).lost` | Progression's restore row (`sheet.js:3756–3772`), smoke-progression-spend/-log (loss 12: unmoved) |
 | Steadied | `min(points, san.loss)` (`engine.js:3991`), apply `:4048` | `lost` | `engine.test.mjs:8137–8146` (loss 12, 4: unmoved) |
 | Danger colour | `current<=max/2` in `sheet.js:360`, `:391`, `:550`, `:1717`, `:1821`, `wizard.js:85` | `san.band` set | the six; grep the class names `danger`, `bad`, `over` near `san` |
-| Trackers' Sanity card | stepper + "recovery is a story, not a button" (`sheet.js:1820–1823`) | stepper, band line, SAN Breaker Check, Recover; the sentence goes | `smoke-sheet-*` that read `.trk[data-float="san"]` or its text (grep "story, not a button": none in tests at `a5bbfea`) |
+| Trackers' Sanity card | stepper + "recovery is a story, not a button" (`sheet.js:1820–1823`) | stepper, band line, SAN Breaker Check, Recover; the sentence goes | `smoke-sheet-*` that read `.trk[data-float="san"]` or its text (grep "story, not a button": none in tests at `048c3b7`) |
 | The landed beat | `landedFrom` flags Pain up (`shared.js:442–450`) | also `sanBand` when a loss enters a lower band; the band line takes it once (`landedCls("sanband")`) | reduced motion (`calm()`), Undo never beats |
 | Help | Trackers' `for` (`shadows-data.js:5127`) | names SAN Breaker Check and Recover | `sheetGuide is shaped` (`engine.test.mjs`), the help-panel smoke (`smoke-sheet-help-panel.test.mjs:419`) |
 | `sanityRules` | absent | new data key, every field read or text | `every data key is read by code` (Decision 135); voice (`voice.test.mjs`) |
