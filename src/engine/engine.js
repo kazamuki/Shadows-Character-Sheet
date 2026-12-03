@@ -9054,7 +9054,6 @@ const Engine = (() => {
   const _copyOf = (t, tag) => _copyRecords(t).find(x=>x.tag===tag) || null;
   const _copyName = copy => { const ch = copy && copy.character; return _isObj(ch) && _isObj(ch.identity) ? _str(ch.identity.name).trim() : ""; };
   const _unnamedLabel = who => { const w = _str(who).trim(); return w ? `${w}'s character` : "An unnamed character"; };
-  const _seatLabel = (t, tag, playerId) => { const p = _playerRecords(t).find(x=>x.id===playerId); return _unnamedLabel(p ? p.name : ""); };
   // Every typed name that means a seat, and the heading each seat goes by. A name two seats answer to maps to null.
   function _seatIndex(t){
     const sets = new Map(), head = new Map(), named = new Map(), copies = new Map();
@@ -9135,8 +9134,9 @@ const Engine = (() => {
       }
       const player = _playerRecords(t).find(p=>p.id===playerId);
       if (!player) return { ok:false, why:"No such player." };
-      const shown = name || _seatLabel(t, tag, playerId);
       const have = _findSeat(t, tag), copy = _copyOf(t, tag);
+      // A seat already at the table goes by its own label (typed names included); a new one by its player's.
+      const shown = name || (have ? _seatIndex(t).head.get(tag) : _unnamedLabel(player.name));
       let did = "seated";
       if (have){
         const now = _copyMs(ch), was = copy ? _copyMs(copy.character) : -Infinity;

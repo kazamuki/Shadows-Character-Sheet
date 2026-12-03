@@ -15196,3 +15196,17 @@ test("330: a hostile copy's gear names leave Find total", () => {
   for (const q of ["img", "WWWW", "xyzzy", "[object"]) assert.ok(Array.isArray(Engine.tableSearch(t, q)));
   assert.equal(Engine.tableSearch(t, "onerror")[0].field, "Gear");
 });
+
+test("328: a re-import of an unnamed seat goes by the seat's own label, typed names included", () => {
+  const t = Engine.newTable("T");
+  const pid = Engine.addPlayer(t, { name: "Priya" }).id;
+  const other = Engine.addPlayer(t, { name: "Someone Else" }).id;
+  const f = seatFile("", "2026-10-02T10:00:00.000Z");
+  const r = Engine.importSeat(t, pid, f);
+  assert.ok(r.ok);
+  assert.ok(Engine.setSeat(t, r.tag, { names: ["Ruth Adair"] }).ok);
+  eq(Engine.importSeat(t, pid, f).name, "Ruth Adair");
+  const older = Engine.importSeat(t, pid, seatFile("", "2026-10-01T10:00:00.000Z", { meta: { ...f.meta, updated: "2026-10-01T10:00:00.000Z" } }));
+  assert.match(older.why || "", /Ruth Adair/);
+  eq(Engine.importSeat(t, other, f).name, "Ruth Adair");
+});
