@@ -53,9 +53,9 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.60",
+    "gamedataVersion": "0.61",
     "rulesetVersion": "CRB v4 (in progress)",
-    "updated": "2026-11-11"
+    "updated": "2026-12-03"
   },
   /* STATS -- the 8 Basic Stats. These ids are the most-referenced contract in
      the file: skills point at them (`primaryStat`/`synergyStat`), derived
@@ -6195,7 +6195,7 @@ window.SHADOWS_DATA = {
       "eachCheckText": "A WILL Essence check keeps each one. Your GM sets the TN and TH, and whether it is one check or one per spell.",
       "flagged": true, "flagNote": "F43: the TN and TH of the WILL Essence check that keeps a held spell, whether it is one check or one per spell, and whether a capped Arcanist with no dice left can still cast or keeps a 1-die floor (W87, Deighton)." },
     "sovereignSoul": { "note": "Any spell reaching into another person's body has to contend with the person inside it -- healing, transmutation, alteration, binding. Defined by the target being a living person, not by what the spell tries to do to them.",
-      "willingConscious": "No modifier", "unconsciousAlly": "+1 TH", "unwilling": "+3 TH" },
+      "willingConscious": "No modifier", "unconsciousAlly": "+1 TH", "unwilling": "+5 TH" },
     "spellPower": { "discipline": "evocation", "stat": "WILL",
       "text": "Spell Power is Evocation rank + WILL. Effects that say \"SP\" or \"½ SP\" read it." },
     "spellAttack": { "discipline": "evocation", "stats": ["REF", "WILL"],

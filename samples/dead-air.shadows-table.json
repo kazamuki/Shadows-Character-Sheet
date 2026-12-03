@@ -5394,7 +5394,7 @@
         "meta": {
           "schemaVersion": "0.36",
           "id": "TAG-6909-DCC1-2V6T",
-          "gamedataVersion": "0.60",
+          "gamedataVersion": "0.61",
           "created": "2026-07-18T16:00:00.000Z",
           "updated": "2026-10-17T23:55:00.000Z"
         },
@@ -5751,7 +5751,7 @@
         "meta": {
           "schemaVersion": "0.36",
           "id": "TAG-N4NA-A7JD-99HS",
-          "gamedataVersion": "0.60",
+          "gamedataVersion": "0.61",
           "created": "2026-07-18T16:00:00.000Z",
           "updated": "2026-10-17T23:55:00.000Z"
         },
@@ -6076,7 +6076,7 @@
         "meta": {
           "schemaVersion": "0.36",
           "id": "TAG-TJPT-T8MA-HWNW",
-          "gamedataVersion": "0.60",
+          "gamedataVersion": "0.61",
           "created": "2026-07-18T16:00:00.000Z",
           "updated": "2026-09-26T23:55:00.000Z"
         },
@@ -6389,7 +6389,7 @@
         "meta": {
           "schemaVersion": "0.36",
           "id": "TAG-BQEH-V2QQ-EP8P",
-          "gamedataVersion": "0.60",
+          "gamedataVersion": "0.61",
           "created": "2026-07-11T16:00:00.000Z",
           "updated": "2026-08-22T23:55:00.000Z"
         },
@@ -6587,7 +6587,7 @@
         "meta": {
           "schemaVersion": "0.36",
           "id": "TAG-W7BN-RVS2-XDT0",
-          "gamedataVersion": "0.60",
+          "gamedataVersion": "0.61",
           "created": "2026-07-11T16:00:00.000Z",
           "updated": "2026-07-11T23:55:00.000Z"
         },

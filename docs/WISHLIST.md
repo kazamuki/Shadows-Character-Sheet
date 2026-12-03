@@ -153,19 +153,47 @@ P20b taught Take a hit and Rest what a held **trait** does (Scrapper, Giant, Thi
 **W134 — Sanity Loss and Recovery on the sheet.** *Claude, from the 2026-10-22 mirror · 💡 · Rule or shape · raised 2026-10-22*\
 **Plan:** none yet · **Goes with:** W90
 
-*the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules.*
+*the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules. It has them now.*
 
-Scott's Sanity proposal was accepted on 2026-09-29 (`private/crb/APPROVED_SAN_Loss_and_Recovery.md`) and
-is in no chapter yet. The sheet's SAN card counts loss and nothing else. The document gives it three
-things: a failed SAN Breaker Check costs **5%, 10% or 20%** by severity (Minor, Major, Severe) and a
-Condition for the scene; **five bands** below 50% (−1 to WILL Essence checks against fear, then to all
-WILL checks, then Minor Insanity at rank 1 and 2, then −2) that last while SAN sits in them; and recovery
-at **5% a day** of rest (+5% overnight with VR therapy), never past maximum. Maximum SAN drops only with
-cyberware (W90).
-*To respect:* the book should carry it first (a `crb-catch-up.md` item, Ken's), since the sheet follows the
-book. Minor Insanity "gained this way" is a band effect, not a held Disadvantage: it doesn't lower SAN
-again (P20a's cut) and leaves when SAN climbs out. A failed spell charge on a failed SAN check is
-Decision 224's hold. Severity buttons go through `commit()` like every SAN change.
+**Unblocked 2026-12-03** (the book has the rules), and in scope under the freeze: **ready for a work order**, all three questions below answered by Ken the same day. W90 holds only its Maximum SAN from chrome.
+
+**The book carries it since the 2026-12-03 mirror** (Scott's accepted proposal, retired from the mirror the
+same day). `0300` › Sanity: **Current** and **Maximum SAN**, and the SAN Breaker Check (d% at or under
+Current SAN). `0540` › Sanity Loss: a break costs **5%, 10% or 20%** by severity (Minor, Major, Severe) and a
+Condition for the scene (Disoriented; Frightened of the source; Stunned 1 round, then Frightened); the same
+trigger once a scene; prolonged isolation a Minor check a week; a charging Arcanist who breaks loses the
+charge. **Four bands** below 50% (40–49 −1 to WILL Essence checks against fear; 30–39 −1 to all WILL checks;
+20–29 that and Minor Insanity rank 1; 10–19 −2 and rank 2), lasting while SAN sits in them; **the floor**,
+10%, where a break moves nothing. `0550` › Sanity: **5% a day** of uninterrupted rest or meditation, VR
+therapy doubles it, never above Maximum SAN; Maximum SAN comes back only through IP or removing the
+hardware (60/60 pulling a 5-point implant sits at 60/65).
+
+The sheet's SAN card counts loss and nothing else. Today it **matches** the book on the maximum's formula,
+floor and cap (EMP × 10, 10, 95), on Disadvantages cutting the maximum at creation (P20a; `0300`'s "only
+installing cyberware lowers it *in play*" leaves creation alone), and on IP's price (`0450`: 10 lost SAN for
+50 IP, pinned in `rules.test.mjs`). It **differs** in two places, both for Deighton:
+
+**Questions before a plan** (proposals, nothing built). **1 and 2 answered by Ken, 2026-12-03: the floor is
+always 10**, for Current and Maximum SAN alike. Below it a SAN Breaker Check becomes almost impossible to
+pass, and the 95% cap is the same idea from the other side: there is always a chance to hold and a chance
+to break. **Q3 answered by Ken, 2026-12-03:** a Disadvantage taken in play (a GM grants one) lowers Maximum SAN as at
+creation; `0300`'s "only cyberware" means it's the only cut a player chooses in play. The sheet already does this.
+1. ✅ **The floor under Current SAN.** `0300` and `0540`: SAN "never drops below 10%". The sheet lets the loss
+   tracker take Current SAN to 0. *Proposed:* Current SAN stops at 10; a loss past it isn't recorded, and the
+   card says you're on the floor (what comes next is the table's, as `0540` says).
+2. ✅ **The floor under Maximum SAN.** A Disadvantage's cut can take the maximum below 10 (EMP 3 with
+   Hallucinations is 30 − 25 = 5; the sheet's floor for a cut is 1, Decision 235). *Proposed:* the 10% floor
+   holds the maximum too, so a cut stops at 10. *(Building it moves Decision 235's `modFloor` for SAN from 1
+   to 10: a numbered decision in the W134 order.)*
+3. ✅ **A Disadvantage taken in play.** `0300` says only cyberware lowers Maximum SAN in play; the sheet cuts it
+   for a Disadvantage held at any time (one an Admin adds after lock, say). *Proposed:* a held Disadvantage's
+   cut is part of the character wherever it was taken, as at creation, and `0300`'s line is about what
+   happens to you, not what you are.
+
+*To respect:* Minor Insanity from a band is a band effect, not a held Disadvantage: it doesn't lower SAN
+again (`0540` says so, and P20a's cut must not fire for it) and leaves when SAN climbs out. A charge lost to
+a break joins `spellcraftRules.charging`'s break text. Severity buttons and recovery go through `commit()`
+like every SAN change. Maximum SAN from chrome is W90's, with the install it reads.
 
 **W162 — Parry's bonuses reach Martial Arts.** *Ken + Claude, from moving the mirror to 2026-11-15 · 💡 · Content · raised 2026-11-16*\
 **Plan:** none yet
@@ -322,10 +350,11 @@ action at the table. P9b leaves merging out of scope (its §7).
 ### Cybernetics
 
 The Cyborg archetype was cut, and cybernetics are gear, Professionals only
-(W90). Everything here waits on that design, and on F6 and F19.
+(W90). Everything here waits on that design, and on F6. F19, the install cost, is answered by the book
+(`0300`, `0550`: the part's SAN cost off Maximum SAN, closed 2026-12-03).
 
 **W61 — A retired archetype folds its characters into Custom.** *Ken · 🔎 · raised 2026-10-01 with the Cyborg cut; Rule or shape*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6, F19), with W90 · **Goes with:** W90
+**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6), with W90 · **Goes with:** W90
 
 The team has cut the Cyborg (`plans/crb-catch-up.md`), and an id can never
 just be deleted (constraint 6). Today a removed archetype leaves a character
@@ -384,7 +413,7 @@ buy doesn't change under it). Lands with the Cyborg's retirement, which needs
 its own numbered decision.
 
 **W90 — Cybernetics.** *Ken, from Brogan; rewritten 2026-10-22 with Deighton's system · 🔎 · Rule or shape · raised 2026-10-10 · needs its own plan; Deighton for the questions below*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6, F19) and Deighton's six questions; it needs a plan of its own. Its hand cyberware joins the natural group as loadout-and-gear-v2 L10, after that plan · **Goes with:** W61, W91, W127, W134
+**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6) and Deighton's six questions; it needs a plan of its own. Its hand cyberware joins the natural group as loadout-and-gear-v2 L10, after that plan · **Goes with:** W61, W91, W127, W134
 *Natural weapons (L4, Decision 290):* cyberware on the hands is a natural weapon by the 2026-11-12 ruling, so it joins the natural group through a data `kind`, and a worn melee bonus already reaches it. The tri-claws' ladder is +3 / +6 / +8 (the +12 → +8 change), and stacking adds to BOD once.
 
 Playtesters want chrome, and as of 2026-10-22 there is something to build from. The Cyborg archetype was
@@ -410,8 +439,8 @@ What it would give the sheet: an **NCI** card (class, Energy = TOL + its bonus, 
 Buffer, Load used of Load Capacity), cybernetics as **loadout rows** with a location and their mods,
 their bonuses through `grants` like any trait (a +3 BOD, Natural Armor, a Skill bonus, Take 8), cyber
 weapons on Main's attacks, an Energy tracker beside TOL, and **System Failure** as a roll with its table.
-Installing a part lowers **maximum SAN** by its cost (`APPROVED_SAN_Loss_and_Recovery`), which answers
-F19 and gives W127 (Cyber-Prophetical) and Cyber Allergy something to read. The Enforcer's Duty Grade
+Installing a part lowers **Maximum SAN** by its cost (`0300` › Sanity; removing it or IP brings the ceiling
+back, `0550` › Sanity), which answered F19 (closed 2026-12-03) and gives W127 (Cyber-Prophetical) and Cyber Allergy something to read. The Enforcer's Duty Grade
 (Interpreter: a free NCI; Hardwired: a 1d4 kicker when a system does the work) waits on this too.
 Hardened (the Enforcer's Duty Grade) is text until an Enforcer can be made to resist EMP; then it's a
 choice on that check. Issued Hardware, which `0412` leaves as a placeholder, is added here when it's written (YQ3).
@@ -436,7 +465,7 @@ choice on that check. Issued Hardware, which `0412` leaves as a placeholder, is 
 *To respect:* store inputs, compute everything else (constraint 7): a part is a catalog reference on a
 loadout row, never its bonuses copied in. Ids are immutable (constraint 6), so parts get ids before
 anything ships. **Sequence after loadout-and-gear's L6 (archived)** (vehicles, the first new loadout row) and build on its row shape. Retiring
-`cyborg` is W61's question and closes F6; the install cost closes F19. Vampires, Werewolves and Arcanists
+`cyborg` is W61's question and closes F6; the install cost is the book's (F19, closed 2026-12-03). Vampires, Werewolves and Arcanists
 can't take chrome. A rules question stays a flag, never a guess in code.
 
 *When `cyborg` retires:* `panelRows` (`src/ui/shared.js`) assigns `ch.panelData[key] = []` while it
@@ -450,7 +479,7 @@ handler create the key. Ken chose this over a separate Fix (2026-10-30).
 
 Cyber-Prophetical means no Sanity loss from cybernetics, and the sheet can't apply it until it knows a character has them. When cybernetics are gear with
 a Sanity cost, this becomes a computed effect that zeroes it.
-*To respect:* F19 (the cyborg install cost, open) and Cyber Allergy (no cybernetics at all), which reads the same gear. Waits on cybernetics as gear.
+*To respect:* the install cost (`0300`: Maximum SAN, by the part's SAN cost; F19, closed 2026-12-03) and Cyber Allergy (no cybernetics at all), which reads the same gear. Waits on cybernetics as gear.
 
 ### Custom characters & custom rows
 

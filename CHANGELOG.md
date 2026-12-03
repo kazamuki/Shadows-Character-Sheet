@@ -24,6 +24,10 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.83.1
+
+- An Arcanist's spell that reaches into an **unwilling** target's body is now **+5 TH**, as the rulebook prints it (it was +3).
+
 ## v0.83.0 — 2026-11-30
 
 ### Character sheet

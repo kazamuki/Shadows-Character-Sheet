@@ -2,6 +2,14 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.83.1",
+    "date": null,
+    "intro": [],
+    "items": [
+      "An Arcanist's spell that reaches into an **unwilling** target's body is now **+5 TH**, as the rulebook prints it (it was +3)."
+    ]
+  },
+  {
     "version": "0.83.0",
     "date": "2026-11-30",
     "intro": [],
