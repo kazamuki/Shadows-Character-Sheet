@@ -155,7 +155,7 @@ P20b taught Take a hit and Rest what a held **trait** does (Scrapper, Giant, Thi
 
 *the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules. It has them now.*
 
-**Unblocked 2026-12-03** (the book has the rules), and in scope under the freeze: a work order once Deighton answers the last of the three questions below (Ken answered two, 2026-12-03). W90 holds only its Maximum SAN from chrome.
+**Unblocked 2026-12-03** (the book has the rules), and in scope under the freeze: **ready for a work order**, all three questions below answered by Ken the same day. W90 holds only its Maximum SAN from chrome.
 
 **The book carries it since the 2026-12-03 mirror** (Scott's accepted proposal, retired from the mirror the
 same day). `0300` › Sanity: **Current** and **Maximum SAN**, and the SAN Breaker Check (d% at or under
@@ -176,7 +176,8 @@ installing cyberware lowers it *in play*" leaves creation alone), and on IP's pr
 **Questions before a plan** (proposals, nothing built). **1 and 2 answered by Ken, 2026-12-03: the floor is
 always 10**, for Current and Maximum SAN alike. Below it a SAN Breaker Check becomes almost impossible to
 pass, and the 95% cap is the same idea from the other side: there is always a chance to hold and a chance
-to break. Q3 is still Deighton's.
+to break. **Q3 answered by Ken, 2026-12-03:** a Disadvantage taken in play (a GM grants one) lowers Maximum SAN as at
+creation; `0300`'s "only cyberware" means it's the only cut a player chooses in play. The sheet already does this.
 1. ✅ **The floor under Current SAN.** `0300` and `0540`: SAN "never drops below 10%". The sheet lets the loss
    tracker take Current SAN to 0. *Proposed:* Current SAN stops at 10; a loss past it isn't recorded, and the
    card says you're on the floor (what comes next is the table's, as `0540` says).
@@ -184,7 +185,7 @@ to break. Q3 is still Deighton's.
    Hallucinations is 30 − 25 = 5; the sheet's floor for a cut is 1, Decision 235). *Proposed:* the 10% floor
    holds the maximum too, so a cut stops at 10. *(Building it moves Decision 235's `modFloor` for SAN from 1
    to 10: a numbered decision in the W134 order.)*
-3. **A Disadvantage taken in play.** `0300` says only cyberware lowers Maximum SAN in play; the sheet cuts it
+3. ✅ **A Disadvantage taken in play.** `0300` says only cyberware lowers Maximum SAN in play; the sheet cuts it
    for a Disadvantage held at any time (one an Admin adds after lock, say). *Proposed:* a held Disadvantage's
    cut is part of the character wherever it was taken, as at creation, and `0300`'s line is about what
    happens to you, not what you are.
