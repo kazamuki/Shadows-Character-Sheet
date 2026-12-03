@@ -1,6 +1,6 @@
 # Work order O1: Sanity on the sheet
 
-**Plan:** none. A one-session order, like `gm-loose-ends.md`. Its letters are `O1` for the session and `OQ`_n_ for its
+**Plan:** none. A one-session order, like `archive/gm-loose-ends.md`. Its letters are `O1` for the session and `OQ`_n_ for its
 questions (O for the floor under it: every other letter is taken).
 **The ask:** **W134**, Sanity Loss and Recovery on the sheet. The book has carried it since the 2026-12-03 mirror
 (`0300` › Sanity, `0540` › Sanity Loss, `0550` › Sanity), and Ken answered W134's three questions the same day:

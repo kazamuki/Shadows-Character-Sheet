@@ -4192,12 +4192,12 @@ window.SHADOWS_DATA = {
   "appCopy": {
     "tagScan": { "button": "Scan", "flip": "Flip the barcode so a phone can read it", "back": "Flip it back" },
     "tableRound": "Round {n}",
-    "readout": { "head": "Slotting in {file}", "recSessions": "{n} sessions on the record", "recSession1": "1 session on the record", "recIp": "{n} IP to spend", "recMp": "{n} MP", "draft": "Still in intake",
+    "readout": { "head": "Importing {file}", "recSessions": "{n} sessions on the record", "recSession1": "1 session on the record", "recIp": "{n} IP to spend", "recMp": "{n} MP", "draft": "Still in intake",
       "findings": "{n} to look at, up top", "findings1": "One to look at, up top", "charIn": "{name} is in.",
       "sessions": "{n} sessions", "session1": "1 session", "cast": "{n} in the cast", "players": "{n} at the table", "player1": "1 at the table",
       "fight": "A fight is on: round {n}", "tableIn": "{name} is in play.", "version": "Version {v}",
       "threats": "{n} threats", "threat1": "1 threat", "npcs": "{n} NPCs", "npc1": "1 NPC",
-      "packIn": "{name} slotted in: {n} entries.", "packIn1": "{name} slotted in: 1 entry." },
+      "packIn": "{name} imported: {n} entries.", "packIn1": "{name} imported: 1 entry." },
     "msPlate": { "lineIp": "+{n} IP", "lineMp": "+{n} MP", "untitled": "{date}", "minorTitle": "Minor Milestone", "majorTitle": "Major Milestone", "left": "{n} to pick", "choose": "Choose", "minorReady": "Minor Milestone ready", "majorReady": "Major Milestone ready" },
     "termLightPenalty": "Attacks against targets in {name} areas take {n}.",
     "termLightNone": "Attacks against targets in {name} areas take no penalty.",
@@ -5513,7 +5513,7 @@ window.SHADOWS_DATA = {
           "statBlock"
         ],
         "tips": [
-          "Slot in a pack once: it stays in this browser for every table."
+          "Import a pack once: it stays in this browser for every table."
         ]
       },
       "threat": {
@@ -5773,7 +5773,7 @@ window.SHADOWS_DATA = {
       },
       "codex": {
         "term": "The Codex",
-        "text": "The Threat Codex: the book's opposition, from a slotted-in pack."
+        "text": "The Threat Codex: the book's opposition, from an imported pack."
       },
       "encounter": {
         "term": "Encounter",
@@ -5828,7 +5828,7 @@ window.SHADOWS_DATA = {
       "cast": "Nobody yet. Add the NPCs the crew meets, or bring them in from Threats.",
       "places": "No places yet. Add one, or find it in The city.",
       "factions": "No factions yet. Add one, or find it in The city.",
-      "threats": "No threats yet. Slot in the pack that came with your GM material to see its threats here.",
+      "threats": "No threats yet. Import the pack that came with your GM material to see its threats here.",
       "encounters": "No encounters yet. Plan one ahead, or start one when it happens.",
       "notes": "Add a note. Anything you want to keep, and Find searches it."
     }

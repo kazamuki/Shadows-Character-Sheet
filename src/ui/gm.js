@@ -1086,7 +1086,7 @@ function refPanelsHtml(view){
   return view.map(p=>{
     const none = !p.parts.length;
     const body = !none ? p.parts.map(x=>refPartHtml(x, p.title)).join("")
-      : `<p class="step-note">${packsMemo.length>1 ? "The slotted packs have no tiers, roles, origins or traits." : packsMemo.length ? "The slotted pack has no tiers, roles, origins or traits." : "Slot a pack on the Threats tab, and its tiers, roles, origins and traits show here."}</p>`;
+      : `<p class="step-note">${packsMemo.length>1 ? "The imported packs have no tiers, roles, origins or traits." : packsMemo.length ? "The imported pack has no tiers, roles, origins or traits." : "Import a pack on the Threats tab, and its tiers, roles, origins and traits show here."}</p>`;
     return `<section class="ref-panel"><h2 class="ref-h" id="gr-${esc(p.id)}" tabindex="-1">${esc(p.title)}</h2>${body}</section>`;
   }).join("");
 }
@@ -1923,6 +1923,11 @@ function exposureRowHtml(r, i, read){
     ${read ? "" : `<button type="button" class="btn sm" data-edel="${i}" aria-label="${esc(L.edel)}">Remove</button>`}
     <span class="exposure-step" data-estep="${i}">${r.step ? esc(r.step.text) : ""}</span></li>`;
 }
+// The active seats with no row yet, as buttons that add one named for the seat (W175): a row is a counter per person.
+function exposureSeatsHtml(info){
+  const picks=Engine.seatPicks(S.table, info.exposure.map(r=>r.name)).filter(p=>!p.in);
+  return picks.map(p=>`<button type="button" class="btn crew-btn" data-eseat="${esc(p.tag)}">${esc(p.name)}</button>`).join("");
+}
 function exposureRowsHtml(info, read){ return info.exposure.map((r, i)=>exposureRowHtml(r, i, read)).join(""); }
 function siteTrackHtml(p, site, info, read){
   const track=site.track && typeof site.track==="object" ? site.track : null;
@@ -1935,7 +1940,8 @@ function siteTrackHtml(p, site, info, read){
   return head + (String(track.triggers||"").trim() ? `<p class="site-text">${esc(track.triggers)}</p>` : "")
     + (read ? "" : datalistHtml("exposure-names", names))
     + `<ul class="int-list" data-erows>${exposureRowsHtml(info, read)}</ul>
-    ${read ? "" : `<p><button type="button" class="btn sm" data-eadd>Add someone</button></p>`}
+    ${read ? "" : `<div class="crew-btns" role="group" aria-label="Add a seat to the track" data-eseats>${exposureSeatsHtml(info)}</div>
+    <p><button type="button" class="btn sm" data-eadd>Add someone</button></p>`}
     <ul class="site-list">${(track.steps||[]).map(s=>`<li><strong>${esc(s.at)}</strong> ${esc(s.text)}</li>`).join("")}</ul>`
     + siteText("Marks here", track.marks, "h4");
 }
@@ -1943,7 +1949,7 @@ function siteTrackHtml(p, site, info, read){
 function siteProfileHtml(p, info, read){
   if (!info.link) return "";
   const s=info.site;
-  if (!s) return `<p class="step-note" data-psite-gone>${esc(String(info.link.name||"").trim() || "This site profile")} isn't in any pack slotted in.</p>`;
+  if (!s) return `<p class="step-note" data-psite-gone>${esc(String(info.link.name||"").trim() || "This site profile")} isn't in any pack imported.</p>`;
   return `<div class="site-profile" data-psite-profile>
     <h2 class="cast-h rec-name site-name">${esc(s.name)}</h2>
     <p class="roster-meta">${esc([gazName(s.category), s.canon].filter(x=>String(x||"").trim()).join(" · "))}</p>
@@ -1991,14 +1997,15 @@ function bindSiteProfile(main, id, own, focus){
     li.querySelector("[data-eplus]").disabled=r.n>=99;
   };
   const reading=!main.querySelector("[data-eadd]");
-  const redraw=()=>{ box.innerHTML=exposureRowsHtml(info(), reading); bindRows(); };
+  const seatBox=main.querySelector("[data-eseats]");
+  const redraw=()=>{ box.innerHTML=exposureRowsHtml(info(), reading); bindRows(); if (seatBox) seatBox.innerHTML=exposureSeatsHtml(info()); };
   const bindRows=()=>box.querySelectorAll("[data-erow]").forEach(li=>{
     const i=Number(li.dataset.erow), q=sel=>li.querySelector(sel);
     const step=d=>{ const list=rows(); if (!list[i]) return; list[i].n=Math.max(0, Math.min(99, list[i].n+d)); save(list); paintRow(i);
       const other=d>0 ? "[data-eminus]" : "[data-eplus]", same=d>0 ? "[data-eplus]" : "[data-eminus]"; if (q(same).disabled) q(other).focus(); };
     q("[data-eplus]").onclick=()=>step(1);
     q("[data-eminus]").onclick=()=>step(-1);
-    const name=q("[data-ename]"), fn=()=>{ const list=rows(); if (!list[i]) return; list[i].name=name.value; save(list);
+    const name=q("[data-ename]"), fn=()=>{ const list=rows(); if (!list[i]) return; list[i].name=name.value; save(list); if (seatBox) seatBox.innerHTML=exposureSeatsHtml(info());
       for (const [k, label] of Object.entries(exposureLabels(name.value, i))) q(`[data-${k}]`).setAttribute("aria-label", label); };
     if (name){ name.addEventListener("input", fn); name.addEventListener("change", fn); }
     const del=q("[data-edel]"); if (del) del.onclick=()=>{
@@ -2008,6 +2015,13 @@ function bindSiteProfile(main, id, own, focus){
     };
   });
   bindRows();
+  // A seat's button adds a row named for it, count 0, at the foot, and goes (W175). Typing over the name later is the GM's own.
+  if (seatBox) seatBox.onclick=ev=>{
+    const b=ev.target.closest("[data-eseat]"); if (!b) return;
+    const p=Engine.seatPicks(S.table, rows().map(r=>r.name)).find(x=>x.tag===b.dataset.eseat && !x.in); if (!p) return;
+    const list=[...rows(), { name:p.name, n:0 }]; save(list); redraw();
+    const el=box.querySelector(`[data-erow="${list.length-1}"] [data-eplus]`); if (el) el.focus();
+  };
   const addSomeone=main.querySelector("[data-eadd]");
   if (addSomeone) addSomeone.onclick=()=>{
     const list=[...rows(), { name:"", n:0 }]; save(list); redraw();
@@ -2816,7 +2830,18 @@ function copySessionMarkdown(s, btn){
 // markup it was drawn with; a textarea is sized to its text; and all of it goes back after the print, not when print() returns,
 // since a phone's print() returns before the page is captured. The character's print is not touched.
 function printTablePage(btn){
-  const main=$("main"), shut=Array.from(main.querySelectorAll("details:not(.enc-more):not([open])"));
+  const ready=prepareTablePrint();
+  if (!ready) return;
+  try { window.print(); } catch (e) { ready.restore(); throw e; }
+  ready.armTouch();
+  if (btn && btn.isConnected) btn.focus();
+}
+// The page as it reads, made ready for paper, with its own undo. The Print button and the browser's own Print (beforeprint in
+// app.js, Decision 329) both come here. The class is the flag that it is done: called again before it is undone, this is nothing.
+function prepareTablePrint(){
+  const main=$("main");
+  if (!main || document.body.classList.contains("table-print")) return null;
+  const shut=Array.from(main.querySelectorAll("details:not(.enc-more):not([open])"));
   const marked=[], grown=[];
   main.querySelectorAll(".field").forEach(f=>{
     const c=f.querySelector("input:not([type=checkbox]):not([type=radio]), textarea");
@@ -2846,9 +2871,14 @@ function printTablePage(btn){
   window.addEventListener("afterprint", restore);
   if (mql && mql.addEventListener) mql.addEventListener("change", onMql);
   // Where print() returns before the page is captured and afterprint never comes, the next touch of the page puts it back.
-  try { window.print(); } catch (e) { restore(); throw e; }
-  setTimeout(()=>{ if (!done){ document.addEventListener("pointerdown", restore, true); document.addEventListener("keydown", restore, true); } }, 0);
-  if (btn && btn.isConnected) btn.focus();
+  const armTouch = () => setTimeout(()=>{ if (!done){ document.addEventListener("pointerdown", restore, true); document.addEventListener("keydown", restore, true); } }, 0);
+  return { restore, armTouch };
+}
+// What the browser's own Print should print for the table page in front: a seat's read-only sheet is that character's, every
+// other table page is the page as it reads (Decision 329).
+function seatSheetPrintCharacter(){
+  const v=seatSheetNow(seatPageNow());
+  return v ? Engine.seatCharacter(S.table, v.tag) : null;
 }
 // The Campaign Journal's six parts, folded while the session is being played and open once it is closed out (Decision 270).
 // Opening it keeps it open for that session until the table closes: S.debriefOpen[id].
@@ -3516,7 +3546,7 @@ function gmImportPack(raw, file){
   const have=savedPack(p.meta.id), haveP=have && Engine.migratePack(have.pack);
   if (haveP && !packSupersedes(p, haveP)){
     openModal({ title:`Put an older copy of ${packName(haveP)} in place of the newer one?`,
-      html:`<p>This file is older than the copy of <b>${esc(packName(haveP))}</b> slotted in here. Slotting it in puts it in place of the newer one.</p>`,
+      html:`<p>This file is older than the copy of <b>${esc(packName(haveP))}</b> imported here. Importing it puts it in place of the newer one.</p>`,
       foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn primary" data-replacego>Put the older copy in place</button>`,
       bind(body, foot){
         foot.querySelector("[data-replacego]").onclick=()=>{ closeModal(); slotPack(p, chk.warnings, file); };
@@ -3561,7 +3591,7 @@ function bindPackPicker(main){
 function gmPackCardHtml(e){
   const p=e.pack, n=p.entries.length, id=esc(e.id);
   const bits=[ p.meta.contentVersion.trim() ? `version ${p.meta.contentVersion.trim()}` : "", `${n} ${n===1?"entry":"entries"}`,
-    whenText(e.imported) ? "slotted in "+whenText(e.imported) : "" ].filter(Boolean).map(esc).join(" · ");
+    whenText(e.imported) ? "imported "+whenText(e.imported) : "" ].filter(Boolean).map(esc).join(" · ");
   return `<li class="roster-card" data-pcard="${id}" tabindex="-1">
     <div class="roster-top"><b class="roster-name">${esc(packName(p))}</b></div>
     <div class="roster-meta">${bits}</div>
@@ -3654,7 +3684,7 @@ function threatListHtml(){
 function threatsTabHtml(){
   if (!packsMemo.length){
     return `${emptyHtml("threats", true)}
-      <p><button class="btn primary" data-pslot>Slot in a pack</button>
+      <p><button class="btn primary" data-pslot>Import a pack</button>
       <input type="file" id="pack-file" accept=".json,.shadows-pack.json" hidden></p>`;
   }
   const f=threatFilterNow(), c=f.choices;
@@ -3935,7 +3965,7 @@ function encCondHtml(v, c, ended){
     ${ended ? "" : `<button class="btn sm" data-econdrm="${id}|${c.index}" aria-label="Remove ${esc(label)}">Remove</button>`}</li>`;
 }
 // A claimed row's worn piece as the sheet reads it (Decision 257): the row's line and its Hit panel's.
-const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · RES +${w.res} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? " · Scrap" : w.compromised ? " · Compromised: RES is gone" : ""}`;
+const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? " · Scrap" : w.compromised ? " · Compromised: RES is gone" : ""}`;
 // The armor on one line (Decision 191): the Gear piece, what it stops, its Integrity; or the printed line, marked.
 function encArmorHtml(v){
   const a=v.armor; if (!a || a.line===null) return "";
@@ -4325,7 +4355,7 @@ function encAddHtml(e){
     ${encCrewHtml(e)}
     ${packsMemo.length ? `<p><button class="btn" data-enc-codex aria-expanded="${!!S.encCodex}">From the Codex</button></p>
     ${S.encCodex ? `<label class="field"><span>Search the Codex</span><input type="search" data-enc-codexq value="${esc(S.encCodexQ||"")}" autocomplete="off"></label>${encCodexHtml()}` : ""}`
-      : `<p class="step-note">From the Codex: slot a pack in on Threats.</p>`}</section>`;
+      : `<p class="step-note">From the Codex: import a pack on Threats.</p>`}</section>`;
 }
 // A side's Combat Sense in waves (Decision 261): a field while its roll can change (the engine says so, `open`),
 // the number as text mid-round, and nothing when the fight has ended with none.
@@ -4778,7 +4808,7 @@ function stampText(iso){ const d=new Date(iso); return typeof iso==="string" && 
 // The seats' names for a typed-name field: each active seat's character and the names it answers to.
 function seatNames(t){
   const out=[];
-  for (const g of Engine.playerList(t)) for (const v of g.active){ if (v.name!==v.tag) out.push(v.name); out.push(...v.names); }
+  for (const g of Engine.playerList(t)) for (const v of g.active){ if (v.named) out.push(v.name); out.push(...v.names); }
   return out;
 }
 // Seats first, then the rest, each name once as first spelled (case aside).
@@ -4806,7 +4836,7 @@ const seatWhen = c => [ stampText(c.updated) ? `File from ${stampText(c.updated)
 // What follows the name: archetype and TAG, the sheet's vitals, how old the copy is, and the history.
 function seatRestHtml(v){
   const c=v.copy;
-  if (!c) return `<div class="roster-meta cast-meta">No copy yet. Import their file.</div>`;
+  if (!c) return `${v.named ? "" : `<div class="roster-meta cast-meta seat-tag">${esc(v.tag)}</div>`}<div class="roster-meta cast-meta">No copy yet. Import their file.</div>`;
   const row = (bits, cls="") => { const s=bits.filter(Boolean).map(esc).join(" · "); return s ? `<div class="roster-meta cast-meta${cls}">${s}</div>` : ""; };
   const stats=[ c.pain && c.pain.level>0 && !c.pain.down ? `Pain Lv ${c.pain.level} (${signed(c.pain.skillPenalty||0)} skill)` : "", c.san ? `SAN ${c.san.current}/${c.san.max}%` : "", c.luck ? `Luck ${c.luck.current}/${c.luck.max}` : "",
     typeof c.credits==="number" ? `Çredits ${numText(c.credits)}` : "", typeof c.ip==="number" ? `IP to spend ${c.ip}` : "",

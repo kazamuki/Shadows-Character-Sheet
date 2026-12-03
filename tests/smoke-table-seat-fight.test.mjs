@@ -137,10 +137,13 @@ test("257: a Compromised vest reads 'Compromised: RES is gone' on the row and in
   const id = withDez(app);
   ev(app, `tableChange(() => { const r = S.table.encounters[0].rows[0]; r.armorLoss = 10; })`);
   assert.match(app.$("[data-erow] .enc-armor").textContent, /INT 0\/10 · Compromised: RES is gone$/);
+  assert.match(app.$("[data-erow] .enc-armor .res-off").textContent, /^RES \+\d+$/, "W157: the Compromised piece's RES is struck, as on the sheet");
   app.click(`[data-ehit="${id}"]`);
   assert.match(app.$(".enc-seat-armor").textContent, /INT 0\/10 · Compromised: RES is gone$/);
+  assert.ok(app.$(".enc-seat-armor .res-off"), "W157: and in the Hit panel");
   ev(app, `tableChange(() => { S.table.encounters[0].rows[0].scrapped = true; })`);
   assert.match(app.$("[data-erow] .enc-armor").textContent, /· Scrap$/);
+  assert.ok(app.$("[data-erow] .enc-armor .res-off"), "W157: a scrapped piece's RES is struck too");
   assert.deepEqual(app.errors, []);
 });
 
@@ -251,5 +254,13 @@ test("U1 (257): a claimed row draws the copy's Health Levels, and the Down rule 
   assert.ok(row().querySelector(`[data-edmg="${id}|-1"]`), "Down: Heal");
   more().querySelector(`[data-econdopen="${id}"]`).click(); changeTo(app, "[data-econd-id]", "dying"); app.click("[data-econd-add]");
   assert.ok(row().querySelector("[data-ehit]"), "Dying: Hit is back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("W157: a sound piece's seat line leaves RES plain", () => {
+  const app = open();
+  withDez(app);
+  assert.equal(app.$("[data-erow] .enc-armor .res-off"), null);
+  assert.match(app.$("[data-erow] .enc-armor").textContent, /RES \+\d+ · INT/);
   assert.deepEqual(app.errors, []);
 });

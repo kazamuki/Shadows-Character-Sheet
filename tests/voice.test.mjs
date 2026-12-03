@@ -299,6 +299,18 @@ test("U4: the software words are gone", () => {
     assert.equal(src.includes(old), false, "\"" + old + "\" is back in src/ui");
 });
 
+// W169 (GQ106): importing a pack is "import", wherever a GM reads it. Comments may say what they like.
+test("W169: no \"slot in\" reaches a GM", () => {
+  const strip = t => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const files = readdirSync(new URL("../src/ui/", import.meta.url)).filter(n => n.endsWith(".js")).map(n => "../src/ui/" + n)
+    .concat(["../src/data/shadows-data.js"]);
+  const re = /slot(?:ted|ting|s)?[- ](?:in\b|a pack|packs|one in)|slotted(?:-in)? pack/i;
+  for (const f of files) {
+    const hit = strip(readFileSync(new URL(f, import.meta.url), "utf8")).split("\n").find(l => re.test(l));
+    assert.equal(hit, undefined, f + " says slot in: " + (hit || "").trim().slice(0, 120));
+  }
+});
+
 // E5: the check above reads an unhurt character, and Pain is the one place a hyphen stood in for a minus. This one is hurt
 // (damage through the engine's own Health Levels), and reads what a screen reader or a hover reads too.
 test("a minus is a minus: a hurt character's Pain reads −, in text and in attributes", () => {

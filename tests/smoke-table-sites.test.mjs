@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { boot } from "./harness.mjs";
-import { Engine, GM_ON, type, runTable, keyIn, castAdd, pick, packStored, edit, done, editNote } from "./smokekit.mjs";
+import { Engine, GM_ON, type, runTable, keyIn, castAdd, pick, packStored, edit, done, editNote, lockedCharacter } from "./smokekit.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { join } from "node:path";
 
@@ -212,7 +212,7 @@ test("251: with its pack gone, a place keeps its site and says so", () => {
   store.removeItem("shadows.pack.v1." + PK);
   app.window.eval("renderTable()");
   assert.equal(app.$("[data-psite-profile]"), null);
-  assert.match(app.$("[data-psite-gone]").textContent, /^The Long Stretch isn't in any pack slotted in\.$/);
+  assert.match(app.$("[data-psite-gone]").textContent, /^The Long Stretch isn't in any pack imported\.$/);
   assert.ok(app.$("[data-psite]"), "the select is still offered");
   assert.equal(app.$$("[data-clock]").length, 1, "the clocks show");
   assert.equal(app.window.eval("JSON.stringify(S.table.places[0].exposure)"), JSON.stringify([{ name: "Vex", n: 1 }]), "the rows are kept");
@@ -220,6 +220,32 @@ test("251: with its pack gone, a place keeps its site and says so", () => {
   app.window.eval("renderTable()");
   assert.ok(app.$("[data-psite-profile]"), "slotted back, it reads again");
   assert.equal(rowsOf(app).length, 1);
+  assert.deepEqual(app.errors, []);
+});
+
+// W175 (S32): an Exposure track's active seats are buttons, each adding a row named for the seat.
+test("W175: a seat button adds an Exposure row named for the seat, count 0, and leaves the buttons; Add someone stays", () => {
+  const app = setup();
+  const seat = (player, name, tag) => {
+    const f = lockedCharacter(); f.identity.name = name; f.meta.id = tag; f.meta.updated = "2026-10-02T10:00:00.000Z";
+    app.window.eval(`tableChange(() => { const t = S.table; const p = Engine.addPlayer(t, { name: ${JSON.stringify(player)} }); Engine.importSeat(t, p.id, ${JSON.stringify(f)}); })`);
+  };
+  seat("Ana", "Mara", "TAG-AAAA-AAAA-AAAA"); seat("Bo", "Dex", "TAG-BBBB-BBBB-BBBB"); seat("Cy", "Juno", "TAG-CCCC-CCCC-CCCC");
+  app.window.eval(`S.table.players[2].seats[0].status = "benched"`);   // a benched seat gets no button
+  pickSite(app, "long-stretch");
+  const buttons = () => app.$$("[data-eseat]").map(b => b.textContent.trim());
+  assert.deepEqual(buttons(), ["Mara", "Dex"]);
+  app.click('[data-eseat="TAG-AAAA-AAAA-AAAA"]');
+  assert.equal(app.window.eval("JSON.stringify(S.table.places[0].exposure)"), JSON.stringify([{ name: "Mara", n: 0 }]));
+  assert.deepEqual(buttons(), ["Dex"], "her button goes");
+  assert.equal(focusedKey(app), "data-eplus=0", "focus is on the row's +");
+  assert.ok(app.$("[data-eadd]"), "Add someone stays for anyone else");
+  app.click("[data-eadd]");
+  assert.equal(rowsOf(app).length, 2);
+  both(app, '[data-ename="1"]', "Dex");
+  assert.deepEqual(buttons(), [], "typing a name that answers to a seat takes its button too");
+  app.click('[data-edel="1"]');
+  assert.deepEqual(buttons(), ["Dex"], "and removing the row brings it back");
   assert.deepEqual(app.errors, []);
 });
 

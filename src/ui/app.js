@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.83.1";
+const APP_VERSION = "0.84.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -232,11 +232,29 @@ function renderMain(){
 // and hands off to the browser's native print dialog. `ch` is optional — pass
 // none for the blank fillable template, reachable from Home with no character
 // loaded at all.
-function printSheet(ch){
-  const el=$("printSheet"); if (!el) return;
+function fillPrintSheet(ch){
+  const el=$("printSheet"); if (!el) return false;
   el.innerHTML = renderPrintView(ch);
-  window.print();
+  return true;
 }
+// True while print() is open from a button, which has already prepared the page: beforeprint then has nothing to do.
+let printBusy=false;
+function printSheet(ch){
+  if (!fillPrintSheet(ch)) return;
+  printBusy=true;
+  try { window.print(); } finally { printBusy=false; }
+}
+// The browser's own Print (Ctrl/⌘+P, the menu) prints what the page in front offers (Decision 329): the running sheet's
+// character, a seat's read-only sheet's character, or a table page as it reads. Home and the wizard are left alone.
+window.addEventListener("beforeprint", ()=>{
+  if (printBusy || document.body.classList.contains("table-print")) return;
+  if (S.screen==="sheet" && S.ch) fillPrintSheet(S.ch);
+  else if (S.screen==="table" && S.table){
+    const ch=seatSheetPrintCharacter();
+    if (ch) fillPrintSheet(ch);
+    else { const ready=prepareTablePrint(); if (ready) ready.armTouch(); }
+  }
+});
 
 function exportChar(){ return exportCharacter(S.ch, true); }
 // Any character, not only the open one: the replace guard exports the saved

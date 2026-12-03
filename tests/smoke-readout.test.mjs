@@ -39,7 +39,7 @@ test("I4: a character reads in: its name, archetype, TAG and record, then lands 
   const r = app.$("#readout"); assert.ok(r, "no readout");
   assert.equal(r.getAttribute("aria-hidden"), "true");
   const l = lines(app), tag = Engine.tagNumber(Engine.migrate(clone(c)));
-  assert.equal(l[0], "Slotting in x.shadows.json");
+  assert.equal(l[0], "Importing x.shadows.json");
   assert.equal(l[1], "Mara Okonkwo");
   assert.equal(l[2], Engine.archetypeContent(Engine.migrate(clone(c))).name);
   assert.equal(l[3], tag);
@@ -111,14 +111,14 @@ test("I4: a pack reads in from Home and from the Threats tab, and keeps today's 
   const l = lines(app);
   assert.equal(l[1], "Test Pack"); assert.ok(l.includes("Version v2 (test)"), l.join("|"));
   assert.ok(l.some(x => /threat/.test(x) || /NPC/.test(x)), l.join("|"));
-  assert.equal(toast(app), "Test Pack slotted in: 3 entries.");
+  assert.equal(toast(app), "Test Pack imported: 3 entries.");
   await wait(1250);
   const app2 = boot({ storage: { ...GM_ON } });
   runTable(app2, "Pack Table", { stay: true }); threatsTab(app2);
   await pickPack(app2, syntheticPack());
   assert.ok(app2.$("#readout"), "no readout from the Threats tab");
-  assert.equal(lines(app2)[0], "Slotting in t.shadows-pack.json");
-  assert.equal(toast(app2), "Test Pack slotted in: 3 entries.");
+  assert.equal(lines(app2)[0], "Importing t.shadows-pack.json");
+  assert.equal(toast(app2), "Test Pack imported: 3 entries.");
   assert.deepEqual(app.errors, []); assert.deepEqual(app2.errors, []);
 });
 

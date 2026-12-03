@@ -4083,7 +4083,7 @@ test("migratePack over junk: every record coerced or dropped, ids the author's, 
   assert.equal(j.meta.id, null); assert.equal(j.meta.kind, "shadows-pack");
   eq(j.entries, []); eq(j.origins, []);
   eq(j.tiers.map(t => t.id), [2], "a tier id is a whole number of 1 or more, and once");
-  assert.equal(Engine.packCheck(j).refuse, "This pack has no id, so it can't be slotted in.");
+  assert.equal(Engine.packCheck(j).refuse, "This pack has no id, so it can't be imported.");
   assert.equal(Engine.packCheck(m).refuse, null);
   assert.equal(JSON.stringify(Engine.migratePack(m)), JSON.stringify(m), "idempotent");
   for (const x of [null, 5, "x", [], undefined]) assert.equal(Engine.migratePack(x).meta.id, null);
@@ -12255,7 +12255,7 @@ test("262: seatPicks lists the active seats with a name, in the Players tab's or
   assert.deepEqual(picks.map(p => p.name), ["Mara Okonkwo", "Dex Villanueva", "Juno Park"]);
   assert.ok(picks.every(p => /^TAG-/.test(p.tag) && typeof p.player === "string" && p.in === false));
   assert.ok(!picks.some(p => p.name.startsWith("TAG-")), "a seat with no name has no button");
-  const nameless = Array.from(Engine.playerList(t)).flatMap(g => Array.from(g.folded)).find(v => v.name === v.tag);
+  const nameless = Array.from(Engine.playerList(t)).flatMap(g => Array.from(g.folded)).find(v => !v.named);
   assert.ok(nameless, "the sample has a seat that is only a TAG");
   assert.ok(Engine.setSeat(t, nameless.tag, { status: "active" }).ok);
   assert.deepEqual(names262(t, []), ["Mara Okonkwo", "Dex Villanueva", "Juno Park"], "an active seat with no name has no button");
@@ -15123,4 +15123,76 @@ test("327: copyCharacter is total, and an unnamed character's copy stays unnamed
     const ch = Engine.newCharacter(); ch.identity.name = name;
     assert.equal(Engine.copyCharacter(ch).identity.name, "");
   }
+});
+
+// ── S32 (Decisions 328, 330) ────────────────────────────────────────────────
+const PRIYA_RETIRED = "TAG-S7GW-10QH-HW76";
+test("328: an unnamed seat reads as its player's character, is not a name, and a player with no name gives 'An unnamed character'", () => {
+  const t = deadAir();
+  const v = Engine.seatView(t, PRIYA_RETIRED);
+  eq([v.name, v.named], ["Priya Raman's character", false]);
+  assert.equal(Engine.seatFor(t, "Priya Raman's character"), null, "the label answers to nothing (GQ103)");
+  const bare = Engine.newTable("Bare");
+  const pid = Engine.addPlayer(bare, { name: "" }).id;
+  const f = seatFile("", "2026-10-01T10:00:00.000Z");
+  assert.ok(Engine.importSeat(bare, pid, f).ok);
+  const bv = Engine.playerList(bare)[0].active[0];
+  eq([bv.name, bv.named], ["An unnamed character", false]);
+});
+
+test("328: the label agrees in picks, Find and clashes, and becomes the name once the copy is named", () => {
+  const t = deadAir();
+  assert.ok(Engine.setSeat(t, PRIYA_RETIRED, { status: "active" }).ok);
+  assert.ok(!Array.from(Engine.seatPicks(t, [])).some(p => p.tag === PRIYA_RETIRED), "an unnamed seat has no crew button");
+  const hit = Array.from(Engine.tableSearch(t, "Priya")).find(h => h.kind === "seat" && h.id === PRIYA_RETIRED);
+  assert.equal(hit.title, "Priya Raman's character");
+  // Name it with a typed name: every reader changes with it.
+  assert.ok(Engine.setSeat(t, PRIYA_RETIRED, { names: ["Ruth Adair"] }).ok);
+  const v = Engine.seatView(t, PRIYA_RETIRED);
+  eq([v.name, v.named], ["Ruth Adair", true]);
+  assert.equal(Engine.seatFor(t, "Ruth Adair"), PRIYA_RETIRED);
+  assert.ok(Array.from(Engine.seatPicks(t, [])).some(p => p.tag === PRIYA_RETIRED && p.name === "Ruth Adair"));
+});
+
+test("328: importing an unnamed file seats it under the label", () => {
+  const t = Engine.newTable("T");
+  const pid = Engine.addPlayer(t, { name: "Priya" }).id;
+  const r = Engine.importSeat(t, pid, seatFile("", "2026-10-01T10:00:00.000Z"));
+  eq([r.ok, r.did, r.name], [true, "seated", "Priya's character"]);
+});
+
+test("328: no src line compares a seat's name to its tag", () => {
+  for (const f of ["engine/engine.js", "ui/gm.js", "ui/shared.js", "ui/sheet.js", "ui/app.js"]) {
+    const src = readFileSync(join(ROOT, "src", f), "utf8");
+    assert.doesNotMatch(src, /\b(?:v|view|seat)\.name\s*[!=]==?\s*(?:v|view|seat)\.tag|\.tag\s*[!=]==?\s*(?:v|view|seat)\.name/, f);
+  }
+});
+
+test("330: Find finds a seat by its gear, written-in pieces included; a seat with no copy has none", () => {
+  const t = deadAir();
+  const mara = Array.from(Engine.playerList(t)).flatMap(g => Array.from(g.active)).find(v => v.name === "Mara Okonkwo");
+  const hits = q => Array.from(Engine.tableSearch(t, q));
+  for (const q of ["kevlar", "cheapshot", "commlink"]) {
+    const h = hits(q);
+    eq([h.length, h[0].kind, h[0].id, h[0].field], [1, "seat", mara.tag, "Gear"]);
+  }
+  eq(hits("kevlar")[0].snip.hit, "Kevlar");
+  // A written-in weapon is found by its name, off the stored copy and not into it.
+  const ch = t.copies.find(c => c.tag === mara.tag).character;
+  ch.weapons.push({ custom: true, name: "Zzyzx Cutter", notes: "" });
+  const h = hits("zzyzx");
+  eq([h.length, h[0].id, h[0].field], [1, mara.tag, "Gear"]);
+  assert.equal(hits("priya").filter(x => x.id === PRIYA_RETIRED && x.field === "Gear").length, 0, "no copy, no Gear field");
+  assert.equal(hits("TAG-S7GW").filter(x => x.id === PRIYA_RETIRED)[0].field, "TAG");
+});
+
+test("330: a hostile copy's gear names leave Find total", () => {
+  const t = deadAir();
+  const mara = Array.from(Engine.playerList(t)).flatMap(g => Array.from(g.active)).find(v => v.name === "Mara Okonkwo");
+  const ch = t.copies.find(c => c.tag === mara.tag).character;
+  ch.weapons.push({ custom: true, name: "<img src=x onerror=alert(1)>" }, { custom: true, name: { a: 1 } }, { custom: true, name: "W".repeat(5000) }, 7, null);
+  ch.gear.push({ custom: true, name: ["x"] }, { id: "no-such-thing" }, "str");
+  ch.armor.push({ custom: true, name: 42 });
+  for (const q of ["img", "WWWW", "xyzzy", "[object"]) assert.ok(Array.isArray(Engine.tableSearch(t, q)));
+  assert.equal(Engine.tableSearch(t, "onerror")[0].field, "Gear");
 });

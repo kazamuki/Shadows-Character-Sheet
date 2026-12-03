@@ -1241,7 +1241,7 @@ test("Decision 207: switched off there is no Reference tab; switched on, a panel
   const titles = [...app.D.gmReference.panels.map(p => p.title)];
   assert.deepEqual(refHeads(app), titles);
   assert.deepEqual(refChips(app), titles);
-  assert.match(app.$("#main").textContent, /Slot a pack on the Threats tab, and its tiers, roles, origins and traits show here\./);
+  assert.match(app.$("#main").textContent, /Import a pack on the Threats tab, and its tiers, roles, origins and traits show here\./);
   assert.ok(app.$("#main .jumpbar.sticky"), "the bar sticks (SQ8)");
   assert.equal(app.$$("#main table.ref").length > 6, true);
   assert.deepEqual(app.errors, []);
@@ -1250,7 +1250,7 @@ test("Decision 207: switched off there is no Reference tab; switched on, a panel
 test("Decision 207: with a pack slotted the Codex shows its tiers and traits", () => {
   const app = tableWithPack(); refTab(app);
   const codex = app.$("#gr-codex").parentElement.textContent;
-  assert.doesNotMatch(codex, /Slot a pack/);
+  assert.doesNotMatch(codex, /Import a pack/);
   for (const s of ["Slight", "Middling", "Bruiser", "Gatherer", "Salt Nerve", "Pier Legs", "BOD +1 · REF −1"]) assert.ok(codex.includes(s), s);
   assert.deepEqual(app.errors, []);
 });
@@ -1871,7 +1871,7 @@ test("Decision 211: with no pack slotted, an encounter's Add says to slot one in
   const app = boot({ storage: GM_ON });
   runTable(app, "T"); encTab(app); newEncounter(app, "E");
   assert.equal(app.$("[data-enc-codex]"), null);
-  assert.match(app.$(".enc-add").textContent, /From the Codex: slot a pack in on Threats\./);
+  assert.match(app.$(".enc-add").textContent, /From the Codex: import a pack on Threats\./);
   assert.deepEqual(app.errors, []);
 });
 

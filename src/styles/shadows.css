@@ -574,6 +574,7 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .hitrow label.check{display:flex; align-items:center; gap:6px; font-size:.82rem; padding-bottom:8px}
 .hitarmor{font-family:var(--mono); font-size:.78rem; color:var(--cyan); padding-bottom:8px}
 .hitarmor .res-off{color:var(--dim); text-decoration:line-through}
+.enc-armor .res-off{color:var(--dim); text-decoration:line-through}
 /* Decision 226: movement at the top of Main's Combat section. It wraps, never scrolls sideways. */
 .main-move{font-family:var(--mono); font-size:.8rem; line-height:1.5; margin:0 0 10px; overflow-wrap:anywhere}
 .main-move .move-while{color:var(--cyan)}
