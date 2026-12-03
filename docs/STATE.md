@@ -85,7 +85,7 @@ is the authority on a flag's full text.
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
 | **Arcanist / Magic** | 🔶 built · Origins still `draft` | Deighton: **F43** (the held spell's check). Deighton + Scott + Bill + Ken: Origins and spheres/implements; not blocking |
 | **GM mode** — `plans/gm-loose-ends.md` | 🔶 launched; both its plans are closed (`plans/archive/`), the second on 2026-12-03. S32, the loose ends, has an approved order | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
-| **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `c99bb58` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
+| **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
@@ -108,6 +108,7 @@ economics) are in `plans/archive/`.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
+- **Sanity on the sheet** (`plans/sanity-on-the-sheet.md`, O1, W134): approved 2026-12-03 (OQ1–OQ7 on their defaults), ready to build. The floor of 10, a SAN Breaker Check by severity, the low-SAN bands and recovery by rest.
 - **GM mode's loose ends** (`plans/gm-loose-ends.md`, S32): approved 2026-12-03 (GQ103–GQ106 on their defaults), ready to build. An unnamed seat reads as its player's character (W171), and W157, W173, W175, W179 and W169. GM mode's second plan closed the same day; what waited on Scott is W183–W185.
 - **Loadout and gear** (`plans/loadout-and-gear-v2.md`; the first plan, L1–L5b, is archived): what's left is the natural-weapon follow-ons, each waiting on an answer: L8 the Werewolf's damage (LQ40), L9 a trained weapon as natural (W160), L10 hand cyberware (W90). Bone Spines' grappling waits on Deighton (F55).
 - **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129 and W128 once their rules exist, W134 now that the book has Sanity (its questions answered, ready for an order), and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
