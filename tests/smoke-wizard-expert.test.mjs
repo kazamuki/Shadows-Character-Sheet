@@ -353,7 +353,7 @@ test("P19 9: the Expert mode toggle is in the header on every step of character 
 });
 
 test("P19 10: Expert mode folds the Stats step's descriptions and keeps every control", () => {
-  const on = onStep("professional", "street", "stats", ch => { ch.stats[D.stats[0].id].base = 7; }, EXPERT);
+  const on = onStep("professional", "street", "stats", ch => { ch.stats.BOD.base = 7; }, EXPERT);
   assert.deepEqual(on.errors, []);
   const rows = on.$$("#main .alloc-row");
   assert.equal(rows.length, D.stats.length);
@@ -382,7 +382,7 @@ test("P19 10: Expert mode folds the Stats step's descriptions and keeps every co
   assert.match(on.$("#main .pool").textContent, /Pool/);
   assert.ok(on.$("#main .dice-note") && !hiddenIn(on.$("#main .dice-note")), "the buy rule folded");
   // Off: the page is as it was, with no ? and nothing hidden.
-  const off = onStep("professional", "street", "stats", ch => { ch.stats[D.stats[0].id].base = 7; });
+  const off = onStep("professional", "street", "stats", ch => { ch.stats.BOD.base = 7; });
   assert.equal(off.$$("#main [data-fold], #main [data-foldbody]").length, 0);
   assert.ok(off.$$("#main .alloc-row .name small").every(s => !s.hidden));
   assert.equal(off.$$("#main .alloc-row .name small").filter(s => !s.classList.contains("next-cost")).length, 8);
@@ -432,7 +432,7 @@ test("P20a 5: the Stats step shows and enforces the cap", () => {
   assert.ok(upBtn(giant, "REF").disabled);
   assert.match(upBtn(giant, "BOD").closest(".alloc-row").textContent, /Max 11 \(Giant\)\./);
   giant.window.eval("applyStep('stat|BOD', 1)");
-  assert.equal(giant.window.eval("S.ch.stats[D.stats[0].id].base"), 11);
+  assert.equal(giant.window.eval("S.ch.stats.BOD.base"), 11);
   giant.window.eval("update()");
   assert.ok(upBtn(giant, "BOD").disabled, "BOD went past 11");
 });
@@ -1327,4 +1327,51 @@ test("Q1: a held-down Enter or an IME's Enter never moves on", async () => {
     await later(app);
     assert.equal(stepTitle(app), st, `Enter (${Object.keys(init)[0]}) in a stepper's field moved on`);
   }
+});
+
+test("Q1: a click that follows a deferred commit still leaves the field selected", async () => {
+  // Leaving Body redraws the step between the mousedown on the next field and its mouseup; the new node must still
+  // swallow that mouseup, or the caret lands and the next digit appends (the review's "61").
+  const app = statsDraft();
+  const [a, b] = D.stats.slice(0, 2).map(s => s.id);
+  const fa = setField(app, `stat|${a}`, String(D.statRules.base + 1));
+  fa.focus();
+  const down = new app.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  typed(app, `stat|${b}`).dispatchEvent(down);       // the click lands on the next field
+  changeIn(app, fa);                                 // the blur's change: its commit is deferred a tick
+  await later(app);                                  // the redraw replaces the field
+  const nb = typed(app, `stat|${b}`);
+  nb.focus();
+  const up = new app.window.MouseEvent("mouseup", { bubbles: true, cancelable: true });
+  nb.dispatchEvent(up);
+  assert.ok(up.defaultPrevented, "the mouseup on the redrawn field placed the caret");
+  // and a second click into the focused field places the caret as usual
+  nb.dispatchEvent(new app.window.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  const up2 = new app.window.MouseEvent("mouseup", { bubbles: true, cancelable: true });
+  nb.dispatchEvent(up2);
+  assert.ok(!up2.defaultPrevented, "a click into a field already holding focus was swallowed");
+});
+
+test("Q1: a chip commits a value typed into a field first, then sets its row", async () => {
+  const app = onStep("professional", "street", "skills", () => {});
+  const f = setField(app, "skill|archery", "2");     // typed, not yet committed
+  const down = new app.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  app.$('#main [data-qset="skill|beam-weapons|4"]').dispatchEvent(down);
+  assert.ok(down.defaultPrevented, "the chip's mousedown lets the field blur and redraw before the click");
+  app.click('#main [data-qset="skill|beam-weapons|4"]');
+  assert.equal(draft(app).skills.archery?.rank, 2, "the typed 2 was lost");
+  assert.equal(draft(app).skills["beam-weapons"]?.rank, 4, "the chip didn't set its row");
+  assert.deepEqual(app.errors, []);
+  assert.ok(f);
+});
+
+test("Q1: a chip isn't a Tab stop: the field is the keyboard path, field, −, +, next field", () => {
+  const app = onStep("professional", "street", "skills", ch => { ch.skills.archery = { rank: 1, ipe: 0 }; });
+  const chips = app.$$("#main .qchip");
+  assert.ok(chips.length > 0);
+  assert.ok(chips.every(c => c.getAttribute("tabindex") === "-1"), "a chip is a Tab stop");
+  const tabbable = [...app.$$("#main .alloc.skills button, #main .alloc.skills input")].filter(el => !el.disabled && el.getAttribute("tabindex") !== "-1");
+  const i = tabbable.indexOf(typed(app, "skill|archery"));
+  assert.equal(tabbable[i + 1].dataset.step, "skill|archery|1", "+ doesn't follow the field");
+  assert.equal(tabbable[i + 2].dataset.val, "skill|beam-weapons", "the next field isn't the third stop");
 });

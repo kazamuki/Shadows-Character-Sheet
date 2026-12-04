@@ -128,11 +128,12 @@ function stepper(val, dataAttr, downOk, upOk, name, up = "Raise"){
 }
 // Q1 (Decision 332): quick-set chips, drawn from 640px up (CSS). 0, 2, 4 and the row's cap, each value once and none
 // above the cap. A press steps the row through the buttons' own presses (stepTo), as a typed number does.
+let freshKey = null;   // the stepper field whose click just gave it focus (select on focus, below)
 const quickValues = cap => [...new Set([0, 2, 4, cap])].filter(v => v<=cap);
 function quickSet(key, name, rank, cap){
   const n = esc(name);
   return `<div class="qset" role="group" aria-label="Set ${n}">${quickValues(cap).map(v=>
-    `<button type="button" class="qchip" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
+    `<button type="button" class="qchip" tabindex="-1" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
 }
 // A stat a trait caps says so under its name, a price-like line Expert mode never folds (Decision 235).
 const capLine = t => t ? `<small class="next-cost stat-max">${esc(t)}</small>` : "";
@@ -1147,8 +1148,11 @@ function bindMain(){
   // field already holding focus places the caret as usual.
   main.querySelectorAll("[data-val]").forEach(f=>{
     f.onfocus = () => f.select();
-    f.onmousedown = () => { f._fresh = document.activeElement!==f; };   // a property: a data- attribute would change the key keepPlace finds the field by
-    f.onmouseup = e => { if (f._fresh){ e.preventDefault(); f._fresh = false; } };
+    // The flag is the field's key, held outside the page: leaving the last field redraws between this mousedown and its
+    // mouseup (the deferred commit), and the new node must still know its click gave it focus. Not a data- attribute:
+    // keepPlace finds a field by all of them.
+    f.onmousedown = () => { freshKey = document.activeElement!==f ? f.dataset.val : null; };
+    f.onmouseup = e => { if (freshKey!==null && freshKey===f.dataset.val){ e.preventDefault(); freshKey = null; } };
     f.onchange = () => setTimeout(() => commitTyped(f), 0);
     f.onkeydown = e => {
       if (e.key==="Enter"){
@@ -1161,10 +1165,20 @@ function bindMain(){
       else if (e.key==="ArrowUp" || e.key==="ArrowDown"){ e.preventDefault(); pressOne(f, e.key==="ArrowUp" ? 1 : -1); }
     };
   });
+  // A chip is a press like the stepper's buttons (J3): a typed value left in a field commits first, and the mousedown
+  // keeps focus where it is so no blur and no redraw land between the press and its click.
+  main.querySelectorAll("[data-qset]").forEach(b=>b.onmousedown=e=>{ if (dirtyField()) e.preventDefault(); });
   main.querySelectorAll("[data-qset]").forEach(b=>b.onclick=()=>{
-    if (b.getAttribute("aria-pressed")==="true") return;
-    const i = b.dataset.qset.lastIndexOf("|"), key = b.dataset.qset.slice(0,i);
-    stepTo(key, Number(b.dataset.qset.slice(i+1)));
+    const want = b.dataset.qset, pending = dirtyField();
+    let chip = b;
+    if (pending){
+      typedCommit(pending);
+      chip = main.querySelector(attrSel("data-qset", want));
+      if (!chip) return;
+    }
+    if (chip.getAttribute("aria-pressed")==="true") return;
+    const i = want.lastIndexOf("|"), key = want.slice(0,i);
+    stepTo(key, Number(want.slice(i+1)));
     announceField(key);
   });
   // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
