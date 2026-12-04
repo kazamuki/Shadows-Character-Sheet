@@ -1487,6 +1487,15 @@ test("Q2 11: the fix shows on Review while a minimum is unmet", () => {
   assert.deepEqual(app.errors, []);
 });
 
+test("Q2 11b: one Stat Point left after the fix is said in the singular", async () => {
+  const app = enforcerDraft({ BOD: 8, TECH: 6 });
+  app.click("[data-raise-reqs]");
+  assert.equal(q2Base(app, "COOL"), 7);
+  await later(app);
+  assert.equal(app.$("#announcer").textContent, "Raised COOL to 7. 1 Stat Point left.");
+  assert.deepEqual(app.errors, []);
+});
+
 test("Q2 12: Select, Choose and Remove toggles say what they pick", () => {
   const sub = enforcerDraft();
   const t = sub.$('[data-spec="enforcer"]');

@@ -1229,7 +1229,7 @@ function bindMain(){
     if (!to){ to = main.querySelector("#wiz-issues li") || main.querySelector("#wiz-issues"); if (to) to.tabIndex = -1; }
     if (to) to.focus({ preventScroll:true });
     const left = Engine.statPool(ch).total - Engine.statSpent(ch);
-    announce(r.ok && !r.short.length ? `${say} ${left} Stat Points left.` : say);
+    announce(r.ok && !r.short.length ? `${say} ${left} Stat Point${left===1?"":"s"} left.` : say);
   } : null;
   main.querySelectorAll("[data-stat-floor]").forEach(b=>b.onclick=()=>{
     const r = Engine.raiseStatsToFloor(ch);
