@@ -48,7 +48,7 @@ every number is correct, and the player or GM has to go and get it.
 
 | Session | What | Findings | Impeccable | Tier | After |
 |---|---|---|---|---|---|
-| Q1 | The wizard's numbers take what you type | PT1, PT3 | `harden` | Fix | — |
+| Q1 | The wizard's numbers take what you type ([order](playtest-usability/Q1-numbers-take-what-you-type.md), drafted 2026-12-03, QQ13–QQ16 open) | PT1, PT3 | `harden` | Rule or shape (light) | — |
 | Q2 | Stats that know the archetype, and the wizard's minors | PT2, PT4 | `clarify`, `harden` | Rule or shape (light) | Q1 |
 | Q3 | No lock without the Çredits roll | PT5 | — | Rule or shape | Q2 |
 | Q4 | What that hit did, and labels that agree | PT7, PT9, PT13 (the sheet's half) | `clarify`, `polish` | Fix | — |
@@ -68,8 +68,9 @@ next free on `main`, never reserved).
 
 `/impeccable harden the character creation wizard's number entry, for the veteran's fastest path`
 
-PT1 and PT3. A stat or skill field selects its contents when it takes focus, so typing replaces. A typed value over
-the cap says so in a line ("Max is 10") instead of clamping silently. Fast entry (digit, Tab, digit) keeps every
+PT1 and PT3. A stat or skill field selects its contents when it takes focus, so typing replaces. **The order's
+pre-flight found Decision 314 rejected an error past a cap**, so the audit's "Max is 10" line isn't built unless Ken
+reopens it (QQ13): with the field selected, the overshoot the critique hit can't happen. Fast entry (digit, Tab, digit) keeps every
 value: the critique lost values in later fields at near-zero delay, so the deferred commit is hardened and pinned by
 a smoke test. Enter continues on a step with nothing to fix (QQ4). Skill steppers take quick-set chips, 0 · 2 · 4 ·
 the cap (QQ5).
@@ -225,6 +226,8 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
 - **QQ12: Who tries it first.** **Default: Brogan, then one or two people who have never played Shadows.**
   **Answered: Ken and Deighton, at the 2026-12-07 playtest**, then a round of feedback, then the app is packaged for
   playtesters who have never played Shadows (Q9).
+
+*QQ13–QQ16 are Q1's, in [its order](playtest-usability/Q1-numbers-take-what-you-type.md) §4.*
 
 ## 6. Adding a session
 
