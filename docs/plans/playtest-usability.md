@@ -49,7 +49,7 @@ every number is correct, and the player or GM has to go and get it.
 | Session | What | Findings | Impeccable | Tier | After |
 |---|---|---|---|---|---|
 | Q1 | The wizard's numbers take what you type ([order](playtest-usability/Q1-numbers-take-what-you-type.md), approved 2026-12-03, QQ13–QQ16: all Default; **built**, Decision 332) | PT1, PT3 | `harden` | Rule or shape (light) | — |
-| Q2 | Stats that know the archetype, and the wizard's minors | PT2, PT4 | `clarify`, `harden` | Rule or shape (light) | Q1 |
+| Q2 | Stats that know the archetype, and the wizard's minors ([order](playtest-usability/Q2-stats-that-know-the-archetype.md), drafted 2026-12-04, QQ17–QQ20 with Ken) | PT2, PT4 | `clarify`, `harden` | Rule or shape (light) | Q1 |
 | Q3 | No lock without the Çredits roll | PT5 | — | Rule or shape | Q2 |
 | Q4 | What that hit did, and labels that agree | PT7, PT9, PT13 (the sheet's half) | `clarify`, `polish` | Fix | — |
 | Q5 | What do I roll | PT8 | `typeset`, `clarify` | Fix | Q4 |
@@ -228,6 +228,7 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
   playtesters who have never played Shadows (Q9).
 
 *QQ13–QQ16 are Q1's, in [its order](playtest-usability/Q1-numbers-take-what-you-type.md) §4: all Default (Ken, 2026-12-03).*
+*QQ17–QQ20 are Q2's, in [its order](playtest-usability/Q2-stats-that-know-the-archetype.md) §4.*
 
 ## 6. Adding a session
 
