@@ -1499,19 +1499,19 @@ test("Q2 11b: one Stat Point left after the fix is said in the singular", async 
 test("Q2 12: Select, Choose and Remove toggles say what they pick", () => {
   const sub = enforcerDraft();
   const t = sub.$('[data-spec="enforcer"]');
-  assert.equal(t.getAttribute("aria-label"), "Select Enforcer");
+  assert.equal(t.getAttribute("aria-label"), "Selected: Enforcer");
   assert.equal(t.getAttribute("aria-pressed"), "true");
   assert.equal(sub.$('[data-spec="mercenary"]').getAttribute("aria-pressed"), "false");
   const fs = [...sub.$$("[data-fskill]")];
   assert.ok(fs.length);
-  assert.ok(fs.every(b => /^(Choose|Remove) \S/.test(b.getAttribute("aria-label"))));
+  assert.ok(fs.every(b => /^(Choose |Remove |Chosen: )\S/.test(b.getAttribute("aria-label"))));
   // The sheet's Focused Skill dialog shares the markup.
   const ch = lockedCharacter(); ch.identity.archetype = "professional"; ch.archetypeChoices.specialization = ["mercenary"];
   const sheet = openSheet(ch, "character");
   sheet.click("[data-fowedopen]");
   assert.equal(sheet.$('#modal [data-fpick="rifles"]').getAttribute("aria-label"), "Choose Rifles");
   const picked = onStep("professional", "street", "archetype", c => { c.archetypeChoices.specialization = ["enforcer"]; c.archetypeChoices.focusedSkillPicks = ["rifles"]; });
-  assert.equal(picked.$('[data-fskill="rifles"]').getAttribute("aria-label"), "Remove Rifles");
+  assert.equal(picked.$('[data-fskill="rifles"]').getAttribute("aria-label"), "Chosen: Rifles");
   // An option pick (the Draugur's weapon), and a starting spell.
   const dr = onStep("vampire", "heroic", "archetype", c => { c.archetypeChoices.specialization = ["draugur"]; });
   assert.deepEqual(dr.$$("[data-optpick]").map(b => b.getAttribute("aria-label")), ["Choose Blade", "Choose Blunt", "Choose Spear"]);
@@ -1539,4 +1539,26 @@ test("Q2 review: a minimum a trait caps says so, not that the pool ran out", () 
   assert.match(note, /REF can't pass 5 \(Giant\), 3 short of 8\./);
   assert.doesNotMatch(note, /lower another stat/);
   assert.deepEqual(app.errors, []);
+});
+
+test("Q2 review: a toggle that is on is named by its visible word first ('Chosen: Blade'), off is 'Choose Blade'", () => {
+  const starts = (app, sel) => {
+    const els = [...app.$$(sel)];
+    assert.ok(els.length, sel);
+    for (const b of els) assert.ok(b.getAttribute("aria-label").startsWith(b.textContent.trim()), `${sel}: "${b.getAttribute("aria-label")}" doesn't start with "${b.textContent.trim()}"`);
+  };
+  const sub = enforcerDraft();
+  starts(sub, "[data-spec]");
+  assert.equal(sub.$('[data-spec="enforcer"]').getAttribute("aria-label"), "Selected: Enforcer");
+  const dr = onStep("vampire", "heroic", "archetype", c => { c.archetypeChoices.specialization = ["draugur"]; });
+  dr.click('[data-optpick="ancient-weapon|blade"]');
+  starts(dr, "[data-optpick]");
+  assert.equal(dr.$('[data-optpick="ancient-weapon|blade"]').getAttribute("aria-label"), "Chosen: Blade");
+  assert.equal(dr.$('[data-optpick="ancient-weapon|spear"]').getAttribute("aria-label"), "Choose Spear");
+  const fs = onStep("professional", "street", "archetype", c => { c.archetypeChoices.specialization = ["enforcer"]; c.archetypeChoices.focusedSkillPicks = ["rifles"]; });
+  starts(fs, "[data-fskill]");
+  assert.equal(fs.$('[data-fskill="rifles"]').getAttribute("aria-label"), "Chosen: Rifles");
+  const multi = onStep("arcanist", "street", "archetype", c => { c.archetypeChoices.specialization = [D.archetypes.find(a => a.id === "arcanist").specialization.options[0].id]; });
+  starts(multi, "[data-spec]");
+  assert.deepEqual(sub.errors.concat(dr.errors, fs.errors, multi.errors), []);
 });

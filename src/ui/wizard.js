@@ -384,7 +384,7 @@ function renderArchetype(){
           <div class="controls"><button class="toggle" data-spec="${o.id}" aria-label="${need>1?"Choose":"Select"} ${esc(o.name)}" aria-pressed="false">${need>1?"Choose":"Select"}</button></div></div></div>`;
       return `<div class="pick ${seld?"selected":""}">${o.flagged?flagHtml(o):""}
         <div class="head"><h2>${esc(o.name)}</h2>${o.description?foldBtn("spec|"+o.id, o.name):""}${req}
-          <div class="controls"><button class="toggle" data-spec="${o.id}" aria-label="${need>1?"Choose":"Select"} ${esc(o.name)}" aria-pressed="${seld}">${need>1?(seld?"Chosen":"Choose"):(seld?"Selected":"Select")}</button></div></div>
+          <div class="controls"><button class="toggle" data-spec="${o.id}" aria-label="${need>1?(seld?"Chosen: ":"Choose "):(seld?"Selected: ":"Select ")}${esc(o.name)}" aria-pressed="${seld}">${need>1?(seld?"Chosen":"Choose"):(seld?"Selected":"Select")}</button></div></div>
         <div class="desc"${foldAttr("spec|"+o.id)}>${esc(o.description||"")}</div>
         ${o.focusedSkills?`<div class="desc"${mechAttr()}><b>Focused Skills:</b> ${esc(focusedSkillsText(o.focusedSkills))}</div>`:""}
         ${o.tweak?`<div class="desc"${mechAttr()}><b>Tweak — ${esc(o.tweak.name)}:</b> ${esc(o.tweak.description)} ${(o.tweak.benefits||[]).map(esc).join(" ")}</div>`:""}
@@ -495,7 +495,7 @@ function renderArchetype(){
 function optionChoicesHtml(ch){
   return Engine.optionChoices(ch).map(c=>{
     let h = `<div class="sect">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
-    const pickBtn = (id, on, name) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-label="Choose ${esc(name)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
+    const pickBtn = (id, on, name) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-label="${on?"Chosen: ":"Choose "}${esc(name)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
     if (c.type==="weapon"){
       h += (c.options||[]).filter(o=>o && o.id).map(o=>{ const on = c.value===o.id;
         const stats = [o.damage, o.style, o.reach&&`Reach ${o.reach}`, o.parry&&`Parry ${o.parry}`, o.damageType].filter(Boolean).join(" · ");
