@@ -4,8 +4,8 @@
 [the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): the subtype minimums that bite a step after
 the points are spent, and five small wizard faults.
 
-**Status:** drafted 2026-12-04 by Claude (Opus), Q1's reviewer, at the conductor's request. **Waits on Ken**: QQ17–QQ20
-(§4), then approval.
+**Status:** drafted 2026-12-04 by Claude (Opus), Q1's reviewer, at the conductor's request. Ken answered QQ17–QQ20 (§4)
+the same day: **all Default**. **Approved by Ken 2026-12-04**, in the conductor's session ("All Default, approved").
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q3 follows.
 **Impeccable:** `/impeccable clarify the Stats step for a learner choosing stats before an archetype`, then
@@ -146,6 +146,7 @@ N. **The Stats step names every archetype's focus stats; a chosen subtype's unme
 
 The plan's QQ6 (a subtype you don't qualify for) is answered: Default, still pickable and marked. Decision 276 built
 that, and this order only changes how the mark looks. These four are new, from the pre-flight.
+**Answered by Ken, 2026-12-04: all four Default.**
 
 - **QQ17: When the pool can't pay for the minimums.** **Default:** the fix raises what the pool pays for, in stat
   order, and says what's still short ("COOL is 1 short of 7: lower another stat on Stats to make room"). It never
