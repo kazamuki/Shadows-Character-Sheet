@@ -24,8 +24,12 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.85.0
+## [Unreleased] — app 0.86.0
 
+- **Click into a stat or skill number and type: what you type replaces it,** instead of adding to the end. Tab into one and the number is selected the same way.
+- **Press Enter to move to the next step of character creation** when nothing on it needs fixing. In a stat or skill field, Enter sets what you typed first; a second Enter moves on.
+- **On a wider screen, each skill has quick-set buttons** for 0, 2, 4 and its maximum. They stop where your Skill Points or the skill's limit stop the + button.
+- A number typed into the next field right after leaving one is no longer lost.
 - **Sanity has a floor: it never drops below 10%**, and a cut from a Disadvantage stops there too. The loss stepper stops at the floor and says so.
 - **The Sanity card has a SAN Breaker Check.** It shows what to roll (your Current SAN, less Pain's penalty, never below 10), and a break by Minor, Major or Severe takes its SAN and its Condition in one press and one Undo.
 - **Low Sanity shows what it costs while you're in it,** on the Sanity card, its popover and Main, and the number reads red while a band applies. **Recover** brings SAN back with days of rest: 5% a day, doubled by VR therapy (a Mindscape Visor you carry ticks it for you).

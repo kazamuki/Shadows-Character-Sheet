@@ -148,9 +148,9 @@ Each id is defined in exactly one place and referenced everywhere.
 
 | Id | What | Status | Where |
 |---|---|---|---|
-| `PT1` | Wizard number fields don't select on focus; overflow clamps silently | **open** | Q1 |
+| `PT1` | Wizard number fields don't select on focus; overflow clamps silently | **closed** (the select; the clamp's line stays unbuilt, QQ13) | Q1 · D332 |
 | `PT2` | Stats come before the archetype minimums that give them meaning | **open** | Q2 |
-| `PT3` | No fast path for the veteran: Enter to continue, quick-set skill chips | **open** | Q1 |
+| `PT3` | No fast path for the veteran: Enter to continue, quick-set skill chips | **closed** | Q1 · D332 |
 | `PT4` | Wizard quick minors (a/an, duplicate text, button names, two hints) | **open** | Q2 |
 | `PT5` | A blank Çredits roll locks as Ç0 | **open** | Q3 · proposal · extends D162 |
 | `PT6` | HP is lost on scroll: pinned vitals from 1280px, a sticky strip below | **open** | Q6 · proposal · D35, D140, D160, D165 |
@@ -560,6 +560,7 @@ W29, built a session at a time behind a feature switch (173). The first plan is 
 - **328** *(An unnamed seat — S32, W165, W171, GQ103)* — a seat with no name reads "<player>'s character" ("An unnamed character" with no player) in every label, from the engine; `seatView.named` says whether it has a name, and no reader compares a name to a TAG; the card and page show its TAG beneath; the label answers to nothing and gets no crew button. No schema move. → supersedes 255 in part.
 - **329** *(The browser's own Print — S32, W173, GQ104)* — one `beforeprint` listener: on the player's sheet or a seat's read-only sheet it fills `#printSheet` with that character, on any other table page it prepares the page as it reads (the Print button's own prep, now shared), and while a button's print is open it does nothing; `afterprint` or the next touch puts the page back. → supersedes 304 in part.
 - **330** *(Find reads a seat's gear — S32, W179)* — `tableSearch` matches a seat with a copy on its weapons', armor's and gear's names (a fresh migrated copy, written-in ones too); the hit's field is **Gear**. Nothing stored. → supersedes 255 in part.
+- **332** *(The wizard's numbers take what you type — Q1, PT1, PT3)* — a stepper's field selects its value on focus (Tab or click), so a typed number replaces it; Enter continues a step with nothing to fix (from a stepper's field only when it holds no change; never from a textarea, a dialog, the spell picker, the custom-power form or Review); Skills has quick-set chips 0 · 2 · 4 · the cap from 640px, each pressed through `stepTo`, none a Tab stop. Extends 314.
 - **331** *(Sanity on the sheet — O1, W134)* — SAN never shows below 10, Current or Maximum (a cut's `modFloor` 10, an Admin adjustment too); every writer goes through `sanLoss`; `sanityRules` holds 0540's severities and bands and 0550's recovery; the SAN Breaker Check is Current SAN less Pain's Breaker penalty, never below 10, and a break takes its SAN and Condition in one commit (on the floor, the Condition only); a band's Minor Insanity is shown, never held; Recover is 5 a day, ×2 with VR therapy (a carried Mindscape Visor ticks it); IP's restore and Steadied read `lost`; SAN reads danger while a band applies. → supersedes 235 in part.
 
 ### Audit trail, undo & admin
