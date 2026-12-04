@@ -1313,3 +1313,18 @@ test("Q1: a value typed into the next field before the last commit lands is kept
   assert.equal(ch.stats[a].base, base + 1, "the first value was lost");
   assert.equal(ch.stats[b].base, base + 2, "the value typed into the next field was lost");
 });
+
+test("Q1: a held-down Enter or an IME's Enter never moves on", async () => {
+  const keyIn = (app, el, init) => el.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }));
+  for (const init of [{ repeat: true }, { isComposing: true }]) {
+    const named = onStep("professional", "street", "concept", ch => { ch.identity.name = "Probe"; });
+    const t = stepTitle(named);
+    keyIn(named, named.$('#main [data-id="name"]'), init);
+    assert.equal(stepTitle(named), t, `Enter (${Object.keys(init)[0]}) in Name moved on`);
+    const app = statsDraft();
+    const st = stepTitle(app);
+    keyIn(app, typed(app, "stat|BOD"), init);
+    await later(app);
+    assert.equal(stepTitle(app), st, `Enter (${Object.keys(init)[0]}) in a stepper's field moved on`);
+  }
+});

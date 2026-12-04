@@ -1155,7 +1155,7 @@ function bindMain(){
         e.preventDefault();
         const held = f.value.trim()!==f.defaultValue;   // a change commits and stays (Decision 314); none moves on
         typedCommit(f);
-        if (!held) continueByEnter();
+        if (!held && !e.repeat && !e.isComposing) continueByEnter();   // a held-down Enter commits, never moves on too
       }
       else if (e.key==="Escape"){ e.preventDefault(); f.value = f.defaultValue; }
       else if (e.key==="ArrowUp" || e.key==="ArrowDown"){ e.preventDefault(); pressOne(f, e.key==="ArrowUp" ? 1 : -1); }
@@ -1170,7 +1170,8 @@ function bindMain(){
   // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
   main.onkeydown = S.screen==="wizard" ? e => {
     const t = e.target;
-    if (e.key!=="Enter" || e.defaultPrevented || !t || t.tagName!=="INPUT" || t.type!=="text" || t.dataset.val!==undefined) return;
+    if (e.key!=="Enter" || e.repeat || e.isComposing || e.defaultPrevented) return;   // as the sheet's keys: a held key or an IME's Enter isn't a press
+    if (!t || t.tagName!=="INPUT" || t.type!=="text" || t.dataset.val!==undefined) return;
     if (t.closest("dialog, [data-pwcustom], .modal")) return;
     e.preventDefault(); continueByEnter();
   } : null;
