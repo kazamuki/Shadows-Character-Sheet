@@ -6260,6 +6260,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a player loses a step to an Enter they didn't mean, or the chips' values don't fit how players build.
      - **Built:** app 0.86.0, no game-data or schema move, PR #431, Q1. Log 2026-12-03.
 
+333. **The Stats step names every archetype's focus stats; a chosen subtype's unmet minimums have a one-press fix.**
+     *2026-12-04 · Ken + Claude · Touches: demandsHtml, appCopy.demandsTitle, campaignPowerScaling.focusStats, specReqHtml, validate, an issue's `fix`, wizIssuesHtml, refreshNav, raiseStatsToRequirements, raiseStatsToFloor, Decision 274, Decision 276, PT2*
+     - **Decided:** Stats' panel lists each archetype's Focus Stats beside the subtypes' minimums, or only the chosen archetype's. A subtype card marks a short stat as a problem. An unmet stat demand's error carries `fix: "stats"`, and wherever the issue list shows one (Archetype, Review), **Raise to meet the minimums** raises the base stats in stat order as the steppers would, while the pool pays. It never lowers a stat, and it names whatever is still short.
+     - **Why:** the critique's learner spent their points, chose Enforcer and met "4 to fix first" with no way out but back. 276 brought the demands forward; this brings the fix forward too.
+     - **Rejected:**
+       - Moving Archetype before Stats: the book's order (276).
+       - Disabling a subtype the stats don't meet: the player may mean to raise them (276, QQ6).
+       - Taking points back from stats the subtype doesn't need: the app would be choosing the build (QQ17).
+       - Raising with CP Boosts: they're step 7's spend.
+     - **Replaces:** nothing. Extends 276 (the panel and the card) and 274 (an issue may carry a fix).
+     - **Revisit if:** a demand comes to depend on something other than stats, or players press the fix and then re-spend on Stats anyway.
+     - **Built:** app 0.87.0, no game-data or schema move, PR #433, Q2. Log 2026-12-04.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data

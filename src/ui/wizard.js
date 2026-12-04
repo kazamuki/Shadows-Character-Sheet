@@ -180,7 +180,21 @@ function constraintHtml(kind, id){
 // blocks, the bar says so and jumps to them.
 // refreshNav redraws the same two pieces in place.
 const navErrors = issues => issues.filter(i=>i.level==="error").length;
-const wizIssuesHtml = issues => `<div id="wiz-issues">${issuesHtml(issues)}</div>`;
+// Decision N: while an issue carries `fix:"stats"` (a chosen subtype's stat minimum is unmet), one button under the list
+// raises the stats to meet it. It lives here, never in issuesHtml, which the sheet and GM mode share. refreshNav redraws
+// this and binds nothing, so the press is delegated on #main (bindMain). S.reqNote is what the last press said: one render.
+const wizIssuesHtml = issues => {
+  const note = S.reqNote; S.reqNote = null;
+  const fix = issues.some(i=>i.fix==="stats");
+  return `<div id="wiz-issues">${note?`<p class="step-note" data-req-note>${esc(note)}</p>`:""}${issuesHtml(issues)}${fix?`<p class="issue-fix"><button class="btn sm" type="button" data-raise-reqs>Raise to meet the minimums</button></p>`:""}</div>`;
+};
+// What a press of Raise to meet the minimums did, in words: "Raised BOD to 8 and COOL to 7." / "COOL is 1 short of 7: …".
+const joinAnd = a => a.length>1 ? a.slice(0,-1).join(", ")+" and "+a[a.length-1] : a[0]||"";
+function raiseReqsSay(r){
+  const done = r.raised.length ? `Raised ${joinAnd(r.raised.map(x=>`${x.id} to ${x.to}`))}.` : "";
+  const short = r.short.length ? `${joinAnd(r.short.map(x=>`${x.id} is ${x.need-x.have} short of ${x.need}`))}: lower another stat on Stats to make room.` : "";
+  return [done, short].filter(Boolean).join(" ");
+}
 // Decision 274: "N left to do" while every error is a to-do, "N to fix first" once anything entered is wrong.
 const wizWhyHtml = issues => {
   const errs = issues.filter(i=>i.level==="error"), n = errs.length;
@@ -287,8 +301,11 @@ function specDemands(a){
 }
 function demandsHtml(ch){
   const sel = Engine.archetype(ch);
-  const rows = (sel ? [sel] : D.archetypes.filter(a=>!a.retired)).flatMap(specDemands);
-  if (!rows.length) return "";
+  const archs = sel ? [sel] : D.archetypes.filter(a=>!a.retired);
+  const specRows = archs.flatMap(specDemands);
+  // Decision N: an archetype with Focus Stats names them beside the minimums; there is no demand to meet there.
+  const focusRows = archs.filter(a=>((a.campaignPowerScaling||{}).focusStats||[]).length);
+  if (!specRows.length && !focusRows.length) return "";
   const open = S.demandsOpen!=null ? S.demandsOpen : !!sel;
   const line = ({a, o}) => {
     const parts = Object.entries(o.requires.stats).map(([sid, need])=>{
@@ -297,14 +314,16 @@ function demandsHtml(ch){
     });
     return `<li><b>${esc(sel ? o.name : a.name+" · "+o.name)}</b> — ${parts.join(", ")}</li>`;
   };
-  return `<details class="demands" data-demands ${open?"open":""}><summary>${esc(copy("demandsTitle"))}</summary><ul>${rows.map(line).join("")}</ul></details>`;
+  const focusLine = a => `<p class="focus-line"><b>${esc(a.name)}</b> · Focus Stats ${a.campaignPowerScaling.focusStats.map(esc).join(", ")}: ${esc(copy("demandsFocus"))}</p>`;
+  return `<details class="demands" data-demands ${open?"open":""}><summary>${esc(copy("demandsTitle"))}</summary>${specRows.length?`<ul>${specRows.map(line).join("")}</ul>`:""}${focusRows.map(focusLine).join("")}</details>`;
 }
-// A card's demand, naming each stat that's short: "requires BOD 8 (you have 7), COOL 7".
+// A card's demand, naming each stat that's short: "requires BOD 8 (you have 7), COOL 7". A short stat takes the
+// problem style, a met one stays as it was (Decision N).
 function specReqHtml(ch, o){
   if (!(o.requires && o.requires.stats)) return "";
   const ents = Object.entries(o.requires.stats), unmet = ents.filter(([sid,r])=>Engine.statValue(ch,sid)<r);
-  const txt = ents.map(([sid,r])=>{ const have = Engine.statValue(ch,sid); return sid+" "+r+(have<r?` (you have ${have})`:""); }).join(", ");
-  return `<span class="cost ${unmet.length?"":"grant"}">requires ${esc(txt)}</span>`;
+  const txt = ents.map(([sid,r])=>{ const have = Engine.statValue(ch,sid); return have<r ? `<span class="over">${esc(sid+" "+r+` (you have ${have})`)}</span>` : esc(sid+" "+r); }).join(", ");
+  return `<span class="cost ${unmet.length?"":"grant"}">requires ${txt}</span>`;
 }
 
 function renderArchetype(){
@@ -359,10 +378,10 @@ function renderArchetype(){
       const seld = picked.includes(o.id);
       const req = specReqHtml(ch, o);
       if (fold && !seld) return `<div class="pick folded"><div class="head"><h2>${esc(o.name)}</h2>${req}
-          <div class="controls"><button class="toggle" data-spec="${o.id}">${need>1?"Choose":"Select"}</button></div></div></div>`;
+          <div class="controls"><button class="toggle" data-spec="${o.id}" aria-label="${need>1?"Choose":"Select"} ${esc(o.name)}" aria-pressed="false">${need>1?"Choose":"Select"}</button></div></div></div>`;
       return `<div class="pick ${seld?"selected":""}">${o.flagged?flagHtml(o):""}
         <div class="head"><h2>${esc(o.name)}</h2>${o.description?foldBtn("spec|"+o.id, o.name):""}${req}
-          <div class="controls"><button class="toggle" data-spec="${o.id}">${need>1?(seld?"Chosen":"Choose"):(seld?"Selected":"Select")}</button></div></div>
+          <div class="controls"><button class="toggle" data-spec="${o.id}" aria-label="${need>1?"Choose":"Select"} ${esc(o.name)}" aria-pressed="${seld}">${need>1?(seld?"Chosen":"Choose"):(seld?"Selected":"Select")}</button></div></div>
         <div class="desc"${foldAttr("spec|"+o.id)}>${esc(o.description||"")}</div>
         ${o.focusedSkills?`<div class="desc"${mechAttr()}><b>Focused Skills:</b> ${esc(focusedSkillsText(o.focusedSkills))}</div>`:""}
         ${o.tweak?`<div class="desc"${mechAttr()}><b>Tweak — ${esc(o.tweak.name)}:</b> ${esc(o.tweak.description)} ${(o.tweak.benefits||[]).map(esc).join(" ")}</div>`:""}
@@ -473,11 +492,11 @@ function renderArchetype(){
 function optionChoicesHtml(ch){
   return Engine.optionChoices(ch).map(c=>{
     let h = `<div class="sect">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
-    const pickBtn = (id, on) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
+    const pickBtn = (id, on, name) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-label="Choose ${esc(name)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
     if (c.type==="weapon"){
       h += (c.options||[]).filter(o=>o && o.id).map(o=>{ const on = c.value===o.id;
         const stats = [o.damage, o.style, o.reach&&`Reach ${o.reach}`, o.parry&&`Parry ${o.parry}`, o.damageType].filter(Boolean).join(" · ");
-        return `<div class="pick ${on?"selected":""}"><div class="head"><h2>${esc(o.name)}</h2><span class="cost">${esc(stats)}</span>${pickBtn(o.id, on)}</div>
+        return `<div class="pick ${on?"selected":""}"><div class="head"><h2>${esc(o.name)}</h2><span class="cost">${esc(stats)}</span>${pickBtn(o.id, on, o.name)}</div>
           <div class="desc">${o.examples?esc(o.examples):""}</div>${(o.tags||[]).length?`<div class="tags">${tagChipsHtml(o.tags)}</div>`:""}</div>`; }).join("");
     } else if (c.type==="text"){
       h += c.fields.map(f=>`<label class="field"><span>${esc(f.name)}</span>
@@ -767,7 +786,7 @@ function renderCP(){
       <label class="field"><span>Description</span><textarea rows="2" data-pwcustom="effect"></textarea></label>
       <label class="check"><input type="checkbox" data-pwcustom-free> GM grant (free)</label>
       <button class="btn" data-pwcustom-go ${short?"disabled":""}>Add power</button>
-      <span class="step-note" data-pwcustom-why ${short?"":"hidden"}>No Character Points left.</span></div>`;
+      <span class="step-note" data-pwcustom-why ${short?"":"hidden"}>${esc(Engine.powerShortWhy(bal.left))}</span></div>`;
   }
 
   // Starting spells (Decision 111). Here, not on the Archetype step, because
@@ -786,7 +805,7 @@ function renderCP(){
       return `<div class="pick selected"><div class="head"><h2>${esc(l.name)}</h2>${foldBtn("spell|"+l.index, l.name)}
         <span class="cost">${esc(l.tier)} · TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}</span>
         ${over?`<span class="cost over">needs ${esc(ss.discipline)} ${l.printedTH}</span>`:""}
-        <div class="controls"><button class="toggle" data-startrm="${l.index}">Remove</button></div></div>
+        <div class="controls"><button class="toggle" data-startrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div>
         <div class="desc"${foldAttr("spell|"+l.index)}>${spText(l.sp&&l.sp.effect, l.effect||"")}</div></div>`;
     }).join("");
     h += `<button class="btn" data-spellpickopen="wizard">Choose from the book</button>`;
@@ -1192,6 +1211,23 @@ function bindMain(){
     if (t.closest("dialog, [data-pwcustom], .modal")) return;
     e.preventDefault(); continueByEnter();
   } : null;
+  // Decision N: delegated, so it still works after refreshNav has redrawn the issue list in place.
+  main.onclick = S.screen==="wizard" ? e => {
+    const b = e.target && e.target.closest && e.target.closest("[data-raise-reqs]");
+    if (!b) return;
+    const r = Engine.raiseStatsToRequirements(ch);
+    const say = r.ok ? raiseReqsSay(r) : r.why;
+    S.reqNote = say;
+    update();
+    // Set after the redraw, which refocuses before it binds. Left: the button if it's still there, else Continue,
+    // else the first line of the list.
+    let to = !r.ok || r.short.length ? main.querySelector("[data-raise-reqs]") : null;
+    if (!to){ const c = main.querySelector('[data-nav="1"]'); if (c && !c.disabled) to = c; }
+    if (!to){ to = main.querySelector("#wiz-issues li") || main.querySelector("#wiz-issues"); if (to) to.tabIndex = -1; }
+    if (to) to.focus({ preventScroll:true });
+    const left = Engine.statPool(ch).total - Engine.statSpent(ch);
+    announce(r.ok && !r.short.length ? `${say} ${left} Stat Points left.` : say);
+  } : null;
   main.querySelectorAll("[data-stat-floor]").forEach(b=>b.onclick=()=>{
     const r = Engine.raiseStatsToFloor(ch);
     if (r.ok && r.short.length){
@@ -1347,7 +1383,7 @@ function bindWriteIn(main, ch){
   const cpFree = main.querySelector("[data-pwcustom-free]"), cpGo = main.querySelector("[data-pwcustom-go]");
   if (cpFree && cpGo){
     const gate = () => { const short = cpFree.checked ? false : (Engine.cp(ch).left < Engine.powerRankCost());
-      cpGo.disabled = short; const why = main.querySelector("[data-pwcustom-why]"); if (why) why.hidden = !short; };
+      cpGo.disabled = short; const why = main.querySelector("[data-pwcustom-why]"); if (why){ why.hidden = !short; why.textContent = Engine.powerShortWhy(Engine.cp(ch).left); } };
     cpFree.onchange = gate; gate();
     cpGo.onclick = ()=>{
       const input = { free: cpFree.checked };

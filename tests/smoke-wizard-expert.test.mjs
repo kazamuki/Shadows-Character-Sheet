@@ -1387,3 +1387,134 @@ test("Q1: a field a redraw refocuses is selected, so the next digit replaces it"
   assert.equal(g.selectionStart, 0);
   assert.equal(g.selectionEnd, g.value.length, "the refocused field isn't selected");
 });
+
+// ── Q2: the Stats step knows the archetype (Decision 333) ───────────────────
+const focusArchs = () => D.archetypes.filter(a => !a.retired && ((a.campaignPowerScaling || {}).focusStats || []).length);
+const enforcerDraft = (set = {}, stepId = "archetype") => onStep("professional", "street", stepId, ch => {
+  for (const [k, v] of Object.entries({ BOD: 7, REF: 7, MOB: 6, INT: 6, TECH: 5, COOL: 6, MAG: 3, EMP: 5, ...set })) ch.stats[k].base = v;
+  ch.archetypeChoices.specialization = ["enforcer"];
+});
+const whyText = app => (app.$(".wiznav-why") || { textContent: "" }).textContent;
+const q2Base = (app, id) => stored(app, { locked: false }).stats[id].base;
+
+test("Q2 7: the Stats panel names every archetype's focus stats beside the subtypes' minimums", () => {
+  const withReq = D.archetypes.flatMap(a => ((a.specialization || {}).options || []).filter(o => o.requires && o.requires.stats));
+  const app = onStep("", D.powerLevels[0].id, "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; });
+  const panel = () => app.$("[data-demands]");
+  assert.equal(panel().open, false, "QQ19: before an archetype the panel stays closed");
+  assert.equal(panel().querySelectorAll("li").length, withReq.length);
+  const lines = [...panel().querySelectorAll(".focus-line")];
+  assert.deepEqual(lines.map(l => l.querySelector("b").textContent), Array.from(focusArchs(), a => a.name));
+  assert.ok(focusArchs().length >= 3);
+  assert.match(lines.find(l => l.textContent.includes("Arcanist")).textContent, /Focus Stats INT, COOL, EMP/);
+  // Vampire chosen: a panel with its one line, open.
+  const v = onStep("vampire", "street", "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; });
+  const p = v.$("[data-demands]");
+  assert.ok(p, "a Vampire gets no panel");
+  assert.equal(p.open, true);
+  assert.equal(p.querySelectorAll(".focus-line").length, 1);
+  assert.match(p.textContent, /Vampire · Focus Stats BOD, REF, MOB/);
+  assert.equal(p.querySelectorAll("li").length, 0);
+  assert.deepEqual(app.errors.concat(v.errors), []);
+});
+
+test("Q2 8: a subtype card marks a short stat as a problem, a met one as now", () => {
+  const app = enforcerDraft({ BOD: 8 });
+  const card = app.$$("#main .pick").find(p => p.querySelector('[data-spec="enforcer"]'));
+  const req = card.querySelector(".cost");
+  assert.deepEqual([...req.querySelectorAll(".over")].map(e => e.textContent), ["COOL 7 (you have 6)"]);
+  assert.match(req.textContent, /requires BOD 8, COOL 7 \(you have 6\)/);
+  assert.match(wizCss(), /\.pick \.cost \.over\s*\{[^}]*magenta/);
+});
+
+test("Q2 9: Raise to meet the minimums fixes the Enforcer in one press", async () => {
+  const app = enforcerDraft();
+  assert.match(whyText(app), /4 to fix first/);
+  const b = app.$("[data-raise-reqs]");
+  assert.ok(b, "no button");
+  assert.equal(b.textContent, "Raise to meet the minimums");
+  b.focus();
+  app.click("[data-raise-reqs]");
+  assert.match(whyText(app), /2 left to do/);
+  assert.equal(q2Base(app, "BOD"), 8);
+  assert.equal(q2Base(app, "COOL"), 7);
+  assert.equal(app.$("[data-raise-reqs]"), null, "the button outlived the fix");
+  const f = app.doc.activeElement;
+  assert.notEqual(f, app.doc.body, "focus fell to <body>");
+  assert.ok(f.closest("#wiz-issues"), "focus isn't on the issue list");
+  await later(app);
+  assert.equal(app.$("#announcer").textContent, "Raised BOD to 8 and COOL to 7. 2 Stat Points left.");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q2 9b: a short pool raises what it can, names what's short, and keeps the button with focus on it", async () => {
+  const app = enforcerDraft({ TECH: 6, MAG: 5, EMP: 6 });
+  app.click("[data-raise-reqs]");
+  assert.equal(q2Base(app, "BOD"), 8);
+  assert.equal(q2Base(app, "COOL"), 6);
+  const b = app.$("[data-raise-reqs]");
+  assert.ok(b, "the button went with a minimum still unmet");
+  assert.equal(app.doc.activeElement, b);
+  const note = app.$("#wiz-issues [data-req-note]");
+  assert.equal(note.textContent, "Raised BOD to 8. COOL is 1 short of 7: lower another stat on Stats to make room.");
+  await later(app);
+  assert.equal(app.$("#announcer").textContent, note.textContent);
+  app.click("[data-raise-reqs]");                       // nothing left to spend: raises nothing, says what's short
+  assert.equal(q2Base(app, "COOL"), 6);
+  assert.equal(app.$("#wiz-issues [data-req-note]").textContent, "COOL is 1 short of 7: lower another stat on Stats to make room.");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q2 10: the fix still works after refreshNav has redrawn the issue list", () => {
+  const app = enforcerDraft();
+  const before = app.$("#wiz-issues");
+  app.window.eval("refreshNav()");
+  assert.notEqual(app.$("#wiz-issues"), before, "refreshNav didn't redraw the list");
+  assert.ok(app.$("[data-raise-reqs]"));
+  app.click("[data-raise-reqs]");
+  assert.equal(q2Base(app, "BOD"), 8);
+  assert.equal(q2Base(app, "COOL"), 7);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q2 11: the fix shows on Review while a minimum is unmet", () => {
+  const app = enforcerDraft({}, "review");
+  assert.ok(app.$("[data-raise-reqs]"), "no button on Review");
+  app.click("[data-raise-reqs]");
+  assert.equal(q2Base(app, "BOD"), 8);
+  assert.equal(app.$("[data-raise-reqs]"), null);
+  assert.ok(app.doc.activeElement && app.doc.activeElement !== app.doc.body);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q2 12: Select, Choose and Remove toggles say what they pick", () => {
+  const sub = enforcerDraft();
+  const t = sub.$('[data-spec="enforcer"]');
+  assert.equal(t.getAttribute("aria-label"), "Select Enforcer");
+  assert.equal(t.getAttribute("aria-pressed"), "true");
+  assert.equal(sub.$('[data-spec="mercenary"]').getAttribute("aria-pressed"), "false");
+  const fs = [...sub.$$("[data-fskill]")];
+  assert.ok(fs.length);
+  assert.ok(fs.every(b => /^(Choose|Remove) \S/.test(b.getAttribute("aria-label"))));
+  // The sheet's Focused Skill dialog shares the markup.
+  const ch = lockedCharacter(); ch.identity.archetype = "professional"; ch.archetypeChoices.specialization = ["mercenary"];
+  const sheet = openSheet(ch, "character");
+  sheet.click("[data-fowedopen]");
+  assert.equal(sheet.$('#modal [data-fpick="rifles"]').getAttribute("aria-label"), "Choose Rifles");
+  const picked = onStep("professional", "street", "archetype", c => { c.archetypeChoices.specialization = ["enforcer"]; c.archetypeChoices.focusedSkillPicks = ["rifles"]; });
+  assert.equal(picked.$('[data-fskill="rifles"]').getAttribute("aria-label"), "Remove Rifles");
+  // An option pick (the Draugur's weapon), and a starting spell.
+  const dr = onStep("vampire", "heroic", "archetype", c => { c.archetypeChoices.specialization = ["draugur"]; });
+  assert.deepEqual(dr.$$("[data-optpick]").map(b => b.getAttribute("aria-label")), ["Choose Blade", "Choose Blunt", "Choose Spear"]);
+  const sp = arcanistOnCP(c => { c.archetypeChoices.rolls.startingSpells = 3; c.panelData.grimoire = [{ spellId: "zap", stage: "known", notes: "" }]; });
+  assert.equal(sp.$("[data-startrm]").getAttribute("aria-label"), "Remove Zap");
+  assert.deepEqual(sub.errors.concat(sheet.errors, picked.errors, dr.errors, sp.errors), []);
+});
+
+test("Q2 13: the Expert hint says what Expert mode does", () => {
+  assert.equal(D.appCopy.expertHint, "Expert mode folds each entry to its name and cost; tap ? to read one.");
+  const app = cpExpert(() => {}, {});
+  const hint = app.$("#main .expert-hint");
+  assert.ok(hint, "no hint while Expert mode is off");
+  assert.equal(hint.textContent, D.appCopy.expertHint);
+});

@@ -267,6 +267,7 @@ input[type="text"].trk-amt:focus-visible{outline:2px solid var(--cyan); outline-
 .demands{margin:18px 0 6px; font-size:.82rem}
 .demands summary{cursor:pointer; color:var(--dim); padding:12px 0}
 .demands ul{margin:8px 0 0 18px}
+.demands .focus-line{margin:6px 0 0 18px}
 .demands .met{color:var(--green)}
 .demands .short{color:var(--gold)}
 .pick .head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
@@ -837,6 +838,7 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
    cast, but only an exploding 10 reaches it. A starting spell over the cap. */
 .beyond{font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--gold)}
 .pick .cost.over{color:var(--magenta-text); border-color:var(--magenta)}
+.pick .cost .over{color:var(--magenta-text)}
 .pick-status{margin:8px 0 10px; font-size:.84rem; color:var(--dim)}
 .pick-status b{color:var(--text)}
 /* W25: the search, filters and status line stay in view over the results. */
