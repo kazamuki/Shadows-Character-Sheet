@@ -192,8 +192,11 @@ const wizIssuesHtml = issues => {
 const joinAnd = a => a.length>1 ? a.slice(0,-1).join(", ")+" and "+a[a.length-1] : a[0]||"";
 function raiseReqsSay(r){
   const done = r.raised.length ? `Raised ${joinAnd(r.raised.map(x=>`${x.id} to ${x.to}`))}.` : "";
-  const short = r.short.length ? `${joinAnd(r.short.map(x=>`${x.id} is ${x.need-x.have} short of ${x.need}`))}: lower another stat on Stats to make room.` : "";
-  return [done, short].filter(Boolean).join(" ");
+  // A stat a trait caps can't be helped by lowering another; only the pool's shortfall gets that advice.
+  const capped = r.short.filter(x=>x.cap), pooled = r.short.filter(x=>!x.cap);
+  const capSay = capped.map(x=>`${x.id} can't pass ${x.cap.max}${x.cap.by?` (${x.cap.by})`:""}, ${x.need-x.have} short of ${x.need}.`).join(" ");
+  const short = pooled.length ? `${joinAnd(pooled.map(x=>`${x.id} is ${x.need-x.have} short of ${x.need}`))}: lower another stat on Stats to make room.` : "";
+  return [done, capSay, short].filter(Boolean).join(" ");
 }
 // Decision 274: "N left to do" while every error is a to-do, "N to fix first" once anything entered is wrong.
 const wizWhyHtml = issues => {

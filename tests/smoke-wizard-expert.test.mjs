@@ -1518,3 +1518,16 @@ test("Q2 13: the Expert hint says what Expert mode does", () => {
   assert.ok(hint, "no hint while Expert mode is off");
   assert.equal(hint.textContent, D.appCopy.expertHint);
 });
+
+test("Q2 review: a minimum a trait caps says so, not that the pool ran out", () => {
+  const app = onStep("professional", "street", "archetype", ch => {
+    ch.stats.BOD.base = 6; ch.stats.REF.base = 5;
+    ch.archetypeChoices.specialization = ["cleaner"];
+    ch.disadvantages = [{ id: "giant", rank: 1, notes: "" }];
+  });
+  app.click("[data-raise-reqs]");
+  const note = app.$("#wiz-issues [data-req-note]").textContent;
+  assert.match(note, /REF can't pass 5 \(Giant\), 3 short of 8\./);
+  assert.doesNotMatch(note, /lower another stat/);
+  assert.deepEqual(app.errors, []);
+});

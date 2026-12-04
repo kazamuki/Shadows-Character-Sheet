@@ -1063,13 +1063,13 @@ const Engine = (() => {
   // One loop for both raises (Decision N): each stat in stat order goes up one point at a time, as the stepper
   // would, while the pool pays for the next point. `targets` is {statId: targetBase}. It writes only `base`, never
   // lowers a stat, and skips an id that isn't a stat. A point past a cap stops there (a trait's cap or the human max).
-  function raiseBases(ch, targets, pool){
+  function raiseBases(ch, targets, pool, capped){
     const raised = [], short = [];
     for (const s of D().stats){
       const to = targets[s.id];
       if (typeof to !== "number" || !Number.isFinite(to)) continue;
       const before = ch.stats[s.id].base;
-      while (ch.stats[s.id].base < to && !statAtCap(ch, s.id) && nextStatCost(ch, s.id) <= pool.total - statSpent(ch))
+      while (ch.stats[s.id].base < to && !(capped && statAtCap(ch, s.id)) && nextStatCost(ch, s.id) <= pool.total - statSpent(ch))
         ch.stats[s.id].base += 1;
       if (ch.stats[s.id].base > before) raised.push({id:s.id, from:before, to:ch.stats[s.id].base});
       if (ch.stats[s.id].base < to) short.push({id:s.id, target:to, have:ch.stats[s.id].base});
@@ -1101,9 +1101,16 @@ const Engine = (() => {
     const targets = {};
     for (const [id, n] of Object.entries(need)) targets[id] = ch.stats[id].base + (n - statValue(ch, id));
     if (!Object.keys(targets).length) return {ok:false, why:"Every minimum is already met."};
-    const r = raiseBases(ch, targets, pool);
+    const r = raiseBases(ch, targets, pool, true);
+    // A stat a trait (or the human maximum) stops carries `cap`, so the words can say why it can't go up, not that the pool ran out.
     const short = [];
-    for (const id of Object.keys(need)){ const have = statValue(ch, id); if (have < need[id]) short.push({id, need:need[id], have}); }
+    for (const id of Object.keys(need)){
+      const have = statValue(ch, id);
+      if (have >= need[id]) continue;
+      const e = {id, need:need[id], have};
+      if (statAtCap(ch, id)){ const m = statMax(ch, id); e.cap = {max:m.max, by:m.by}; }
+      short.push(e);
+    }
     return {ok:true, raised:r.raised, short};
   }
 

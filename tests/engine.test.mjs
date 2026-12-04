@@ -15333,3 +15333,23 @@ test("Q2: a custom power with too few CP says what it costs and what's left", ()
   assert.equal(Engine.cp(b).left, 0);
   assert.equal(Engine.addCustomPower(b, { name: "Ghost", effect: "x" }, { creation: true }).why, "No Character Points left.");
 });
+
+test("Q2 review: Set all to 4 is unchanged for a stat a trait caps, and the minimums' fix says why a capped stat stays short", () => {
+  // Set all to the floor reads main's rule: a Dwarf's MOB (max 3) still goes to 4.
+  const dw = Engine.newCharacter(); dw.creation.powerLevel = "street";
+  dw.disadvantages = [{ id: "dwarf", rank: 1, notes: "" }];
+  assert.equal(Engine.statMax(dw, "MOB").max, 3, "the Dwarf's cap moved");
+  const r = Engine.raiseStatsToFloor(dw);
+  assert.equal(dw.stats.MOB.base, 4);
+  same(r.short, []);
+  // A minimum a cap blocks: a Cleaner (REF 8) with Giant (REF max 5) and points to spare raises nothing and names the cap.
+  const cl = Engine.newCharacter(); cl.identity.archetype = "professional"; cl.creation.powerLevel = "street";
+  cl.archetypeChoices.specialization = ["cleaner"];
+  cl.disadvantages = [{ id: "giant", rank: 1, notes: "" }];
+  for (const [k, v] of Object.entries({ BOD: 6, REF: 5 })) cl.stats[k].base = v;
+  assert.ok(statLeft(cl) >= 3);
+  const c = Engine.raiseStatsToRequirements(cl);
+  assert.equal(c.ok, true);
+  assert.equal(cl.stats.REF.base, 5);
+  same(c.short, [{ id: "REF", need: 8, have: 5, cap: { max: 5, by: "Giant" } }]);
+});
