@@ -1,7 +1,8 @@
 # Plan — Usable at the first open playtest
 
-**Status:** **proposed 2026-12-03** by Claude (Opus), from the 2026-12-03 audit; waiting on Ken's yes and §5's
-answers. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are
+**Status:** **proposed 2026-12-03** by Claude (Opus), from the 2026-12-03 audit. **§5 answered by Ken the same day**
+(QQ2, QQ3 and QQ12 his own way, the rest Default); approved when he merges it. Ken and Deighton play the first
+playtest on **2026-12-07**. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are
 `Q`_n_ (Q for quick to use: the letters before it were taken) and its questions `QQ`_n_ (§5). Its orders will be in
 `plans/playtest-usability/`.
 **Covers:** every pre-playtest finding of [`../audits/2026-12-03_playtest-usability-audit.md`](../audits/2026-12-03_playtest-usability-audit.md):
@@ -57,9 +58,9 @@ every number is correct, and the player or GM has to go and get it.
 | Q8 | Quick stats from the fight | PT10 | `shape`, then `onboard` | Rule or shape · table schema | Q7 |
 | Q9 | Measure it | — | `critique` ×3 | Docs | all |
 
-**Three tracks.** The wizard (Q1 → Q2 → Q3), the sheet (Q4 → Q5 → Q6) and GM mode (Q7 → Q8) touch different files
-for the most part. `WORK-ORDERS.md` says not to run orders at once until the cadence is routine. These are the first
-three tracks that rarely meet, so QQ3 asks whether they may. Where they do meet: Q4 sets the HP colour scale Q7
+**Three tracks, run in order.** The wizard (Q1 → Q2 → Q3), the sheet (Q4 → Q5 → Q6) and GM mode (Q7 → Q8) touch
+different files for the most part and could run at once, but Ken will work them **one at a time, Q1 to Q8, over the
+next few days** (QQ3), so each order is drafted from `main` with the last one merged. Where they meet: Q4 sets the HP colour scale Q7
 reuses, every session adds CHANGELOG lines and an app bump, and the Rule-or-shape ones take decision numbers (the
 next free on `main`, never reserved).
 
@@ -172,10 +173,14 @@ Encounters tab, and the row shows HP, Combat Sense and the attack.
 
 ### Q9 — Measure it
 
-Re-run the three critiques against the same yardstick, each beside its 2026-12-03 snapshot, and close the plan with
-the scores and what moved. Then the people: two or three who have never seen the app, Brogan first (QQ12), each
-trying five of the yardstick's jobs without help while someone watches; and a one-page sheet for the playtest's GMs
-to note where players got stuck. That sheet is the next audit's input.
+In three steps (QQ12):
+1. **The 2026-12-07 playtest.** Ken and Deighton play on what the sessions have merged by then. Before it, a
+   one-page sheet for noting where either got stuck, built from the yardstick's jobs; it's the next audit's input.
+2. **A round of feedback.** Re-run the three critiques against the same yardstick, each beside its 2026-12-03
+   snapshot, and fold in the playtest's sheet. What it raises goes to a new audit, then to a new session here (§6),
+   and PT14–PT21 are re-ranked.
+3. **Packaging it for new playtesters,** people who have never played Shadows: the release (QQ2), and the same
+   one-page sheet for their GMs. The plan closes with the scores, what moved, and the release.
 
 ## 4. Kept out
 
@@ -189,13 +194,19 @@ to note where players got stuck. That sheet is the next audit's input.
 
 Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.md`).
 
+**Answered by Ken, 2026-12-03:** QQ2, QQ3 and QQ12 his own way (below each); every other question **Default**.
+
 - **QQ1: Do the Fix sessions get work orders too?** `WORK-ORDERS.md` sends only *Rule or shape* (and large Content)
   through the loop. Ken's ask is to go through each at a deeper level. **Default: every session gets an order,
   the Fix ones a page or two (like U4), with a builder and a reviewer.**
 - **QQ2: When does it ship?** **Default: each session ships when it merges**, its own CHANGELOG lines and app bump,
   as EQ3 did; a playtest build is whatever `main` holds that day.
+  **Answered: released when the plan is done, all at once with a full changelog, or one release per surface** (the
+  wizard, the sheet, GM mode) if one is finished well ahead. Each session still adds its CHANGELOG lines and its app
+  bump under `[Unreleased]` as it merges (`CLAUDE.md`, *Change tiers*); only the release waits.
 - **QQ3: May the three tracks run at once?** **Default: yes, one order per track at a time**, each on its own
   worktree; the conductor merges the bookkeeping (versions, CHANGELOG, STATE) as each lands.
+  **Answered: they may, but Ken will work them in order,** Q1 to Q8, over the next few days.
 - **QQ4: Enter on a wizard step.** **Default: Enter continues when the step has nothing to fix**, never from a
   textarea or the spell picker, and never on Review (Lock stays a press).
 - **QQ5: Quick-set chips on skills.** **Default: 0 · 2 · 4 · the cap**, the cap being the power level's. Or none,
@@ -212,6 +223,8 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
 - **QQ11: Quick stats on a typed-name row.** **Default: the row becomes a cast member** with that block (one record,
   no schema change for rows). Or the row keeps its own block (a table schema bump).
 - **QQ12: Who tries it first.** **Default: Brogan, then one or two people who have never played Shadows.**
+  **Answered: Ken and Deighton, at the 2026-12-07 playtest**, then a round of feedback, then the app is packaged for
+  playtesters who have never played Shadows (Q9).
 
 ## 6. Adding a session
 
