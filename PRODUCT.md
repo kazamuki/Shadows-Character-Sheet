@@ -25,6 +25,27 @@ the clocks, the cast, with players waiting. **GM mode is designed for play
 first, prep second** (Ken, 2026-11-05; `docs/plans/gm-at-the-table.md`): what
 the GM needs mid-scene is a glance away, and editing is a press further.
 
+### The usability yardstick (Ken, 2026-12-03, before the first open playtest)
+
+Every critique of a surface is judged against these jobs, not against taste.
+
+**The sheet should fade into the background so the player can focus on the
+game.** The sheet's job is getting to vital information. Each of these
+questions should be answered with a glance, or one tap at most, from wherever
+the player is:
+
+- *How much HP do I have?* (and what Pain Level that puts me at)
+- *How much damage did I just take?* (and what it did to me)
+- *What skill do I use here, and what do I roll?*
+
+**Character creation has two players, and the wizard must serve both:**
+
+- **The learner** is new to Shadows and wants as much explanation as it takes:
+  what each choice means, what it costs, and what it will do at the table.
+- **The veteran** already knows how to build a character and wants the fewest
+  clicks and keystrokes from an idea to a finished character. Explanation that
+  the learner needs must never block the veteran's path.
+
 The people behind it: Deighton (lead designer, all rules authority), Scott (GM
 toolkit, magic, the print sheet's look), Ken (writes the CRB and builds the app).
 
