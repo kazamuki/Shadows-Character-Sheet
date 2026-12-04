@@ -24,8 +24,12 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.86.0
+## [Unreleased] — app 0.87.0
 
+- **On Stats, the panel of what each archetype asks now names every archetype's Focus Stats,** not only the Professional's subtypes. A subtype's card marks a stat you're short for in red.
+- **Picked a subtype your stats don't meet? Raise to meet the minimums** spends your Stat Points to meet it in one press. It only raises stats, never lowers one, and tells you what's still short.
+- An Arcanist reads "Choose an Aberration", Ambidextrous says its rule once, and a custom power you're short of Character Points for says what it costs.
+- Screen readers hear which subtype, skill or spell each Select, Choose and Remove button is for.
 - **Click into a stat or skill number and type: what you type replaces it,** instead of adding to the end. Tab into one and the number is selected the same way.
 - **Press Enter to move to the next step of character creation** when nothing on it needs fixing. In a stat or skill field, Enter sets what you typed first; a second Enter moves on.
 - **On a wider screen, each skill has quick-set buttons** for 0, 2, 4 and its maximum. They stop where your Skill Points or the skill's limit stop the + button.

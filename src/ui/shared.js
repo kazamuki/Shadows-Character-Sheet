@@ -1666,7 +1666,7 @@ function focusedPickHtml(ch, attr){
     const s = Engine.skillById(id) || { name:id };
     const on = fp.picks.includes(id), bad = fp.invalid.includes(id);
     return `<div class="pick ${on?"selected":""}"><div class="head"><h2>${esc(s.name)}</h2>
-      <div class="controls"><button class="toggle" ${attr}="${esc(id)}" ${!on && !bad && full?"disabled":""}>${bad?"Remove":on?"Chosen":"Choose"}</button></div></div></div>`;
+      <div class="controls"><button class="toggle" ${attr}="${esc(id)}" aria-label="${bad?"Remove ":on?"Chosen: ":"Choose "}${esc(s.name)}" ${!on && !bad && full?"disabled":""}>${bad?"Remove":on?"Chosen":"Choose"}</button></div></div></div>`;
   }).join("");
 }
 // What a locked character is still owed in Focused Skills (Decision 238): one helper for

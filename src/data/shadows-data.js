@@ -1308,7 +1308,7 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "You can make the Called Shot stunt with either hand.",
       "grants": [
-        { "type": "rule", "ruleText": "You can make the Called Shot stunt with either hand." }
+        { "type": "rule", "ruleText": "Called Shot with either hand." }
       ]
     },
     {
@@ -4207,7 +4207,7 @@ window.SHADOWS_DATA = {
     "termMilestoneMajor": "Major Milestones at {first} points, then every {every} after.",
     "termConditionRecovery": "Recovery: {text}",
     "termLuckSpend": "{action}, {cost} {luck}: {effect}",
-    "expertHint": "Folds each entry to its name and cost. Tap ? to read one.",
+    "expertHint": "Expert mode folds each entry to its name and cost; tap ? to read one.",
     "expertTitle": "Folds the reading on the Stats, Archetype, Skills and Character Points steps. Tap ? to read one.",
     "unsettledLabel": "Not settled yet",
     "hitMelee": "Melee or Martial Arts",
@@ -4221,7 +4221,8 @@ window.SHADOWS_DATA = {
     "leftToDo": "{n} left to do",
     "toFix": "{n} to fix first",
     "showAllOptions": "Show all {n} {label}s",
-    "demandsTitle": "Which archetype choices need minimum stats",
+    "demandsTitle": "What each archetype asks of your stats",
+    "demandsFocus": "its bonus points go here, and can pass 10",
     "showFewerOptions": "Show fewer",
     "cpNoneTaken": "None taken.",
     "statusLabel": {

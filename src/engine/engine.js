@@ -1055,15 +1055,63 @@ const Engine = (() => {
     if (!pool || pool.total==null) return {ok:false, why:"Enter your Stat Point roll first."};
     const floor = statFloor(), stats = D().stats;
     if (!stats.some(s => ch.stats[s.id].base < floor)) return {ok:false, why:"Every stat is already there."};
+    const targets = {};
+    for (const s of stats) targets[s.id] = floor;
+    const r = raiseBases(ch, targets, pool);
+    return {ok:true, raised:r.raised.map(x=>x.id), short:r.short.map(x=>x.id)};
+  }
+  // One loop for both raises (Decision N): each stat in stat order goes up one point at a time, as the stepper
+  // would, while the pool pays for the next point. `targets` is {statId: targetBase}. It writes only `base`, never
+  // lowers a stat, and skips an id that isn't a stat. A point past a cap stops there (a trait's cap or the human max).
+  function raiseBases(ch, targets, pool, capped){
     const raised = [], short = [];
-    for (const s of stats){
+    for (const s of D().stats){
+      const to = targets[s.id];
+      if (typeof to !== "number" || !Number.isFinite(to)) continue;
       const before = ch.stats[s.id].base;
-      while (ch.stats[s.id].base < floor && nextStatCost(ch, s.id) <= pool.total - statSpent(ch))
+      while (ch.stats[s.id].base < to && !(capped && statAtCap(ch, s.id)) && nextStatCost(ch, s.id) <= pool.total - statSpent(ch))
         ch.stats[s.id].base += 1;
-      if (ch.stats[s.id].base > before) raised.push(s.id);
-      if (ch.stats[s.id].base < floor) short.push(s.id);
+      if (ch.stats[s.id].base > before) raised.push({id:s.id, from:before, to:ch.stats[s.id].base});
+      if (ch.stats[s.id].base < to) short.push({id:s.id, target:to, have:ch.stats[s.id].base});
     }
-    return {ok:true, raised, short};
+    return {raised, short};
+  }
+  // The stat demands a chosen option leaves unmet, read the way checkPrereqs reads them (statValue: the base plus
+  // the bonus, Boosts and adjustments). [{id, need, have}] in the data's order; an unknown stat id is skipped.
+  function unmetStatDemands(ch, requires){
+    const out = [];
+    if (!requires || !isPlainObj(requires.stats)) return out;
+    for (const [sid, need] of Object.entries(requires.stats)){
+      const id = normStat(sid), n = Number(need);
+      if (!id || !Number.isFinite(n)) continue;
+      const have = statValue(ch, id);
+      if (have < n) out.push({id, need:n, have, key:sid});
+    }
+    return out;
+  }
+  // Decision N: "Raise to meet the minimums". Merges every chosen option's stat demands (the highest need per stat),
+  // then raises each short stat's BASE by (need - statValue), so a Boost already bought isn't paid for twice.
+  // {ok:false, why} with no pool or nothing unmet; else {ok:true, raised:[{id,from,to}], short:[{id,need,have}]}.
+  function raiseStatsToRequirements(ch){
+    const pool = statPool(ch);
+    if (!pool || pool.total==null) return {ok:false, why:"Enter your Stat Point roll first."};
+    const need = {};
+    for (const o of specializationChosen(ch))
+      for (const u of unmetStatDemands(ch, o.requires)) need[u.id] = Math.max(need[u.id]||0, u.need);
+    const targets = {};
+    for (const [id, n] of Object.entries(need)) targets[id] = ch.stats[id].base + (n - statValue(ch, id));
+    if (!Object.keys(targets).length) return {ok:false, why:"Every minimum is already met."};
+    const r = raiseBases(ch, targets, pool, true);
+    // A stat a trait (or the human maximum) stops carries `cap`, so the words can say why it can't go up, not that the pool ran out.
+    const short = [];
+    for (const id of Object.keys(need)){
+      const have = statValue(ch, id);
+      if (have >= need[id]) continue;
+      const e = {id, need:need[id], have};
+      if (statAtCap(ch, id)){ const m = statMax(ch, id); e.cap = {max:m.max, by:m.by}; }
+      short.push(e);
+    }
+    return {ok:true, raised:r.raised, short};
   }
 
   // Decision 150: Skill Points are the level's base plus the scores of its
@@ -1098,6 +1146,8 @@ const Engine = (() => {
   // A power rank bought at creation costs one price for every power, a
   // Discipline included (Decision 157). The cap is the power level's.
   const powerRankCost = () => Number(D().creationFlow.boostRules.cpPerPowerRank)||0;
+  // Why a power can't be bought: none left says so; some left says what a power costs (Decision N).
+  const powerShortWhy = left => left>0 ? `A power costs ${powerRankCost()} CP; ${left} left.` : "No Character Points left.";
   // Disciplines (Decision 135): the cap and each one's starting rank come from
   // the archetype's data, so any archetype that declares
   // `coreMechanic.disciplines` gets them.
@@ -1176,6 +1226,8 @@ const Engine = (() => {
   // back truthy, so skillLine threw on `t[pri].value` instead of raising its
   // dataWarning. The target is now verified, so a stale alias degrades to null.
   const STAT_ALIASES = { BODY:"BOD", REFLEX:"REF", REFLEXES:"REF", INTELLIGENCE:"INT", EMPATHY:"EMP", TECHNIQUE:"TECH", ATTRACTIVENESS:"MAG", MOVEMENT:"MOB" };
+  // "a" or "an" for a label's first letter, for the engine's "Choose a …" lines (Decision N).
+  const aOrAn = s => /^[aeiou]/i.test(String(s).trim()) ? "an" : "a";
   function normStat(id){
     if (!id) return null;
     const known = v => D().stats.some(s=>s.id===v);
@@ -3744,7 +3796,7 @@ const Engine = (() => {
       const taken = new Set((((held.find(h=>h.pick.id===a.pick.id)||{}).chosen)||[]).filter(Boolean));
       for (let i=0; i<a.indices.length; i++){
         const v = vals[i];
-        if (v==null || v===""){ if (a.optional) continue; return {ok:false, why:`Choose a ${label}.`}; }
+        if (v==null || v===""){ if (a.optional) continue; return {ok:false, why:`Choose ${aOrAn(label)} ${label}.`}; }
         if (typeof v!=="string" || !a.options.some(o=>o.id===v && !o.missing)) return {ok:false, why:`That isn't one of the ${label} options.`};
         if (a.pick.distinct){
           if (taken.has(v)) return {ok:false, why:`${(a.options.find(o=>o.id===v)||{name:v}).name} is already chosen. This trait takes a different one for each rank.`};
@@ -5035,7 +5087,7 @@ const Engine = (() => {
     if (d.capBy==="ceiling" && d.start >= d.cap) return { ok:false, why:`${d.name} is at its highest starting rank, ${d.cap}.` };
     if (d.start < 1 && d.needs && !d.needs.met) return { ok:false, why:`${d.name} needs ${d.needs.name} ${d.needs.rank}.` };
     const bal = cp(ch);
-    if (bal && bal.left < powerRankCost()) return { ok:false, why:"No Character Points left." };
+    if (bal && bal.left < powerRankCost()) return { ok:false, why:powerShortWhy(bal.left) };
     ac.disciplines[id] = d.bought + 1;
     return { ok:true };
   }
@@ -5255,7 +5307,7 @@ const Engine = (() => {
     if (pl && row.cp >= pl.maxBoost) return { ok:false, why:boostReached(pl) };
     if (row.cap!=null && row.rank >= row.cap) return { ok:false, why:`${row.name} is at its highest starting rank, ${row.cap}.` };
     const bal = cp(ch);
-    if (bal && bal.left < powerRankCost()) return { ok:false, why:"No Character Points left." };
+    if (bal && bal.left < powerRankCost()) return { ok:false, why:powerShortWhy(bal.left) };
     ac.powerCp[id] = cur + 1;
     return { ok:true };
   }
@@ -5619,7 +5671,7 @@ const Engine = (() => {
     if (creation){
       if (i.free!==true){
         const bal = cp(ch);
-        if (bal && bal.left < powerRankCost()) return { ok:false, why:"No Character Points left." };
+        if (bal && bal.left < powerRankCost()) return { ok:false, why:powerShortWhy(bal.left) };
         boughtWithCp = true;
       }
     } else {
@@ -6691,7 +6743,7 @@ const Engine = (() => {
         const need = specializationNeed(ch), have = specializationIds(ch).length;
         const label = a.specialization.label || "Specialization";
         if (a.specialization.required !== false && have < need)
-          T(need>1 ? `Choose ${need} ${label}s (${have}/${need}).` : `Choose a ${label}.`);
+          T(need>1 ? `Choose ${need} ${label}s (${have}/${need}).` : `Choose ${aOrAn(label)} ${label}.`);
         if (have > need)
           E(need>1 ? `Too many ${label}s chosen (${have}/${need}).` : `Choose only one ${label}.`);
       }
@@ -6726,7 +6778,11 @@ const Engine = (() => {
       for (const o of specializationChosen(ch)){
         if (!o.requires) continue;
         const r = checkPrereqs(ch, o.requires);
-        for (const u of r.unmet) E(`${o.name} requires ${u}.`);
+        // Decision N: an unmet stat demand carries `fix:"stats"`, which the wizard's issue list turns into a button.
+        const statLines = new Set(unmetStatDemands(ch, o.requires).map(u=>`${u.key} ${u.need} (you have ${u.have})`));
+        for (const u of r.unmet){
+          out.push(statLines.has(u) ? {level:"error", msg:`${o.name} requires ${u}.`, fix:"stats"} : {level:"error", msg:`${o.name} requires ${u}.`});
+        }
       }
       const fp = focusedPicks(ch);
       if (fp){
@@ -11103,7 +11159,7 @@ const Engine = (() => {
     powerPool, basePowerState, placeBasePower, powerCpOf, powerCpSpent, powerCpState, buyPowerRank, buyDisciplineRank, optionChoices, setOptionPick, archetypeWeapons, painImmunity,
     feedView, feedGain, feed, goUnfed, goUnrested,
     // Creation: pools, costs, grants and the wizard's checks
-    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statFloor, raiseStatsToFloor, skillPool, skillSpent,
+    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statFloor, raiseStatsToFloor, raiseStatsToRequirements, powerShortWhy, skillPool, skillSpent,
     advSpent, disGranted, luckSpent, boostSpent, disciplineSpent, powerRankCost, cp, grants, effectTagsFor, validate,
     // Focused Skills and natural advantages (Decision 134)
     focusedSkillIds, focusedSkillSpec, focusedPicks, toggleFocusedPick, focusedPrice,

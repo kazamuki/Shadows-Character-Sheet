@@ -5879,7 +5879,7 @@ test("Decisions 215, 240: a buy CP can't cover is refused, and a power rank leav
   }
   assert.equal(toSpend, 0, "not enough Boost targets to drain the CP");
   assert.ok(Engine.cp(ch).left < Engine.powerRankCost() && Engine.cp(ch).left > 0);
-  assert.match(Engine.buyPowerRank(ch, "bestial-blessings", 1).why, /No Character Points left/);
+  assert.match(Engine.buyPowerRank(ch, "bestial-blessings", 1).why, /A power costs 5 CP; 4 left\./);   // Q2: 1–4 left says what a power costs
   // spendable("cp") is about what a point can still buy: LUCK, a stat, a skill. A power rank costs more than LUCK.
   assert.equal(Engine.spendable(ch, "cp"), Engine.canBoost(ch, "luck", "LUCK").ok || D.stats.some(s => Engine.canBoost(ch, "stat", s.id).ok) || D.skills.some(s => Engine.canBoost(ch, "skill", s.id).ok));
 });
@@ -15227,4 +15227,129 @@ test("O1: every write of trackers.san.loss goes through the one writer (Decision
   assert.equal(eng.length, 1, `writes outside sanSetLost: ${eng.map(([n, l]) => `${n}: ${l.trim()}`).join(" | ")}`);
   assert.match(eng[0][1], /ch\.trackers\.san\.loss = next;/);
   for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) assert.deepEqual(at(f), [], f);
+});
+
+// ── Q2: the stats step knows the archetype (Decision 333) ─────────────────
+const enforcer = (set = {}) => {
+  const ch = Engine.newCharacter();
+  ch.identity.archetype = "professional";
+  ch.creation.powerLevel = "street";
+  ch.archetypeChoices.specialization = ["enforcer"];
+  for (const [k, v] of Object.entries({ BOD: 7, REF: 7, MOB: 6, INT: 6, TECH: 5, COOL: 6, MAG: 3, EMP: 5, ...set })) ch.stats[k].base = v;
+  return ch;
+};
+const statLeft = c => Engine.statPool(c).total - Engine.statSpent(c);
+const statErrs = c => Engine.validate("archetype", c).filter(i => i.level === "error" && /requires/.test(i.msg));
+
+test("Q2: raising to the minimums spends as the steppers would", () => {
+  const ch = enforcer();
+  assert.equal(statLeft(ch), 6);
+  assert.equal(statErrs(ch).length, 2);
+  const r = Engine.raiseStatsToRequirements(ch);
+  assert.equal(r.ok, true);
+  same(r.raised, [{ id: "BOD", from: 7, to: 8 }, { id: "COOL", from: 6, to: 7 }]);
+  same(r.short, []);
+  assert.equal(statLeft(ch), 2);
+  assert.equal(statErrs(ch).length, 0);
+  // A Boost already bought counts toward the demand, and the fix doesn't pay for it twice.
+  const b = enforcer();
+  Engine.addBoost(b, "stat", "BOD", 1);
+  assert.equal(Engine.statValue(b, "BOD"), 8);
+  Engine.raiseStatsToRequirements(b);
+  assert.equal(b.stats.BOD.base, 7, "it paid for a point the Boost already gave");
+  assert.equal(b.stats.COOL.base, 7);
+});
+
+test("Q2: raising to the minimums stops where the pool does, and never lowers a stat", () => {
+  const ch = enforcer({ TECH: 6, MAG: 5, EMP: 6 });
+  assert.equal(statLeft(ch), 2);
+  const before = Object.fromEntries(Object.entries(ch.stats).map(([k, v]) => [k, v.base]));
+  const r = Engine.raiseStatsToRequirements(ch);
+  assert.equal(r.ok, true);
+  same(r.raised, [{ id: "BOD", from: 7, to: 8 }]);
+  same(r.short, [{ id: "COOL", need: 7, have: 6 }]);
+  for (const [k, v] of Object.entries(ch.stats)) assert.ok(v.base >= before[k], `${k} was lowered`);
+  same(Object.keys(before).filter(k => ch.stats[k].base !== before[k]), ["BOD"]);
+  // Totality: no pool yet, nothing unmet, no archetype, an unknown stat in the data.
+  const none = enforcer(); none.creation.powerLevel = null;
+  assert.equal(Engine.raiseStatsToRequirements(none).ok, false);
+  const met = enforcer({ BOD: 8, COOL: 7 });
+  assert.equal(Engine.raiseStatsToRequirements(met).ok, false);
+  const bare = Engine.newCharacter(); bare.creation.powerLevel = "street";
+  assert.equal(Engine.raiseStatsToRequirements(bare).ok, false);
+  const opt = D.archetypes.find(a => a.id === "professional").specialization.options.find(o => o.id === "enforcer");
+  const was = opt.requires.stats;
+  try {
+    opt.requires.stats = { BOD: 8, NOPE: 9 };
+    const odd = enforcer();
+    assert.doesNotThrow(() => Engine.raiseStatsToRequirements(odd));
+    assert.equal(odd.stats.BOD.base, 8);
+  } finally { opt.requires.stats = was; }
+});
+
+test("Q2: only an unmet stat demand's error carries the fix", () => {
+  const issues = Engine.validate("archetype", enforcer());
+  const reqs = issues.filter(i => /requires/.test(i.msg));
+  assert.equal(reqs.length, 2);
+  assert.ok(reqs.every(i => i.fix === "stats" && i.level === "error" && !i.todo));
+  assert.ok(issues.filter(i => !/requires/.test(i.msg)).every(i => i.fix === undefined), "a to-do carries a fix");
+  assert.ok(Engine.validate("archetype", enforcer({ BOD: 8, COOL: 7 })).every(i => i.fix === undefined));
+});
+
+test("Q2: a single pick of a label that starts with a vowel reads 'an'", () => {
+  const ch = Engine.newCharacter();
+  ch.identity.archetype = "arcanist"; ch.creation.powerLevel = "street";
+  const msgs = Engine.validate("archetype", ch).map(i => i.msg);
+  assert.ok(msgs.includes("Choose an Aberration."), msgs.join(" | "));
+  assert.ok(!msgs.includes("Choose a Aberration."));
+});
+
+test("Q2: no rule tag repeats its entry's description", () => {
+  const norm = s => String(s).trim().replace(/\s+/g, " ").toLowerCase();
+  const twins = [...D.advantages, ...D.disadvantages].filter(e => (e.grants || []).some(g => g.type === "rule" && norm(g.ruleText) === norm(e.description || "")));
+  same(twins.map(e => e.id), []);
+});
+
+test("Q2: a custom power with too few CP says what it costs and what's left", () => {
+  const ch = vampire("strigoi", { pl: "street", locked: false });
+  ch.advantages = [];
+  const cost = Engine.powerRankCost();
+  const drain = left => {
+    const luck = D.resources.luck.cpCostPerPoint, cap = Engine.powerLevel(ch).maxBoost;
+    let toSpend = Engine.cp(ch).left - left;
+    for (const t of [...D.stats.map(s => ["stat", s.id]), ...D.skills.map(s => ["skill", s.id])]) {
+      const n = Math.min(cap, toSpend);
+      if (n > 0) { Engine.addBoost(ch, t[0], t[1], n); toSpend -= n; }
+    }
+    assert.equal(toSpend, 0);
+  };
+  drain(2);
+  assert.ok(Engine.cp(ch).left === 2 && cost > 2);
+  assert.equal(Engine.addCustomPower(ch, { name: "Ghost", effect: "x" }, { creation: true }).why, `A power costs ${cost} CP; 2 left.`);
+  const b = vampire("strigoi", { pl: "street", locked: false });
+  b.advantages = [];
+  const drainTo0 = c => { const cap = Engine.powerLevel(c).maxBoost; let t = Engine.cp(c).left; for (const x of [...D.stats.map(s => ["stat", s.id]), ...D.skills.map(s => ["skill", s.id])]) { const n = Math.min(cap, t); if (n > 0) { Engine.addBoost(c, x[0], x[1], n); t -= n; } } return t; };
+  assert.equal(drainTo0(b), 0);
+  assert.equal(Engine.cp(b).left, 0);
+  assert.equal(Engine.addCustomPower(b, { name: "Ghost", effect: "x" }, { creation: true }).why, "No Character Points left.");
+});
+
+test("Q2 review: Set all to 4 is unchanged for a stat a trait caps, and the minimums' fix says why a capped stat stays short", () => {
+  // Set all to the floor reads main's rule: a Dwarf's MOB (max 3) still goes to 4.
+  const dw = Engine.newCharacter(); dw.creation.powerLevel = "street";
+  dw.disadvantages = [{ id: "dwarf", rank: 1, notes: "" }];
+  assert.equal(Engine.statMax(dw, "MOB").max, 3, "the Dwarf's cap moved");
+  const r = Engine.raiseStatsToFloor(dw);
+  assert.equal(dw.stats.MOB.base, 4);
+  same(r.short, []);
+  // A minimum a cap blocks: a Cleaner (REF 8) with Giant (REF max 5) and points to spare raises nothing and names the cap.
+  const cl = Engine.newCharacter(); cl.identity.archetype = "professional"; cl.creation.powerLevel = "street";
+  cl.archetypeChoices.specialization = ["cleaner"];
+  cl.disadvantages = [{ id: "giant", rank: 1, notes: "" }];
+  for (const [k, v] of Object.entries({ BOD: 6, REF: 5 })) cl.stats[k].base = v;
+  assert.ok(statLeft(cl) >= 3);
+  const c = Engine.raiseStatsToRequirements(cl);
+  assert.equal(c.ok, true);
+  assert.equal(cl.stats.REF.base, 5);
+  same(c.short, [{ id: "REF", need: 8, have: 5, cap: { max: 5, by: "Giant" } }]);
 });
