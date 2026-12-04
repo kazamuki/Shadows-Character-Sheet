@@ -1375,3 +1375,15 @@ test("Q1: a chip isn't a Tab stop: the field is the keyboard path, field, −, +
   assert.equal(tabbable[i + 1].dataset.step, "skill|archery|1", "+ doesn't follow the field");
   assert.equal(tabbable[i + 2].dataset.val, "skill|beam-weapons", "the next field isn't the third stop");
 });
+
+test("Q1: a field a redraw refocuses is selected, so the next digit replaces it", () => {
+  // An arrow press redraws the step and keepPlace puts focus back on the field before the handlers are bound.
+  const app = statsDraft({ BOD: D.statRules.base + 1 });
+  const f = typed(app, "stat|BOD");
+  f.focus();
+  f.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+  const g = typed(app, "stat|BOD");
+  assert.equal(app.doc.activeElement, g, "focus left the field");
+  assert.equal(g.selectionStart, 0);
+  assert.equal(g.selectionEnd, g.value.length, "the refocused field isn't selected");
+});

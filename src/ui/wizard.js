@@ -1167,6 +1167,9 @@ function bindMain(){
   });
   // A chip is a press like the stepper's buttons (J3): a typed value left in a field commits first, and the mousedown
   // keeps focus where it is so no blur and no redraw land between the press and its click.
+  // A redraw refocuses the field's twin (keepPlace) before these handlers are bound, so its focus never ran onfocus:
+  // a field holding focus as the handlers go on is selected here.
+  { const af = document.activeElement; if (af && af.matches && af.matches("[data-val]") && main.contains(af)) af.select(); }
   main.querySelectorAll("[data-qset]").forEach(b=>b.onmousedown=e=>{ if (dirtyField()) e.preventDefault(); });
   main.querySelectorAll("[data-qset]").forEach(b=>b.onclick=()=>{
     const want = b.dataset.qset, pending = dirtyField();
@@ -1505,7 +1508,7 @@ function typedCommit(f){
   if (target===Number(f.defaultValue)){ f.value=f.defaultValue; return false; }
   stepTo(key, target);
   const g=$("main") && $("main").querySelector(attrSel("data-val", key));
-  if (g){ g.value=g.defaultValue; if (document.activeElement===g) g.select(); }   // a value the buttons can't reach stops short, and the field shows where it stopped
+  if (g) g.value=g.defaultValue;   // a value the buttons can't reach stops short, and the field shows where it stopped
   announceField(key);
   return true;
 }
