@@ -5,8 +5,8 @@
 by Ken (2026-12-04, through the conductor): **Set all to 4 past a trait's cap**, Q2's reviewer's finding, and **the
 phone-check frame fixture, re-recorded**.
 
-**Status:** drafted 2026-12-04 by Claude (Opus), Q2's reviewer, at the conductor's request. **Not approved.** §4's
-questions are open.
+**Status:** drafted 2026-12-04 by Claude (Opus), Q2's reviewer, at the conductor's request. Ken answered QQ21–QQ25 (§4) the same
+day: **all Default**. **Approved by Ken 2026-12-04**, in the conductor's session ("All Default, approved").
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q4 follows, on the sheet.
 **Impeccable:** none (the plan's row). The two folds are *Fix* work and the re-record is tooling.
@@ -147,6 +147,7 @@ under *Rules the app enforces*, beside 162's.
 ## 4. Questions for Ken
 
 The plan's QQ1–QQ12 are answered. These are new, from the pre-flight. Each has a default; a blank is **Default**.
+**Answered by Ken, 2026-12-04: all five Default.**
 
 - **QQ21: A roll the dice can't make.** **Default:** an error that holds the lock, worded as the Stat Point roll's
   ("A 3d4 roll is 3 to 12. Enter what you rolled."). **Alternative:** only a blank roll holds the lock, as the plan's
