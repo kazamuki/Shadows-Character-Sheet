@@ -95,6 +95,10 @@ the book naming its Conditions.
 
 ## 5. How to run it
 
+**The plan is [`../plans/playtest-usability.md`](../plans/playtest-usability.md)**: these findings as sessions Q1–Q9,
+each with its own work order and questions. What follows was the audit's first sketch of it.
+
+
 - **Fixes as three batches,** one per surface, each a Fix-tier branch with its changelog lines and an app patch bump:
   the wizard (PT1–PT4), the sheet (PT7–PT9 and PT13's sheet half), GM mode (PT11, PT12 and PT13's GM half).
 - **Proposals as one-session work orders,** drafted and pre-flighted against `main`: PT5 is small, PT6 and PT10 are
