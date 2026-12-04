@@ -353,7 +353,7 @@ test("P19 9: the Expert mode toggle is in the header on every step of character 
 });
 
 test("P19 10: Expert mode folds the Stats step's descriptions and keeps every control", () => {
-  const on = onStep("professional", "street", "stats", ch => { ch.stats.BOD.base = 7; }, EXPERT);
+  const on = onStep("professional", "street", "stats", ch => { ch.stats[D.stats[0].id].base = 7; }, EXPERT);
   assert.deepEqual(on.errors, []);
   const rows = on.$$("#main .alloc-row");
   assert.equal(rows.length, D.stats.length);
@@ -382,7 +382,7 @@ test("P19 10: Expert mode folds the Stats step's descriptions and keeps every co
   assert.match(on.$("#main .pool").textContent, /Pool/);
   assert.ok(on.$("#main .dice-note") && !hiddenIn(on.$("#main .dice-note")), "the buy rule folded");
   // Off: the page is as it was, with no ? and nothing hidden.
-  const off = onStep("professional", "street", "stats", ch => { ch.stats.BOD.base = 7; });
+  const off = onStep("professional", "street", "stats", ch => { ch.stats[D.stats[0].id].base = 7; });
   assert.equal(off.$$("#main [data-fold], #main [data-foldbody]").length, 0);
   assert.ok(off.$$("#main .alloc-row .name small").every(s => !s.hidden));
   assert.equal(off.$$("#main .alloc-row .name small").filter(s => !s.classList.contains("next-cost")).length, 8);
@@ -432,7 +432,7 @@ test("P20a 5: the Stats step shows and enforces the cap", () => {
   assert.ok(upBtn(giant, "REF").disabled);
   assert.match(upBtn(giant, "BOD").closest(".alloc-row").textContent, /Max 11 \(Giant\)\./);
   giant.window.eval("applyStep('stat|BOD', 1)");
-  assert.equal(giant.window.eval("S.ch.stats.BOD.base"), 11);
+  assert.equal(giant.window.eval("S.ch.stats[D.stats[0].id].base"), 11);
   giant.window.eval("update()");
   assert.ok(upBtn(giant, "BOD").disabled, "BOD went past 11");
 });
@@ -1167,4 +1167,149 @@ test("J3: a typed value in one stepper survives a press on another stepper's +",
   assert.equal(statBase(app, "REF"), from + 3, "the typed value in REF was lost to a press on BOD");
   assert.equal(statBase(app, "BOD"), from + 1, "the press on BOD didn't land");
   assert.deepEqual(app.errors, []);
+});
+
+// ── Q1: the numbers take what you type (Decision 332) ───────────────
+// A stepper's field selects its value on focus, Enter moves on from a step with nothing to fix, and a skill row has
+// chips. jsdom can't show a click's mouseup clearing a selection: that part is proved in the dev preview.
+
+const stepTitle = app => app.$("#main .step-title").textContent;
+
+const pressEnter = (app, el) => { const e = new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }); el.dispatchEvent(e); return e; };
+
+const quickKeys = (app, key) => app.$$(`#main [data-qset^="${key}|"]`).map(b => Number(b.dataset.qset.split("|").pop()));
+
+test("Q1: a stepper's field selects its value when it takes focus, so a typed 7 replaces a 1", async () => {
+  const app = statsDraft({ BOD: 6 });
+  const f = typed(app, "stat|BOD");
+  f.focus();
+  assert.equal(f.selectionStart, 0, "the selection doesn't start at the value's first digit");
+  assert.equal(f.selectionEnd, f.value.length, "the selection doesn't span the value");
+  f.setRangeText("7", f.selectionStart, f.selectionEnd, "end");   // typing over a selection
+  assert.equal(f.value, "7", "typing didn't replace the value");
+  pressEnter(app, f);
+  await later(app);
+  assert.equal(statBase(app, "BOD"), 7);
+  const g = typed(app, "stat|BOD");
+  assert.equal(app.doc.activeElement, g, "focus left the field after the commit");
+  assert.equal(g.selectionEnd - g.selectionStart, g.value.length, "the refocused field isn't selected");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q1: Enter with a change commits it and stays on the step", async () => {
+  const app = statsDraft();
+  const title = stepTitle(app);
+  const f = setField(app, "stat|BOD", String(D.statRules.base + 1));
+  pressEnter(app, f);
+  await later(app);
+  assert.equal(statBase(app, "BOD"), D.statRules.base + 1);
+  assert.equal(stepTitle(app), title, "Enter with a change moved on");
+});
+
+test("Q1: Enter in a stepper's field with no change continues a step with nothing to fix", async () => {
+  const app = statsDraft();
+  const title = stepTitle(app);
+  assert.ok(!app.$('#main [data-nav="1"]').disabled, "Continue isn't open on this step; the test has nothing to prove");
+  pressEnter(app, typed(app, "stat|BOD"));
+  await later(app);
+  assert.notEqual(stepTitle(app), title, "Enter with nothing to commit didn't move on");
+  // text that isn't a number is a change attempted: it reverts and stays
+  const back = statsDraft();
+  const t2 = stepTitle(back);
+  pressEnter(back, setField(back, "stat|BOD", "x"));
+  await later(back);
+  assert.equal(stepTitle(back), t2, "a typed x moved on");
+});
+
+test("Q1: Enter in Name continues; with Continue disabled it doesn't", () => {
+  const empty = onStep("professional", "street", "concept", ch => { ch.identity.name = ""; });
+  const t = stepTitle(empty);
+  assert.ok(empty.$('#main [data-nav="1"]').disabled, "an empty Name leaves Continue open");
+  pressEnter(empty, empty.$('#main [data-id="name"]'));
+  assert.equal(stepTitle(empty), t, "Enter continued past an empty Name");
+  const named = onStep("professional", "street", "concept", ch => { ch.identity.name = "Probe"; });
+  pressEnter(named, named.$('#main [data-id="name"]'));
+  assert.notEqual(stepTitle(named), t, "Enter in Name didn't continue");
+});
+
+test("Q1: Continue says it answers to Enter", () => {
+  const app = statsDraft();
+  const b = app.$('#main [data-nav="1"]');
+  assert.equal(b.getAttribute("aria-keyshortcuts"), "Enter");
+  assert.equal(b.title, "Continue (Enter)");
+});
+
+test("Q1: Enter never continues from a textarea, the custom power form, a dialog or Review", () => {
+  const hist = onStep("professional", "street", "history", () => {});
+  const ht = stepTitle(hist);
+  pressEnter(hist, hist.$('#main textarea[data-id="history"]'));
+  assert.equal(stepTitle(hist), ht, "Enter in History moved on");
+  const cp = onStep("professional", "street", "character-points", () => {});
+  const field = cp.$("#main [data-pwcustom='name']");
+  if (field) { const ct = stepTitle(cp); pressEnter(cp, field); assert.equal(stepTitle(cp), ct, "Enter in the custom power form moved on"); }
+  const dlg = statsDraft();
+  const dt = stepTitle(dlg);
+  const d = dlg.doc.createElement("dialog"), i = dlg.doc.createElement("input");
+  i.type = "text"; d.appendChild(i); dlg.$("#main").appendChild(d);
+  pressEnter(dlg, i);
+  assert.equal(stepTitle(dlg), dt, "Enter in a dialog moved on");
+  const rev = onStep("professional", "street", "review", () => {});
+  const rt = stepTitle(rev);
+  const anyText = rev.$("#main input[type=text]");
+  if (anyText) pressEnter(rev, anyText);
+  assert.equal(stepTitle(rev), rt, "Enter on Review moved off it");
+  assert.deepEqual([hist, cp, dlg, rev].flatMap(a => a.errors), []);
+});
+
+test("Q1: a skill row's chips are 0, 2, 4 and its cap, each once and none above it", () => {
+  const street = onStep("professional", "street", "skills", () => {});
+  const cap = Engine.skillRankCap(draft(street), "stealth");
+  assert.deepEqual(quickKeys(street, "skill|stealth"), [...new Set([0, 2, 4, cap])].filter(v => v <= cap), "Street Level's chips");
+  const heroic = onStep("professional", "heroic", "skills", ch => { ch.archetypeChoices.specialization = ["mercenary"]; });
+  const fid = Engine.focusedSkillIds(draft(heroic))[0];
+  const fcap = Engine.skillRankCap(draft(heroic), fid);
+  assert.ok(fcap > 4, "the Focused Skill's cap isn't above 4; the test has nothing to prove");
+  assert.deepEqual(quickKeys(heroic, `skill|${fid}`), [...new Set([0, 2, 4, fcap])], "a Focused Skill's chips");
+  assert.match(street.$('#main [data-qset="skill|stealth|2"]').getAttribute("aria-label"), /^Set .+ to 2$/);
+});
+
+test("Q1: a chip sets the row through the buttons' presses and stops where the pool runs out", () => {
+  const app = onStep("professional", "street", "skills", ch => {
+    const total = Engine.skillPool(ch).total;
+    for (const s of D.skills) {
+      if (s.id === "stealth") continue;
+      const room = total - 3 - Engine.skillSpent(ch);
+      if (room <= 0) break;
+      ch.skills[s.id] = { rank: Math.min(4, room), ipe: 0 };
+    }
+  });
+  const left = () => Engine.skillPool(draft(app)).total - Engine.skillSpent(draft(app));
+  assert.equal(left(), 3, "the setup didn't leave 3 points");
+  const calls = [];
+  const real = app.window.announce;
+  app.window.announce = t => { calls.push(t); return real(t); };
+  app.click('#main [data-qset="skill|stealth|4"]');
+  assert.equal(draft(app).skills.stealth.rank, 3, "the 4 chip didn't stop at the pool");
+  assert.equal(typed(app, "skill|stealth").value, "3", "the stepper doesn't show where it stopped");
+  assert.equal(calls.length, 1, `announced ${calls.length} times`);
+  app.click('#main [data-qset="skill|stealth|0"]');
+  assert.equal(draft(app).skills.stealth?.rank ?? 0, 0, "the 0 chip didn't clear the row");
+  assert.equal(app.$('#main [data-qset="skill|stealth|0"]').getAttribute("aria-pressed"), "true");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q1: a value typed into the next field before the last commit lands is kept", async () => {
+  const app = statsDraft();
+  const [a, b] = D.stats.slice(0, 2).map(s => s.id);
+  const base = D.statRules.base;
+  const fa = setField(app, `stat|${a}`, String(base + 1));
+  const fb = typed(app, `stat|${b}`);
+  fb.focus();                                // Tab moved on
+  changeIn(app, fa);                         // the first field's commit is deferred a tick
+  fb.value = String(base + 2);               // ...and the next digit is typed before it lands
+  changeIn(app, fb);
+  await later(app);
+  const ch = stored(app, { locked: false });
+  assert.equal(ch.stats[a].base, base + 1, "the first value was lost");
+  assert.equal(ch.stats[b].base, base + 2, "the value typed into the next field was lost");
 });

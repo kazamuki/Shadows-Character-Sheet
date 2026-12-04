@@ -6246,6 +6246,20 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** cyberware lowers Maximum SAN (W90: it reads the same floor); a GM needs SAN below 10; Deighton rules a band's "−1" is a die.
      - **Built:** app 0.85.0, game data 0.62, no schema move, PR #429, O1. Log 2026-12-03.
 
+332. **A wizard stepper's field selects its value when it takes focus; Enter continues a step with nothing to fix; Skills has quick-set chips from 640px.**
+     *2026-12-03 · Ken + Claude · Touches: stepper(), the [data-val] binders, typedCommit, commitTyped, Continue, data-nav, bindMain's keydown, renderSkills, quickSet, Engine.skillRankCap, keepPlace (164), Decision 314, PT1, PT3*
+     - **Decided:** focusing a stepper's field, by Tab or by a click, selects its value, so a typed number replaces it. Enter in a single-line field continues to the next step when Continue is enabled: from a stepper's field only when it holds no change (an Enter with a change commits it, as 314 has it), and never from a textarea, a dialog, the spell picker, the custom-power form or Review. From 640px each skill row has chips for 0, 2, 4 and the row's cap, each value once and only those the row can be set to; a chip steps the row through the buttons' presses, as a typed number does.
+     - **Why:** the 2026-12-03 critique timed a veteran's Professional build at about 39 clicks and 67 keys, two thirds of them on Stats and Skills, and found a field that appended what was typed (a 1 became 71, then 10, spending 13 points with no word). Selecting on focus removes the trap at its root, which 314's no-error rule assumed.
+     - **Rejected:**
+       - A line when a typed value stops short ("Max is 10"): 314 rejected an error past a cap, and with the field selected the overshoot was the append, not the player (QQ13).
+       - Enter from any field, a stepper with a change included: it would skip the commit 314 gives Enter.
+       - Taking − and + out of the Tab order: it halves the Tabs, but the buttons are the keyboard user's visible path and the accessibility floor is WCAG 2.2 AA (QQ15).
+       - Chips on a phone: four 44px targets on 31 rows; a phone's player types, and the field now selects (QQ16).
+       - A bulk apply for the chips: 314's *Revisit if* makes that its own decision if stepping proves slow.
+     - **Replaces:** nothing. Extends 314 (what focus and Enter do in its field).
+     - **Revisit if:** a player loses a step to an Enter they didn't mean; or the chips' values don't match how players build at a real table.
+     - **Built:** app 0.86.0, no game-data or schema move, PR (this one), Q1. Log 2026-12-03.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data

@@ -210,6 +210,16 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 /* allocator rows */
 .alloc{display:grid; grid-template-columns:1fr auto auto; gap:8px 14px; align-items:center}
 .alloc-row{display:contents}
+/* Q1 (Decision 332): a skill's quick-set chips, from 640px; under it the row is the stepper alone. */
+.qset{display:none}
+@media (min-width:640px){
+  .alloc.skills{grid-template-columns:1fr auto auto auto}
+  .qset{display:inline-flex; gap:4px}
+  .qchip{min-width:28px; height:28px; padding:0 6px; font-family:var(--mono); font-size:.8rem; background:var(--panel-2); color:var(--text); border:1px solid var(--frame); border-radius:4px}
+  .qchip:hover:not([aria-pressed="true"]){background:var(--frame); color:var(--on-accent)}
+  .qchip[aria-pressed="true"]{border-color:var(--cyan); color:var(--cyan); cursor:default}
+  .qchip:focus-visible{outline:2px solid var(--cyan); outline-offset:1px}
+}
 /* W19: a picks block (Martial Arts styles) inside the grid spans every column.
    As one plain grid child it took one cell and shifted every later row over. */
 .alloc > .picks{grid-column:1 / -1}

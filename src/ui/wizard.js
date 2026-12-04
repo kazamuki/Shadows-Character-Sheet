@@ -126,6 +126,14 @@ function stepper(val, dataAttr, downOk, upOk, name, up = "Raise"){
     <input class="val" type="text" inputmode="numeric" pattern="-?[0-9]*" autocomplete="off" data-val="${dataAttr}" value="${val}" aria-label="${n}">
     <button data-step="${dataAttr}|1" ${upOk?"":"disabled"} aria-label="${esc(up)} ${n}">+</button></div>`;
 }
+// Q1 (Decision 332): quick-set chips, drawn from 640px up (CSS). 0, 2, 4 and the row's cap, each value once and none
+// above the cap. A press steps the row through the buttons' own presses (stepTo), as a typed number does.
+const quickValues = cap => [...new Set([0, 2, 4, cap])].filter(v => v<=cap);
+function quickSet(key, name, rank, cap){
+  const n = esc(name);
+  return `<div class="qset" role="group" aria-label="Set ${n}">${quickValues(cap).map(v=>
+    `<button type="button" class="qchip" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
+}
 // A stat a trait caps says so under its name, a price-like line Expert mode never folds (Decision 235).
 const capLine = t => t ? `<small class="next-cost stat-max">${esc(t)}</small>` : "";
 const statNameOf = id => (D.stats.find(s=>s.id===id)||{}).name || id;
@@ -184,7 +192,7 @@ function wizNav(stepId){
   const last = S.step===STEPS.length-1;
   return `${wizIssuesHtml(issues)}<div class="wiznav">
     ${S.step>0?`<button class="btn" data-nav="-1">Back</button>`:""}
-    ${!last?`<button class="btn primary" data-nav="1" ${errors?"disabled":""}>Continue</button>`:""}
+    ${!last?`<button class="btn primary" data-nav="1" aria-keyshortcuts="Enter" title="Continue (Enter)" ${errors?"disabled":""}>Continue</button>`:""}
     ${wizWhyHtml(issues)}
   </div>`;
 }
@@ -588,12 +596,13 @@ function renderSkills(){
   h += "@@BAR@@BAR";
   const cats = [["combat","Combat"],["utility","Utility"],["general","General"]], secs = sectionList("sk");
   for (const [cid,cname] of cats){
-    h += secs.sect(cname) + `<div class="alloc" data-filterable>`;
+    h += secs.sect(cname) + `<div class="alloc skills" data-filterable>`;
     for (const s of D.skills.filter(x=>x.category===cid)){
       const rank = ch.skills[s.id]?ch.skills[s.id].rank:0;
       const line = Engine.skillLine(ch, s.id), cap = Engine.skillRankCap(ch, s.id);
       h += `<div class="alloc-row">
         <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
+        ${quickSet("skill|"+s.id, s.name, rank, cap)}
         ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name)}
         <span class="mod ${line.trained?"pos":""}" title="check bonus">+${line.checkBonus}</span>
       </div>`;
@@ -1133,14 +1142,38 @@ function bindMain(){
   // the arrows step by one, through the same press the buttons make.
   // Leaving the field by Tab or a click elsewhere: the commit waits a tick, so focus has moved, and the redraw puts
   // focus on whatever the player went to (its twin), not on <body>.
+  // Q1 (Decision 332): a field takes focus with its value selected, so a typed number replaces it. A click's own
+  // mouseup would put the caret back, so the first mouseup after a click that gave it focus is let go; a click into a
+  // field already holding focus places the caret as usual.
   main.querySelectorAll("[data-val]").forEach(f=>{
-    f.onchange = () => setTimeout(() => typedCommit(f), 0);
+    f.onfocus = () => f.select();
+    f.onmousedown = () => { f._fresh = document.activeElement!==f; };   // a property: a data- attribute would change the key keepPlace finds the field by
+    f.onmouseup = e => { if (f._fresh){ e.preventDefault(); f._fresh = false; } };
+    f.onchange = () => setTimeout(() => commitTyped(f), 0);
     f.onkeydown = e => {
-      if (e.key==="Enter"){ e.preventDefault(); typedCommit(f); }
+      if (e.key==="Enter"){
+        e.preventDefault();
+        const held = f.value.trim()!==f.defaultValue;   // a change commits and stays (Decision 314); none moves on
+        typedCommit(f);
+        if (!held) continueByEnter();
+      }
       else if (e.key==="Escape"){ e.preventDefault(); f.value = f.defaultValue; }
       else if (e.key==="ArrowUp" || e.key==="ArrowDown"){ e.preventDefault(); pressOne(f, e.key==="ArrowUp" ? 1 : -1); }
     };
   });
+  main.querySelectorAll("[data-qset]").forEach(b=>b.onclick=()=>{
+    if (b.getAttribute("aria-pressed")==="true") return;
+    const i = b.dataset.qset.lastIndexOf("|"), key = b.dataset.qset.slice(0,i);
+    stepTo(key, Number(b.dataset.qset.slice(i+1)));
+    announceField(key);
+  });
+  // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
+  main.onkeydown = S.screen==="wizard" ? e => {
+    const t = e.target;
+    if (e.key!=="Enter" || e.defaultPrevented || !t || t.tagName!=="INPUT" || t.type!=="text" || t.dataset.val!==undefined) return;
+    if (t.closest("dialog, [data-pwcustom], .modal")) return;
+    e.preventDefault(); continueByEnter();
+  } : null;
   main.querySelectorAll("[data-stat-floor]").forEach(b=>b.onclick=()=>{
     const r = Engine.raiseStatsToFloor(ch);
     if (r.ok && r.short.length){
@@ -1448,14 +1481,31 @@ function pressOne(f, delta){
   if (pressKey(f.dataset.val, delta)) announceField(f.dataset.val);
 }
 // Enter or leaving the field. A field a redraw has replaced is stale: the new one is the stepper now.
+// Returns true when it committed a change.
 function typedCommit(f){
-  if (!f.isConnected) return;
+  if (!f.isConnected) return false;
   const key=f.dataset.val, text=f.value.trim();
-  if (!/^-?\d+$/.test(text)){ f.value=f.defaultValue; return; }   // not a whole number: no change, no message
+  if (!/^-?\d+$/.test(text)){ f.value=f.defaultValue; return false; }   // not a whole number: no change, no message
   const target=Number(text);
-  if (target===Number(f.defaultValue)){ f.value=f.defaultValue; return; }
+  if (target===Number(f.defaultValue)){ f.value=f.defaultValue; return false; }
   stepTo(key, target);
   const g=$("main") && $("main").querySelector(attrSel("data-val", key));
-  if (g) g.value=g.defaultValue;   // a value the buttons can't reach stops short, and the field shows where it stopped
+  if (g){ g.value=g.defaultValue; if (document.activeElement===g) g.select(); }   // a value the buttons can't reach stops short, and the field shows where it stopped
   announceField(key);
+  return true;
+}
+// Leaving a field: its commit redraws the step, which would swallow a number already typed into the next field (Q1).
+// So every field holding a typed value is noted first, and each is committed in turn on the page as the last left it.
+function commitTyped(f){
+  const main=$("main"); if (!main) return;
+  const held=[...main.querySelectorAll("[data-val]")].filter(g=>g===f || g.value.trim()!==g.defaultValue).map(g=>[g.dataset.val, g.value]);
+  for (const [key, text] of held){
+    const g=main.querySelector(attrSel("data-val", key)); if (!g) continue;
+    g.value=text; typedCommit(g);
+  }
+}
+// Enter on a step with nothing to fix: the same move Continue's click makes. Never on Review, which has no Continue.
+function continueByEnter(){
+  const b=$("main") && $("main").querySelector('[data-nav="1"]');
+  if (b && !b.disabled) b.click();
 }
