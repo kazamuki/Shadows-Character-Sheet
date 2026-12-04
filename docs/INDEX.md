@@ -49,7 +49,7 @@ authority and is never read front to back; §1 below says which section to open.
 | What a PR body says, section by section | `../.github/pull_request_template.md`; what each tier must touch stays in `../CLAUDE.md` |
 | How to report a security problem, or a conduct one | `../SECURITY.md` and `../CODE_OF_CONDUCT.md` (Ken is the contact for both) |
 | The public accessibility statement: the goal, how it's checked, known limits, how to report a barrier | `../ACCESSIBILITY.md` (the design floor itself stays in `../PRODUCT.md`) |
-| A finding by id (A1, B2, C3) | `audits/` — the dated audits; look the id up before working on it |
+| A finding by id (A1, B2, C3, PT1) | `audits/` — the dated audits; look the id up before working on it |
 
 **The trap worth naming:** `CHANGELOG.md` never describes upcoming work, and
 `log/shipped.md` is one line per batch. The *reasoning* for a batch — what it
@@ -69,6 +69,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `C`_n_ | Carried note — real but not yet actionable | C1–C3: rev 9 audit §3 · C4–C16: 2026-09-24 audit §6 |
 | `R`_n_ | Recommended practice — a proposal until Ken adopts it and it is numbered | 2026-09-24 audit §8 |
 | `AQ`_n_ | A question the 2026-09-24 audit raises for Ken | `plans/archive/audit-2026-09-remediation.md` §5 |
+| `PT`_n_ | Usability finding before the first open playtest, judged against `PRODUCT.md`'s yardstick (PT for playtest) | `audits/2026-12-03_playtest-usability-audit.md`: PT1–PT5 the wizard, PT6–PT9 the sheet, PT10–PT13 GM mode, PT14–PT21 held for after |
 | `GQ`_n_, `S`_n_ | A question GM mode (W29) raises for Scott, Deighton or Ken, and its sessions (S1–S21 the first plan's, S22 on the next one's) | GQ1–GQ30 and S1–S21: `plans/archive/gm-mode.md` §9 and §6 · GQ31 on and S22–S31: `plans/archive/gm-mode-next.md` §5 and §3 (closed 2026-12-03; S22, S12a and S17 are W183–W185) · S32 on: one-session orders, `plans/archive/gm-loose-ends.md` (S32, built 2026-12-03) |
 | `TQ`_n_, `T`_n_ | A question the characters-you-can-trust plan (W38, W147, W122) raises for Ken, and its sessions T1–T3 | `plans/archive/two-tabs-one-character.md` §5 and §6 |
 | `IQ`_n_, `I`_n_ | A question the motion plan (W62, closed) raised for Ken, and its sessions I1–I4 (I for impact: `M`, `V`, `G` and `B` were taken) | `plans/archive/motion.md` §5 and §3; IQ7–IQ10 in `plans/archive/motion/I1-what-it-changed.md` §4; IQ11–IQ17 in `plans/archive/motion/I2-the-nights-end.md` §4; IQ18–IQ25 in `plans/archive/motion/I3-across-the-table.md` §4; IQ26–IQ32 in `plans/archive/motion/I4-a-file-reads-in.md` §4 |
@@ -141,6 +142,25 @@ Each id is defined in exactly one place and referenced everywhere.
 | `C7`, `C12`, `C14`, `C15` | Fonts fell back offline; the dev server listened on every interface; releases built twice with generated notes; no fast test loop | closed | plan S5 · D137 (C7) · D138 (C14) |
 | `C5` | Carried note: `alert()`s | **closed** 2026-09-25 (Decision 139) | plan S6a |
 | `C6`, `C8`, `C9` | Carried notes: dead code, audit growth, orphans | **closed** 2026-09-25 (C8's undo half by Decision 142; its size half stays a watch: revisit past ~1 MB) | plan S7 · app 0.28.2 |
+
+**From the 2026-12-03 playtest usability audit.** Open unless marked; full text, severity and command in the audit.
+
+| Id | What | Status | Where |
+|---|---|---|---|
+| `PT1` | Wizard number fields don't select on focus; overflow clamps silently | **open** | Fix |
+| `PT2` | Stats come before the archetype minimums that give them meaning | **open** | Fix |
+| `PT3` | No fast path for the veteran: Enter to continue, quick-set skill chips | **open** | Fix |
+| `PT4` | Wizard quick minors (a/an, duplicate text, button names, two hints) | **open** | Fix |
+| `PT5` | A blank Çredits roll locks as Ç0 | **open** | proposal · extends D162 |
+| `PT6` | HP is lost on scroll: pinned vitals from 1280px, a sticky strip below | **open** | proposal · D35, D140, D160, D165 |
+| `PT7` | What a hit did is gone after six seconds | **open** | Fix |
+| `PT8` | What do I roll: a Skills filter, bigger totals, the roll on each spell card | **open** | Fix |
+| `PT9` | Sheet labels that contradict (Sanity, DOWN vs Lv 3, Reload) | **open** | Fix |
+| `PT10` | A new GM can't give an NPC stats from inside a fight: quick stats on the row | **open** | proposal · D174, D175, D188 |
+| `PT11` | What an NPC rolls isn't on its encounter row | **open** | Fix |
+| `PT12` | GM bugs a first table hits (UTC date, truncation, Find, toast, header) | **open** | Fix |
+| `PT13` | HP green while hurt, on the sheet and in GM mode; Hit vs Take | **open** | Fix |
+| `PT14–PT21` | Held for after the playtest: the lock toast, Expert mode, TOL, caster's Main, Last hit, GM phone row, GM leftovers, detector items | held | after the playtest |
 
 ### Open flags
 

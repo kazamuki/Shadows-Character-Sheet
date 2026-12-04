@@ -87,6 +87,7 @@ is the authority on a flag's full text.
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
+| **Playtest usability** — `audits/2026-12-03_playtest-usability-audit.md` | 📋 the wizard, the sheet and GM mode critiqued against `PRODUCT.md`'s yardstick: ten fixes (PT1–PT4, PT7–PT9, PT11–PT13) before the playtest, eight held | Ken: approve the three proposals, **PT5** (a blank Çredits roll blocks the lock), **PT6** (vitals always in view) and **PT10** (quick NPC stats on an encounter row). The fixes need nobody |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
 economics) are in `plans/archive/`.
