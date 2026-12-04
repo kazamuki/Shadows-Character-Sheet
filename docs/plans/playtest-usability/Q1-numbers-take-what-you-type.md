@@ -5,8 +5,8 @@
 type, and no fast path for the veteran.
 
 **Status:** drafted 2026-12-03 by Claude (Opus), the conductor, from the plan Ken answered the same day (QQ4 and QQ5:
-Default). **QQ13–QQ16 (§4) are new and wait on Ken.** Approved when Ken says so; the plan and this order merge
-together in #430.
+Default). Ken answered QQ13–QQ16 (§4) the same day: **all Default**. **Approved by Ken 2026-12-03**, in the
+conductor's session ("Let's take all defaults"); the plan and this order merge together in #430.
 **Branch:** the builder's own, cut from `main` once #430 has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3); Q2 comes after this one.
 **Impeccable:** `/impeccable harden the character creation wizard's number entry, for the veteran's fastest path`.
@@ -97,7 +97,7 @@ Skills has quick-set chips from 640px.**
 ## 4. Questions for Ken
 
 The plan's QQ4 (Enter) and QQ5 (the chips' values) are answered: Default. These four are new, from the pre-flight.
-A question left blank is answered **Default**.
+**Answered by Ken, 2026-12-03: all four Default.**
 
 - **QQ13: A line when a typed value stops short?** Decision 314 rejected an error past a cap. **Default: no**;
   selecting on focus removes the case the critique hit. Alternative: a quiet line under the stepper for a few
