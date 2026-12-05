@@ -27,7 +27,7 @@ own in the footer.
 ## [Unreleased] — app 0.87.1
 
 - **Lock & Export waits for your starting Çredits roll,** so a character can't lock with Ç0. A roll your dice can't make (13 on 3d4) is caught too.
-- **Set all to 4** stops a stat at the cap a trait gives it (a Dwarf's MOB at 3), instead of pushing it past.
+- **Set all to 4** stops a stat at the cap a trait gives it (a Dwarf's Mobility at 3), instead of pushing it past.
 - **On Stats, the panel of what each archetype asks now names every archetype's Focus Stats,** not only the Professional's subtypes. A subtype's card marks a stat you're short for in red.
 - **Picked a subtype your stats don't meet? Raise to meet the minimums** spends your Stat Points to meet it in one press. It only raises stats, never lowers one, and tells you what's still short.
 - An Arcanist reads "Choose an Aberration", Ambidextrous says its rule once, and a custom power you're short of Character Points for says what it costs.

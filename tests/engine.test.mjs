@@ -15360,13 +15360,41 @@ const q3Review = (pl, roll, mut) => {
   return Engine.validate("review", ch).filter(i => /Çredits roll|roll is/.test(i.msg));
 };
 
+// A Street Level Professional (Focused Skills) with every pool spent and the Çredits roll left blank, so the roll is the one thing
+// Review has left to ask for (Decision 334). Stats and skills go up round-robin while the pool pays; advantages are bought while CP last.
+const spentOnlyCredits = () => {
+  const ch = Engine.newCharacter();
+  ch.identity.name = "Spent"; ch.identity.archetype = "professional"; ch.creation.powerLevel = "street";
+  ch.archetypeChoices.specialization = ["focused-skills"];
+  ch.archetypeChoices.naturalAdvantages = [{ id: "danger-sense", rank: 2 }];
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const s of D.stats) if (!Engine.statAtCap(ch, s.id) && Engine.nextStatCost(ch, s.id) <= Engine.statPool(ch).total - Engine.statSpent(ch)) { ch.stats[s.id].base += 1; moved = true; }
+  }
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const s of D.skills) {
+      const cur = (ch.skills[s.id] || { rank: 0 }).rank;
+      if (cur < Engine.skillRankCap(ch, s.id) && Engine.skillSpent(ch) < Engine.skillPool(ch).total) { ch.skills[s.id] = Object.assign(ch.skills[s.id] || {}, { rank: cur + 1 }); moved = true; }
+    }
+  }
+  for (const a of D.advantages) {
+    if (Engine.cp(ch).left <= 0) break;
+    if (!Engine.canBuyAdvantage(ch, a)) continue;
+    ch.advantages.push({ id: a.id, rank: 1, notes: "" });
+    if (Engine.cp(ch).left < 0 || Engine.validate("character-points", ch).some(i => i.level === "error" && !i.todo)) ch.advantages.pop();
+  }
+  return ch;
+};
+
 test("Q3: a blank Çredits roll is a to-do that holds the lock", () => {
-  const pl = Engine.powerLevel(Object.assign(Engine.newCharacter(), { creation: { ...Engine.newCharacter().creation, powerLevel: "street" } }));
-  const got = q3Review("street", null);
-  assert.equal(got.length, 1);
-  assert.equal(got[0].level, "error");
-  assert.equal(got[0].todo, true);
-  assert.equal(got[0].msg, `Enter your starting Çredits roll (${pl.startingCredits.roll} × ${pl.startingCredits.multiplier}).`);
+  const ch = spentOnlyCredits(), pl = Engine.powerLevel(ch);
+  const errs = Engine.validate("review", ch).filter(i => i.level === "error");
+  assert.equal(errs.length, 1, errs.map(e => e.msg).join(" | "));
+  assert.equal(errs[0].todo, true);
+  assert.equal(errs[0].msg, `Enter your starting Çredits roll (${pl.startingCredits.roll} × ${pl.startingCredits.multiplier}).`);
+  ch.creation.rolls.credits = 7;
+  assert.equal(Engine.validate("review", ch).filter(i => i.level === "error").length, 0, "a roll its dice can make left an error");
 });
 
 test("Q3: a Çredits roll its dice can't make is wrong", () => {
