@@ -279,7 +279,7 @@ function renderStats(){
     <span class="die">${pool.base}+${pool.rollDie}</span>
     <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
     <span class="pool">Pool <b>${pool.total==null?"—":pool.total}</b> · Remaining <b>${pool.total==null?"—":left}</b></span>
-    <button class="btn sm" data-stat-floor ${pool.total==null || !D.stats.some(s=>ch.stats[s.id].base<floor) ? "disabled" : ""}>Set all to ${floor}</button>
+    <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
     <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
   </div>${note?`<p class="step-note">${esc(note)}</p>`:""}<div class="alloc">`;
   for (const s of D.stats){
@@ -1236,6 +1236,12 @@ function bindMain(){
     if (r.ok && r.short.length){
       const names = r.short.map(statNameOf);
       S.statNote = `Not enough Stat Points to bring ${names.length>1 ? names.slice(0,-1).join(", ")+" and "+names[names.length-1] : names[0]} up to ${Engine.statFloor()}.`;
+    }
+    if (r.ok && !r.short.length){
+      // Q3: a stat a trait caps under the floor stays at its cap; say so, since "every stat is at 4" would be wrong.
+      const capped = D.stats.filter(st=>ch.stats[st.id].base<Engine.statFloor() && Engine.statAtCap(ch, st.id))
+        .map(st=>{ const m = Engine.statMax(ch, st.id); return `${statNameOf(st.id)} at its cap of ${m.max} (${m.by})`; });
+      if (capped.length) S.statNote = `Every stat is at ${Engine.statFloor()}, ${capped.join(", ")}.`;
     }
     const note = S.statNote;
     update();

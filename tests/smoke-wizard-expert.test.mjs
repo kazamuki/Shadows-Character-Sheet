@@ -1562,3 +1562,62 @@ test("Q2 review: a toggle that is on is named by its visible word first ('Chosen
   starts(multi, "[data-spec]");
   assert.deepEqual(sub.errors.concat(dr.errors, fs.errors, multi.errors), []);
 });
+
+// ── Q3: no lock without the Çredits roll (PT5, Decision 334) ────────────
+
+// A Street Level Professional (Focused Skills) with every pool spent and the Çredits roll left blank, so the roll is the one thing
+// Review has left to ask for (Decision 334). Stats and skills go up round-robin while the pool pays; advantages are bought while CP last.
+const spentOnlyCredits = () => {
+  const ch = Engine.newCharacter();
+  ch.identity.name = "Spent"; ch.identity.archetype = "professional"; ch.creation.powerLevel = "street";
+  ch.archetypeChoices.specialization = ["focused-skills"];
+  ch.archetypeChoices.naturalAdvantages = [{ id: "danger-sense", rank: 2 }];
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const s of D.stats) if (!Engine.statAtCap(ch, s.id) && Engine.nextStatCost(ch, s.id) <= Engine.statPool(ch).total - Engine.statSpent(ch)) { ch.stats[s.id].base += 1; moved = true; }
+  }
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const s of D.skills) {
+      const cur = (ch.skills[s.id] || { rank: 0 }).rank;
+      if (cur < Engine.skillRankCap(ch, s.id) && Engine.skillSpent(ch) < Engine.skillPool(ch).total) { ch.skills[s.id] = Object.assign(ch.skills[s.id] || {}, { rank: cur + 1 }); moved = true; }
+    }
+  }
+  for (const a of D.advantages) {
+    if (Engine.cp(ch).left <= 0) break;
+    if (!Engine.canBuyAdvantage(ch, a)) continue;
+    ch.advantages.push({ id: a.id, rank: 1, notes: "" });
+    if (Engine.cp(ch).left < 0 || Engine.validate("character-points", ch).some(i => i.level === "error" && !i.todo)) ch.advantages.pop();
+  }
+  return ch;
+};
+
+test("Q3: Lock & Export waits for the Çredits roll", () => {
+  const half = spentOnlyCredits();
+  const app = boot({ storage: { "shadows.draft.v1": { ch: half, step: 7, maxReached: 7 } } });
+  card(app, "Spent").querySelector("[data-open]").click();
+  const lock = () => app.$("[data-lock]"), why = () => (app.$(".wiznav-why") || {}).textContent;
+  assert.equal(lock().disabled, true, "Lock was open with the roll blank");
+  assert.match(app.$("#wiz-issues").textContent, /Enter your starting Çredits roll \(3d4 × 100\)\./);
+  assert.equal(why(), "1 left to do");
+  type(app, '[data-roll="credits"]', "7");
+  assert.equal(lock().disabled, false, "a roll 3d4 can make left Lock off");
+  assert.equal(why(), undefined, "the nav still says something is left");
+  assert.equal(app.window.document.activeElement, app.$('[data-roll="credits"]'), "focus left the field");
+  type(app, '[data-roll="credits"]', "13");
+  assert.equal(lock().disabled, true, "13 on a 3d4 left Lock on");
+  assert.equal(why(), "1 to fix first");
+  assert.match(app.$("#wiz-issues").textContent, /A 3d4 roll is 3 to 12\. Enter what you rolled\./);
+  type(app, '[data-roll="credits"]', "");
+  assert.equal(lock().disabled, true);
+  assert.equal(why(), "1 left to do");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q3: a character locked with a blank roll still opens", () => {
+  const old = named("Before"); old.creation.rolls.credits = null;
+  assert.equal(old.creation.locked, true, "the fixture isn't locked");
+  const app = openSheet(old, "main");
+  assert.ok(app.$("#main h1"), "the sheet didn't open");
+  assert.deepEqual(app.errors, []);
+});

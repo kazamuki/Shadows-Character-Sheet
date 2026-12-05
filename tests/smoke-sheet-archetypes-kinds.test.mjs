@@ -456,7 +456,7 @@ test("print gives every archetype a page of its own: a written-in one's words, a
 });
 
 test("Decision 162: Review's Lock waits until every point that can buy something is spent", () => {
-  const half = named("Unspent"); half.creation.locked = false; half.skills = {};
+  const half = named("Unspent"); half.creation.locked = false; half.skills = {}; half.creation.rolls.credits = 7;   // a roll 3d4 can make (Q3)
   const app = boot({ storage: { "shadows.draft.v1": { ch: half, step: 7, maxReached: 7 } } });
   card(app, "Unspent").querySelector("[data-open]").click();
   const lock = () => app.$("[data-lock]");

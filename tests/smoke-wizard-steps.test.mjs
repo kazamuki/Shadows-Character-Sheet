@@ -1165,3 +1165,26 @@ test("P18 6b: a held tag reads the picks the picker reads: a natural row's answe
   const p = app.$$("#main .pick").find(x => x.querySelector("h2") && x.querySelector("h2").textContent === "Favored Skill");
   assert.equal(p.querySelector(".effects .etag.rule").textContent, general);
 });
+
+test("Q3: Set all to 4 with a Dwarf greys out once MOB is at its cap", async () => {
+  const floor = Engine.statFloor();
+  const app = onStep("professional", "street", "stats", ch => {
+    for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base;
+    ch.disadvantages = [{ id: "dwarf", rank: 1, notes: "" }];
+  });
+  const btn = () => app.$("[data-stat-floor]");
+  assert.equal(btn().disabled, false);
+  btn().focus();
+  app.click("[data-stat-floor]");
+  const b = baseOf(app), rest = D.stats.filter(s => s.id !== "MOB");
+  assert.equal(b.MOB, 3);
+  assert.deepEqual(rest.map(s => b[s.id]), rest.map(() => floor));
+  assert.equal(btn().disabled, true, "the button is live with nothing it can do");
+  assert.notEqual(app.doc.activeElement, app.doc.body, "focus fell to <body>");
+  const note = app.$("#main .roll-entry + .step-note");
+  assert.ok(note && note.textContent.includes(`${sName("MOB")} at its cap of 3 (Dwarf)`), note && note.textContent);
+  assert.equal(app.$$("#wiz-issues li").filter(li => /over .* max/.test(li.textContent)).length, 0, "an over-cap error after the press");
+  await new Promise(r => app.window.setTimeout(r, 60));
+  assert.match(app.$("#announcer").textContent, /at its cap of 3 \(Dwarf\)\. \d+ Stat Points left\.$/);
+  assert.deepEqual(app.errors, []);
+});

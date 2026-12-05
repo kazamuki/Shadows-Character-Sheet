@@ -4221,6 +4221,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Decision 78's warning-not-error line is about what the app can't check; 83's ledger states read the steps and are unchanged; 141's lock still asks nothing about the roster.
      - **Revisit if:** the CRB lets creation points carry into play, or a pool gains a sink `spendable` doesn't know.
      - **Built:** app 0.36.0; `engine.test.mjs` and `smoke.test.mjs`, each mutation-tested. Log 2026-10-01.
+     → **Superseded in part by Decision 334** — the Çredits roll holds the lock too.
 
 163. **Locking prints the TAG once: the barcode draws in, the number takes a stamp, a toast names the file, and focus lands on the name.**
      *2026-10-01 · Ken + Claude · Touches: Lock & Export, data-lock, intake, intakeHtml, intake-bars, issued, S.issued, issuedNow, exportChar, exportCharacter, notice, toast, appCopy.lockIssued, appCopy.lockIssuedTagless, Off grid, TAGless, Ghost TAG, focus, prefers-reduced-motion, W46*
@@ -6272,6 +6273,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 276 (the panel and the card) and 274 (an issue may carry a fix).
      - **Revisit if:** a demand comes to depend on something other than stats, or players press the fix and then re-spend on Stats anyway.
      - **Built:** app 0.87.0, no game-data or schema move, PR #433, Q2. Log 2026-12-04.
+
+334. **A starting Çredits roll left blank, or one its dice can't make, holds the lock.**
+     *2026-12-04 · Ken + Claude · Touches: validate, Review, creation.rolls.credits, startingCredits, diceRange, Lock & Export, data-lock, wiznav-why, raiseStatsToFloor, belowFloor, Decision 162, Decision 274, Decision 150, PT5*
+     - **Decided:** On Review, a blank Çredits roll is a to-do (an error with `todo: true`), so Lock & Export waits and the nav counts it. A roll outside what the power level's dice can make is a wrong-entry error, worded as the Stat Point roll's is ("A 3d4 roll is 3 to 12. Enter what you rolled."). The roll stays the player's, and the app never rolls it. A character locked before is untouched. Folded in as a Fix under 235: Set all to 4 stops a stat at its trait's cap (a Dwarf's MOB at 3) instead of pushing it past, and the button greys out once nothing else can rise.
+     - **Why:** the playtest audit locked a character at Ç0 with the warning on screen. The app can tell whether the roll is in, so Decision 162's test makes it an error. The Stat Point roll already worked this way (150).
+     - **Rejected:**
+       - Rolling for the player, or filling the average: every player roll is physical (Decision 11).
+       - A confirmation before the lock: 162.
+       - Keeping the warning: it is what let the Ç0 lock through.
+       - Accepting any number: the app knows a 3d4's range, as it knows a 1d10's.
+     - **Replaces:** Decision 162 in part: the lock waits for the Çredits roll as well as the points.
+     - **Revisit if:** the CRB gives a power level a flat starting Çredits amount, or no roll.
+     - **Built:** app 0.87.1, no game-data or schema move, PR #435, Q3. Log 2026-12-04.
 
 ## 5. Open Flags
 
