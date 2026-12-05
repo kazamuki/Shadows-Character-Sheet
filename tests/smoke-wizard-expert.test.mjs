@@ -1562,3 +1562,37 @@ test("Q2 review: a toggle that is on is named by its visible word first ('Chosen
   starts(multi, "[data-spec]");
   assert.deepEqual(sub.errors.concat(dr.errors, fs.errors, multi.errors), []);
 });
+
+// ── Q3: no lock without the Çredits roll (PT5, Decision 334) ────────────
+
+test("Q3: Lock & Export waits for the Çredits roll", () => {
+  // named() has other points unspent, so the lock stays held by them; the roll is what moves the count and the words.
+  const half = named("Rolling"); half.creation.locked = false; half.creation.rolls.credits = null;
+  const app = boot({ storage: { "shadows.draft.v1": { ch: half, step: 7, maxReached: 7 } } });
+  card(app, "Rolling").querySelector("[data-open]").click();
+  const lock = () => app.$("[data-lock]"), why = () => app.$(".wiznav-why").textContent;
+  const rollLine = () => /Enter your starting Çredits roll \(3d4 × 100\)\./.test(app.$("#wiz-issues").textContent);
+  assert.equal(lock().disabled, true, "Lock was open with the roll blank");
+  assert.ok(rollLine(), "the to-do isn't listed");
+  const [, n] = /^(\d+) left to do/.exec(why());
+  type(app, '[data-roll="credits"]', "7");
+  assert.ok(!rollLine(), "a roll 3d4 can make is still a to-do");
+  assert.equal(why(), `${n - 1} left to do`);
+  assert.equal(app.window.document.activeElement, app.$('[data-roll="credits"]'), "focus left the field");
+  type(app, '[data-roll="credits"]', "13");
+  assert.equal(lock().disabled, true, "13 on a 3d4 left Lock on");
+  assert.equal(why(), `${n} to fix first`);
+  assert.match(app.$("#wiz-issues").textContent, /A 3d4 roll is 3 to 12\. Enter what you rolled\./);
+  type(app, '[data-roll="credits"]', "");
+  assert.equal(lock().disabled, true);
+  assert.equal(why(), `${n} left to do`);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q3: a character locked with a blank roll still opens", () => {
+  const old = named("Before"); old.creation.rolls.credits = null;
+  assert.equal(old.creation.locked, true, "the fixture isn't locked");
+  const app = openSheet(old, "main");
+  assert.ok(app.$("#main h1"), "the sheet didn't open");
+  assert.deepEqual(app.errors, []);
+});

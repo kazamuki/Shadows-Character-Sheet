@@ -15334,15 +15334,13 @@ test("Q2: a custom power with too few CP says what it costs and what's left", ()
   assert.equal(Engine.addCustomPower(b, { name: "Ghost", effect: "x" }, { creation: true }).why, "No Character Points left.");
 });
 
-test("Q2 review: Set all to 4 is unchanged for a stat a trait caps, and the minimums' fix says why a capped stat stays short", () => {
-  // Set all to the floor reads main's rule: a Dwarf's MOB (max 3) still goes to 4.
+test("Q2 review (Q3 rule): Set all to 4 stops at a stat's trait cap, and the minimums' fix says why a capped stat stays short", () => {
   const dw = Engine.newCharacter(); dw.creation.powerLevel = "street";
   dw.disadvantages = [{ id: "dwarf", rank: 1, notes: "" }];
   assert.equal(Engine.statMax(dw, "MOB").max, 3, "the Dwarf's cap moved");
   const r = Engine.raiseStatsToFloor(dw);
-  assert.equal(dw.stats.MOB.base, 4);
+  assert.equal(dw.stats.MOB.base, 3);
   same(r.short, []);
-  // A minimum a cap blocks: a Cleaner (REF 8) with Giant (REF max 5) and points to spare raises nothing and names the cap.
   const cl = Engine.newCharacter(); cl.identity.archetype = "professional"; cl.creation.powerLevel = "street";
   cl.archetypeChoices.specialization = ["cleaner"];
   cl.disadvantages = [{ id: "giant", rank: 1, notes: "" }];
@@ -15352,4 +15350,60 @@ test("Q2 review: Set all to 4 is unchanged for a stat a trait caps, and the mini
   assert.equal(c.ok, true);
   assert.equal(cl.stats.REF.base, 5);
   same(c.short, [{ id: "REF", need: 8, have: 5, cap: { max: 5, by: "Giant" } }]);
+});
+
+// ── Q3: no lock without the Çredits roll (PT5, Decision 334) ──────────────────────────────────────
+
+const q3Review = (pl, roll, mut) => {
+  const ch = Engine.newCharacter(); ch.creation.powerLevel = pl; ch.creation.rolls.credits = roll;
+  if (mut) mut(ch);
+  return Engine.validate("review", ch).filter(i => /Çredits roll|roll is/.test(i.msg));
+};
+
+test("Q3: a blank Çredits roll is a to-do that holds the lock", () => {
+  const pl = Engine.powerLevel(Object.assign(Engine.newCharacter(), { creation: { ...Engine.newCharacter().creation, powerLevel: "street" } }));
+  const got = q3Review("street", null);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].level, "error");
+  assert.equal(got[0].todo, true);
+  assert.equal(got[0].msg, `Enter your starting Çredits roll (${pl.startingCredits.roll} × ${pl.startingCredits.multiplier}).`);
+});
+
+test("Q3: a Çredits roll its dice can't make is wrong", () => {
+  const range = id => { const m = /^(\d+)d(\d+)$/.exec(D.powerLevels.find(p => p.id === id).startingCredits.roll); return [+m[1], +m[1] * +m[2]]; };
+  for (const id of ["street", "wcd"]) {
+    const pl = D.powerLevels.find(p => p.id === id), [lo, hi] = range(id);
+    for (const bad of [lo - 1, 0, hi + 1]) {
+      const got = q3Review(id, bad);
+      assert.equal(got.length, 1, `${id} ${bad}`);
+      assert.equal(got[0].level, "error"); assert.ok(!got[0].todo, "a wrong entry is not a to-do");
+      assert.equal(got[0].msg, `A ${pl.startingCredits.roll} roll is ${lo} to ${hi}. Enter what you rolled.`);
+    }
+    for (const ok of [lo, hi]) assert.equal(q3Review(id, ok).length, 0, `${id} ${ok}`);
+  }
+});
+
+test("Q3: a power level with no Çredits roll asks for none", () => {
+  const pl = D.powerLevels.find(p => p.id === "street"), keep = pl.startingCredits;
+  try {
+    delete pl.startingCredits;
+    const ch = Engine.newCharacter(); ch.creation.powerLevel = "street";
+    let got; assert.doesNotThrow(() => { got = Engine.validate("review", ch); });
+    assert.ok(!got.some(i => /Çredits roll|roll is/.test(i.msg)));
+  } finally { pl.startingCredits = keep; }
+});
+
+test("Q3: Set all to 4 stops a stat at its trait's cap", () => {
+  const floor = Engine.statFloor();
+  const dw = Engine.newCharacter(); dw.creation.powerLevel = "street";
+  dw.disadvantages = [{ id: "dwarf", rank: 1, notes: "" }];
+  const capped = D.stats.map(s => s.id).filter(id => Engine.statMax(dw, id).by && Engine.statMax(dw, id).max < floor);
+  assert.ok(capped.length >= 1, "no stat is capped under the floor");
+  const r = Engine.raiseStatsToFloor(dw);
+  assert.equal(r.ok, true);
+  for (const s of D.stats) assert.equal(dw.stats[s.id].base, capped.includes(s.id) ? Engine.statMax(dw, s.id).max : floor, s.id);
+  same(r.short, []);
+  same(Engine.belowFloor(dw), []);
+  assert.equal(Engine.raiseStatsToFloor(dw).ok, false, "a second press is not ok");
+  assert.ok(!Engine.validate("stats", dw).some(i => /over .*max/.test(i.msg)), "an over-cap error follows the press");
 });

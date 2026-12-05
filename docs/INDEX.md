@@ -152,7 +152,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT2` | Stats come before the archetype minimums that give them meaning | **closed** | Q2 · D333 |
 | `PT3` | No fast path for the veteran: Enter to continue, quick-set skill chips | **closed** | Q1 · D332 |
 | `PT4` | Wizard quick minors (a/an, duplicate text, button names, two hints) | **closed** | Q2 · D333 |
-| `PT5` | A blank Çredits roll locks as Ç0 | **open** | Q3 · proposal · extends D162 |
+| `PT5` | A blank Çredits roll locks as Ç0 | **closed** | Q3 · Decision 334 · extends D162 |
 | `PT6` | HP is lost on scroll: pinned vitals from 1280px, a sticky strip below | **open** | Q6 · proposal · D35, D140, D160, D165 |
 | `PT7` | What a hit did is gone after six seconds | **open** | Q4 |
 | `PT8` | What do I roll: a Skills filter, bigger totals, the roll on each spell card | **open** | Q5 |
@@ -246,7 +246,8 @@ What a number *is*. Change one of these and characters change.
 - **157** *(Starting LUCK and power ranks — W37)* — Everyone starts with 4 LUCK, bought LUCK on top; a power rank costs 5 CP at creation, every power's, Disciplines included (`boostRules.cpPerPowerRank`), capped by Max Power Rank. → **superseded in part by 218, 264 and 265**
 - **218** *(LUCK and the Max Character Point Boost — sheet-wishlist P7, W65, W66)* — LUCK bought with CP is held to the cap like a stat or skill (the starting 4 is outside it); `canBoost` is the one check; an unlocked character over it can't lock, a locked file is never touched, Admin is uncapped; "Max Boost" is renamed everywhere a player reads it.
 - **152** *(Classification — F13)* — Every archetype is Mortal or Supernatural (`classifications`); a Mortal buys every Advantage, a Supernatural only the 15 Universal ones; Disadvantages are open to all. `canPurchaseAdvantages` is gone; `Engine.canBuyAdvantage` is the one reader.
-- **162** *(Spend every point — W57)* — Review's points left are errors while `Engine.spendable` finds something they can buy, so Lock waits; a point that fits nowhere only warns; each step still only warns.
+- **162** *(Spend every point — W57)* — Review's points left are errors while `Engine.spendable` finds something they can buy, so Lock waits; a point that fits nowhere only warns; each step still only warns. → **superseded in part by 334**
+- **334** *(No lock without the Çredits roll — Q3, PT5)* — `validate("review")` makes a blank Çredits roll a `todo` error and a roll outside `diceRange` of the power level's dice a wrong-entry error, so Lock waits; a power level with no roll asks for none. `raiseStatsToFloor` stops a stat at a trait's cap (neither raised past it nor short) and `belowFloor` is the Stats button's `disabled`. Extends 162, 274 and 150.
 - **14** — IP costs: stat increase = current value ×10; skill rank = 5× current (Focused 3×); skills/powers cap at rank 10 via... → **superseded in part by 97**
 - **16** *(Phase 2)* — Ranked Advantages cost cost per rank (Archery Master rank 2 = 12 CP).
 - **18** *(Phase 2)* — Arcanist focus-stat bonus may push a stat past 10; the modifier curve extrapolates +1 per point above 10. → **superseded in part by 98** → **superseded in part by 197**

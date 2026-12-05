@@ -1048,17 +1048,24 @@ const Engine = (() => {
     for (let v = R.base; v <= R.max; v++) if (Number(m[String(v)]) >= 0) return v;
     return R.max;
   }
-  // "Set all to the floor": raise each stat below it, in stat order, one point
-  // at a time as the stepper would, while the pool pays for the next point.
+  // The stats "Set all to the floor" can still raise: below the floor, and not stopped by a trait's cap (Q3). The Stats
+  // button reads this for its `disabled`, so it and raiseStatsToFloor can't drift.
+  function belowFloor(ch){
+    const floor = statFloor();
+    return D().stats.filter(s => ch.stats[s.id].base < floor && !statAtCap(ch, s.id)).map(s => s.id);
+  }
+  // "Set all to the floor": raise each stat below it, in stat order, one point at a time as the stepper would, while
+  // the pool pays for the next point. A stat a trait caps under the floor goes to the cap and is neither raised past
+  // it nor short (Decision 235: the cap binds creation).
   function raiseStatsToFloor(ch){
     const pool = statPool(ch);
     if (!pool || pool.total==null) return {ok:false, why:"Enter your Stat Point roll first."};
     const floor = statFloor(), stats = D().stats;
-    if (!stats.some(s => ch.stats[s.id].base < floor)) return {ok:false, why:"Every stat is already there."};
+    if (!belowFloor(ch).length) return {ok:false, why:"Every stat is already there."};
     const targets = {};
     for (const s of stats) targets[s.id] = floor;
-    const r = raiseBases(ch, targets, pool);
-    return {ok:true, raised:r.raised.map(x=>x.id), short:r.short.map(x=>x.id)};
+    const r = raiseBases(ch, targets, pool, true);
+    return {ok:true, raised:r.raised.map(x=>x.id), short:r.short.filter(x=>!statAtCap(ch, x.id)).map(x=>x.id)};
   }
   // One loop for both raises (Decision N): each stat in stat order goes up one point at a time, as the stepper
   // would, while the pool pays for the next point. `targets` is {statId: targetBase}. It writes only `base`, never
@@ -6909,7 +6916,13 @@ const Engine = (() => {
       }
     }
     if (stepId==="review"){
-      if (ch.creation.rolls.credits==null) W(`Enter your starting Çredits roll (${pl?pl.startingCredits.roll+" × "+pl.startingCredits.multiplier:""}).`);
+      // Decision N: the Çredits roll is the player's, and the lock waits for it, as it does for the Stat Point roll (150).
+      const cr = pl && pl.startingCredits;
+      if (cr){
+        const rng = diceRange(cr.roll), roll = ch.creation.rolls.credits;
+        if (roll==null) T(`Enter your starting Çredits roll (${cr.roll} × ${cr.multiplier}).`);
+        else if (rng && (roll < rng[0] || roll > rng[1])) E(`A ${cr.roll} roll is ${rng[0]} to ${rng[1]}. Enter what you rolled.`);
+      }
       // Decision 162: a step only warns of points left, so the player can
       // move freely; the lock needs them spent while any can still buy.
       for (const s of ["power-level","concept","stats","archetype","skills","character-points"])
@@ -11159,7 +11172,7 @@ const Engine = (() => {
     powerPool, basePowerState, placeBasePower, powerCpOf, powerCpSpent, powerCpState, buyPowerRank, buyDisciplineRank, optionChoices, setOptionPick, archetypeWeapons, painImmunity,
     feedView, feedGain, feed, goUnfed, goUnrested,
     // Creation: pools, costs, grants and the wizard's checks
-    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statFloor, raiseStatsToFloor, raiseStatsToRequirements, powerShortWhy, skillPool, skillSpent,
+    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statFloor, belowFloor, raiseStatsToFloor, raiseStatsToRequirements, powerShortWhy, skillPool, skillSpent,
     advSpent, disGranted, luckSpent, boostSpent, disciplineSpent, powerRankCost, cp, grants, effectTagsFor, validate,
     // Focused Skills and natural advantages (Decision 134)
     focusedSkillIds, focusedSkillSpec, focusedPicks, toggleFocusedPick, focusedPrice,
