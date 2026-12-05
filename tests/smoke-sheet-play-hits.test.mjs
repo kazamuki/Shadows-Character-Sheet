@@ -1703,21 +1703,23 @@ test("Q4: Main's Pain card says DOWN when Health does", () => {
 
 test("Q4: every HP readout takes Pain's tone", () => {
   // The six readouts that draw HP (the GM's seat copy draws the sheet with these same functions).
+  let cls = {};   // each readout's classes, from the last tone() call: the down case reads them
   const tone = (damage, mod) => {
     const ch = lockedCharacter(); ch.trackers.damage = damage; if (mod) mod(ch);
-    const out = {};
+    const out = {}; cls = {};
+    const take = (k, el) => { cls[k] = el.classList; out[k] = el.classList.contains("hurt"); };
     const tabs = openSheet(ch, "trackers");
-    out.pill = tabs.$(".vpill.hp").classList.contains("hurt");
-    out.trk = tabs.$(".trk .big").classList.contains("hurt");
+    take("pill", tabs.$(".vpill.hp"));
+    take("trk", tabs.$(".trk .big"));
     const pin = tabs.$('#vdrawer [data-vpop="hp"] .v');
     assert.ok(pin, "no HP row in the pinned panel");
-    out.row = pin.classList.contains("hurt");
+    take("row", pin);
     tabs.click('[data-vpop="hp"]');
-    out.pop = tabs.$(".pop-now .big").classList.contains("hurt");
+    take("pop", tabs.$(".pop-now .big"));
     tabs.click("[data-pophit]");
-    out.hit = tabs.$(".hit-now .big").classList.contains("hurt");
+    take("hit", tabs.$(".hit-now .big"));
     const main = openSheet(ch, "main");
-    out.main = main.$(".cond.hp, .cond.hp.danger").classList.contains("hurt");
+    take("main", main.$(".cond.hp, .cond.hp.danger"));
     return out;
   };
   const hurt = tone(10);
@@ -1726,6 +1728,9 @@ test("Q4: every HP readout takes Pain's tone", () => {
   for (const [k, v] of Object.entries(calm)) assert.notEqual(v, true, `${k} turned at Pain 0`);
   const down = tone(25);
   for (const [k, v] of Object.entries(down)) assert.notEqual(v, true, `${k} turned when DOWN`);
+  // DOWN keeps today's classes (example 8): the pill and Main's card danger, the pinned row over, the rest bad.
+  const downCls = { pill: "danger", row: "over", main: "danger", pop: "bad", trk: "bad", hit: "bad" };
+  for (const [k, c] of Object.entries(downCls)) assert.ok(cls[k].contains(c), `${k} lost its down class (${c}) at DOWN`);
   const ago = tone(0, ch => ch.trackers.conditions.push({ id: "agonized" }));
   for (const [k, v] of Object.entries(ago)) assert.notEqual(v, true, `${k} turned for Agonized at full HP (QQ26)`);
 });
