@@ -443,9 +443,9 @@ function hitOutcome(ch, input, choices){
     const added = (ap.added||[]).map(id=>{ const d = Engine.conditionById(id);
       return d ? { id, name:d.name, location: d.location ? r.location : undefined } : null; }).filter(Boolean);
     const deathMark = !!(r.patch && r.patch.deathMark);
-    const o = { hp:{ from:pb.hpLeft, to:pa.hpLeft, total }, pain:{ from:pb.level, to:pa.level, state:pa },
+    const o = { hp:{ from:pb.hpLeft, to:pa.hpLeft, total }, pastZero:{ from:pb.pastZero||0, to:pa.pastZero||0 }, pain:{ from:pb.level, to:pa.level, state:pa },
                 down: !!pa.down, wentDown: !!pa.down && !pb.down, added, deathMark };
-    o.changed = o.hp.from!==o.hp.to || o.pain.from!==o.pain.to || !!pa.down!==!!pb.down || added.length>0 || deathMark;
+    o.changed = o.hp.from!==o.hp.to || o.pain.from!==o.pain.to || !!pa.down!==!!pb.down || added.length>0 || deathMark || o.pastZero.to!==o.pastZero.from;
     return o;
   } catch(e){ return null; }
 }
@@ -453,11 +453,16 @@ function hitOutcome(ch, input, choices){
 // preview ('long') names the HP left and the Pain's penalty. Never a second builder of the same summary.
 function hitOutcomeParts(o, long){
   const p = [];
-  if (o.down) p.push(long ? `DOWN · ${o.hp.to} / ${o.hp.total} HP` : `−${o.hp.from-o.hp.to} HP · DOWN`);
-  else if (long) p.push(`${o.hp.to} / ${o.hp.total} HP`);
-  else if (o.hp.to!==o.hp.from) p.push(`−${o.hp.from-o.hp.to} HP`);
-  if (long ? (o.pain.to>=1 && !o.down) : o.pain.to!==o.pain.from) p.push(long ? `Pain Level ${o.pain.to} (${painPenaltyLine(o.pain.state,false)})` : `Pain ${o.pain.to}`);
-  if (o.added.length) p.push(o.added.map(a=>a.name).join(", "));
+  if (long) p.push(o.down ? `DOWN · ${o.pastZero.to>0 ? o.pastZero.to+" past zero" : o.hp.to+" / "+o.hp.total+" HP"}` : `${o.hp.to} / ${o.hp.total} HP`);
+  else {
+    // The short form says what moved: HP only when it did, DOWN only when this hit put the character there.
+    if (o.hp.to!==o.hp.from) p.push(`−${o.hp.from-o.hp.to} HP`);
+    if (o.wentDown) p.push("DOWN");
+    if (o.pastZero.to>o.pastZero.from) p.push(`${o.pastZero.to-o.pastZero.from} past zero`);   // the sheet's own words (Ken, PR #438)
+  }
+  if (!o.down && (long ? o.pain.to>=1 : o.pain.to!==o.pain.from)) p.push(long ? `Pain Level ${o.pain.to} (${painPenaltyLine(o.pain.state,false)})` : `Pain ${o.pain.to}`);
+  if (o.added.length) p.push(o.added.map(a=>{ const l = a.location && Engine.locationById(a.location);
+    return l ? `${a.name} (${String(l.name).toLowerCase()})` : a.name; }).join(", "));
   if (o.deathMark) p.push(long ? "a Death Mark" : "Death Mark");
   return p;
 }

@@ -1292,8 +1292,9 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   box-shadow:0 6px 24px rgba(5,10,22,.45); font-size:.86rem; animation:toastIn .18s ease-out}
 .toast[hidden]{display:none}
 .toast .toast-msg{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-/* A wrapping message keeps a readable measure: the toast sits at left:50%, so without it a long hit shrinks to a sliver. */
-.toast .toast-msg.wrap{white-space:pre-line; min-width:min(320px, calc(100vw - 150px))}
+/* A wrapping message makes the toast as wide as its words, up to its max: at left:50% it would otherwise shrink to a sliver. */
+.toast .toast-msg.wrap{white-space:pre-line}
+.toast:has(> .toast-msg.wrap){width:max-content}
 /* A file reads in (Decision 319, I4): a panel under the header, over the page that just opened. No state rule to outrank: over the
    sticky bars (20–30) and the footer (40), under the header (60), the scrims (70), the toast (75) and the drawer and Help (80). */
 .readout{position:fixed; left:50%; transform:translateX(-50%); z-index:55; box-sizing:border-box; width:min(36rem, calc(100vw - 32px));

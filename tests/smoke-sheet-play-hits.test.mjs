@@ -1734,3 +1734,55 @@ test("Q4: every HP readout takes Pain's tone", () => {
   const ago = tone(0, ch => ch.trackers.conditions.push({ id: "agonized" }));
   for (const [k, v] of Object.entries(ago)) assert.notEqual(v, true, `${k} turned for Agonized at full HP (QQ26)`);
 });
+
+test("Q4 review: a hit on someone already DOWN says its past zero, and nothing about HP or DOWN or Pain", () => {
+  const ch = lockedCharacter(); ch.trackers.damage = 25;
+  const app = openSheet(ch, "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "10"); setHit(app, "atZero", "fail");
+  assert.match(afterBlock(app), /After this hit: DOWN · 10 past zero · Dying/);
+  app.click("[data-hitapply]");
+  assert.equal(activeChar(app).audit.at(-1).label, "Hit: 10 Ballistic → 10 through · 10 past zero · Dying");
+  // Ken (PR #438): a hit on someone already DOWN says its past zero, in the sheet's own words, in the panel and the log.
+  // Past zero alone (the check not yet answered, so no Condition yet) is still a change: `changed` can't rest on Dying.
+  const ch3 = lockedCharacter(); ch3.trackers.damage = 25;
+  const app3 = openSheet(ch3, "trackers");
+  const o3 = app3.window.eval('hitOutcome(S.ch, { damage: "10", damageType: "ballistic", category: "regular" }, {})');
+  assert.equal(o3.added.length, 0);
+  assert.equal(o3.changed, true, "a hit on someone already DOWN, with nothing else changed, reads as no change");
+  // A hit that takes the last HP says DOWN once, with the HP it took and no Pain beside it.
+  const app2 = openSheet(lockedCharacter(), "trackers");
+  app2.click("[data-hitopen]");
+  setHit(app2, "damage", "25"); setHit(app2, "atZero", "fail");
+  app2.click("[data-hitapply]");
+  assert.match(activeChar(app2).audit.at(-1).label, /^Hit: 25 Ballistic → 25 through · −25 HP · DOWN(?! · Pain)/);
+  assert.deepEqual([...app.errors, ...app2.errors, ...app3.errors], []);
+});
+
+test("Q4 review: a body-part Condition in the words is named where it landed, as its checkbox is", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "category", "massive"); setHit(app, "damage", "10"); setHit(app, "location", "left-arm");
+  const box = app.$('[data-hitcond="injured"]');
+  assert.ok(box, "no Injured box on a Massive hit");
+  assert.match(box.closest("label").textContent, /Injured \(left arm\)/);
+  box.checked = true; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.match(afterBlock(app), /Injured \(left arm\)/);
+  app.click("[data-hitapply]");
+  assert.match(activeChar(app).audit.at(-1).label, /· Injured \(left arm\)/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: hitOutcome is total: a hit that doesn't resolve is null, a hostile one never throws, an unknown Condition is left out", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  const run = js => app.window.eval(js);
+  assert.equal(run('hitOutcome(S.ch, { damage: "10", damageType: "nope", category: "regular" }, {})'), null, "an unknown damage type");
+  assert.equal(run('hitOutcome(S.ch, { damage: "", damageType: "ballistic", category: "regular" }, {})'), null, "no damage");
+  assert.doesNotThrow(() => run('hitOutcome(S.ch, { damage: NaN, damageType: "ballistic", category: "regular" }, { conditions: ["no-such-condition", null, 5] })'));
+  assert.doesNotThrow(() => run('(() => { const c = clone(S.ch); c.trackers.conditions.push({ id: "no-such-condition" }, null); c.trackers.damage = NaN; return hitOutcome(c, { damage: "5", damageType: "ballistic", category: "regular" }, { shock: "fail", conditions: ["no-such-condition"] }); })()'));
+  const words = run(`(() => { const real = Engine.applyHit; Engine.applyHit = (c, i, ch) => { const r = real(c, i, ch); r.added = ["no-such-condition", "bleeding"]; return r; };
+    try { return hitOutcomeWords(hitOutcome(S.ch, { damage: "20", damageType: "ballistic", category: "regular" }, {})); } finally { Engine.applyHit = real; } })()`);
+  assert.match(words, /Bleeding/);
+  assert.doesNotMatch(words, /undefined|no-such/);
+  assert.deepEqual(app.errors, []);
+});
