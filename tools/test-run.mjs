@@ -1,5 +1,7 @@
 // Which tests to run, and where (Decision 321). NOT part of the shipped app: a classic Node script, no dependency.
 //
+//   node tools/test-run.mjs all | fast
+//       every test file (npm test), or the fast four (npm run test:fast)
 //   node tools/test-run.mjs area <sheet|table|wizard> [--list]
 //       the fast four plus that area's files; runs them, or with --list only prints them
 //   node tools/test-run.mjs shard <i>/<n>
@@ -12,6 +14,11 @@
 //       runs each file alone and rewrites tests/timings.json (seconds, one decimal, sorted by name)
 //
 // Deterministic: ties break by file name. A file missing from tests/timings.json weighs UNTIMED seconds.
+//
+// Every run here (all, fast, area) runs at most JOBS test files at once, not Node's default of one per CPU thread less one:
+// on a 12-thread machine that was 11 jsdom processes per verify, and a builder and a reviewer verifying together doubled it.
+// SHADOWS_TEST_JOBS=<n> overrides it for one shell or for good (2 to keep the machine quiet, more to go faster).
+// CI's shards call `node --test` themselves and are not capped here.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -23,6 +30,17 @@ const TIMINGS = join(TESTS, "timings.json");
 
 export const UNTIMED = 60;
 export const SHARDS = 4;
+export const JOBS = 4;
+
+// How many test files run at once: SHADOWS_TEST_JOBS when it is a whole number from 1 up, JOBS otherwise.
+export function jobs(env = process.env) {
+  const raw = env.SHADOWS_TEST_JOBS;
+  if (raw === undefined || String(raw).trim() === "") return JOBS;
+  const n = Number(String(raw).trim());
+  if (Number.isInteger(n) && n >= 1) return n;
+  console.error(`SHADOWS_TEST_JOBS="${raw}" isn't a whole number from 1 up; running ${JOBS} at a time`);
+  return JOBS;
+}
 
 // The inner loop's four: engine, rules, docs and build (npm run test:fast).
 export const FAST = ["engine.test.mjs", "rules.test.mjs", "docs.test.mjs", "build.test.mjs"];
@@ -75,7 +93,7 @@ export function isDocsOnly(paths) {
 const rel = f => `tests/${f}`;
 
 function run(files) {
-  const r = spawnSync(process.execPath, ["--test", ...files.map(rel)], { cwd: ROOT, stdio: "inherit" });
+  const r = spawnSync(process.execPath, ["--test", `--test-concurrency=${jobs()}`, ...files.map(rel)], { cwd: ROOT, stdio: "inherit" });
   return r.status === null ? 1 : r.status;
 }
 
@@ -96,6 +114,8 @@ function timeAll() {
 
 function main(argv) {
   const [cmd, ...rest] = argv;
+  if (cmd === "all") return run(testFiles());
+  if (cmd === "fast") return run(FAST);
   if (cmd === "area") {
     const files = areaFiles(rest[0]);
     if (rest.includes("--list")) { console.log(files.map(rel).join("\n")); return 0; }
@@ -118,7 +138,7 @@ function main(argv) {
   }
   if (cmd === "docs-only") return isDocsOnly(rest) ? 0 : 1;
   if (cmd === "time") return timeAll();
-  console.error("usage: test-run.mjs area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time");
+  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time");
   return 2;
 }
 
