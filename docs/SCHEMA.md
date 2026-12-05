@@ -6285,7 +6285,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Accepting any number: the app knows a 3d4's range, as it knows a 1d10's.
      - **Replaces:** Decision 162 in part: the lock waits for the Çredits roll as well as the points.
      - **Revisit if:** the CRB gives a power level a flat starting Çredits amount, or no roll.
-     - **Built:** app 0.87.1, no game-data or schema move, PR #PRN, Q3. Log 2026-12-04.
+     - **Built:** app 0.87.1, no game-data or schema move, PR #435, Q3. Log 2026-12-04.
 
 ## 5. Open Flags
 
