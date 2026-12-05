@@ -51,7 +51,7 @@ every number is correct, and the player or GM has to go and get it.
 | Q1 | The wizard's numbers take what you type ([order](playtest-usability/Q1-numbers-take-what-you-type.md), approved 2026-12-03, QQ13–QQ16: all Default; **built**, Decision 332) | PT1, PT3 | `harden` | Rule or shape (light) | — |
 | Q2 | Stats that know the archetype, and the wizard's minors ([order](playtest-usability/Q2-stats-that-know-the-archetype.md), approved 2026-12-04, QQ17–QQ20 all Default; **built**, Decision 333) | PT2, PT4 | `clarify`, `harden` | Rule or shape (light) | Q1 |
 | Q3 | No lock without the Çredits roll, plus Set all to 4 past a trait's cap and the phone-check fixture re-recorded (Ken, folded in 2026-12-04) ([order](playtest-usability/Q3-no-lock-without-the-credits-roll.md), approved 2026-12-04, QQ21–QQ25 all Default; **built**, Decision 334) | PT5 | — | Rule or shape | Q2 |
-| Q4 | What that hit did, and labels that agree ([order](playtest-usability/Q4-what-that-hit-did.md), drafted 2026-12-04, QQ26–QQ28 for Ken) | PT7, PT9, PT13 (the sheet's half) | `clarify`, `polish` | Fix | — |
+| Q4 | What that hit did, and labels that agree ([order](playtest-usability/Q4-what-that-hit-did.md), approved 2026-12-04, QQ26–QQ28 all Default) | PT7, PT9, PT13 (the sheet's half) | `clarify`, `polish` | Fix | — |
 | Q5 | What do I roll | PT8 | `typeset`, `clarify` | Fix | Q4 |
 | Q6 | HP that never scrolls away | PT6 | `layout` (a shape first) | Rule or shape | Q5 |
 | Q7 | An NPC's rolls on its row, and the first table's bugs | PT11, PT12, PT13 (GM mode's half) | `layout`, `harden` | Fix | Q4 (the HP scale) |

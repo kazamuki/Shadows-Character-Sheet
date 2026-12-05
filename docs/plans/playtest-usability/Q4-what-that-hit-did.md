@@ -4,8 +4,9 @@
 of [the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): what a hit did is gone with its
 six-second toast; three sheet labels contradict the state they show; HP stays calm green while hurt.
 
-**Status:** drafted 2026-12-04 by Claude (Opus), Q3's reviewer, at the conductor's request. **Not yet approved**:
-Ken answers QQ26–QQ28 (§4) and approves.
+**Status:** drafted 2026-12-04 by Claude (Opus), Q3's reviewer, at the conductor's request. Ken answered QQ26–QQ28 (§4)
+the same day: **all Default**. **Approved by Ken 2026-12-04**, in the conductor's session ("Approve", each question
+answered with its recommended default).
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q5 follows, on the sheet; **Q7 reuses this order's HP
 tone** (§8, §9) for GM mode's rows and seats.
