@@ -353,7 +353,7 @@ function sheetVitalsBar(ch){
   // W45: one row that scrolls sideways on a phone; the toggle sits outside
   // it, so what opens the full panel (and Pin) is never scrolled away.
   let h=`<div class="vbar" aria-label="Vitals"><div class="vbar-row scroll-row" data-row="vbar">`;
-  h+=pill((pain.down?"hp danger":"hp")+landedCls("hp"),"health","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}<small>/${hp.total}</small>`,"hp");
+  h+=pill((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"health","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}<small>/${hp.total}</small>`,"hp");
   h+=pill((pain.level?"danger":"")+landedCls("pain"),"pain","Pain",pain.down?"DOWN":(pain.level?`Lv ${pain.level} <small>${signed(pain.skillPenalty)}</small>`:"&mdash;"),"pain");
   const cs=Engine.conditionState(ch);
   if (cs.active.length) h+=pill(cs.isHelpless?"danger":"","","Cond",cs.isHelpless?"HELPLESS":`${cs.active.length}`,"cond");
@@ -385,7 +385,7 @@ function vitalsPanelHtml(ch){
   h += `<div class="vgroup">`;
   // Each one the vitals bar opens, this opens too, to the left (Decision 160).
   const cs=Engine.conditionState(ch);
-  h += vrow("HP", (pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft))+" / "+hp.total, pain.down?"over":"hp", "", "hp");
+  h += vrow("HP", (pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft))+" / "+hp.total, pain.down?"over":"hp"+hpTone(pain, Engine.hlState(ch)), "", "hp");
   h += vrow("Pain", pain.down?"DOWN":"Lv "+pain.level+(pain.level?" ("+signed(pain.skillPenalty)+" skill)":""), pain.level?"over":"", "", "pain");
   if (cs.active.length) h += vrow("Cond", cs.isHelpless?"HELPLESS":cs.active.length, "over", "", "cond");
   h += vrow("SAN", countHtml("san", san.current)+" / "+san.max+"%", san.band?"over":"", "", "san");
@@ -541,10 +541,10 @@ function renderShMain(){
   // to pin, this is how the panel gets there (CSS shows it from 1280px).
   h += `<div class="main-pin"><button class="btn ghost" data-vitals-pin-main>Pin vitals</button></div>`;
   h += `<div class="cond-grid">`;
-  h += cond(`hp ${pain.down?"danger":""}${landedCls("hp")}`,"Health","health",
+  h += cond(`hp ${pain.down?"danger":hpTone(pain, Engine.hlState(ch)).trim()}${landedCls("hp")}`,"Health","health",
     `${countHtml("hp", pain.hpLeft)}<small>/${hp.total}</small>`, pain.down?"DOWN"+(pain.pastZero?" · "+pastZeroText(pain):""):`${hp.levels} HL × ${hp.hpPer}`, null, hlMiniHtml(ch), "hp");
   h += cond(`${pain.level?"danger":""}${landedCls("pain")}`,"Pain","pain",
-    pain.level?`Lv ${pain.level}`:"—", (pain.level?painPenaltyLine(pain,false)+(painWhyLine(pain)?` · ${esc(painWhyLine(pain))}`:""):(painWhyLine(pain)?`no penalties · ${esc(painWhyLine(pain))}`:"no penalties"))
+    pain.down?"DOWN":pain.level?`Lv ${pain.level}`:"—", (pain.level?painPenaltyLine(pain,false)+(painWhyLine(pain)?` · ${esc(painWhyLine(pain))}`:""):(painWhyLine(pain)?`no penalties · ${esc(painWhyLine(pain))}`:"no penalties"))
       + (held.held.length ? `<br>${esc(holdingSentence(held))}` : ""), null, "", "pain");
   h += vitalVerbsHtml(ch);     // W42: its own row, straight under Health and Pain
   h += cond(`san ${san.band?"danger":""}`,"Sanity","sanity",
@@ -1270,7 +1270,7 @@ function hitPending(st, r){
 function hitModalParts(ch){
   const st=S.hit, r=Engine.resolveHit(ch, hitInput(st)), pain=Engine.painState(ch), hp=Engine.health(ch);
   const pending=hitPending(st, r);
-  const body=`<div class="hit-now"><span class="big ${pain.down?"bad":"hp"}">${pain.hpLeft} / ${hp.total} HP</span>
+  const body=`<div class="hit-now"><span class="big ${pain.down?"bad":"hp"}${hpTone(pain, Engine.hlState(ch))}">${pain.hpLeft} / ${hp.total} HP</span>
       <span class="sub">${esc(pain.label)}</span></div>${hlTrackHtml(ch)}` + hitPanelHtml(ch, r);
   const foot=`${pending?`<span class="modal-note hitwhy">${esc(pending)}</span>`:""}
     <button class="btn" data-hitcancel="1">Cancel</button>
@@ -1386,6 +1386,11 @@ function hitPanelHtml(ch, r){
         P.conditions.map(id=>{ const d=Engine.conditionById(id);
           return `<label class="check"><input type="checkbox" data-hitcond="${esc(id)}" ${on(id)?"checked":""}> ${esc(d.name)}${
             d.location?` (${esc(locName(r.location))})`:""}</label>`; }).join("") + `</div>`;
+    }
+    // Q4 (PT7): what Apply will leave, read from the character after the hit (a copy; nothing is written here).
+    if (!r.immuneBy){
+      const o=hitOutcome(ch, hitInput(st), hitChoices(st, r));
+      if (o && o.changed) h+=`<p class="hitafter" data-hitafter><b>After this hit:</b> ${esc(hitOutcomeWords(o, true))}</p>`;
     }
   }
   return h + `</div>`;
@@ -1646,9 +1651,9 @@ function vitalVerbsHtml(ch){
 }
 // O1 (W134): the SAN the loss has taken, never past the floor, and the line that says so when it stops there.
 const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.current<=san.floor;
-  return `<button class="btn sm" data-san="-1">−1 loss</button>
+  return `<button class="btn sm" data-san="-1">Regain 1</button>
     <input type="number" min="0" data-sanset value="${san.lost}" aria-label="SAN lost">
-    <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>+1 loss</button>${
+    <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>Lose 1</button>${
     floored ? `<span class="sub" id="san-floor" data-sanfloor>${esc((D.sanityRules||{}).floorText||"")}</span>` : ""}`; };
 // The band that applies (0540, "Where your Head Sits"): its effect while you are in it, and Minor Insanity named, never held.
 function sanBandHtml(ch, san){
@@ -1761,7 +1766,7 @@ function vitalPopover(ch, key){
   const pain=Engine.painState(ch), hp=Engine.health(ch);
   const now = (big, cls, sub, fl) => `<div class="pop-now"${fl?` data-float="${esc(fl)}"`:""}><span class="big ${cls}">${big}</span>${sub?`<span class="sub">${sub}</span>`:""}</div>`;
   if (key==="hp") return { title:"Health",
-    html: now(`${countHtml("hp", pain.hpLeft)} / ${hp.total} HP`, pain.down?"bad":"hp", esc(pain.label)+(pain.pastZero?" · "+pastZeroText(pain):""), "hp") + damageStepperHtml(ch) + Engine.surgeable(ch).map(x=>surgeHtml(ch, x.id)).join("") +
+    html: now(`${countHtml("hp", pain.hpLeft)} / ${hp.total} HP`, pain.down?"bad":"hp"+hpTone(pain, Engine.hlState(ch)), esc(pain.label)+(pain.pastZero?" · "+pastZeroText(pain):""), "hp") + damageStepperHtml(ch) + Engine.surgeable(ch).map(x=>surgeHtml(ch, x.id)).join("") +
       `<div class="trk-actions"><button class="btn sm primary" data-pophit>Take a hit</button>
        <button class="btn sm" data-popgo="trackers">Recovery on Trackers</button></div>` };
   if (key==="pain" || key==="cond") return { title:"Pain & Conditions",
@@ -1837,7 +1842,7 @@ function renderShTrackers(){
   // Damage. The headline is HP left, so the stepper says Heal and Hurt
   // rather than signs on the damage total it edits (W11).
   h += `<div class="trk" data-float="hp"><h2>Damage</h2>
-    <span class="big ${pain.down?"bad":"hp"}${landedCls("hp")}">${countHtml("hp", pain.hpLeft)} / ${hp.total} HP</span>
+    <span class="big ${pain.down?"bad":"hp"+hpTone(pain, hs)}${landedCls("hp")}">${countHtml("hp", pain.hpLeft)} / ${hp.total} HP</span>
     ${pain.down?'<span class="chip pain">DOWN</span>':""}${pain.pastZero?`<span class="sub pastzero">${pastZeroText(pain)}</span>`:""}
     ${damageStepperHtml(ch)}
     <span class="sub">${hp.levels} Health Levels × ${hp.hpPer} HP. ${pain.hlLost} HL lost.${
@@ -2537,7 +2542,7 @@ function roundsHtml(l, capacityText){
   return `<span class="rounds${r.left===0?" empty":""}" title="Rounds left of ${r.max}">${r.left}<small>/${r.max}</small></span>
     <span class="fire">${modes.map(f=>`<button class="btn sm" data-fire="${l.index}|${esc(f.id)}" ${r.left<f.rounds?"disabled":""}
       aria-label="Fire ${esc(f.name)}, ${f.rounds} round${f.rounds===1?"":"s"}" title="${esc(f.name)}: ${f.rounds} round${f.rounds===1?"":"s"}">${esc(f.id||"−1")}</button>`).join("")}
-    <button class="btn sm${l.reloadFrom && !l.reloadFrom.carried && !l.reloadFrom.parts?" dry":""}" data-reload="${l.index}" ${r.spent || (l.reloadFrom && l.reloadFrom.swap)?"":"disabled"} title="${esc(reloadTitle(l.reloadFrom))}">Reload</button></span>${
+    <button class="btn sm" data-reload="${l.index}" ${r.spent || (l.reloadFrom && l.reloadFrom.swap)?"":"disabled"} title="${esc(reloadTitle(l.reloadFrom))}">Reload</button></span>${
     l.loaded?`<span class="loaded" title="Loaded">${esc(l.loaded.name)}</span>`:""}`;
 }
 // W30: what Reload takes from, and how much of it is on the sheet.
@@ -4087,7 +4092,8 @@ function bindHitModal(body, foot){
     if (hitPending(st, r)) return;          // the footer already says why
     const choices=hitChoices(st, r);
     S.hit=null;
-    commit("damage", hitLabel(r), ()=>{ Engine.applyHit(ch, input, choices); });
+    const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
+    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : ""), ()=>{ Engine.applyHit(ch, input, choices); }, { wrap:true });
     closeModal();
   });
 }
@@ -4184,7 +4190,7 @@ function bindVitalControls(root){
   root.querySelectorAll("[data-san]").forEach(b=>b.onclick=()=>{
     const d=Number(b.dataset.san);
     if (b.disabled) return;
-    commit("san", `SAN loss ${signed(d)}`, ()=>{ Engine.sanLoss(ch, d); });
+    commit("san", d<0 ? `Regain ${-d} Sanity` : `Lose ${d} Sanity`, ()=>{ Engine.sanLoss(ch, d); });
   });
   const ss=root.querySelector("[data-sanset]");
   if (ss) ss.onchange=()=>{ const v=Math.max(0,Number(ss.value)||0), to=Engine.setSanLost(clone(ch), v).to; commit("san", `Set SAN loss → ${to}`, ()=>{ Engine.setSanLost(ch, v); }); };

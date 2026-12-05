@@ -1592,3 +1592,197 @@ test("O1 15: entering a band moves its line once; Undo and a recovery never do",
   assert.equal(app.$(".sanband.sanbandin"), null, "Undo never beats");
   assert.deepEqual(app.errors, []);
 });
+
+// ── Q4: what that hit did, and labels that agree (PT7, PT9, PT13) ─────
+
+const hitText = app => app.$("[data-hitpanel]").textContent.replace(/\s+/g, " ");
+const afterBlock = app => { const el = app.$("[data-hitafter]"); return el ? el.textContent.replace(/\s+/g, " ") : null; };
+
+test("Q4: Take a hit's last block says what Apply will leave", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  assert.equal(afterBlock(app), null, "a block with no hit to read");
+  setHit(app, "damage", "20");
+  assert.match(afterBlock(app), /After this hit: 5 \/ 25 HP · Pain Level 1 \(−1 skill/);
+  assert.doesNotMatch(afterBlock(app), /Unconscious/, "a Shock Check not yet marked adds its Conditions");
+  setHit(app, "shock", "fail");
+  const bleeding = app.$('[data-hitcond="bleeding"]');
+  assert.ok(bleeding, "no Bleeding box");
+  bleeding.checked = true; bleeding.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.match(afterBlock(app), /Unconscious, Prone, Bleeding/);
+  assert.equal(activeChar(app).trackers.damage, 0, "something was written before Apply");
+  assert.deepEqual(activeChar(app).trackers.conditions, [], "a Condition was written before Apply");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: a Condition that adds Pain moves the preview's Pain", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "10"); setHit(app, "damageType", "energy");
+  assert.match(afterBlock(app), /Pain Level 1 /);
+  const ag = app.$('[data-hitcond="agonized"]');
+  assert.ok(ag, "no Agonized box on a 10 Energy hit");
+  ag.checked = true; ag.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.match(afterBlock(app), /Pain Level 2 /, "the band alone says 1; the Condition adds one");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: a hit's toast and its Activity Log line say what it did", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "20"); setHit(app, "shock", "fail");
+  const bleeding = app.$('[data-hitcond="bleeding"]');
+  bleeding.checked = true; bleeding.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  app.click("[data-hitapply]");
+  const want = "Hit: 20 Ballistic → 20 through · −20 HP · Pain 1 · Unconscious, Prone, Bleeding";
+  assert.equal(activeChar(app).audit.at(-1).label, want);
+  const msg = app.$("#undotoast .toast-msg");
+  assert.equal(msg.textContent, want);
+  assert.ok(msg.classList.contains("wrap"), "the toast cuts a long hit at the edge of a phone");
+  app.click("[data-toastundo]");
+  const undone = app.$("#undotoast .toast-msg");
+  assert.equal(undone.textContent, "Undone: " + want);
+  assert.ok(undone.classList.contains("wrap"), "the Undone toast cuts the hit");
+  app.click('[data-sec="progression"]');
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: the Activity Log shows the hit's outcome", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "20"); setHit(app, "shock", "pass");
+  app.click("[data-hitapply]");
+  app.click('[data-sec="progression"]');
+  assert.match(app.$("#main").textContent, /Hit: 20 Ballistic → 20 through · −20 HP · Pain 1/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: a hit that changes nothing reads as it did", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "0");
+  assert.equal(afterBlock(app), null, "a hit that changes nothing drew a last block");
+  assert.doesNotMatch(hitText(app), /After this hit/);
+  // A hit that changes nothing records no action, so there's no log line; its label is what an Undo toast would read.
+  assert.equal(app.window.eval('hitLabel(Engine.resolveHit(S.ch, hitInput(S.hit)))'), "Hit: 0 Ballistic → 0 through");
+  const n = activeChar(app).audit.length;
+  app.click("[data-hitapply]");
+  assert.equal(activeChar(app).audit.length, n, "a hit that changes nothing recorded an action");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: Sanity's buttons say Regain 1 and Lose 1, and the log agrees", () => {
+  const ch = lockedCharacter(); ch.trackers.san.loss = 10;
+  const app = openSheet(ch, "trackers");
+  assert.equal(app.$('[data-san="1"]').textContent, "Lose 1");
+  assert.equal(app.$('[data-san="-1"]').textContent, "Regain 1");
+  app.click('[data-san="1"]');
+  assert.equal(activeChar(app).trackers.san.loss, 11);
+  assert.equal(activeChar(app).audit.at(-1).label, "Lose 1 Sanity");
+  app.click('[data-san="-1"]');
+  assert.equal(activeChar(app).trackers.san.loss, 10);
+  assert.equal(activeChar(app).audit.at(-1).label, "Regain 1 Sanity");
+  // The popover draws the same function.
+  app.click('[data-sec="main"]');
+  app.click('[data-vpop="san"]');
+  assert.equal(app.$('#vpop [data-san="1"]').textContent, "Lose 1");
+  app.click('#vpop [data-san="1"]');
+  assert.equal(activeChar(app).audit.at(-1).label, "Lose 1 Sanity");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: Main's Pain card says DOWN when Health does", () => {
+  const ch = lockedCharacter(); ch.trackers.damage = 25;
+  const app = openSheet(ch, "main");
+  const card = app.$('.cond[data-vpop="pain"] .big');
+  assert.ok(card, "no Pain card on Main");
+  assert.equal(card.textContent.trim(), "DOWN");
+  const mid = lockedCharacter(); mid.trackers.damage = 10;
+  assert.match(openSheet(mid, "main").$('.cond[data-vpop="pain"] .big').textContent, /Lv 1/);
+});
+
+test("Q4: every HP readout takes Pain's tone", () => {
+  // The six readouts that draw HP (the GM's seat copy draws the sheet with these same functions).
+  let cls = {};   // each readout's classes, from the last tone() call: the down case reads them
+  const tone = (damage, mod) => {
+    const ch = lockedCharacter(); ch.trackers.damage = damage; if (mod) mod(ch);
+    const out = {}; cls = {};
+    const take = (k, el) => { cls[k] = el.classList; out[k] = el.classList.contains("hurt"); };
+    const tabs = openSheet(ch, "trackers");
+    take("pill", tabs.$(".vpill.hp"));
+    take("trk", tabs.$(".trk .big"));
+    const pin = tabs.$('#vdrawer [data-vpop="hp"] .v');
+    assert.ok(pin, "no HP row in the pinned panel");
+    take("row", pin);
+    tabs.click('[data-vpop="hp"]');
+    take("pop", tabs.$(".pop-now .big"));
+    tabs.click("[data-pophit]");
+    take("hit", tabs.$(".hit-now .big"));
+    const main = openSheet(ch, "main");
+    take("main", main.$(".cond.hp, .cond.hp.danger"));
+    return out;
+  };
+  const hurt = tone(10);
+  for (const [k, v] of Object.entries(hurt)) assert.equal(v, true, `${k} didn't turn at Pain 1`);
+  const calm = tone(4);
+  for (const [k, v] of Object.entries(calm)) assert.notEqual(v, true, `${k} turned at Pain 0`);
+  const down = tone(25);
+  for (const [k, v] of Object.entries(down)) assert.notEqual(v, true, `${k} turned when DOWN`);
+  // DOWN keeps today's classes (example 8): the pill and Main's card danger, the pinned row over, the rest bad.
+  const downCls = { pill: "danger", row: "over", main: "danger", pop: "bad", trk: "bad", hit: "bad" };
+  for (const [k, c] of Object.entries(downCls)) assert.ok(cls[k].contains(c), `${k} lost its down class (${c}) at DOWN`);
+  const ago = tone(0, ch => ch.trackers.conditions.push({ id: "agonized" }));
+  for (const [k, v] of Object.entries(ago)) assert.notEqual(v, true, `${k} turned for Agonized at full HP (QQ26)`);
+});
+
+test("Q4 review: a hit on someone already DOWN says its past zero, and nothing about HP or DOWN or Pain", () => {
+  const ch = lockedCharacter(); ch.trackers.damage = 25;
+  const app = openSheet(ch, "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "damage", "10"); setHit(app, "atZero", "fail");
+  assert.match(afterBlock(app), /After this hit: DOWN · 10 past zero · Dying/);
+  app.click("[data-hitapply]");
+  assert.equal(activeChar(app).audit.at(-1).label, "Hit: 10 Ballistic → 10 through · 10 past zero · Dying");
+  // Ken (PR #438): a hit on someone already DOWN says its past zero, in the sheet's own words, in the panel and the log.
+  // Past zero alone (the check not yet answered, so no Condition yet) is still a change: `changed` can't rest on Dying.
+  const ch3 = lockedCharacter(); ch3.trackers.damage = 25;
+  const app3 = openSheet(ch3, "trackers");
+  const o3 = app3.window.eval('hitOutcome(S.ch, { damage: "10", damageType: "ballistic", category: "regular" }, {})');
+  assert.equal(o3.added.length, 0);
+  assert.equal(o3.changed, true, "a hit on someone already DOWN, with nothing else changed, reads as no change");
+  // A hit that takes the last HP says DOWN once, with the HP it took and no Pain beside it.
+  const app2 = openSheet(lockedCharacter(), "trackers");
+  app2.click("[data-hitopen]");
+  setHit(app2, "damage", "25"); setHit(app2, "atZero", "fail");
+  app2.click("[data-hitapply]");
+  assert.match(activeChar(app2).audit.at(-1).label, /^Hit: 25 Ballistic → 25 through · −25 HP · DOWN(?! · Pain)/);
+  assert.deepEqual([...app.errors, ...app2.errors, ...app3.errors], []);
+});
+
+test("Q4 review: a body-part Condition in the words is named where it landed, as its checkbox is", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]");
+  setHit(app, "category", "massive"); setHit(app, "damage", "10"); setHit(app, "location", "left-arm");
+  const box = app.$('[data-hitcond="injured"]');
+  assert.ok(box, "no Injured box on a Massive hit");
+  assert.match(box.closest("label").textContent, /Injured \(left arm\)/);
+  box.checked = true; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.match(afterBlock(app), /Injured \(left arm\)/);
+  app.click("[data-hitapply]");
+  assert.match(activeChar(app).audit.at(-1).label, /· Injured \(left arm\)/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q4: hitOutcome is total: a hit that doesn't resolve is null, a hostile one never throws, an unknown Condition is left out", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  const run = js => app.window.eval(js);
+  assert.equal(run('hitOutcome(S.ch, { damage: "10", damageType: "nope", category: "regular" }, {})'), null, "an unknown damage type");
+  assert.equal(run('hitOutcome(S.ch, { damage: "", damageType: "ballistic", category: "regular" }, {})'), null, "no damage");
+  assert.doesNotThrow(() => run('hitOutcome(S.ch, { damage: NaN, damageType: "ballistic", category: "regular" }, { conditions: ["no-such-condition", null, 5] })'));
+  assert.doesNotThrow(() => run('(() => { const c = clone(S.ch); c.trackers.conditions.push({ id: "no-such-condition" }, null); c.trackers.damage = NaN; return hitOutcome(c, { damage: "5", damageType: "ballistic", category: "regular" }, { shock: "fail", conditions: ["no-such-condition"] }); })()'));
+  const words = run(`(() => { const real = Engine.applyHit; Engine.applyHit = (c, i, ch) => { const r = real(c, i, ch); r.added = ["no-such-condition", "bleeding"]; return r; };
+    try { return hitOutcomeWords(hitOutcome(S.ch, { damage: "20", damageType: "ballistic", category: "regular" }, {})); } finally { Engine.applyHit = real; } })()`);
+  assert.match(words, /Bleeding/);
+  assert.doesNotMatch(words, /undefined|no-such/);
+  assert.deepEqual(app.errors, []);
+});

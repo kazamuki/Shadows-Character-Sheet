@@ -2,10 +2,13 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.87.1",
+    "version": "0.87.2",
     "date": null,
     "intro": [],
     "items": [
+      "**Take a hit says what it will leave** before you apply it: your HP, your Pain Level and its penalty, and the Conditions it adds. The toast and the Activity Log say it too, so a hit can be checked afterwards.",
+      "**Sanity's buttons say Lose 1 and Regain 1.** Main's Pain card says DOWN when your Health does, and a Reload that works no longer looks switched off.",
+      "**HP turns from green once you're hurt,** taking the colour of your Pain.",
       "**Lock & Export waits for your starting Çredits roll,** so a character can't lock with Ç0. A roll your dice can't make (13 on 3d4) is caught too.",
       "**Set all to 4** stops a stat at the cap a trait gives it (a Dwarf's Mobility at 3), instead of pushing it past.",
       "**On Stats, the panel of what each archetype asks now names every archetype's Focus Stats,** not only the Professional's subtypes. A subtype's card marks a stat you're short for in red.",

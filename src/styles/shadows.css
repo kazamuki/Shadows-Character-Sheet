@@ -365,6 +365,7 @@ aside.vitals:empty{display:none}
 .vrow .k{color:var(--dim)}
 .vrow .v{font-family:var(--mono); font-size:.92rem; color:var(--cyan); transition:text-shadow .4s}
 .vrow .v.hp{color:var(--green)}
+.vrow .v.hp.hurt{color:var(--magenta-text)}
 .vrow .v.gold{color:var(--gold)}
 .vrow .v.over{color:var(--magenta-text)}
 .vrow .v.pulse{text-shadow:0 0 10px currentColor}
@@ -598,10 +599,12 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .hitwhy{font-size:.82rem; color:var(--gold); margin:10px 0}
 .hitresult{border-left:2px solid var(--violet); padding:4px 0 4px 12px; margin:10px 0; font-size:.86rem}
 .hitresult p{margin:3px 0}
+.hitafter{border-left:2px solid var(--cyan); padding:4px 0 4px 12px; margin:10px 0; font-size:.86rem}
+.hitafter b{font-family:var(--display); letter-spacing:.04em}
 /* W6: where the character stands, atop the Take a hit modal */
 .hit-now{display:flex; align-items:baseline; gap:12px; margin:6px 0 0}
 .hit-now .big{font-family:var(--mono); font-size:1.25rem; color:var(--cyan)}
-.hit-now .big.hp{color:var(--green)} .hit-now .big.bad{color:var(--magenta-text)}
+.hit-now .big.hp{color:var(--green)} .hit-now .big.hp.hurt{color:var(--magenta-text)} .hit-now .big.bad{color:var(--magenta-text)}
 .hit-now .sub{font-size:.8rem; color:var(--dim)}
 .hitcheck{border:1px solid var(--frame); border-radius:6px; padding:9px 12px; margin:8px 0; font-size:.84rem}
 .hitcheck.bad{border-color:var(--magenta)}
@@ -677,7 +680,7 @@ table.edit .lo-rounds .fire{flex-wrap:nowrap}   /* its width counts, so Done doe
   border:1px solid var(--frame); border-radius:6px; padding:13px 16px; margin-bottom:12px}
 .trk h2{font-family:var(--display); font-size:.95rem; letter-spacing:.05em; min-width:110px; overflow-wrap:anywhere}
 .trk .big{font-family:var(--mono); font-size:1.25rem; color:var(--cyan)}
-.trk .big.bad{color:var(--magenta-text)} .trk .big.gold{color:var(--gold)} .trk .big.hp{color:var(--green)}
+.trk .big.bad{color:var(--magenta-text)} .trk .big.gold{color:var(--gold)} .trk .big.hp{color:var(--green)} .trk .big.hp.hurt{color:var(--magenta-text)}
 .trk .sub{font-size:.74rem; color:var(--dim); flex-basis:100%}
 .trk .sub.trk-step{color:var(--text)}
 .trk input[type=number]{width:84px; text-align:center}
@@ -755,6 +758,7 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .cond .meter{height:5px; border-radius:3px; background:var(--panel-2); overflow:hidden; margin-top:9px}
 .cond .meter i{display:block; height:100%; background:var(--green)}
 .cond.hp .big{color:var(--green)} .cond.hp .meter i{background:var(--green)}
+.cond.hp.hurt .big{color:var(--magenta-text)}
 .cond.san .meter i{background:var(--cyan)} .cond.san .big{color:var(--cyan)}
 .cond.luck .big{color:var(--gold)} .cond.luck .meter i{background:var(--gold)}
 .cond.sfr .big{color:var(--violet-text)} .cond.sfr .meter i{background:var(--violet-hi)}
@@ -876,7 +880,6 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .lo-rounds{white-space:nowrap}
 .lo-rounds .rounds{font-family:var(--mono); color:var(--cyan); margin-right:6px}
 .lo-rounds .rounds.empty{color:var(--magenta-text)}
-.btn.sm.dry{border-style:dashed}
 .lo-rounds .rounds small{color:var(--dim)}
 .lo-rounds .fire{display:inline-flex; gap:3px; flex-wrap:wrap; vertical-align:middle}
 .lo-rounds .fire .btn.sm{padding:3px 8px}
@@ -956,7 +959,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .vpill .vk{font-family:var(--mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--dim)}
 .vpill .vv{font-family:var(--mono); font-size:.98rem; color:var(--cyan)}
 .vpill .vv small{font-size:.72rem; color:var(--dim)}
-.vpill.hp .vv{color:var(--green)} .vpill.san .vv{color:var(--cyan)} .vpill.luck .vv{color:var(--gold)}
+.vpill.hp .vv{color:var(--green)} .vpill.hp.hurt .vv{color:var(--magenta-text)} .vpill.san .vv{color:var(--cyan)} .vpill.luck .vv{color:var(--gold)}
 .vpill.cred .vv{color:var(--gold)} .vpill.sfr .vv{color:var(--violet-text)}
 .vpill.danger{border-color:var(--magenta)}
 .vpill.danger .vv{color:var(--magenta-text)} .vpill.danger .vico{color:var(--magenta)}
@@ -975,7 +978,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .pop-head h3{flex:1; margin:0; font-family:var(--mono); font-size:.7rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); overflow-wrap:anywhere}
 .pop-now{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin:2px 0 10px}
 .pop-now .big{font-family:var(--mono); font-size:1.35rem}
-.pop-now .big.hp{color:var(--green)} .pop-now .big.san{color:var(--cyan)} .pop-now .big.gold{color:var(--gold)} .pop-now .big.bad{color:var(--magenta-text)}
+.pop-now .big.hp{color:var(--green)} .pop-now .big.hp.hurt{color:var(--magenta-text)} .pop-now .big.san{color:var(--cyan)} .pop-now .big.gold{color:var(--gold)} .pop-now .big.bad{color:var(--magenta-text)}
 .pop-now .sub{font-size:.78rem; color:var(--dim)}
 .pop-body .trk-row{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px}
 .pop-body .trk-row input[type=number]{width:74px}
@@ -1289,7 +1292,9 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   box-shadow:0 6px 24px rgba(5,10,22,.45); font-size:.86rem; animation:toastIn .18s ease-out}
 .toast[hidden]{display:none}
 .toast .toast-msg{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* A wrapping message makes the toast as wide as its words, up to its max: at left:50% it would otherwise shrink to a sliver. */
 .toast .toast-msg.wrap{white-space:pre-line}
+.toast:has(> .toast-msg.wrap){width:max-content}
 /* A file reads in (Decision 319, I4): a panel under the header, over the page that just opened. No state rule to outrank: over the
    sticky bars (20–30) and the footer (40), under the header (60), the scrims (70), the toast (75) and the drawer and Help (80). */
 .readout{position:fixed; left:50%; transform:translateX(-50%); z-index:55; box-sizing:border-box; width:min(36rem, calc(100vw - 32px));
