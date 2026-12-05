@@ -417,7 +417,8 @@ const andList = names => names.length>1 ? names.slice(0, -1).join(", ") + " and 
 function stoppedNames(ch, ids){
   return andList(Engine.runnablePowers(ch).filter(r=>(ids||[]).includes(r.id)).map(r=>r.name));
 }
-function commit(kind, label, fn){
+// Q4: opts.wrap lets a long label (a hit's, with its outcome) wrap in the toast, not end in an ellipsis.
+function commit(kind, label, fn, opts){
   const ch=S.ch; if(!ch) return;
   const before=clone(ch);
   fn();
@@ -428,7 +429,43 @@ function commit(kind, label, fn){
   S.landed=landedFrom(before, ch);
   S.beats=beatsFrom(before, ch);      // Decision 316: the render after this takes it once (renderMain), playBeats plays it (update)
   update();
-  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], label);
+  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], label, false, !!(opts && opts.wrap));
+}
+
+// Q4 (PT7): what a hit will leave, read from the character after the hit. applyHit runs on a copy
+// (Decision 99: it re-resolves from the same inputs), so a ticked Agonized or a failed Shock Check's
+// Conditions move the Pain Level here as they will on Apply. Writes nothing; null when the hit doesn't resolve.
+function hitOutcome(ch, input, choices){
+  try {
+    const r = Engine.resolveHit(ch, input); if (!r || !r.ok) return null;
+    const c = clone(ch), ap = Engine.applyHit(c, input, choices); if (!ap || !ap.ok) return null;
+    const pb = Engine.painState(ch), pa = Engine.painState(c), total = Engine.health(ch).total;
+    const added = (ap.added||[]).map(id=>{ const d = Engine.conditionById(id);
+      return d ? { id, name:d.name, location: d.location ? r.location : undefined } : null; }).filter(Boolean);
+    const deathMark = !!(r.patch && r.patch.deathMark);
+    const o = { hp:{ from:pb.hpLeft, to:pa.hpLeft, total }, pain:{ from:pb.level, to:pa.level, state:pa },
+                down: !!pa.down, wentDown: !!pa.down && !pb.down, added, deathMark };
+    o.changed = o.hp.from!==o.hp.to || o.pain.from!==o.pain.to || !!pa.down!==!!pb.down || added.length>0 || deathMark;
+    return o;
+  } catch(e){ return null; }
+}
+// The one builder of a hit's outcome in words. The label (toast and Activity Log) is the short form; the
+// preview ('long') names the HP left and the Pain's penalty. Never a second builder of the same summary.
+function hitOutcomeParts(o, long){
+  const p = [];
+  if (o.down) p.push(long ? `DOWN · ${o.hp.to} / ${o.hp.total} HP` : `−${o.hp.from-o.hp.to} HP · DOWN`);
+  else if (long) p.push(`${o.hp.to} / ${o.hp.total} HP`);
+  else if (o.hp.to!==o.hp.from) p.push(`−${o.hp.from-o.hp.to} HP`);
+  if (long ? (o.pain.to>=1 && !o.down) : o.pain.to!==o.pain.from) p.push(long ? `Pain Level ${o.pain.to} (${painPenaltyLine(o.pain.state,false)})` : `Pain ${o.pain.to}`);
+  if (o.added.length) p.push(o.added.map(a=>a.name).join(", "));
+  if (o.deathMark) p.push(long ? "a Death Mark" : "Death Mark");
+  return p;
+}
+const hitOutcomeWords = (o, long) => hitOutcomeParts(o, long).join(" · ");
+// Q4 (PT13): HP reads hurt at Pain 1 or more once some HP is lost, and stays green otherwise until DOWN (QQ26).
+// Takes painState and hlState (not a character), so a GM's row can pass its own numbers (Q7).
+function hpTone(pain, hs){
+  return pain && !pain.down && pain.level>=1 && hs && (hs.damage>0 || hs.massive>0) ? " hurt" : "";
 }
 
 // W15 — let a hit land. When an action leaves more damage than before (a
@@ -733,11 +770,11 @@ function hideUndoToast(){
   el.hidden=true; el.innerHTML="";
   if (had) toastLanding();
 }
-function showUndoToast(ch, entry, label, done){
-  const el=undoToastEl();
+function showUndoToast(ch, entry, label, done, wrap){
+  const el=undoToastEl(), mc = wrap ? "toast-msg wrap" : "toast-msg";
   el.innerHTML = done
-    ? `<span class="toast-msg">Undone: ${esc(label)}</span>`
-    : `<span class="toast-msg">${esc(label)}</span><button class="btn sm" data-toastundo>Undo</button>
+    ? `<span class="${mc}">Undone: ${esc(label)}</span>`
+    : `<span class="${mc}">${esc(label)}</span><button class="btn sm" data-toastundo>Undo</button>
        <button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, done ? 2500 : TOAST_MS);
@@ -747,7 +784,7 @@ function showUndoToast(ch, entry, label, done){
     if (S.ch!==ch || !entry || log[log.length-1]!==entry){ hideUndoToast(); return; }
     const r=Engine.undoLastAction(ch); if (!r.ok){ hideUndoToast(); return; }
     const had=el.contains(document.activeElement);
-    update(); showUndoToast(ch, entry, label, true);
+    update(); showUndoToast(ch, entry, label, true, wrap);
     if (had && !el.contains(document.activeElement)) toastLanding();
   };
   const x=el.querySelector("[data-toastclose]"); if (x) x.onclick=hideUndoToast;

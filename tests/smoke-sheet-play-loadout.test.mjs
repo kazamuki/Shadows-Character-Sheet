@@ -1448,3 +1448,14 @@ test("J4: the names of + and − follow the typed amount before the field is lef
   press(app, '#vpop [data-trk="sfr|1"]');
   assert.equal(trkOf(app).spent, 6, "the press didn't spend the typed 6");
 });
+
+test("Q4: a Reload with nothing to reload from looks enabled", () => {
+  const ch = l2Character({ category: "handguns", capacity: "15", roundsSpent: 5, rof: "S/B" });
+  const app = openSheet(ch, "main");
+  const btn = app.$('.main-combat [data-reload="1"]');
+  assert.ok(btn && !btn.disabled, "a Reload with nothing carried is disabled (it asks instead, Decision 145)");
+  assert.ok(!btn.classList.contains("dry"), "a dashed look reads as unavailable");
+  btn.dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+  assert.match(app.$("#modal").textContent, /You carry no Handgun Rounds\. Reload anyway\?/);
+  assert.deepEqual(app.errors, []);
+});

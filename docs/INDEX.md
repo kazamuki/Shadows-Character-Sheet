@@ -154,13 +154,13 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT4` | Wizard quick minors (a/an, duplicate text, button names, two hints) | **closed** | Q2 · D333 |
 | `PT5` | A blank Çredits roll locks as Ç0 | **closed** | Q3 · Decision 334 · extends D162 |
 | `PT6` | HP is lost on scroll: pinned vitals from 1280px, a sticky strip below | **open** | Q6 · proposal · D35, D140, D160, D165 |
-| `PT7` | What a hit did is gone after six seconds | **open** | Q4 |
+| `PT7` | What a hit did is gone after six seconds | **closed** (Q4) | Q4 |
 | `PT8` | What do I roll: a Skills filter, bigger totals, the roll on each spell card | **open** | Q5 |
-| `PT9` | Sheet labels that contradict (Sanity, DOWN vs Lv 3, Reload) | **open** | Q4 |
+| `PT9` | Sheet labels that contradict (Sanity, DOWN vs Lv 3, Reload) | **closed** (Q4) | Q4 |
 | `PT10` | A new GM can't give an NPC stats from inside a fight: quick stats on the row | **open** | Q8 · proposal · D174, D175, D188 |
 | `PT11` | What an NPC rolls isn't on its encounter row | **open** | Q7 |
 | `PT12` | GM bugs a first table hits (UTC date, truncation, Find, toast, header) | **open** | Q7 |
-| `PT13` | HP green while hurt, on the sheet and in GM mode; Hit vs Take | **open** | Q4 (sheet) · Q7 (GM mode) |
+| `PT13` | HP green while hurt, on the sheet and in GM mode; Hit vs Take | **open** | Q4 (sheet, done) · Q7 (GM mode) |
 | `PT14–PT21` | Held for after the playtest: the lock toast, Expert mode, TOL, caster's Main, Last hit, GM phone row, GM leftovers, detector items | held | after the playtest |
 
 ### Open flags

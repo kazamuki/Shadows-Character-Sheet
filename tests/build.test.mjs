@@ -633,3 +633,13 @@ test("the Admin dot holds still, and nothing in the night's end loops (Decision 
   const loops = [...css.matchAll(/([^{}]+)\{([^{}]*animation[^{}]*infinite[^{}]*)\}/g)].map(m => m[1].trim()).filter(s => /beat-|\.night|\.mp-pip|\.ms-plate|data-lock/.test(s));
   assert.deepEqual(loops, []);
 });
+
+// Q4 (PT13): HP is words, so a hurt HP readout takes the read token, never the neon line colour (the Read Rule).
+test("Q4: a hurt HP readout reads in Neon Veil's read token, and no dashed Reload is left", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(m => m[1].split(",").map(s => [s.trim().replace(/\s+/g, " "), m[2]]));
+  const colorOf = sel => { const hit = rules.filter(([s]) => s === sel).map(([, b]) => /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(b)).filter(Boolean).pop(); return hit ? hit[1].trim() : null; };
+  for (const sel of [".vpill.hp.hurt .vv", ".vrow .v.hp.hurt", ".cond.hp.hurt .big", ".pop-now .big.hp.hurt", ".trk .big.hp.hurt", ".hit-now .big.hp.hurt"])
+    assert.equal(colorOf(sel), "var(--magenta-text)", `${sel} doesn't read in --magenta-text`);
+  assert.doesNotMatch(css, /\.btn\.sm\.dry|\.dry\s*\{/, "a .dry rule is left");
+});

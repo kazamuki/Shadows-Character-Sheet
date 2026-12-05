@@ -353,8 +353,8 @@ Nothing you can press is under 24px. On a touchscreen (`pointer: coarse`) it's 4
 
 ### Readouts (signature)
 The Night-Shift Readout itself: the numbers a player comes back for.
-- **Condition cards:** a mono caps label, a big Oxanium number in the colour of what it is (green HP, cyan Sanity, gold Luck and Çredits, violet SFR), a 5px meter beneath, a faint icon in the corner at 16% opacity. In danger the line, number and meter all turn magenta.
-- **Vitals pills and rows:** the same meanings, smaller — a mono caps key over a mono value. A pill that opens something takes a cyan line when hovered or open.
+- **Condition cards:** a mono caps label, a big Oxanium number in the colour of what it is (green HP, cyan Sanity, gold Luck and Çredits, violet SFR), a 5px meter beneath, a faint icon in the corner at 16% opacity. In danger the line, number and meter all turn magenta. **HP's tone (Q4):** HP reads green while no HP is lost or the Pain Level is 0, Neon Veil (read) once HP is lost at Pain 1 or more, and DOWN as before. The number takes `--magenta-text` (it is words); the meter stays green. One rule for every HP readout, `hpTone()` in `shared.js`; GM mode's encounter rows and seats (`.enc-hp`, `.seat-hp`) apply the same rule with their own numbers.
+- **Vitals pills and rows:** the same meanings, smaller — a mono caps key over a mono value. A pill that opens something takes a cyan line when hovered or open. HP's number takes the same tone as Condition cards' (see above).
 - **Health Level track:** 46 × 34px boxes grouped into Pain bands; the band you're in is lit and marked `▸`; deeper bands carry heavier magenta lines; damage fills magenta from the left.
 - **Stat cells:** icon, mono id, Oxanium score, a green or magenta modifier.
 - **Hit landing:** one magenta flash (.7s, ease-out) on each Health Level box as it fills, 60ms apart, on the HP readouts, and twice on the Pain readouts when the Pain Level rose. A heal gets one green line (.35s) instead. Never on undo, never under reduced motion.
