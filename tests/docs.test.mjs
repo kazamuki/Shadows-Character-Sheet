@@ -482,6 +482,23 @@ test("test runs: every test file is in an area or the whole-suite list", () => {
   assert.deepEqual(TR.WHOLE_ONLY.filter(n => !files.includes(`${n}.test.mjs`)), [], "WHOLE_ONLY names a file that isn't there");
 });
 
+test("test runs: at most four files at once, unless SHADOWS_TEST_JOBS says otherwise", () => {
+  assert.equal(TR.JOBS, 4);
+  assert.equal(TR.jobs({}), 4);
+  assert.equal(TR.jobs({ SHADOWS_TEST_JOBS: "" }), 4);
+  assert.equal(TR.jobs({ SHADOWS_TEST_JOBS: "2" }), 2);
+  assert.equal(TR.jobs({ SHADOWS_TEST_JOBS: " 11 " }), 11);
+  const err = console.error;
+  console.error = () => {};
+  try {
+    for (const bad of ["0", "-1", "2.5", "lots"]) assert.equal(TR.jobs({ SHADOWS_TEST_JOBS: bad }), 4, `"${bad}" falls back to 4`);
+  } finally { console.error = err; }
+  // npm test and test:fast go through the runner, or they'd take Node's default of one file per CPU thread less one.
+  const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
+  assert.equal(scripts.test, "node tools/test-run.mjs all");
+  assert.equal(scripts["test:fast"], "node tools/test-run.mjs fast");
+});
+
 test("test runs: the docs-only rule", () => {
   const docsOnly = TR.isDocsOnly;
   assert.equal(docsOnly(["docs/plans/x.md"]), true);

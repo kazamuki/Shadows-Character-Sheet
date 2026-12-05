@@ -55,6 +55,11 @@ npm run codex-pack     # the GM's pack, built from private/
 npm run fonts          # regenerate src/styles/fonts.css from the font packages (rarely)
 ```
 
+`npm test`, `test:fast` and the area runs go through `tools/test-run.mjs`, which runs
+at most four test files at once so a verify (or two sessions' verifies) doesn't
+swamp the machine. Set `SHADOWS_TEST_JOBS` to change it: lower to keep the machine
+quiet, higher to go faster. CI's four jobs aren't affected.
+
 `npm install` first — `node_modules` is not committed. Claude Code's
 `SessionStart` hook (`.claude/settings.json`) runs `npm ci` when it's missing
 or stale.
