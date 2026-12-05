@@ -95,7 +95,11 @@ a file would lock with no roll, and the test fails.
 
 ## The narrow re-review: what to check
 
-Only the builder's commits after `60882c8`, plus whether any of them touched anything else.
+**It starts at `afbf755`, against `60882c8`:** `git diff 60882c8 afbf755`, less #436's own files. The builder's
+commits in that range are the should-fix (`a928041`), the merge of `origin/main` (`a9ecb2a`), What's new regenerated for
+"Mobility" (`5bdac68`), and its handoff files (`afbf755`). **`afbf755` has not passed a full local verify.** Only those
+commits, plus whether any of them touched anything else. Don't `git pull --rebase` this branch: it replays the merge and
+conflicts. Use `git fetch` and `git merge --ff-only`, or check out `origin/<branch>` detached.
 
 1. **The should-fix:**
    - the fully spent character is built in the test file, not in `smokekit.mjs`;
