@@ -1917,3 +1917,34 @@ test("O1: sanState, sanLoss, setSanLost, sanBreak and sanRecovery are total on h
     assert.ok(Engine.sanState(w).current >= s.floor && w.trackers.san.loss <= s.max - s.floor, `variant ${i}: a writer stored past the floor`);
   }
 });
+
+test("Q3: a hostile Çredits roll comes out of migrate a number or blank, and Review holds the lock for anything its dice can't make", () => {
+  // Decision 334's range check compares numbers: a string that slipped past migrate() would compare false both ways and lock.
+  const m = /^(\d+)d(\d+)$/.exec(D.powerLevels.find(p => p.id === "street").startingCredits.roll), lo = +m[1], hi = +m[1] * +m[2];
+  const variants = [
+    [c => { delete c.creation.rolls; }, "todo"],
+    [c => { c.creation.rolls = "lots"; }, "todo"],
+    [c => { c.creation.rolls.credits = "seven"; }, "todo"],
+    [c => { c.creation.rolls.credits = {}; }, "todo"],
+    [c => { c.creation.rolls.credits = ""; }, "todo"],
+    [c => { c.creation.rolls.credits = String(hi + 1); }, "wrong"],
+    [c => { c.creation.rolls.credits = -5; }, "wrong"],
+    [c => { c.creation.rolls.credits = 1e9; }, "wrong"],
+    [c => { c.creation.rolls.credits = String(lo); }, "ok"],
+  ];
+  for (const [i, [mut, want]] of variants.entries()) {
+    const raw = Engine.newCharacter(); raw.creation.powerLevel = "street";
+    mut(raw);
+    const ch = Engine.migrate(JSON.parse(JSON.stringify(raw)));
+    const r = ch.creation.rolls.credits;
+    assert.ok(r === null || Number.isFinite(r), `variant ${i}: the roll came out as ${JSON.stringify(r)}`);
+    let got; assert.doesNotThrow(() => { got = Engine.validate("review", ch); }, `variant ${i}`);
+    const cr = got.filter(x => /Çredits roll|roll is/.test(x.msg));
+    if (want === "ok") assert.equal(cr.length, 0, `variant ${i}`);
+    else {
+      assert.equal(cr.length, 1, `variant ${i}: ${JSON.stringify(cr)}`);
+      assert.equal(cr[0].level, "error", `variant ${i}`);
+      assert.equal(!!cr[0].todo, want === "todo", `variant ${i}: ${cr[0].msg}`);
+    }
+  }
+});
