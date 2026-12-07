@@ -708,3 +708,152 @@ test("E7 6j: Gained a specialization's rows are plain until picked, then go, and
   assert.ok(app.$("#modal [data-gsopen]").classList.contains("primary"), "the foot's Open lost primary");
   assert.deepEqual(app.errors, []);
 });
+
+// ── Q5 (PT8): what do I roll — the Skills filter, the check's total, the sign ──────────────────
+
+const q5Line = (app, id) => app.$(`#main [data-skillname="${id}"]`).closest("tr");
+const q5Lines = app => app.$$("#main tr.skill-line").filter(r => !r.hidden);
+const q5Ids = app => q5Lines(app).map(r => r.querySelector("[data-skillname]").dataset.skillname).sort();
+const q5Box = app => app.$("#main [data-skillfind]");
+const q5Type = (app, v) => { const f = q5Box(app); f.value = v; f.dispatchEvent(new app.window.Event("input", { bubbles: true })); };
+const q5Covers = s => [].concat(s.covers || []).join(", ").toLowerCase();
+const q5Below = () => {
+  const ch = lockedCharacter();
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 1;
+  ch.stats.BOD.base = 6;
+  ch.trackers.conditions = ["agonized", "burning", "disoriented", "shocked"].map(id => ({ id }));
+  return ch;
+};
+
+test("Q5 1: the Skills filter finds Stealth and keeps its focus", () => {
+  const app = openSheet(lockedCharacter(), "skills");
+  assert.ok(q5Box(app), "the Skills tab has no filter");
+  assert.ok(q5Box(app).closest("nav").classList.contains("sticky"), "the filter isn't in a sticky bar");
+  assert.equal(app.$$("#main tr.skill-line").length, 36);
+  const stealthRow = q5Line(app, "stealth");
+  q5Box(app).focus();
+  q5Type(app, "stea");
+  assert.deepEqual(q5Ids(app), ["stealth"]);
+  assert.equal(q5Lines(app)[0].querySelector('[data-k="Check"]').textContent, "1d10 + 5");
+  assert.equal(app.$("#main [data-skillcount]").textContent, "1 of 36");
+  assert.equal(focused(app), q5Box(app), "the field lost focus");
+  assert.ok(q5Line(app, "stealth") === stealthRow, "the tab was redrawn while typing");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 2: the filter matches what a skill covers when no name does, and names first when one does", () => {
+  const app = openSheet(lockedCharacter(), "skills");
+  const names = D.skills.map(s => s.name.toLowerCase());
+  const word = q5Covers(D.skills[0]).split(/[^a-z]+/).find(w => w.length >= 6 && !names.some(n => n.includes(w)));
+  assert.ok(word, "no word in the first skill's Covers is free of every name");
+  q5Type(app, word);
+  const want = D.skills.filter(s => q5Covers(s).includes(word)).map(s => s.id).sort();
+  assert.ok(want.includes(D.skills[0].id));
+  assert.deepEqual(q5Ids(app), Array.from(want));
+  // A name fragment that also sits in another skill's Covers: only the name matches show.
+  const frag = names.find(n => D.skills.some(o => !o.name.toLowerCase().includes(n) && q5Covers(o).includes(n)));
+  assert.ok(frag, "no skill name appears in another's Covers");
+  q5Type(app, frag);
+  assert.deepEqual(q5Ids(app), Array.from(D.skills.filter(s => s.name.toLowerCase().includes(frag)).map(s => s.id).sort()));
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 3: the filter survives a redraw and clears on Escape", () => {
+  const app = openSheet(lockedCharacter(), "skills");
+  q5Box(app).focus();
+  q5Type(app, "stea");
+  const before = q5Line(app, "stealth");
+  app.window.eval("update()");
+  assert.notEqual(q5Line(app, "stealth"), before, "update() didn't redraw the tab (the test would prove nothing)");
+  assert.equal(q5Box(app).value, "stea", "the filter's text was lost in the redraw");
+  assert.deepEqual(q5Ids(app), ["stealth"]);
+  assert.equal(focused(app), q5Box(app), "focus left the field on a redraw");
+  q5Box(app).dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.equal(q5Box(app).value, "");
+  assert.equal(q5Lines(app).length, 36);
+  assert.equal(focused(app), q5Box(app));
+  assert.equal(app.$("#main [data-skillcount]").textContent, "");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 4: no match says so, and a category with nothing shown hides its heading", () => {
+  const app = openSheet(lockedCharacter(), "skills");
+  q5Type(app, "zzzz");
+  assert.equal(q5Lines(app).length, 0);
+  assert.match(app.$("#main [data-skillnone]").textContent, /No skill matches “zzzz”\./);
+  assert.ok(!app.$("#main [data-skillnone]").hidden);
+  q5Type(app, "stea");
+  assert.ok(app.$("#main [data-skillnone]").hidden);
+  assert.deepEqual(app.$$("#main tr.cat-row").map(r => [r.textContent.trim(), r.hidden]), [["Combat", true], ["Utility", true], ["General", false]]);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 5: a check below zero reads with a minus sign, everywhere a check is written", () => {
+  const ch = q5Below();
+  ch.skills["martial-arts"] = { rank: 1, ipe: 0, selections: { style: ["karate"] } };
+  ch.identity.archetype = "professional";
+  ch.meta.gamedataVersion = D.meta.gamedataVersion;
+  ch.weapons.push({ id: "combat-knife", notes: "", mods: [], roundsSpent: 0 });
+  const bonus = Engine.skillLine(ch, "archery").checkBonus;
+  assert.ok(bonus < 0, `Archery's checkBonus is ${bonus}, not below zero`);
+  const m = Engine.maneuverChecks(ch, "martial-arts")[0];
+  assert.ok(m && m.check < 0, `the maneuver's check is ${m && m.check}`);
+  const weapon = Engine.weaponLine(ch, 0);
+  assert.ok(weapon.attack < 0, `the knife's attack is ${weapon.attack}`);
+  const app = openSheet(ch, "skills");
+  assert.equal(q5Line(app, "archery").querySelector('[data-k="Check"]').textContent, `1d10 − ${Math.abs(bonus)}`);
+  assert.ok(app.$('#main [data-maneuvers="martial-arts"]').textContent.includes(`1d10 − ${Math.abs(m.check)}`), "the maneuver line kept a bare +");
+  assert.doesNotMatch(app.$("#main").textContent, /\+ -\d/);
+  const main = openSheet(ch, "main");
+  assert.equal(q5Line(main, "archery").querySelector('[data-k="Check"]').textContent, `1d10 − ${Math.abs(bonus)}`, "Main's Combat table");
+  assert.doesNotMatch(main.$("#main").textContent, /\+ -\d/);
+  main.window.print = () => {};
+  main.click("[data-menu-toggle]"); main.click("[data-print]");
+  const print = main.$("#printSheet").textContent;
+  assert.ok(print.includes(`1d10−${Math.abs(bonus)}`), "print's skill cell");
+  assert.ok(print.includes(`1d10−${Math.abs(weapon.attack)}`), "print's attack cell");
+  assert.doesNotMatch(print, /\+ ?-\d/);
+  assert.deepEqual(app.errors, []);
+  assert.deepEqual(main.errors, []);
+});
+
+test("Q5 5b: the raise list writes the check's sign", () => {
+  const ch = q5Below();
+  ch.skills.archery = { rank: 1, ipe: 0 };
+  ch.progression.ip.earned = 60;
+  const bonus = Engine.skillLine(ch, "archery").checkBonus;
+  assert.ok(bonus < 0, `${bonus}`);
+  const app = openSheet(ch, "progression");
+  app.click('[data-raiseopen="skill"]');
+  assert.ok(app.$("#modal").textContent.includes(`check −${Math.abs(bonus)}`), "the raise list's sign");
+  assert.doesNotMatch(app.$("#modal").textContent, /check \+-/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 6: the total is its own element, and the text reads as it did", () => {
+  const app = openSheet(lockedCharacter(), "skills");
+  const cell = q5Line(app, "stealth").querySelector('[data-k="Check"]');
+  assert.equal(cell.textContent, "1d10 + 5");
+  assert.equal(cell.querySelector(".chk-total").textContent, "5");
+  const main = openSheet(lockedCharacter(), "main");
+  const mc = main.$$('#main .skill-table [data-k="Check"]')[0];
+  assert.ok(mc && mc.querySelector(".chk-total"), "Main's Combat table has no total element");
+  assert.match(mc.textContent, /^1d10 [+−] \d+$/);
+});
+
+test("Q5 5c: print's custom-weapon and archetype-weapon attack cells write the sign", () => {
+  const ch = q5Below();
+  ch.identity.archetype = "vampire"; ch.creation.powerLevel = "wcd"; ch.archetypeChoices.specialization = ["draugur"];
+  ch.archetypeChoices.optionPicks = { "ancient-weapon": "blunt" };
+  const cat = D.weaponCategories.find(c => c.skill && D.skills.some(s => s.id === c.skill));
+  ch.weapons.push({ custom: true, name: "Zip Gun", category: cat.id, type: "", damage: "", rof: "", capacity: "", ammo: "", features: "", notes: "", roundsSpent: 0 });
+  const own = Engine.archetypeWeapons(ch).find(w => !w.kind);
+  assert.ok(own && own.attack < 0, `the Ancient Weapon's attack is ${own && own.attack}`);
+  const zip = Engine.weaponLine(ch, 0);
+  assert.ok(zip.attack < 0, `the custom weapon's attack is ${zip.attack}`);
+  const app = openSheet(ch, "main");
+  const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(ch);
+  const cell = name => [...box.querySelectorAll("tr")].find(r => r.cells[0] && r.cells[0].textContent.trim().startsWith(name)).cells[1].textContent;
+  assert.match(cell("Zip Gun"), new RegExp(`^1d10−${Math.abs(zip.attack)}`));
+  assert.match(cell("Blunt"), new RegExp(`^1d10−${Math.abs(own.attack)}`));
+});

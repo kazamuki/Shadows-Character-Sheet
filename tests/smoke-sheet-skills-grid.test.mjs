@@ -69,7 +69,7 @@ test("Grimoire: an inscribed-only spell says its form and time, and the picker f
   const app = openSheet(ch, "character");
   const line = app.$("details.spell summary");
   assert.match(line.querySelector(".sub").textContent, /· Enchantment only · 4 hours$/);
-  assert.match(line.querySelector(".num").textContent, /TH 4/, "the Grimoire showed the tier's TH, not Enchantment's");
+  assert.match(line.querySelector(".num").textContent, /need 4/, "the Grimoire showed the tier's TH, not Enchantment's");
   app.click('[data-spellpickopen="sheet"]');
   const pick = app.$('#modal [data-spellf="discipline"]');
   pick.value = "alchemy";
@@ -977,5 +977,58 @@ test("P10 (hostile): a held id with script in it renders as nothing, and nowhere
   assert.equal(app.$("#main img"), null);
   assert.ok(!/img src/.test(app.$("#main").textContent), "the hostile id was shown");
   assert.ok(app.$('[data-letgo="fog-shroud"]'));
+  assert.deepEqual(app.errors, []);
+});
+
+// ── Q5 (PT8): a spell's card says its roll ───────────────────────────────────────────────────────
+
+const cardNum = (app, name) => {
+  const s = app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === name);
+  return s && s.querySelector(".num").textContent.replace(/\s+/g, " ").trim();
+};
+const addBook = (ch, ids, stage = "known") => { ch.panelData.grimoire = ids.map(spellId => ({ spellId, stage, notes: "" })); return ch; };
+
+test("Q5 7: a spell card says its roll", () => {
+  const ch = addBook(lockedCharacter(), ["dart", "firebolt", "lightning-trap"]);
+  let app = openSheet(ch, "character");
+  assert.equal(cardNum(app, "Dart"), "Roll 1d10 · TN 7 · need 1");
+  assert.equal(cardNum(app, "Firebolt"), "Roll 1d10 · TN 8 · need 2");
+  const fire = app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Firebolt");
+  assert.match(fire.textContent, /Beyond your pool/);
+  assert.equal(cardNum(app, "Lightning Trap"), "No Enchantment · TN 8 · need 4");
+  assert.doesNotMatch(app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Lightning Trap").textContent, /Beyond your pool/, "an inscribed card is never Beyond your pool (Decision 136)");
+  const ch2 = addBook(lockedCharacter(), ["lightning-trap"]);
+  ch2.archetypeChoices.disciplines = { enchantment: 1 };
+  app = openSheet(ch2, "character");
+  assert.equal(cardNum(app, "Lightning Trap"), "Roll 2d10 · TN 8 · need 4");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 8: held dice come off every card's roll", () => {
+  const ch = holdingArcanist(3);
+  ch.panelData.grimoire.push({ spellId: "dart", stage: "known", notes: "" });
+  ch.trackers.heldSpells = ["fog-shroud"];
+  let app = openSheet(ch, "character");
+  assert.equal(cardNum(app, "Dart"), "Roll 2d10 · TN 7 · need 1");
+  assert.equal(app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Dart").querySelector(".num .atk").title, "Evocation 3 − 1 held");
+  const all = holdingArcanist(3);
+  all.panelData.grimoire.push({ spellId: "dart", stage: "known", notes: "" });
+  all.trackers.heldSpells = ["fog-shroud", "wind-walker", "blazing-fury"];
+  app = openSheet(all, "character");
+  assert.equal(cardNum(app, "Dart"), "No dice left · TN 7 · need 1");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 9: a Mastered spell at TH 0 says No roll", () => {
+  const app = openSheet(addBook(lockedCharacter(), ["dart"], "mastered"), "character");
+  assert.equal(cardNum(app, "Dart"), "No roll");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q5 10: Spell Attack reads as a check", () => {
+  const app = openSheet(lockedCharacter(), "character");
+  const sa = app.$$("#main .grim-sp").find(p => /Spell Attack/.test(p.textContent));
+  assert.ok(sa, "no Spell Attack line");
+  assert.match(sa.textContent, /^Spell Attack 1d10 \+ 7/);
   assert.deepEqual(app.errors, []);
 });

@@ -4602,6 +4602,20 @@ const Engine = (() => {
     const s = spellById(id);
     return { ok:true, name: s ? s.name : id };
   }
+  // Q5 (PT8): what casting this line rolls (0480_Magic.md, Step 2): d10s equal to the form's Disciplines' ranks (a live cast:
+  // Evocation; an inscribed form: Evocation and the form's own Discipline), less the dice a held spell sets aside (Decision 224).
+  // `needs` names a Discipline of the form that is at rank 0 (Evocation excepted, which the pool line already says). Never throws.
+  function spellRoll(ch, form, th, tn){
+    const live = liveDiscipline(), ranks = disciplineRanks(ch);
+    if (!live || !form || !ranks.length) return null;
+    const ids = form.live ? [live] : [live, form.discipline];
+    const parts = ids.map(id=>{ const d = ranks.find(x=>x.id===id); return d ? { discipline:d.name, rank:d.rank, id } : null; });
+    if (parts.some(x=>!x)) return null;
+    const held = heldSpells(ch).dice, sum = parts.reduce((n,x)=>n+x.rank, 0);
+    const zero = parts.find(x=>x.id!==live && x.rank===0);
+    return { dice: Math.max(0, sum - held), tn: typeof tn==="number" ? tn : null, th, parts: parts.map(x=>({ discipline:x.discipline, rank:x.rank })),
+             held, live: !!form.live, needs: zero ? zero.discipline : null };
+  }
   function grimoire(ch){
     const p = grimoirePanel(ch);
     if (!p) return { panel:null, lines:[], spellPower:null, spellAttack:null, pool:null };
@@ -4628,7 +4642,7 @@ const Engine = (() => {
         : holds.held.some(x=>x.id===s.id) ? { state:"held" }
         : holds.over.some(x=>x.id===s.id) ? { state:"over", why:`Not held: past your ${holds.capName} rank` }
         : Object.assign({ state:"free" }, holdCheck(ch, s.id));
-      return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold,
+      return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, s.tn),
                beyondPool: form.live && !!pool && th!=null && pool.rolls>0 && th > pool.rolls,
                tier: (tiers.find(t=>t.id===s.tier)||{name:s.tier}).name, tierId:s.tier,
                domain: (domains.find(d=>d.id===s.domain)||{name:s.domain}).name, domainId:s.domain,

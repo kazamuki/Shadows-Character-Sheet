@@ -435,7 +435,7 @@ const skillAddHtml = (ch, id) => { const st = skillAddPick(ch, id);
 function maneuverLineHtml(ch, id){
   const list = Engine.maneuverChecks(ch, id);
   return list.length ? `<div class="skill-maneuvers" data-maneuvers="${esc(id)}"><b>Combat Maneuvers</b>${list.map(m=>
-    `<div>${esc(m.name)} → ${esc(m.inflicts)} · 1d10 + ${m.check} <small>(${m.parts.map(p=>`${esc(p.name)} +${p.amount}`).join(", ")})</small></div>`).join("")}</div>` : "";
+    `<div>${esc(m.name)} → ${esc(m.inflicts)} · 1d10 ${bonusText(m.check)} <small>(${m.parts.map(p=>`${esc(p.name)} +${p.amount}`).join(", ")})</small></div>`).join("")}</div>` : "";
 }
 // What the held traits say about a Skill's check beyond the number (Decision 233): each Take X as its total, to choose
 // before rolling, then each mark (a die face, a conditional bonus, a light level), each with where it comes from.
@@ -450,7 +450,15 @@ const attackNotesHtml = ch => Engine.attackNotes(ch).map(n=>`<p class="attack-no
 // What the light does to every check, once atop the Skills table (Nocturnal, Decision 237).
 const checkNotesHtml = ch => Engine.checkNotes(ch).map(n=>`<p class="attack-note" data-checknote>${termsHtml(n.text)} <span class="fx-from">· ${esc(n.from)}</span></p>`).join("");
 // The check as it reads on a row: 1d10 + the number, then each kicker beside it (Decision 233).
-const checkText = (l, sep) => `1d10${sep}+${sep}${l.checkBonus}` + (l.kickers||[]).map(k=>`${sep}+${sep}${k.die}`).join("");
+// Q5 (PT8): the sign is the sheet's minus (modText's), so a check below zero reads "1d10 − 3", never "1d10 + -3". Every check
+// written as words takes its sign from here: the Skills tab, Main's table, a maneuver, print's attacks, the raise list.
+const signOf = n => n<0 ? "−" : "+";
+const bonusText = (n, sep=" ") => `${signOf(n)}${sep}${Math.abs(n)}`;
+const kickersText = (l, sep) => (l.kickers||[]).map(k=>`${sep}+${sep}${k.die}`).join("");
+const checkText = (l, sep) => `1d10${sep}${bonusText(l.checkBonus, sep)}` + kickersText(l, sep);
+// The same check for the screen: the dice small, the total in an element of its own (largest on its row), then each kicker.
+// Its textContent is checkText's with a space, so a check at or over zero reads as it always did.
+const checkHtml = l => `<span class="chk-dice">1d10 ${signOf(l.checkBonus)} </span><b class="chk-total">${Math.abs(l.checkBonus)}</b>${(l.kickers||[]).length?`<span class="chk-dice">${esc(kickersText(l, " "))}</span>`:""}`;
 // A skill in training shows when its rank arrives (Decision 230).
 function trainingChipHtml(ch, id){
   const t = ch.progression && ch.progression.training;
@@ -481,7 +489,7 @@ function skillRowPair(ch, l){
   let tr = `<tr class="skill-line${l.trained?"":" untrained"}">`;
   tr += `<td data-skillname="${esc(l.def.id)}" tabindex="-1">${esc(l.def.name)}${focused.includes(l.def.id)?' <span class="chip gold">focused</span>':""}${ipe?` <span class="chip cyan">+${ipe} IP</span>`:""}${trainingChipHtml(ch, l.def.id)}${l.barred?` <span class="chip pain" title="${esc(l.barred)}">not while shifted</span>`:""}${l.formPenalty?` <span class="chip pain">${l.formPenalty} while shifted</span>`:""}${q}${skillChosenHtml(ch, l.def.id)}${maneuverLineHtml(ch, l.def.id)}${skillFxHtml(l)}</td>`;
   tr += `<td class="num" data-k="Rank">${l.trained?l.rank:0}</td>`;
-  tr += `<td class="num" data-k="Check">${checkText(l, " ")}</td>`;
+  tr += `<td class="num" data-k="Check">${checkHtml(l)}</td>`;
   tr += `<td class="bd">${parts.join(" · ")}</td></tr>`;
   return tr + skillDescRow(ch, l.def, 4, open);
 }
@@ -642,7 +650,8 @@ function renderShMain(){
 function renderShSkills(){
   const ch=S.ch, pain=Engine.painState(ch);
   S.openSkills = S.openSkills || new Set();
-  let h = sheetHeader("Skills", termsHtml(copy("introSkills")));
+  // Q5 (PT8): the filter is first, sticky under the header, and hides rows in place (applySkillFilter), never a redraw.
+  let h = skillFindHtml(ch) + sheetHeader("Skills", termsHtml(copy("introSkills")));
   if (pain.level) h += `<p class="step-note">${termsHtml(pain.label)} — all skill checks take ${signed(pain.skillPenalty)}; the totals below already include it.${painChip(pain)}</p>`;
   h += conditionTotalsNote(ch, false) + checkNotesHtml(ch);
   // Decision 156: every skill, trained or not, in its category (Main folds the plain untrained ones; this tab never does), so every
@@ -662,6 +671,49 @@ function renderShSkills(){
                    : `<p class="step-note">No skills defined.</p>`;
   h += checkRulesHtml();
   return h;
+}
+
+// Q5 (PT8): "Find a skill". The text is view state (S.skillQ), kept for the character it was typed on and never stored.
+const skillQOf = ch => (S.skillQ && ch && S.skillQ.id===(ch.meta&&ch.meta.id||"") ? S.skillQ.q : "");
+const skillCoversOf = d => (Array.isArray(d.covers) ? d.covers.join(", ") : (d.covers||""));
+function skillFindHtml(ch){
+  return `<nav class="jumpbar sticky skill-filter" aria-label="Find a skill"><input type="search" data-skillfind value="${esc(skillQOf(ch))}" placeholder="Find a skill" aria-label="Find a skill" autocomplete="off"><span class="jump-count" data-skillcount aria-live="polite"></span></nav><p class="step-note skill-none" data-skillnone role="status" hidden></p>`;
+}
+// Hide the rows that don't match, in place: a skill's name first, then what it covers when no name matches (Decision 291's order).
+// A hidden row takes its description row with it; a category with nothing shown hides its heading. Returns the count.
+function applySkillFilter(root, q){
+  const k=String(q||"").trim().toLowerCase();
+  const rows=[...root.querySelectorAll("tr.skill-line")].map(tr=>{
+    const id=(tr.querySelector("[data-skillname]")||{dataset:{}}).dataset.skillname, d=D.skills.find(x=>x.id===id)||{};
+    return { tr, id, name:String(d.name||"").toLowerCase(), covers:skillCoversOf(d).toLowerCase() };
+  });
+  const byName=!!k && rows.some(r=>r.name.includes(k));
+  let shown=0;
+  for (const r of rows){
+    const hit = !k || (byName ? r.name.includes(k) : r.covers.includes(k));
+    r.tr.hidden=!hit; if (hit) shown++;
+    const desc=r.tr.nextElementSibling;
+    if (desc && desc.classList.contains("skill-desc")) desc.hidden = !hit || !(S.openSkills && S.openSkills.has(r.id));
+  }
+  root.querySelectorAll("tr.cat-row").forEach(c=>{
+    let any=false;
+    for (let n=c.nextElementSibling; n && !n.classList.contains("cat-row"); n=n.nextElementSibling) if (n.classList.contains("skill-line") && !n.hidden) any=true;
+    c.hidden=!any;
+  });
+  root.querySelectorAll(".skill-col").forEach(c=>{ c.classList.toggle("none-shown", !!k && !c.querySelector("tr.skill-line:not([hidden])")); });   // the column keeps its place, so the other one doesn't reflow as you type
+  const none=root.querySelector("[data-skillnone]"), cnt=root.querySelector("[data-skillcount]");
+  if (none){ none.hidden = !(k && !shown); none.textContent = none.hidden ? "" : `No skill matches “${String(q).trim()}”.`; }
+  if (cnt) cnt.textContent = k ? `${shown} of ${rows.length}` : "";
+  return { shown, total:rows.length };
+}
+function bindSkillFind(main){
+  const f=main.querySelector("[data-skillfind]"); if (!f) return;
+  const ch = S.screen==="table" ? readOnlyChar : S.ch;
+  const id = ch && ch.meta && ch.meta.id || "";
+  const run=()=>applySkillFilter(main, f.value);
+  f.oninput=()=>{ S.skillQ={ id, q:f.value }; run(); };
+  f.onkeydown=e=>{ if (e.key==="Escape" && f.value){ e.preventDefault(); f.value=""; S.skillQ={ id, q:"" }; run(); } };
+  run();
 }
 
 // How a check works (Decision 139): the roll, the target numbers, the 10
@@ -2216,7 +2268,7 @@ function auditChip(kind){
 // comes from Engine.weaponLine(); every armor number from armorState().
 // E6: the dice sit in a span that never breaks, so on a phone "1d10 + 22" is one line; a kicker or a sub-line after it may wrap.
 // Every caller puts it in HTML, never in an attribute or through esc().
-const attackText = n => n==null ? "—" : `<span class="atk">1d10 ${n<0?"−":"+"} ${Math.abs(n)}</span>`;
+const attackText = n => n==null ? "—" : `<span class="atk">1d10 ${bonusText(n)}</span>`;
 // Decision 263: a Major's kicker sits beside the attack, never in the number.
 const kickerText = l => l.attack==null ? "" : (l.kickers||[]).map(k=>` + ${k.die}`).join("");
 const attackWithKicker = l => attackText(l.attack) + esc(kickerText(l));
@@ -2754,6 +2806,16 @@ function armorRowsHtml(ch){
 // and S.spellPick keeps its search across re-renders. Since Decision 111 the
 // picker is a modal the sheet and the wizard share; only the button on each
 // result and the status line differ (spellPickMode).
+// Q5 (PT8): a book spell's card says the roll its cast makes: the dice (the form's pool, less held dice), the TN, and the Hits
+// it needs (the TH). Never "1d10 + N": a spell rolls a pool (0480_Magic.md, Step 2). `l.roll` is the engine's; null falls back to TN and TH.
+function spellRollHtml(l){
+  const r = l.roll, tn = l.tn==null ? "—" : l.tn;
+  if (!r) return `<span class="atk">${esc(tnth(l))}${l.noRoll?" · no roll":""}</span>`;
+  const title = r.parts.map(x=>`${x.discipline} ${x.rank}`).join(" + ") + (r.held ? ` − ${r.held} held` : "");
+  const what = l.noRoll ? "No roll" : r.needs ? `No ${r.needs} · TN ${tn} · need ${l.th}`
+    : `${r.dice>0 ? `Roll ${r.dice}d10` : "No dice left"} · TN ${tn} · need ${l.th==null?"—":l.th}`;
+  return `<span class="atk" title="${esc(title)}">${esc(what)}</span>`;
+}
 const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
 function spellMatches(g){
   const q = (S.spellPick||{}).q || "", tier = (S.spellPick||{}).tier || "", dom = (S.spellPick||{}).domain || "";
@@ -2843,7 +2905,7 @@ function grimoireHtml(ch, p){
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
   let h = sp ? `<p class="grim-sp" title="${esc(sp.text)}">Spell Power <b>${sp.value}</b> <span class="sub">${esc(sp.discipline)} ${sp.rank} + ${esc(sp.stat)} ${sp.statValue}</span></p>` : "";
   if (g.pool && g.pool.held) h += `<p class="grim-sp"${g.pool.rolls?` title="${esc(g.pool.text)}"`:""}>Casting pool <b>${g.pool.rolls}</b> <span class="sub">${esc(g.pool.discipline)} ${g.pool.rank} · holding ${g.pool.held}: ${g.pool.rolls?`roll ${g.pool.rolls}`:"no dice left"}</span></p>`;
-  if (sa) h += `<p class="grim-sp" title="${esc(sa.text)}">Spell Attack <b>${sa.value}</b> <span class="sub">${esc(sa.discipline)} ${sa.rank}${sa.parts.map(x=>` + ${esc(x.stat)} ${x.value}`).join("")}</span></p>`;
+  if (sa) h += `<p class="grim-sp" title="${esc(sa.text)}">Spell Attack <span class="atk">1d10 ${signOf(sa.value)} <b>${Math.abs(sa.value)}</b></span> <span class="sub">${esc(sa.discipline)} ${sa.rank}${sa.parts.map(x=>` + ${esc(x.stat)} ${x.value}`).join("")}</span></p>`;
 
   // From the book
   h += book.length ? book.map(l=>{
@@ -2853,7 +2915,7 @@ function grimoireHtml(ch, p){
     return `<details class="spell${l.mastered?" mastered":""}"><summary>
         <b>${esc(l.name)}</b>${l.mastered?` <span class="chip">Mastered</span>`:""}
         <span class="sub">${esc(l.tier)} · ${esc(l.domain)} / ${esc(glyphText(l.glyph))}${formNote(l.form)}</span>
-        <span class="num">${esc(tnth(l))}${l.noRoll?" · no roll":""}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
+        <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
         <span class="eff">${spText(l.sp&&l.sp.effect, l.effect||"")}</span>${holdControlHtml(l)}</summary>
       <div class="spell-body">
         ${l.flavorLine?`<p class="flavor">${esc(l.flavorLine)}</p>`:""}
@@ -3315,7 +3377,7 @@ function pNaturalRows(ch){
   const n = Engine.naturalAttacks(ch);
   if (!n.lines.length) return [];
   const rows = n.heading ? [{ heading:n.heading, note:[n.each, n.rules].filter(Boolean).join(" ") }] : [];
-  return rows.concat(n.lines.map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10+"+w.attack,
+  return rows.concat(n.lines.map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"",
     features:pFeatures(w.tags, w.conditional),
@@ -3331,7 +3393,7 @@ function pWeaponRows(ch){
 }
 // The archetype's weapons that aren't natural (the Draugur's Ancient Weapon), as Main lists them after the group.
 function pOwnWeaponRows(ch){
-  return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10+"+w.attack,
+  return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional),
     notes:[w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""].filter(Boolean).join(" · ") }));
@@ -3339,10 +3401,10 @@ function pOwnWeaponRows(ch){
 function pCarriedRows(ch){
   return ch.weapons.map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{
     if (l.custom){ const w=ch.weapons[l.index];
-      return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10+"+l.attack+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
+      return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
                damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""), range:l.range||"", rof:l.rof||"",
                capacity:[w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
-    return { name:l.name, attack:l.attack==null?"":"1d10+"+l.attack+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
+    return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.capacity||"",
              features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional), notes:l.notes };
@@ -3659,7 +3721,7 @@ function raiseResultsHtml(ch, type){
   const row = (s, learn) => { const line=Engine.skillLine(ch,s.id), c=Engine.ipCost(ch,"skill",s.id);
     const isFocused = c.ok ? c.focused : focused.includes(s.id);
     return raiseRowHtml({ name: esc(s.name)+(isFocused?' <span class="chip gold">focused</span>':""),
-      sub: learn ? esc(s.description||"") : `rank ${line.rank} · check +${line.checkBonus}`,
+      sub: learn ? esc(s.description||"") : `rank ${line.rank} · check ${modText(line.checkBonus)}`,
       move: c.ok?`${c.from} → ${c.to}`:`${line.rank}`, cost: c.ok?`${c.cost} IP`:"—",
       btn: learn?"Learn":"Raise", key:`skill|${s.id}`, why: c.ok ? short(c) : c.why }); };
   const trained = D.skills.filter(s=>Engine.skillLine(ch,s.id).trained && hit(s));
@@ -4307,6 +4369,7 @@ function openVitalPopover(key, scope="#main"){
 // read-only sheet binds them with its own, and binds no writer.
 function bindSheetReaders(main, goTab){
   bindScrollRows(main);
+  bindSkillFind(main);   // the Skills tab's filter (Q5): a reader, so the GM's read-only copy filters too
   // A button that goes to another tab, the way the header's tabs do.
   main.querySelectorAll("[data-gotab]").forEach(b=>b.onclick=()=>goTab(b.dataset.gotab));
   main.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>jumpTo(b.dataset.jump));

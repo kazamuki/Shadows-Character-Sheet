@@ -1133,6 +1133,14 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 /* Decision 284: an untrained row's text is Overcast Steel; a chip on it sets its own colour and keeps it. */
 .skill-table tr.untrained td{color:var(--dim)}
 .skill-table tbody[hidden]{display:none}   /* beats the phone's .skill-table tbody{display:block} below, by specificity */
+/* Q5 (PT8): a check's total is the largest text on its row; the dice around it are small. Scoped to the skill table's check cell. */
+.skill-table td[data-k="Check"] .chk-dice{font-size:.72rem; white-space:nowrap}
+.skill-table td[data-k="Check"] .chk-total{font-family:var(--numeric); font-size:1.35rem; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1}
+/* Q5: the Skills tab's filter keeps its place under the header; a row it hides takes its description with it. */
+.skill-filter{margin:0 0 10px}
+.skill-table tr.skill-line[hidden], .skill-table tr.cat-row[hidden]{display:none}
+.skill-none{margin:8px 0}
+.skill-col.none-shown{visibility:hidden}
 .untrained-fold{margin-top:8px}
 .skill-cols{display:grid; grid-template-columns:1fr; column-gap:28px}
 @media (min-width:1000px){ .skill-cols{grid-template-columns:1fr 1fr} .skill-cols .skill-table .c-break{width:34%} }
@@ -2082,6 +2090,8 @@ h2.city-name{font-size:1.15rem}
 .ro-tabs .tab{flex:none; padding:5px 11px; font-size:.8rem; border:1px solid var(--frame); border-radius:4px; margin-bottom:0}
 .ro-tabs .tab.active{border-color:var(--cyan); color:var(--cyan)}
 .ro-sheet{min-width:0}
+/* Q5: on the GM's seat copy the table's own bar (Back to players) holds the top; a sheet tab's sticky bar would sit over it. */
+.app.table-mode .ro-sheet .jumpbar.sticky{position:static}
 /* No hover at all: the sheet's hover rules don't skip :disabled, and overriding them one by one loses the fill. */
 .ro-sheet button:disabled, .ro-sheet select:disabled, .ro-sheet input:disabled{cursor:default; pointer-events:none}
 /* U4: only the controls that act look disabled. The readers the sheet draws as buttons (the vitals tiles and pills, Progression's toggles) stay at full strength: they carry the numbers the copy exists to show. */

@@ -627,7 +627,7 @@ function renderSkills(){
         <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
         ${quickSet("skill|"+s.id, s.name, rank, cap)}
         ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name)}
-        <span class="mod ${line.trained?"pos":""}" title="check bonus">+${line.checkBonus}</span>
+        <span class="mod ${line.trained?"pos":""}" title="check bonus">${modText(line.checkBonus)}</span>
       </div>`;
       // A trained skill may demand choices of its own — Martial Arts styles
       // are the first, and the machinery is the same one the traits use.

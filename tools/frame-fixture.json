@@ -46,7 +46,7 @@
    0,
    88.2,
    390,
-   2179.2
+   2182.6
   ],
   "vitals": [
    0,
@@ -63,9 +63,9 @@
    "5 div.main-pin 0,0,0,0",
    "6 div.cond-grid 16,323.6,358,374.1",
    "7 section.main-conditions 16,721.7,358,94.5",
-   "8 div.main-grid 16,830.2,358,1367.3"
+   "8 div.main-grid 16,830.2,358,1370.7"
   ],
-  "deep": "352 boxes, 985ac24d"
+  "deep": "355 boxes, 709e2c67"
  },
  "sheet: skills @390": {
   "header": [
@@ -84,7 +84,7 @@
    0,
    88.2,
    390,
-   4170.1
+   4361.7
   ],
   "vitals": [
    0,
@@ -94,15 +94,17 @@
   ],
   "children": [
    "0 div.vbar 16,108.2,358,59.9",
-   "1 div.import-issues 16,182.1,358,64",
-   "2 h1.step-title 16,260.2,358,32.2",
-   "3 p.step-note.guide-line 16,296.4,358,23.3",
-   "4 p.step-note 16,341.7,358,69.8",
-   "5 p.attack-note 16,433.4,358,16.8",
-   "6 div.skill-cols 16,450.3,358,3699.7",
-   "7 details.group 16,4150,358,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 16,182.1,358,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 16,251.1,358,64",
+   "4 h1.step-title 16,329.2,358,32.2",
+   "5 p.step-note.guide-line 16,365.4,358,23.3",
+   "6 p.step-note 16,410.7,358,69.8",
+   "7 p.attack-note 16,502.4,358,16.8",
+   "8 div.skill-cols 16,519.3,358,3822.3",
+   "9 details.group 16,4341.6,358,30.3"
   ],
-  "deep": "798 boxes, baf6a30f"
+  "deep": "874 boxes, 3d1bdf9d"
  },
  "sheet: character @390": {
   "header": [
@@ -142,7 +144,7 @@
    "9 div.reference 16,4349.1,358,298.8",
    "10 div.tab-links 16,4665.9,358,62"
   ],
-  "deep": "740 boxes, a4b7d2de"
+  "deep": "741 boxes, 4e1f9602"
  },
  "sheet: trackers @390": {
   "header": [
@@ -920,7 +922,7 @@
    "7 section.main-conditions 16,608.2,736,94.5",
    "8 div.main-grid 16,716.7,736,1063.8"
   ],
-  "deep": "364 boxes, 8f8fd4a8"
+  "deep": "367 boxes, e2e17961"
  },
  "sheet: skills @768": {
   "header": [
@@ -939,7 +941,7 @@
    0,
    88.2,
    768,
-   2483.9
+   2642.9
   ],
   "vitals": [
    0,
@@ -949,15 +951,17 @@
   ],
   "children": [
    "0 div.vbar 16,108.2,736,65.9",
-   "1 div.import-issues 16,196.1,736,27",
-   "2 h1.step-title 16,237.1,736,42.2",
-   "3 p.step-note.guide-line 16,285.3,586.7,23.3",
-   "4 p.step-note 16,330.5,586.7,46.5",
-   "5 p.attack-note 16,399,736,16.8",
-   "6 div.skill-cols 16,415.9,736,2047.9",
-   "7 details.group 16,2463.8,736,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 16,196.1,736,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 16,265.1,736,27",
+   "4 h1.step-title 16,306.1,736,42.2",
+   "5 p.step-note.guide-line 16,354.3,586.7,23.3",
+   "6 p.step-note 16,399.5,586.7,46.5",
+   "7 p.attack-note 16,468,736,16.8",
+   "8 div.skill-cols 16,484.9,736,2137.9",
+   "9 details.group 16,2622.8,736,30.3"
   ],
-  "deep": "820 boxes, 8526051"
+  "deep": "896 boxes, 2f2d9e38"
  },
  "sheet: character @768": {
   "header": [
@@ -997,7 +1001,7 @@
    "9 div.reference 16,3117.5,736,298.8",
    "10 div.tab-links 16,3434.3,736,27"
   ],
-  "deep": "740 boxes, 18b420a2"
+  "deep": "741 boxes, b003904e"
  },
  "sheet: trackers @768": {
   "header": [
@@ -1775,7 +1779,7 @@
    "7 section.main-conditions 30,545,1240,94.5",
    "8 div.main-grid 30,653.5,1240,581.7"
   ],
-  "deep": "366 boxes, beeaafab"
+  "deep": "369 boxes, f09676c4"
  },
  "sheet: skills @1300": {
   "header": [
@@ -1794,7 +1798,7 @@
    0,
    88.2,
    1300,
-   1951.2
+   2023.6
   ],
   "vitals": [
    0,
@@ -1804,15 +1808,17 @@
   ],
   "children": [
    "0 div.vbar 30,114.2,1240,65.9",
-   "1 div.import-issues 30,202.1,1240,27",
-   "2 h1.step-title 30,243.1,1240,42.2",
-   "3 p.step-note.guide-line 30,291.3,586.7,23.3",
-   "4 p.step-note 30,336.5,586.7,46.5",
-   "5 p.attack-note 30,405,1240,16.8",
-   "6 div.skill-cols 30,421.9,1240,1499.2",
-   "7 details.group 30,1921.1,1240,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 30,202.1,1240,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 30,271.1,1240,27",
+   "4 h1.step-title 30,312.1,1240,42.2",
+   "5 p.step-note.guide-line 30,360.3,586.7,23.3",
+   "6 p.step-note 30,405.5,586.7,46.5",
+   "7 p.attack-note 30,474,1240,16.8",
+   "8 div.skill-cols 30,490.9,1240,1502.6",
+   "9 details.group 30,1993.5,1240,30.3"
   ],
-  "deep": "820 boxes, 66dc4d8b"
+  "deep": "896 boxes, 7ba4993e"
  },
  "sheet: character @1300": {
   "header": [
@@ -1852,7 +1858,7 @@
    "9 div.reference 30,2936.1,1240,298.8",
    "10 div.tab-links 30,3252.9,1240,27"
   ],
-  "deep": "740 boxes, 66fca07a"
+  "deep": "741 boxes, e08572be"
  },
  "sheet: trackers @1300": {
   "header": [
@@ -2057,7 +2063,7 @@
    "7 section.main-conditions 30,502,940,94.5",
    "8 div.main-grid 30,610.5,940,650.1"
   ],
-  "deep": "364 boxes, 53c34bb4"
+  "deep": "367 boxes, c442e946"
  },
  "sheet: skills @1300 pinned": {
   "header": [
@@ -2076,7 +2082,7 @@
    0,
    88.2,
    1000,
-   2594.5
+   2663.5
   ],
   "vitals": [
    0,
@@ -2086,15 +2092,17 @@
   ],
   "children": [
    "0 div.vbar 0,0,0,0",
-   "1 div.import-issues 30,114.2,940,27",
-   "2 h1.step-title 30,155.2,940,42.2",
-   "3 p.step-note.guide-line 30,203.4,586.7,23.3",
-   "4 p.step-note 30,248.6,586.7,46.5",
-   "5 p.attack-note 30,317.1,940,16.8",
-   "6 div.skill-cols 30,334,940,2230.4",
-   "7 details.group 30,2564.4,940,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 30,114.2,940,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 30,183.2,940,27",
+   "4 h1.step-title 30,224.2,940,42.2",
+   "5 p.step-note.guide-line 30,272.4,586.7,23.3",
+   "6 p.step-note 30,317.6,586.7,46.5",
+   "7 p.attack-note 30,386.1,940,16.8",
+   "8 div.skill-cols 30,403,940,2230.4",
+   "9 details.group 30,2633.4,940,30.3"
   ],
-  "deep": "748 boxes, 5a71ec2f"
+  "deep": "824 boxes, a2e75170"
  },
  "sheet: character @1300 pinned": {
   "header": [
@@ -2134,7 +2142,7 @@
    "9 div.reference 30,2954.2,940,298.8",
    "10 div.tab-links 30,3270.9,940,27"
   ],
-  "deep": "668 boxes, c86b798d"
+  "deep": "669 boxes, 2e03fd1e"
  },
  "sheet: trackers @1300 pinned": {
   "header": [
@@ -2912,7 +2920,7 @@
    "7 section.main-conditions 30,545,1920,94.5",
    "8 div.main-grid 30,653.5,1920,548"
   ],
-  "deep": "366 boxes, 553168b5"
+  "deep": "369 boxes, 8078c132"
  },
  "sheet: skills @1980": {
   "header": [
@@ -2931,7 +2939,7 @@
    0,
    88.2,
    1980,
-   1473.1
+   1588.7
   ],
   "vitals": [
    0,
@@ -2941,15 +2949,17 @@
   ],
   "children": [
    "0 div.vbar 30,114.2,1920,65.9",
-   "1 div.import-issues 30,202.1,1920,27",
-   "2 h1.step-title 30,243.1,1920,42.2",
-   "3 p.step-note.guide-line 30,291.3,586.7,23.3",
-   "4 p.step-note 30,336.5,586.7,46.5",
-   "5 p.attack-note 30,405,1920,16.8",
-   "6 div.skill-cols 30,421.9,1920,1021.1",
-   "7 details.group 30,1443,1920,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 30,202.1,1920,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 30,271.1,1920,27",
+   "4 h1.step-title 30,312.1,1920,42.2",
+   "5 p.step-note.guide-line 30,360.3,586.7,23.3",
+   "6 p.step-note 30,405.5,586.7,46.5",
+   "7 p.attack-note 30,474,1920,16.8",
+   "8 div.skill-cols 30,490.9,1920,1067.7",
+   "9 details.group 30,1558.6,1920,30.3"
   ],
-  "deep": "820 boxes, 3ac78c22"
+  "deep": "896 boxes, 195f6704"
  },
  "sheet: character @1980": {
   "header": [
@@ -2989,7 +2999,7 @@
    "9 div.reference 30,2484.2,1920,298.8",
    "10 div.tab-links 30,2801,1920,27"
   ],
-  "deep": "740 boxes, 26e82b0f"
+  "deep": "741 boxes, c83b5b05"
  },
  "sheet: trackers @1980": {
   "header": [
@@ -3194,7 +3204,7 @@
    "7 section.main-conditions 30,502,1620,94.5",
    "8 div.main-grid 30,610.5,1620,548"
   ],
-  "deep": "364 boxes, 1b5cf5a9"
+  "deep": "367 boxes, 78867a99"
  },
  "sheet: skills @1980 pinned": {
   "header": [
@@ -3213,7 +3223,7 @@
    0,
    88.2,
    1680,
-   1519.9
+   1635.6
   ],
   "vitals": [
    0,
@@ -3223,15 +3233,17 @@
   ],
   "children": [
    "0 div.vbar 0,0,0,0",
-   "1 div.import-issues 30,114.2,1620,27",
-   "2 h1.step-title 30,155.2,1620,42.2",
-   "3 p.step-note.guide-line 30,203.4,586.7,23.3",
-   "4 p.step-note 30,248.6,586.7,46.5",
-   "5 p.attack-note 30,317.1,1620,16.8",
-   "6 div.skill-cols 30,334,1620,1155.8",
-   "7 details.group 30,1489.8,1620,30.3"
+   "1 nav.jumpbar.sticky.skill-filter 30,114.2,1620,55",
+   "2 p.step-note.skill-none 0,0,0,0",
+   "3 div.import-issues 30,183.2,1620,27",
+   "4 h1.step-title 30,224.2,1620,42.2",
+   "5 p.step-note.guide-line 30,272.4,586.7,23.3",
+   "6 p.step-note 30,317.6,586.7,46.5",
+   "7 p.attack-note 30,386.1,1620,16.8",
+   "8 div.skill-cols 30,403,1620,1202.5",
+   "9 details.group 30,1605.5,1620,30.3"
   ],
-  "deep": "748 boxes, f4a3c27"
+  "deep": "824 boxes, 224e2a2b"
  },
  "sheet: character @1980 pinned": {
   "header": [
@@ -3271,7 +3283,7 @@
    "9 div.reference 30,2456.6,1620,298.8",
    "10 div.tab-links 30,2773.4,1620,27"
   ],
-  "deep": "668 boxes, 2470c086"
+  "deep": "669 boxes, 2a21a4c"
  },
  "sheet: trackers @1980 pinned": {
   "header": [
