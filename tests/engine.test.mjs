@@ -4995,7 +4995,7 @@ test("191: an NPC row's Health is the stand-in's, and it matches npc() at every 
 
 test("191: resolveEncounterHit: refuses a row with no BOD, an ended encounter, and passes resolveHit's words through", () => {
   const { t, e, id } = hitTable({ stats: { BOD: null } });
-  assert.match(Engine.resolveEncounterHit(t, e, id, shot()).why, /no BOD.*Use Take\./);
+  assert.match(Engine.resolveEncounterHit(t, e, id, shot()).why, /no BOD.*Use Hurt\./);
   assert.equal(viewRow(t, e, id).canHit, false);
   const h = hitTable({ armor: JACKET });
   assert.equal(viewRow(h.t, h.e, h.id).canHit, true);
@@ -6905,7 +6905,8 @@ test("208: results come back in order: cast, sessions, interactions, threads, no
   const t = secretaryTable();
   t.cast[0].gmNote = "zq"; t.sessions[0].journal.fallout = "zq"; t.interactions[0].text = "zq";
   t.threads[0].notes = "zq"; t.notes[0].text = "zq"; t.encounters[0].name = "zq";
-  eq208(Engine.tableSearch(t, "zq").map(h => h.kind), ["cast", "session", "interaction", "thread", "note", "encounter"]);
+  // Kind order holds within each half; a hit whose title holds the word comes first (Decision 336): here the encounter named "zq".
+  eq208(Engine.tableSearch(t, "zq").map(h => h.kind), ["encounter", "cast", "session", "interaction", "thread", "note"]);
 });
 
 test("208: under two characters is nothing; tableSearch is total and never writes", () => {
@@ -10225,7 +10226,7 @@ test("243: Find finds a place by any field, and a line by its place; Who knows w
   Engine.editPlace(t, cp, { name: "The Ramble" });
   const line = Engine.addInteraction(t, { kind: "shared", cast: [bob], crew: ["Scott"], text: "met", place: cp }).id;
   const kinds = q => Engine.tableSearch(t, q).map(h => [h.kind, h.field]);
-  eq(kinds("ramble"), [["interaction", "Where"], ["place", "Name"]]);
+  eq(kinds("ramble"), [["place", "Name"], ["interaction", "Where"]]);   // the name match first (Decision 336)
   eq(kinds("metro core"), [["place", "Zone"]]);
   eq(kinds("central city"), [["place", "Territory"]]);
   eq(kinds("upper west"), [["place", "District"]]);
@@ -15479,4 +15480,64 @@ test("Q5 11: a Grimoire line's roll counts its form's dice less held dice, and i
   for (const hostile of [{}, { identity: { archetype: "arcanist" }, panelData: { grimoire: "x" } }, { identity: { archetype: "arcanist" }, panelData: { grimoire: [{ spellId: "dart" }] }, archetypeChoices: null }]) {
     assert.doesNotThrow(() => Engine.grimoire(Engine.migrate(hostile)));
   }
+});
+
+// ── Q7 (PT11, PT12; Decision 336): an NPC's rolls on its row, Find's name match first ───────────────────
+function q7Rows(...blocks) {
+  const t = Engine.newTable("Q7");
+  const e = Engine.addEncounter(t, { name: "Job" }).id;
+  const ids = blocks.map((b, i) => {
+    const id = Engine.addCastMember(t, { name: "N" + i }).id;
+    Engine.setCastBlock(t, id, b);
+    Engine.addParticipant(t, e, { kind: "cast", id });
+    return id;
+  });
+  const rolls = () => JSON.parse(JSON.stringify(ids.map(id => Engine.encounterView(t, e).rows.find(r => r.row.cast && r.row.cast.id === id).rolls.map(k => `${k.name} ${k.total}`))));
+  return { t, e, ids, rolls };
+}
+const q7Sk = (skill, name, total) => ({ skill, name, total });
+
+test("Q7: a row's rolls are its best attack, then the next two by total", () => {
+  const ibarra = { stats: { BOD: 6 }, skills: [q7Sk("handguns", "Handguns", 11), q7Sk("intimidation", "Intimidation", 12), q7Sk("streetwise", "Streetwise", 11), q7Sk("tactics", "Tactics", 9), q7Sk("dodge", "Dodge", 9)] };
+  const noAttack = { skills: [q7Sk("dodge", "Dodge", 9), q7Sk("tactics", "Tactics", 12), q7Sk("streetwise", "Streetwise", 11), q7Sk("awareness", "Awareness", 10)] };
+  const one = { skills: [q7Sk("melee", "Melee", 8)] };
+  const lowAttack = { skills: [q7Sk("intimidation", "Intimidation", 14), q7Sk("rifles", "Rifles", 7), q7Sk("smgs", "SMGs", 9), q7Sk("dodge", "Dodge", 13)] };
+  const r = q7Rows(ibarra, noAttack, one, lowAttack, {});
+  assert.deepEqual(r.rolls(), [
+    ["Handguns 11", "Intimidation 12", "Streetwise 11"],
+    ["Tactics 12", "Streetwise 11", "Awareness 10"],
+    ["Melee 8"],
+    ["SMGs 9", "Intimidation 14", "Dodge 13"],   // the best attack leads even when it is not the highest total
+    [],
+  ]);
+  // The flag is the data's, not a list in the engine: every attack skill is a combat skill, and the eight are the book's.
+  assert.deepEqual(Array.from(D.skills.filter(s => s.attack === true).map(s => s.id).sort()), ["archery", "beam-weapons", "handguns", "heavy-weapons", "martial-arts", "melee", "rifles", "smgs"]);
+  // A typed-name row and a PC row have no block, so no line; a Codex entry's own block reads the same.
+  const t = Engine.newTable("Q7b"), e = Engine.addEncounter(t, { name: "Job" }).id;
+  Engine.addParticipant(t, e, { kind: "pc", name: "Wren" });
+  assert.equal(JSON.stringify(Engine.encounterView(t, e).rows.map(v => v.rolls)), "[[]]");
+});
+
+test("Q7: a garbage block gives no rolls, or its valid skills, and never throws", () => {
+  const r = q7Rows({}, {}, {}, {});
+  const set = [{ skills: "x" }, { skills: [null, 7, { skill: "handguns", total: "9" }, { skill: "handguns", name: "", total: NaN }, { total: 4 }] }, { skills: [{ skill: "no-such", name: "Odd", total: 6 }, { skill: "melee", total: 5 }] }, null];
+  set.forEach((b, i) => { r.t.cast.find(n => n.id === r.ids[i]).block = b; });
+  assert.deepEqual(r.rolls(), [[], [], ["Melee 5", "Odd 6"], []]);
+});
+
+test("Q7: Find lists a name match first", () => {
+  const t = Engine.newTable("Find");
+  Engine.addInteraction(t, { kind: "shared", crew: ["Scott"], text: "Met at Achterberg's door" });
+  Engine.addTableNote(t, { title: "A note", text: "Achterberg owes a favour" });
+  const pl = Engine.addPlace(t, { name: "Achterberg's Clinic" });
+  const e = Engine.addEncounter(t, { name: "Achterberg's clinic, moonrise" });
+  const hits = Engine.tableSearch(t, "achterberg");
+  assert.equal(hits.length, 4, hits.map(h => h.kind).join());
+  assert.equal(JSON.stringify(hits.slice(0, 2).map(h => h.kind)), '["encounter","place"]', "the two names come first, in kind order");
+  assert.equal(JSON.stringify(hits.slice(2).map(h => h.kind)), '["interaction","note"]', "then the mentions, in kind order");
+  assert.equal(hits[1].id, pl.id); assert.equal(hits[0].id, e.id);
+  // On Dead Air a line is titled by the member it was with, which is not its name: the place and the encounter still lead every mention.
+  const dead = Engine.tableSearch(deadAir(), "achterberg").map(h => h.kind);
+  const mention = dead.findIndex(k => ["interaction", "session", "faction"].includes(k));
+  assert.ok(mention > dead.indexOf("place") && mention > dead.indexOf("encounter"), dead.join());
 });

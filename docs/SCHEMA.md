@@ -5560,6 +5560,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a GM wants a button back on the row, a table runs fights too big for a row each, or the sheet's Health readout changes.
      - **Built:** app 0.63.0, no data or schema move, PR #304, log 2026-11-05 (U1).
     → **Superseded in part by Decision 270** — More is grouped as Play, Setup and Remove, and a running row's Combat Sense is under it.
+    → **Superseded in part by Decision 336** — a row's Take is Hurt, and a row with a stat block shows its rolls.
 
 270. **A table at play shows one Tonight strip; the open session is the latest one not closed out, and Jot files to it; Close out ends on its awards and an Export; a running encounter reads as play.**
      *2026-11-06 · Ken + Claude · Touches: Tonight strip, tbl-bar, enc-bar, openSession, nextSession, last session, Jot, jotWhere, addTableNote, _sessionOnDay, Unexported, tableUnexported, exportTable, markTableExported, openTable, scroll, h1 focus, close-out's end, writeCloseOut, Debrief, JOURNAL, Close to full, clocksNearFull, clocks, clockCountText, clock +/−, encounter title, Rename, data-enc-title, Combat Sense, data-eorder, More, Play, Setup, Remove, Hit panel order, encHitHtml, phone-check, Decision 203, Decision 204, Decision 205, Decision 208, Decision 245, Decision 258, Decision 269*
@@ -6299,6 +6300,20 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 35 in part (the bar drops what the strip shows); 140 in part (three rows on the sheet while the strip shows); 160 in part (pinned unless unpinned; the strip); 165 in part (phone-check's HP floor is the strip's HP).
      - **Revisit if:** players on small phones find the header too tall, or the playtest finds Main's cards redundant beside the strip.
      - **Built:** app 0.89.0, no game-data or schema move, PR #443, Q6. Log 2026-12-07.
+
+336. **An encounter row with a stat block shows its rolls, and raw damage on a row is Hurt, the sheet's word.**
+     *2026-12-07 · Ken + Claude · Touches: encRowHtml, encounterView, _rowRolls, the attack flag, .enc-rolls, Take, Hurt, data-edmg, encounterTitle, Find's order, the toast's Open, PT11, PT12, PT13*
+     - **Decided:** Every encounter row whose block lists skills gains a line under its health: the highest-total skill the data marks `attack: true`, then the two highest of the rest by total, as the block prints them ("Handguns 11"). Ties keep the block's order. Planned, running and ended rows show it; a row with no block has none; it wraps. A row's raw damage is **Hurt**, the sheet's word, and "Take" is left to the full hit; the help names Hit, Hurt and Heal. A cast row's name is a link at rest and opens the stat block; a default name is the local day; Add to shows the whole title; Find puts a title match first; the toast after a new encounter has **Open**; a row's and a seat's HP take the sheet's tone.
+     - **Why:** the playtest's GM couldn't say what an NPC rolls without leaving the fight (PT11). The block holds the totals, and three fit a line at 375px. GM mode's Take meant the sheet's opposite (PT13).
+     - **Rejected:**
+       - The active row only, as its traits are (192): a GM plans the next turn while another row acts.
+       - Every skill: a long block pushes the next row off a phone's screen.
+       - A damage line or a roll string: the block stores no damage, and gear is prose (175).
+       - Attack skills listed in code: the data says what a skill is.
+       - **Damage** as the verb: the sheet already says Hurt.
+     - **Replaces:** Decision 269 in part (a row's Take is Hurt; a row with a block gains its rolls).
+     - **Revisit if:** Q8's quick stats add an attack line that isn't a skill, or three prove too few.
+     - **Built:** app 0.90.0, no game-data or schema move, PR #TBD, Q7. Log 2026-12-07.
 
 ## 5. Open Flags
 

@@ -1900,11 +1900,11 @@ test("Decision 212: a press that wrote before tableChange is recorded; the toast
   app.click(`[data-edmg="${dez}|1"]`); app.$("[data-edmgn]").value = "6"; submit(app, "[data-edmgform]");
   const damage = () => app.window.eval(`S.table.encounters[0].rows.find(r => r.id === "${dez}").damage`);
   assert.equal(damage(), 6);
-  assert.match(toastText(app), /^Dez took 6/);
+  assert.match(toastText(app), /^Dez lost 6/);
   assert.ok(app.$("[data-toastundo]"));
   app.click("[data-toastundo]");
   assert.equal(damage(), 0, "the toast's Undo didn't take the damage back");
-  assert.match(toastText(app), /Undone: Dez took 6/);
+  assert.match(toastText(app), /Undone: Dez lost 6/);
   assert.equal(auditLabels(app).length, 0);
   assert.deepEqual(app.errors, []);
 });
@@ -2353,13 +2353,13 @@ test("U1: a waiting row shows Act now before Hit", () => {
   assert.deepEqual(app.errors, []);
 });
 
-test("U1: a row that can't be hit shows Take", () => {
+test("U1: a row that can't be hit shows Hurt", () => {
   const app = hitApp({ stats: {} });
   const li = encRowByName(app, "Dez"), id = rowId(li);
   assert.equal(li.querySelectorAll("[data-ehit]").length, 0, "no BOD, no Hit");
   const take = u1Outside(li, `[data-edmg="${id}|1"]`);
   assert.equal(take.length, 1, "Take stands where Hit would be");
-  assert.equal(take[0].textContent, "Take");
+  assert.equal(take[0].textContent, "Hurt");
   assert.ok(take[0].classList.contains("primary"));
   assert.equal(u1Inside(li, `[data-edmg="${id}|1"]`).length, 0, "Take isn't also under More");
   assert.equal(u1Outside(li, `[data-edmg="${id}|-1"]`).length, 1, "Heal stays");
@@ -2512,7 +2512,7 @@ test("U4: Activity says what a hit, a Take, a Heal and a clock did", () => {
   assert.equal(labels().at(-1), `Hit Dez: ${words}`);
   assert.match(app.$("#undotoast").textContent, /Hit Dez: Leather Jacket stops 5/);
   ask("Wren", 1, 5);
-  assert.equal(labels().at(-1), "Wren took 5");
+  assert.equal(labels().at(-1), "Wren lost 5");
   ask("Wren", -1, 3);
   assert.equal(labels().at(-1), "Healed Wren 3");
   // A clock's + and − say where it stands.

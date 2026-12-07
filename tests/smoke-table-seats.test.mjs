@@ -405,8 +405,25 @@ test("U4: a seat card's lines are a readout, their text unchanged", async () => 
   // A Down seat's figure is the magenta one.
   const css = wizCss();
   assert.match(css, /\.seat-hp\{[^}]*font-family:var\(--numeric\)/);
-  assert.match(css, /\.seat-hp\.down\{[^}]*color:var\(--magenta-text\)/);
+  assert.match(css, /\.seat-hp\.down, \.seat-hp\.hurt\{[^}]*color:var\(--magenta-text\)/);
   assert.match(css, /\.seat-line\{[^}]*display:flex/);
   assert.doesNotMatch(css, /\.seat-line\{[^}]*italic/);
   assert.deepEqual(app.errors, []);
+});
+
+// Q7 (PT13; Decision 336): a seat's HP takes the sheet's tone, as Q4 gave the sheet.
+test("Q7 7: a seat card's HP is hurt once HP is lost at Pain 1 or more, and plain before", async () => {
+  const app = fresh();
+  addPlayer(app, "Brogan");
+  const well = dez(), hurt = dez();
+  hurt.trackers.damage = 10;
+  await pickFiles(app, importBtn(app, "Brogan"), [well]);
+  assert.equal(cards(app)[0].querySelector(".seat-hp").classList.contains("hurt"), false, "no HP lost: plain");
+  const app2 = fresh();
+  addPlayer(app2, "Brogan");
+  await pickFiles(app2, importBtn(app2, "Brogan"), [hurt]);
+  const hp = cards(app2)[0].querySelector(".seat-hp");
+  assert.match(cards(app2)[0].textContent, /Pain Lv [1-9]/);
+  assert.equal(hp.classList.contains("hurt"), true, "HP lost at Pain 1 or more: hurt");
+  assert.deepEqual(app.errors.concat(app2.errors), []);
 });

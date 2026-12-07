@@ -86,7 +86,7 @@ header.top{
 .brand .x{color:var(--violet-text)}
 .brand .ctx{letter-spacing:.06em}
 /* On a narrow screen the character's name gets the room. */
-@media (max-width:480px){ .brand .pre{display:none} }
+@media (max-width:480px){ .brand .pre{display:none} .brand .ctx{letter-spacing:.03em} }   /* Q7 (QQ39): "Mara Voss" was 1px short beside Expert and Home at 375 */
 /* A short screen (a phone on its side) can't spare two pinned rows. */
 @media (max-height:540px){ header.top{position:static} }
 /* Decision 335: wherever the vitals panel isn't a column, HP, Pain, SAN and LUCK are a third row of the header: sticky with it,
@@ -1127,6 +1127,9 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 /* Below 480px the sheet's ? is in ⋮ as Help: the character's name keeps its room in the header (K1, KQ1's fallback). */
 .hdr-menu [data-shelp-menu]{display:none}
 @media (max-width:479px){ .hdr-actions [data-shelp]{display:none} .hdr-menu [data-shelp-menu]{display:block} }
+/* A table's header does the same with Jot and ? (Decision 336): "Dead Air" needed 111px of the 66 it had at 375. */
+.hdr-menu [data-tjot-menu], .hdr-menu [data-thelp-menu]{display:none}
+@media (max-width:479px){ .hdr-actions [data-tjot], .hdr-actions [data-thelp]{display:none} .hdr-menu [data-tjot-menu], .hdr-menu [data-thelp-menu]{display:block} }
 /* Main's guide line gives its room to the Health card on a phone: Main is read at a glance, and Help says the same (K1). */
 @media (max-width:639px){ #main [data-guide="main"]{display:none} }
 @media (min-width:1400px){ .app.table-mode.help-pinned .roster-list:not(.sess-list){grid-template-columns:repeat(3, minmax(0, 1fr))} }
@@ -1493,7 +1496,8 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 .app.table-mode .tbl-bar::-webkit-scrollbar{display:none}
 .app.table-mode .tbl-bar .btn{flex:none; white-space:nowrap}
 /* A long fight's name in Add to encounter cut the strip's chips to "Round 2 · R…" at 1024px (S23): the button gives way first, and its title says the rest. */
-.app.table-mode .tbl-bar .btn[data-encadd]{flex:0 1 auto; min-width:9rem; max-width:13rem; overflow:hidden; text-overflow:ellipsis}
+.app.table-mode .tbl-bar .btn[data-encadd]{flex:0 0 auto; white-space:normal; text-align:left}   /* Q7: the whole title; the bar scrolls past it, never cuts it */
+@media (max-width:639px){ .app.table-mode .tbl-bar .btn[data-encadd]{max-width:20rem} }   /* a phone's: two lines, so the bar stays a row and its sticky neighbours' offsets hold */
 @media (max-width:1060px){
   .app.table-mode:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) .tbl-bar{position:static}
 }
@@ -1652,6 +1656,9 @@ label.check{display:inline-flex; align-items:center; gap:6px; min-height:24px}
 .cast-card[data-status="dead"]:hover, .cast-card[data-status="gone"]:hover{border-color:var(--frame)}
 .cast-open{background:none; border:0; padding:0; color:var(--text); font:inherit; font-weight:600; font-size:1rem; text-align:left; cursor:pointer; max-width:100%; overflow-wrap:anywhere}
 .cast-open:hover{color:var(--cyan)}
+/* An encounter row's name is a link at rest (Q7): the cast list, Find, places and factions keep the plain one. A tag's dotted underline, `.18em` below the word (DESIGN.md, Chips and badges). */
+.enc-row .enc-name.cast-open{text-decoration:underline dotted; text-decoration-thickness:1px; text-underline-offset:.18em}
+.enc-row .enc-name.cast-open:hover, .enc-row .enc-name.cast-open:focus-visible{text-decoration-style:solid}
 .cast-line, .cast-meta{overflow-wrap:anywhere; min-width:0}
 .cast-line{margin-top:3px; font-style:italic; color:var(--dim)}
 .cast-figs{margin:4px 0 0; overflow-wrap:anywhere; min-width:0; color:var(--dim)}
@@ -1796,7 +1803,10 @@ label.check{display:inline-flex; align-items:center; gap:6px; min-height:24px}
 /* U1: the row reads like the sheet's Health readout. The HP figure is the one big number (Oxanium, the data face); the
    sentence around it stays in the row's mono. Now is a Mono Caps tag. The hint under a plan label is Inter, dim. */
 .enc-hp{font-family:var(--numeric); font-size:1.3rem; font-weight:600; line-height:1.1; letter-spacing:.01em; font-variant-numeric:tabular-nums; color:var(--green)}
-.enc-hp.down, .enc-hp .enc-down{color:var(--magenta-text)}
+.enc-hp.down, .enc-hp .enc-down, .enc-hp.hurt{color:var(--magenta-text)}
+/* What the row's NPC rolls: it wraps, it never scrolls sideways (Decision 336). */
+.enc-rolls{margin:2px 0 4px; font-size:.85rem; color:var(--text); overflow-wrap:anywhere; min-width:0}
+.enc-rolls b{font-family:var(--numeric); font-weight:600; font-variant-numeric:tabular-nums}
 .enc-segs{margin:2px 0 6px; max-width:26rem}
 .tag.enc-now, .tag.enc-now:hover{color:var(--cyan)}
 .enc-now{font-family:var(--mono); font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); border-color:var(--cyan)}
@@ -2090,7 +2100,7 @@ h2.city-name{font-size:1.15rem}
 .seat-key{font-family:var(--mono); font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
 .seat-val{font-family:var(--mono); font-size:.85rem; color:var(--text)}
 .seat-hp{font-family:var(--numeric); font-size:1.1rem; font-weight:600; line-height:1.2; letter-spacing:.01em; font-variant-numeric:tabular-nums; color:var(--green)}
-.seat-hp.down{color:var(--magenta-text)}
+.seat-hp.down, .seat-hp.hurt{color:var(--magenta-text)}
 .seat-status{margin-left:6px}
 .seat-stats{color:var(--text)}   /* SAN, Luck and Çredits are what a GM reads a seat for: not the card's dim footnote (S23) */
 .seat-shut{margin:6px 0}

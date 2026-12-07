@@ -228,10 +228,10 @@ async function recordFrames(browser, file, seed) {
 // encounter is made in the page, with Dez in it and the Hit panel open on his row, as S3d left it. Each screen is measured
 // at four widths: `main`'s box, anything past the right edge outside a sideways scroller, the widest field, textarea,
 // prose block and card, the cards a row, the encounter's rows, and the header and the bar together.
-const TABLE_WIDTHS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1300, height: 900 }, { width: 1980, height: 1080 }, { width: 390, height: 844, touch: true }];
+const TABLE_WIDTHS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1300, height: 900 }, { width: 1980, height: 1080 }, { width: 390, height: 844, touch: true }, { width: 375, height: 812 }];   // Q7: 375 is the narrowest phone this order holds (PT12)
 const FIELD_MAX = 36 * 16, AREA_MAX = 48 * 16, CARD_MIN = 20 * 16, CARD_MAX = 36 * 16, ENC_MAX = 64 * 16, BAR_MAX = 48;
 // Card grids hold one column count per width band (Decision 271): one below 700px, two to 1279px, three from 1280px; Sessions is always one.
-const CARDS_A_ROW = { 390: 1, 768: 2, 1300: 3, 1980: 3 };
+const CARDS_A_ROW = { 375: 1, 390: 1, 768: 2, 1300: 3, 1980: 3 };
 const DEZ_TAG = "TAG-EEEE-EEEE-EEEE";
 
 function tableSeed() {
@@ -286,6 +286,13 @@ const tableMeasure = () => {
     bar: bar ? Math.round(box(bar).height) : 0, barKind: bar ? bar.className.split(" ")[0] : "",
     lead: Math.round(Math.max(0, ...[...main.querySelectorAll(".tn-lead")].filter(shown).map(e => box(e).width))),
     tn: [...main.querySelectorAll(".tn-item")].filter(shown).length, tnCut: [...main.querySelectorAll(".tn")].some(e => e.scrollWidth > e.clientWidth + 1),
+    // Q7 (PT11, PT12): the table's name whole in its header; Add to's whole title, wrapping inside a bar that stays one row;
+    // an NPC's rolls line wrapping and never scrolling sideways. Each is read off the worst case the screen holds.
+    nameCut: (b => !!b && b.scrollWidth > b.clientWidth + 1)(document.querySelector("header.top .brand")),
+    add: [...main.querySelectorAll("[data-encadd]")].filter(shown).map(b => { const cs = getComputedStyle(b), rg = document.createRange(); rg.selectNodeContents(b);
+      return { cut: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || cs.textOverflow === "ellipsis", lines: new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size, text: b.textContent }; }),
+    rolls: [...main.querySelectorAll(".enc-rolls")].filter(shown).map(p => { const rg = document.createRange(); rg.selectNodeContents(p);
+      return { cut: p.scrollWidth > p.clientWidth + 1 || box(p).right > de.clientWidth + 0.5, lines: new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size, text: p.textContent }; }),
     header: Math.round(hdr.getBoundingClientRect().height), scrollW: de.scrollWidth - de.clientWidth,
     rail: on("nav.ledger"), vitals: on("aside.vitals"),
     // U5, #39: the open section's tab lies inside the tab row, so a route never leaves it scrolled out of sight (0 = inside, in px past an edge).
@@ -350,6 +357,18 @@ async function tableScreens(browser, file, rows, numbers) {
     await walk("an encounter with the Hit panel open", then(
       () => page.fill("[data-enc-name]", "Docks"), click("[data-enc-new]"),
       click("[data-enc-player]"), () => page.fill("[data-enc-pname]", "Dez"), click("[data-enc-addplayer]"), click("[data-ehit]")), { bar: true, enc: true });
+    // Q7: the worst case of the rolls line. The longest attack names lead (Heavy Weapons, Beam Weapons, Martial Arts), the cast member's
+    // name is long, and the encounter's title is the sample's longest; Add to names that encounter on the cast page that follows.
+    await walk("an encounter's rows with the longest rolls", then(
+      () => page.evaluate(() => {
+        const longest = D.skills.filter(k => k.attack).sort((a, b) => b.name.length - a.name.length).slice(0, 3);
+        const e = Engine.addEncounter(S.table, { name: "Achterberg's clinic, moonrise, the long way round" }).id;
+        const id = Engine.addCastMember(S.table, { name: "Lieutenant Maximilian Aurelius Blackwood-Ravenscroft" }).id;
+        Engine.setCastBlock(S.table, id, { stats: { BOD: 8 }, skills: longest.map((k, i) => ({ skill: k.id, name: k.name, total: 12 - i })) });
+        Engine.addParticipant(S.table, e, { kind: "cast", id });
+        S.tsection = "encounters"; S.encOpen = e; update();
+      })), { bar: true, enc: true, rolls: true });
+    await walk("a member, with Add to naming a long encounter", then(tab("cast"), click("[data-copen]")), { bar: true, add: true });
     await walk("reference", tab("reference"));
     await walk("notes", tab("notes"));
     // U5 (#39): a route that never presses the tab. Playwright scrolls a clicked tab into view itself, so the key is what shows whether the row follows the open section.
@@ -381,7 +400,14 @@ async function tableScreens(browser, file, rows, numbers) {
         // Fight first (Ken): on a phone the lead item must be wide enough to read the round and the start of the actor, and a bar the strip pushes Add to out of scrolls with its fade (barCut).
         if (z.width <= 390 && m.lead < LEAD_MIN) bad.push(`the strip's lead item is ${m.lead}px, ${LEAD_MIN} wanted to read round and actor`);
       }
-      if (m.barKind === "tbl-bar" && m.bar > (z.touch ? 56 : BAR_MAX)) bad.push(`the bar is ${m.bar}px`);
+      // Add to wraps rather than cut its title, so a bar with a two-line button is one line taller (it is still one row of buttons).
+      const addLines = Math.max(1, ...m.add.map(a => a.lines));
+      if (m.barKind === "tbl-bar" && m.bar > (z.touch ? 56 : BAR_MAX) + (addLines - 1) * 20) bad.push(`the bar is ${m.bar}px`);
+      if (m.nameCut) bad.push("the table's name is cut in the header");
+      for (const a of m.add) if (a.cut) bad.push(`Add to cuts its title: "${a.text}"`);
+      for (const r of m.rolls) if (r.cut) bad.push(`a rolls line scrolls or runs past the edge: "${r.text}"`);
+      if (s.rolls && !m.rolls.length) bad.push("no rolls line on the encounter's rows");
+      if (s.add && !m.add.length) bad.push("no Add to on the member's page");
       if (m.bar && z.width <= 390 && (m.header + m.bar) / z.height > (m.barKind === "enc-bar" ? ENC_BAR_MAX_SHARE : HEADER_MAX_SHARE)) bad.push(`header + bar ${Math.round((m.header + m.bar) / z.height * 100)}%`);
       numbers.push({ w: z.width + (z.touch ? " touch" : ""), screen: s.name, main: `${m.x}+${m.w}`, over: m.over, field: m.field, area: m.area, prose: `${m.prose}/${m.ch75}`,
         cards: m.cards ? `${m.perRow}/row ${m.cardMin}-${m.cardMax}` : "", enc: m.enc ? `${m.enc}px` : "", bar: m.bar ? `${m.barKind} ${m.bar}px` : "", header: m.header });
@@ -1372,8 +1398,8 @@ try {
       }, INLINE_TERM);
       if (JSON.stringify(got) !== "[true,false,false,false]") throw new Error("phone-check's inline-term exemption is wrong: " + JSON.stringify(got) + " (want inline in a sentence only)");
     };
-    // Q6: the 375px row is the strip's; the wizard's name "Mara Voss" has never fit its header there (not this order's), so its name is held to 390 and up.
-    const mustFit = screen => screen !== "home" && screen !== LONG && !(w.width < 390 && screen.startsWith("wizard"));
+    // Q7 (QQ39): the wizard's name fits at 375 too, since `.brand .ctx` took less letter-spacing below 480px; Q6's exemption for it is gone.
+    const mustFit = screen => screen !== "home" && screen !== LONG;
     await page.goto(pathToFileURL(file).href);
     await selfTest(page);
     await measure("home");

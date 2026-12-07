@@ -653,6 +653,7 @@ test("hostile encounters render as text on the list, the page, the Reset and Pas
   const key = "shadows.table.v1." + t.meta.id;
   const app = boot({ storage: { "shadows.feature.gm": "on", [key]: { table: t, section: "encounters", changed: "2026-10-05T10:00:00.000Z", exported: null } } });
   const found = [];
+  let rolls = 0;   // Q7: a row's rolls line is drawn from the hostile block's skills, as text
   app.$("[data-topen]").click();
   assert.equal(app.window.eval("S.tsection"), "encounters");
   found.push(...injected(app, "the Encounters list"));
@@ -662,12 +663,14 @@ test("hostile encounters render as text on the list, the page, the Reset and Pas
     for (const d of app.$$("[data-emore] summary")) d.click();
     const open = app.$("[data-econdopen]"); if (open) open.click();
     found.push(...injected(app, "an encounter page"));
+    rolls += app.$$(".enc-rolls").length;
     app.window.eval("S.tsection = 'threats'; renderTable();");
     found.push(...injected(app, "Threats with an encounter open"));
     app.window.eval("S.tsection = 'encounters'; renderTable();");
   }
   assert.ok(!app.$("#main").innerHTML.includes("[object Object]"), "an object was drawn as text");
   assert.equal(app.window.eval("({}).pwn"), undefined, "the page's Object.prototype was polluted");
+  assert.ok(rolls >= 1, "the hostile entry row's skill drew no rolls line");
   assert.deepEqual(found, [], "an encounter's text became markup");
   assert.deepEqual(app.errors, [], "the hostile encounter threw while rendering");
 });

@@ -805,9 +805,9 @@ let tableToast = null;   // { table, entry, fresh }
 let lastEvent = null;    // the newest click, change, input, keydown or submit: what tableChange asks about typing
 for (const type of ["click", "change", "input", "keydown", "submit"])
   document.addEventListener(type, ev=>{ lastEvent={ type, target:ev.target }; if (tableToast) tableToast.fresh=false; }, true);
-function paintTableToast(msg, table, entry, fresh){
+function paintTableToast(msg, table, entry, fresh, act){
   const el=undoToastEl();
-  el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span><button class="btn sm" data-toastundo>Undo</button>
+  el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span><button class="btn sm" data-toastundo>Undo</button>${act ? `<button class="btn sm" data-toastact>${esc(act.label)}</button>` : ""}
     <button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
@@ -820,6 +820,7 @@ function paintTableToast(msg, table, entry, fresh){
     if (had && !el.contains(document.activeElement)) toastLanding();
   };
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
+  toastActBind(el, act);
 }
 function showTableDone(label){ showTableNote("Undone: "+label); }
 // A line in the toast, without an Undo: it says a key was heard (Decision 272).
@@ -1121,14 +1122,20 @@ function sweepTip(){ if (tipState && !tipState.el.isConnected) hideTip(); }
 // A refused action says why in the toast's place, and doesn't block the
 // page the way alert() did. A step that can't be taken back asks in the
 // modal, with Cancel focused.
-function notice(msg){
+function notice(msg, act){
   // A press that recorded a table entry keeps its Undo: the notice is the toast's words (Decision 212).
-  if (tableToast && tableToast.fresh && tableToast.table===S.table && !undoToastEl().hidden){ paintTableToast(msg, tableToast.table, tableToast.entry, true); return; }
+  if (tableToast && tableToast.fresh && tableToast.table===S.table && !undoToastEl().hidden){ paintTableToast(msg, tableToast.table, tableToast.entry, true, act); return; }
   const el=undoToastEl();
-  el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span><button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
+  el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span>${act ? `<button class="btn sm" data-toastact>${esc(act.label)}</button>` : ""}<button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
+  toastActBind(el, act);
+}
+// A toast's own button beside Undo (Decision 336): Open takes the GM where the press made something.
+function toastActBind(el, act){
+  const b=el.querySelector("[data-toastact]");
+  if (b && act) b.onclick=()=>{ hideUndoToast(); act.run(); };
 }
 // ── A file reads in (Decision 319, I4) ────────────────────────────────────────
 // A character, a table or a pack slotted in prints what it holds for about a second, over a destination that is already open and
