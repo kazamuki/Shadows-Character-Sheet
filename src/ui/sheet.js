@@ -345,9 +345,9 @@ function hlCellsOf(hs){
 
 // One pill, for the vitals bar and the header's strip alike (Decision 335): a pill with a `pop` key is a button that
 // opens that vital's popover (W2); never two builders for one pill.
-function vpillHtml(cls, ui, k, v, pop){
+function vpillHtml(cls, ui, k, v, pop, label){
   const inner=`${ui?`<span class="vico">${uiIcon(ui)}</span>`:""}<span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span>`;
-  return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>` : `<div class="vpill ${cls}">${inner}</div>`;
+  return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false"${label?` aria-label="${esc(label)}"`:""}>${inner}</button>` : `<div class="vpill ${cls}">${inner}</div>`;
 }
 // TOL left for a caster (Decision 335): the tracker panel that declares `overMax: "cascade"` (the Arcanist's TOL Spent, the
 // custom archetype's Uses magic), as max minus what's spent. Not every `max: "TOL"` tracker: the Cyborg's Tolerance Load is a load.
@@ -364,9 +364,9 @@ function sheetStripHtml(ch){
   const mx = t => `<small class="vmax">${t}</small>`;
   let h=`<div class="vstrip-row" data-row="vstrip">`;
   h+=vpillHtml((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}${mx("/"+hp.total)}`,"hp");
-  h+=vpillHtml((pain.level?"danger":"")+landedCls("pain"),"","Pain",pain.down?"DOWN":(pain.level?`Lv ${pain.level}`:"&mdash;"),"pain");
+  h+=vpillHtml((pain.level?"danger":"")+landedCls("pain"),"","Pain",pain.down?"DOWN":(pain.level?String(pain.level):"&mdash;"),"pain");   // the bare level: "Lv 1" is the card's, and the row has to fit a phone in a fight
   const cs=Engine.conditionState(ch);
-  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",cs.isHelpless?"HELPLESS":`${cs.active.length}`,"cond");
+  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?"Conditions: Helpless":"");   // Helpless is the danger colour and the accessible name; the count is what fits
   h+=vpillHtml(san.band?"san danger":"san","","SAN",`${countHtml("san", san.current)}${mx("/"+san.max+"%")}`,"san");
   h+=vpillHtml(luck.current===0?"luck danger":"luck","","LUCK",`${countHtml("luck", luck.current)}${mx("/"+luck.max)}`,"luck");
   const tol=tolLeft(ch);

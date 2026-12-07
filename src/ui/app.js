@@ -120,13 +120,28 @@ const vitalsColumn = () => S.screen==="sheet" && !!S.ch && vitalsPinned() && pin
 const stripShown = () => S.screen==="sheet" && !!S.ch && !vitalsColumn();
 // The strip is a row of header.top (the header is sticky, and everything that sticks under it reads its height), made when it
 // shows and gone when it doesn't. Drawn after the tab's body, so a hit's flash and count reach it (Decision 316).
-function renderStrip(){
+// The bar keeps only what the strip doesn't show, so it is drawn again wherever the strip comes or goes without a render of the
+// page (Unpin, crossing 1280px, Help's column taking the panel's place). `inRender` is renderMain, which draws the bar itself.
+function redrawBar(){
+  const bar=document.querySelector("#main .vbar"); if (!bar || S.screen!=="sheet" || !S.ch) return;
+  keepPlace(bar, ()=>{
+    const t=document.createElement("div"); t.innerHTML=sheetVitalsBar(S.ch, { strip: stripShown() });
+    bar.replaceWith(t.firstElementChild);
+    const nb=document.querySelector("#main .vbar");
+    nb.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop));
+    nb.querySelectorAll("[data-vitals-toggle]").forEach(b=>b.onclick=()=>{ if (S.vitalsOpen) closeVitals(); else openVitals(); });
+    bindScrollRows($("main"));
+  }, ["#topnav .tab.active"]);
+}
+function renderStrip(inRender){
   const hdr=document.querySelector("header.top"); if (!hdr) return;
   let el=$("hdrstrip");
+  const flips = !!el !== stripShown();
   if (!stripShown()){
     if (el) el.remove();
     hdr.classList.remove("has-strip");
     if (popState && popState.scope==="#hdrstrip") closePopover(false);
+    if (flips && !inRender) redrawBar();
     return;
   }
   if (!el){
@@ -138,6 +153,7 @@ function renderStrip(){
     el.innerHTML = sheetStripHtml(S.ch);
     el.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop, "#hdrstrip"));
   }, ["#topnav .tab.active"]);
+  if (flips && !inRender) redrawBar();
 }
 // Where focus goes when the panel leaves: what opens it again, or failing
 // that (Main has no toggle; a wide wizard shows the rail instead of its
@@ -243,7 +259,7 @@ function renderMain(){
     const bar = S.section==="main" ? "" : sheetVitalsBar(S.ch, { strip: stripShown() });
     const banner = S.admin ? adminBannerHtml() : "";
     fill(bar + banner + body);
-    renderStrip();   // after the body, before landedNow clears: a hit's flash and count reach the strip (Decision 316)
+    renderStrip(true);   // after the body, before landedNow clears: a hit's flash and count reach the strip (Decision 316)
     landedNow = null; issuedNow = false;
     renderDrawer(true);
     bindMain(); bindSheet();

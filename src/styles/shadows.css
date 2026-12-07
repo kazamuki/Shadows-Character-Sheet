@@ -94,9 +94,10 @@ header.top{
 header.top.has-strip{grid-template-areas:"brand act theme" "nav nav nav" "strip strip strip"}
 header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip{grid-area:strip; grid-column:1 / -1; min-width:0; margin:8px -14px -2px; padding:0 14px}
-.vstrip-row{display:flex; align-items:stretch; gap:5px; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; margin:-3px -2px}   /* a screen under 390px scrolls it sideways rather than push the page */
-.vstrip-row::-webkit-scrollbar{display:none}
-.hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 6px; border-radius:6px; position:relative; background:var(--panel)}
+.vstrip-row{display:flex; align-items:stretch; gap:4px; min-width:0}
+/* Only a screen under 375px scrolls it sideways rather than push the page, with a fade on the edge; wider, the row clips nothing, so each pill's press area (::after) stays whole. */
+@media (max-width:374px){ .vstrip-row{overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; margin:-3px -2px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)} .vstrip-row::-webkit-scrollbar{display:none} }
+.hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 5px; border-radius:6px; position:relative; background:var(--panel)}
 .hdr-strip .vpill .vtext{flex-direction:row; align-items:baseline; gap:4px}
 .hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
 .hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}

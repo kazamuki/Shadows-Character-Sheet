@@ -171,3 +171,45 @@ test("Q6: a garbage tracker or panel draws a strip of text, never throws", () =>
   assert.ok(app.$(`${STRIP} [data-vpop="hp"]`), "no strip");
   assert.deepEqual(app.errors, []);
 });
+
+test("Q6: in a fight the strip's Pain reads its bare level and Helpless is a danger count with a name", () => {
+  const ch = lockedCharacter();
+  while (Engine.painState(ch).level < 1) ch.trackers.damage++;
+  const lvl = Engine.painState(ch).level;
+  Engine.addCondition(ch, { id: "paralyzed" });
+  const app = openSheet(ch, "skills", { width: 390 });
+  assert.equal(vv(app, "pain"), String(lvl), "Pain isn't its bare level");
+  const cond = app.$(`${STRIP} [data-vpop="cond"]`);
+  assert.ok(cond.classList.contains("danger"), "Helpless isn't danger-toned");
+  assert.equal(cond.querySelector(".vv").textContent, String(Engine.conditionState(ch).active.length));
+  assert.match(cond.getAttribute("aria-label"), /Helpless/, "Helpless isn't reachable by name");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: the bar is drawn again wherever the strip comes or goes without a render of the page", () => {
+  const bar = app => app.$$("#main .vbar [data-vpop]").map(b => b.dataset.vpop);
+  const keys = ["hp", "pain", "san", "luck"];
+  const full = app => keys.every(k => bar(app).includes(k));
+  const none = app => keys.every(k => !bar(app).includes(k));
+  // Unpin at 1300: the strip comes, and the bar must not repeat it.
+  const a = openSheet(lockedCharacter(), "skills", { width: 1300 });
+  a.click("#vdrawer [data-vitals-pin]");
+  assert.ok(a.$("[data-vstrip]") && none(a), "Unpin left HP in the bar and the strip");
+  assert.ok(a.$("#main .vbar [data-vitals-toggle]"), "the redrawn bar lost its toggle");
+  a.click("#main [data-vitals-toggle]");
+  assert.ok(a.$("#vdrawer").classList.contains("open"), "the redrawn bar's toggle doesn't open the panel");
+  // Crossing 1280px down: the strip comes, and the bar drops its twins.
+  const b = openSheet(lockedCharacter(), "skills", { width: 1300 });
+  b.resize(1000);
+  assert.ok(b.$("[data-vstrip]") && none(b), "crossing down left HP in the bar and the strip");
+  // Help's column takes the pinned panel's place: the strip comes, and the bar (shown while the panel is out) drops its twins.
+  const c = openSheet(lockedCharacter(), "skills", { width: 1300 });
+  c.click("[data-shelp]");
+  assert.ok(c.$("[data-vstrip]") && none(c), "Help's column left HP in the bar and the strip");
+  // The reverse: Help closes, the strip goes, and the bar has HP again.
+  c.click("[data-help-close]");
+  assert.ok(!c.$("[data-vstrip]") && full(c), "closing Help left a bar with no HP and no strip");
+  b.resize(1300);
+  assert.ok(!b.$("[data-vstrip]") && full(b), "crossing up left a bar without HP");
+  assert.deepEqual([a, b, c].flatMap(x => x.errors), []);
+});
