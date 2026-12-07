@@ -2,10 +2,13 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.87.2",
+    "version": "0.88.0",
     "date": null,
     "intro": [],
     "items": [
+      "**Find a skill as you type** on the Skills tab: the box stays at the top as you scroll. It matches a skill's name, or what the skill covers when no name matches.",
+      "**A skill's total is the biggest thing on its row,** and a check below zero reads 1d10 − 3, not 1d10 + -3.",
+      "**Each spell says its roll:** how many dice, the TN, and how many Hits it needs, with the dice your held spells take already set aside. Spell Attack reads as the check it is.",
       "**Take a hit says what it will leave** before you apply it: your HP, your Pain Level and its penalty, and the Conditions it adds. The toast and the Activity Log say it too, so a hit can be checked afterwards.",
       "**Sanity's buttons say Lose 1 and Regain 1.** Main's Pain card says DOWN when your Health does, and a Reload that works no longer looks switched off.",
       "**HP turns from green once you're hurt,** taking the colour of your Pain.",

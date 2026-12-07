@@ -643,3 +643,16 @@ test("Q4: a hurt HP readout reads in Neon Veil's read token, and no dashed Reloa
     assert.equal(colorOf(sel), "var(--magenta-text)", `${sel} doesn't read in --magenta-text`);
   assert.doesNotMatch(css, /\.btn\.sm\.dry|\.dry\s*\{/, "a .dry rule is left");
 });
+
+test("Q5 12: the Skills check's total is set larger than its row's name", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const rule = rules.find(m => m[1].trim() === '.skill-table td[data-k="Check"] .chk-total');
+  assert.ok(rule, "no scoped rule for the check's total");
+  assert.match(rule[2], /font-family\s*:\s*var\(--numeric\)/);
+  const size = Number((rule[2].match(/font-size\s*:\s*([\d.]+)rem/) || [])[1]);
+  const phoneName = Number((css.match(/\.skill-table tr\.skill-line td:first-child\{[^}]*font-size:([\d.]+)rem/) || [])[1]);
+  const tableCell = Number((css.match(/table\.ref\{[^}]*font-size:([\d.]+)rem/) || [])[1]);
+  assert.ok(phoneName > 0 && tableCell > 0, "the sizes the total must beat weren't found");
+  assert.ok(size > phoneName && size > tableCell, `the total (${size}rem) isn't larger than the phone's name (${phoneName}rem) and the table (${tableCell}rem)`);
+});

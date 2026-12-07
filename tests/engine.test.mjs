@@ -15435,3 +15435,48 @@ test("Q3: Set all to 4 stops a stat at its trait's cap", () => {
   assert.equal(Engine.raiseStatsToFloor(dw).ok, false, "a second press is not ok");
   assert.ok(!Engine.validate("stats", dw).some(i => /over .*max/.test(i.msg)), "an over-cap error follows the press");
 });
+
+// ── Q5 (PT8): a Grimoire line's roll ──────────────────────────────────────────
+
+test("Q5 11: a Grimoire line's roll counts its form's dice less held dice, and is total", () => {
+  const arc = (book, tweak = () => {}) => {
+    const ch = Engine.newCharacter();
+    ch.identity.archetype = "arcanist"; ch.creation.powerLevel = D.powerLevels[0].id; ch.creation.locked = true;
+    for (const id of Object.keys(ch.stats)) ch.stats[id].base = 5;
+    ch.panelData.grimoire = book.map(spellId => ({ spellId, stage: "known", notes: "" }));
+    tweak(ch);
+    return ch;
+  };
+  const line = (ch, id) => Engine.grimoire(ch).lines.find(l => l.id === id);
+  const g = arc(["dart", "firebolt", "lightning-trap"]);
+  const base = Engine.disciplineRanks(g).find(d => d.id === "evocation").rank;
+  same(line(g, "dart").roll, { dice: base, tn: 7, th: 1, parts: [{ discipline: "Evocation", rank: base }], held: 0, live: true, needs: null });
+  assert.equal(line(g, "dart").roll.dice, Engine.grimoire(g).pool.rolls, "a live line's dice are the pool's");
+  const lt = line(g, "lightning-trap").roll;
+  assert.equal(lt.live, false);
+  assert.equal(lt.th, 4);
+  assert.equal(lt.needs, "Enchantment");
+  assert.equal(lt.dice, base, "Enchantment at 0 adds no dice");
+  same(lt.parts.map(p => p.discipline), ["Evocation", "Enchantment"]);
+  // Enchantment 1: Evocation + Enchantment.
+  g.archetypeChoices.disciplines = { enchantment: 1 };
+  const lt1 = line(g, "lightning-trap").roll;
+  assert.equal(lt1.dice, base + 1); assert.equal(lt1.needs, null);
+  // Held dice come off every form's roll.
+  const h = arc(["fog-shroud", "wind-walker", "blazing-fury", "dart", "lightning-trap"], ch => { ch.archetypeChoices.disciplines = { evocation: 3 - base, enchantment: 1 }; ch.trackers.heldSpells = ["fog-shroud"]; });
+  const e = Engine.disciplineRanks(h).find(d => d.id === "evocation").rank, n = Engine.disciplineRanks(h).find(d => d.id === "enchantment").rank;
+  assert.equal(line(h, "dart").roll.dice, e - 1);
+  assert.equal(line(h, "dart").roll.held, 1);
+  assert.equal(line(h, "lightning-trap").roll.dice, e + n - 1, "held dice come off an inscribed form too");
+  h.trackers.heldSpells = ["fog-shroud", "wind-walker", "blazing-fury"];
+  assert.equal(line(h, "dart").roll.dice, Math.max(0, e - Engine.heldSpells(h).dice));
+  // Totality: a missing spell, hostile rows and a character with no Grimoire never throw.
+  const bad = arc(["no-such-spell", "dart"]);
+  bad.panelData.grimoire.push(null, 7, { spellId: 5 }, { spellId: "__proto__" });
+  const lines = Engine.grimoire(bad).lines;
+  assert.ok(lines.find(l => l.id === "dart").roll);
+  assert.ok(!("roll" in lines[0]) || lines[0].roll == null);
+  for (const hostile of [{}, { identity: { archetype: "arcanist" }, panelData: { grimoire: "x" } }, { identity: { archetype: "arcanist" }, panelData: { grimoire: [{ spellId: "dart" }] }, archetypeChoices: null }]) {
+    assert.doesNotThrow(() => Engine.grimoire(Engine.migrate(hostile)));
+  }
+});
