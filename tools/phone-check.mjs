@@ -55,9 +55,10 @@ const HEADER_MAX_SHARE = 0.2;
 // finger tall, so header + bar is allowed this share. The Tables bar stays on one line and on HEADER_MAX_SHARE.
 const ENC_BAR_MAX_SHARE = 0.27;
 const LEAD_MIN = 120;   // px: "Round 2 · Reclai…" (U2)
-// W45: on a phone, how far down Main's Health card may start, as a share of the screen's
-// height, so HP is read without scrolling past a heading block.
-const HP_MAX_SHARE = 0.3;
+// Q6 (Decision 335): HP never scrolls away. Wherever the vitals panel isn't a column, the strip is a row of the pinned header, so
+// the floor is that the strip's HP pill is inside the header's box once the page is scrolled to its bottom, on every sheet tab.
+// (It replaced W45's "Main's Health card within 30% of the screen", which a scroll defeated.) The strip is one line of pills with
+// none past its edge, and the header with it stays inside HEADER_MAX_SHARE.
 // P13: the sticky bar on the Skills and Points steps may take this share of the screen's height.
 const BAR_MAX_SHARE = 0.34;
 const LONG = "a long name";
@@ -169,7 +170,7 @@ async function recordFrames(browser, file, seed) {
       await c.addInitScript(STILL);
       await c.addInitScript(([s, pin]) => { try {
         if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s);
-        if (pin) localStorage.setItem("shadows.ui.vitalsPinned", "pinned");
+        localStorage.setItem("shadows.ui.vitalsPinned", pin ? "pinned" : "unpinned");   // Decision 335: nothing stored reads pinned, so a row that means unpinned says so
       } catch (e) {} }, [seed, pinned]);
       const page = await c.newPage();
       const at = name => `${name} @${z.width}${pinned ? " pinned" : ""}`;
@@ -437,7 +438,7 @@ async function sheetHelp(browser, file, rows) {
     const c = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
     await c.addInitScript(([s, pin]) => { try {
       localStorage.setItem("shadows.feature.crank", "on"); localStorage.setItem("shadows.active.v1", s);
-      if (pin) localStorage.setItem("shadows.ui.vitalsPinned", "pinned");
+      localStorage.setItem("shadows.ui.vitalsPinned", pin ? "pinned" : "unpinned");   // Decision 335
     } catch (e) {} }, [JSON.stringify({ ch, section }), pinned]);
     const page = await c.newPage();
     const errors = [];
@@ -590,7 +591,7 @@ async function tableExtras(browser, file, rows, numbers) {
     const seedChar = JSON.stringify({ ch: seed.char, section: "main" });
     await t.close();
     // The player's own sheet of the same file: the copy the seat holds, opened from Home.
-    const own = await ctx(z, { fn: s => { try { localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, arg: seedChar });
+    const own = await ctx(z, { fn: s => { try { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.ui.vitalsPinned", "unpinned"); } catch (e) {} }, arg: seedChar });   // Decision 335: the copy has no panel column, so the own sheet it's held against hasn't either
     const op = await own.newPage();
     await op.goto(pathToFileURL(file).href); await op.click("[data-open]"); await op.waitForSelector(".main-grid");
     const mine = await op.evaluate(cols);
@@ -1320,25 +1321,33 @@ try {
         // Main's Health card starts near the top. Measured from the top.
         __pg().scrollTop = 0;
         const lines = sel => new Set([...document.querySelectorAll(sel)].filter(shown).map(e => Math.round(e.getBoundingClientRect().top))).size;
-        const hp = document.querySelector("#main .cond-grid");
         const sticky = document.querySelector("#main .jumpbar.sticky");
         const bars = { vbar: lines("#main .vbar .vpill"), jump: lines("#main .jumpbar:not(.sticky) .jump"),
-          hp: hp ? Math.round(hp.getBoundingClientRect().top) : null, sticky: sticky ? Math.round(sticky.getBoundingClientRect().height) : null };
+          sticky: sticky ? Math.round(sticky.getBoundingClientRect().height) : null };
         __pg().scrollTop = __pg().scrollHeight;
         const h = document.querySelector("header.top").getBoundingClientRect();
         const de = document.documentElement;
         const brand = document.querySelector("header.top .brand");
+        // Q6: scrolled to the bottom, the strip's HP is inside the header, and the row is one line that fits.
+        const strip = h.height ? document.querySelector("header.top [data-vstrip]") : null;
+        const hpPill = strip && strip.querySelector('[data-vpop="hp"]');
+        const inHeader = !!hpPill && (r => r.top >= h.top - 0.5 && r.bottom <= h.bottom + 0.5 && r.width > 0)(hpPill.getBoundingClientRect());
+        const pills = strip ? [...strip.querySelectorAll(".vpill")] : [];
+        const sr = strip ? strip.getBoundingClientRect() : null;
+        bars.onSheet = !!document.querySelector('header.top #topnav .tab');
+        bars.strip = strip ? { hpIn: inHeader, pills: pills.length, rows: new Set(pills.map(e => Math.round(e.getBoundingClientRect().top))).size,
+          past: pills.filter(e => e.getBoundingClientRect().right > sr.right + 0.5).length, wide: strip.scrollWidth > strip.clientWidth + 1 } : null;
         return { header: Math.round(h.bottom > 0 ? h.height : 0), overflow: de.scrollWidth - de.clientWidth, overflowOpen, strips,
           nameCut: brand.scrollWidth > brand.clientWidth, small: [...small], tiny: [...tiny], inline, bars };
       }, [w.touch ? 44 : 24, scope, INLINE_TERM]);
       const share = m.header / w.height;
-      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * BAR_MAX_SHARE), hpOk = b.hp == null || w.width >= 640 || b.hp <= w.height * HP_MAX_SHARE;
+      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * BAR_MAX_SHARE), st = b.strip, hpOk = !b.onSheet || (!!st && st.hpIn && st.rows <= 1 && !st.past && !st.wide);
       rows.push({ width: w.name, screen, header: `${m.header}px (${Math.round(share * 100)}%)`,
         overflow: m.overflow ? `${m.overflow}px` : m.overflowOpen > 0 ? `${m.overflowOpen}px with the folds open` : "none",
         name: screen === "home" ? "" : m.nameCut ? "cut" : "fits",
         targets: m.small.length ? m.small.join(", ") : m.inline ? `ok (${m.inline} inline terms exempt)` : "ok",
         text: m.tiny.length ? m.tiny.join(", ") : "ok",
-        fold: [b.hp != null ? `HP ${b.hp}px (${Math.round(b.hp / w.height * 100)}%)` : "",
+        fold: [!b.onSheet ? "" : st ? (st.hpIn ? `strip ${st.pills} pills` : "HP out of the header") + (st.rows > 1 ? `, ${st.rows} rows` : "") + (st.past || st.wide ? ", past its edge" : "") : "no strip",
           b.vbar > 1 ? `vitals ${b.vbar} rows` : "", b.jump > 1 ? `jump ${b.jump} rows` : "", b.sticky != null ? `bar ${b.sticky}px (${Math.round(b.sticky / w.height * 100)}%)` : "", m.strips ? `${m.strips} reference tables wider than their frame though they'd fit it` : ""].filter(Boolean).join(", ") || "ok",
         ok: rowsOk && hpOk && share <= HEADER_MAX_SHARE && m.overflow <= 0 && m.overflowOpen <= 0 && !m.strips && (!mustFit(screen) || !m.nameCut) && !m.small.length && !m.tiny.length });
     };
@@ -1389,6 +1398,13 @@ try {
     await page.fill('#modal [data-hit="damage"]', "6");
     await measure("take a hit: the Melee or Martial Arts box", "[data-hitpanel]");
     await page.keyboard.press("Escape");
+    // Q6 (Decision 335): the widest strips. A caster with a Condition has HP, Pain, Cond, SAN, LUCK and TOL; a werewolf with one has SFR
+    // in place of TOL. Each is one line with none past its edge, as the measure holds for every sheet row.
+    await page.click('#topnav [data-sec="skills"]');
+    await page.evaluate(() => { Engine.addCondition(S.ch, { id: "bleeding" }); update(); });
+    await measure("the widest strip: a caster with a Condition");
+    await page.evaluate(() => { S.ch.identity.archetype = "werewolf"; update(); });
+    await measure("the widest strip: a werewolf (SFR) with a Condition");
     // The wizard, driven through the UI as a player would (the app has no test path in):
     // a new character, a power level, a name, and Continue to the Stats step.
     await page.goto(pathToFileURL(file).href);
@@ -1450,7 +1466,7 @@ try {
       const c = await browser.newContext({ viewport: { width: w.width, height: w.height } });
       await c.addInitScript(([ch, pinned]) => { try {
         localStorage.setItem("shadows.active.v1", ch);
-        if (pinned) localStorage.setItem("shadows.ui.vitalsPinned", "pinned");
+        localStorage.setItem("shadows.ui.vitalsPinned", pinned ? "pinned" : "unpinned");   // Decision 335
       } catch (e) {} }, [JSON.stringify({ ch: f.ch, section: "character" }), !!w.pinned]);
       const page = await c.newPage();
       const errors = [];
@@ -1533,7 +1549,7 @@ try {
 
 console.log(`Header budget: ${HEADER_MAX_SHARE * 100}% of the screen's height, pinned after scrolling. Overflow budget: none. On the sheet, the name should fit.`);
 console.log(`Controls: 24px or more, 44px on the touch phone. Text: 11px or more.`);
-console.log(`Fold: on a phone, Main's Health card within ${HP_MAX_SHARE * 100}% of the screen's height; the vitals bar and a sheet's jump bar one row.\n`);
+console.log(`Fold: the strip's HP inside the pinned header, one line with no pill past its edge; the vitals bar and a sheet's jump bar one row.\n`);
 console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
 if (tableNumbers.length) {
   console.log("\nA table's screens (main as x+width; fields and textareas the widest px; prose the widest px against 75ch; cards a row and their widths):");

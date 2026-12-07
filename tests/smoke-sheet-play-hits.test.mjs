@@ -633,7 +633,7 @@ test("W47: the popover and the Raise modal keep focus inside them, even when the
   ch.trackers.luck.spent = 1;
   ch.progression.ip.earned = 60;
   const app = openSheet(ch, "trackers");
-  app.click('#main [data-vpop="luck"]');
+  app.click('header.top [data-vstrip] [data-vpop="luck"]');
   press(app, "#vpop [data-luckregain]");
   assert.ok(app.$("#vpop [data-luckregain]").disabled, "Regain should grey out at full LUCK");
   assert.equal(focused(app), app.$("#vpop-title"), "focus left the popover");

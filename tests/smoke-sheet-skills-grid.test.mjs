@@ -263,7 +263,7 @@ test("W15: a hit lands once — the HP readouts and the boxes that took it flash
   app.click('[data-dmg="1"]');                                            // 1 HP into the first box
   assert.equal(landed(), 1, "the box that took the damage didn't flash");
   assert.ok(app.$("#main .hl.landed") === app.$("#main .hl"), "the wrong box flashed");
-  assert.ok(app.$("#main .trk .big.struck") && app.$("#main .vpill.hp.struck"), "the HP readouts didn't flash");
+  assert.ok(app.$("#main .trk .big.struck") && app.$("header.top [data-vstrip] .vpill.hp.struck"), "the HP readouts didn't flash");
   assert.equal(app.$$("#main .painup").length, 0, "Pain beat though its level didn't move");
   app.click('[data-sec="trackers"]');                                     // a plain re-render
   assert.equal(landed() + app.$$("#main .struck").length, 0, "the flash replayed on a later render");
@@ -275,7 +275,7 @@ test("W15: a hit lands once — the HP readouts and the boxes that took it flash
   const set = app.$("[data-dmgset]"); set.value = String(cross);
   set.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(landed(), D.resources.healthLevels.painLevels.find(p => p.level === 1).hlLostThreshold, "not every box the damage filled flashed");
-  assert.ok(app.$("#main .pick.painup") && app.$("#main .vpill.painup"), "Pain didn't beat when it rose");
+  assert.ok(app.$("#main .pick.painup") && app.$("header.top [data-vstrip] .vpill.painup"), "Pain didn't beat when it rose");
   app.click('[data-sec="main"]');
   assert.equal(app.$$("#main .landed, #main .struck, #main .painup").length, 0, "switching tabs replayed the flash");
   assert.deepEqual(app.errors, []);

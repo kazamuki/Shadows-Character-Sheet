@@ -3155,7 +3155,7 @@ test("Decision 304: Print on a table page prints the page, the Debrief open, and
   const cls = [];
   sheet.window.print = () => cls.push(sheet.doc.body.className);
   sheet.click("[data-menu-toggle]"); sheet.click("[data-print]");
-  assert.deepEqual(cls, [""]);
+  assert.deepEqual(cls.map(c => c.split(" ").includes("table-print")), [false]);   // Decision 335: vitals-pinned is on the body by default, and is not what this is about
   assert.ok(sheet.$("#printSheet").innerHTML.length > 100);
   assert.deepEqual(app.errors, []);
 });

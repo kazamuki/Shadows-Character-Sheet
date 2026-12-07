@@ -121,6 +121,7 @@ HELP_HOSTS.sheet = {
   opened(){ if (!helpPinRoom() && S.vitalsOpen) closeVitals(); },
   left(){ S.sheetHelpOpen=false; vitalsSwapped=false; },
   synced(shown){
+    if (S.screen==="sheet" && !!$("hdrstrip")!==stripShown()) renderStrip();   // Help's column takes the pinned panel's place, and the strip takes HP's (Decision 335)
     const dr=$("vdrawer"); if (!dr) return;
     const swap = shown && helpPinRoom() && vitalsPinned();
     if (swap){
@@ -342,17 +343,51 @@ function hlCellsOf(hs){
   });
 }
 
+// One pill, for the vitals bar and the header's strip alike (Decision 335): a pill with a `pop` key is a button that
+// opens that vital's popover (W2); never two builders for one pill.
+function vpillHtml(cls, ui, k, v, pop){
+  const inner=`${ui?`<span class="vico">${uiIcon(ui)}</span>`:""}<span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span>`;
+  return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>` : `<div class="vpill ${cls}">${inner}</div>`;
+}
+// TOL left for a caster (Decision 335): the tracker panel that declares `overMax: "cascade"` (the Arcanist's TOL Spent, the
+// custom archetype's Uses magic), as max minus what's spent. Not every `max: "TOL"` tracker: the Cyborg's Tolerance Load is a load.
+function tolLeft(ch){
+  const p=Engine.archPanels(ch).find(x=>x.type==="tracker" && x.overMax==="cascade");
+  if (!p) return null;
+  const t=Engine.panelTracker(ch, p);
+  return t && t.max!=null ? t.max - (Number(t.count)||0) : null;
+}
+// The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row. `vmax`
+// is the part a phone drops first (QQ35); the popover has it.
+function sheetStripHtml(ch){
+  const hp=Engine.health(ch), pain=Engine.painState(ch), luck=Engine.luckState(ch), san=Engine.sanState(ch), sf=Engine.sfr(ch);
+  const mx = t => `<small class="vmax">${t}</small>`;
+  let h=`<div class="vstrip-row" data-row="vstrip">`;
+  h+=vpillHtml((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}${mx("/"+hp.total)}`,"hp");
+  h+=vpillHtml((pain.level?"danger":"")+landedCls("pain"),"","Pain",pain.down?"DOWN":(pain.level?`Lv ${pain.level}`:"&mdash;"),"pain");
+  const cs=Engine.conditionState(ch);
+  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",cs.isHelpless?"HELPLESS":`${cs.active.length}`,"cond");
+  h+=vpillHtml(san.band?"san danger":"san","","SAN",`${countHtml("san", san.current)}${mx("/"+san.max+"%")}`,"san");
+  h+=vpillHtml(luck.current===0?"luck danger":"luck","","LUCK",`${countHtml("luck", luck.current)}${mx("/"+luck.max)}`,"luck");
+  const tol=tolLeft(ch);
+  if (tol!=null) h+=vpillHtml("tol"+(tol<0?" danger":""),"","TOL",tol<0?"−"+(-tol):String(tol));
+  if (sf && sf.value!=null){ const left=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
+    h+=vpillHtml("sfr","","SFR",`${countHtml("sfr", left)}${mx("/"+sf.value)}`); }
+  return h+`</div>`;
+}
+
 // Horizontal vitals bar — the locked sheet's at-a-glance readout, shown
 // below the tab bar on every tab except Main (Main has its condition strip).
-function sheetVitalsBar(ch){
+// While the header's strip shows (`strip`), the bar keeps only what the strip doesn't: the seat copy passes nothing.
+function sheetVitalsBar(ch, opts){
+  const strip=!!(opts && opts.strip);
   const hp=Engine.health(ch), pain=Engine.painState(ch), luck=Engine.luckState(ch),
         san=Engine.sanState(ch), sf=Engine.sfr(ch), ip=Engine.ipState(ch), ms=Engine.milestoneState(ch);
-  // W2: a pill with a `pop` key is a button that opens that vital's popover.
-  const pill=(cls,ui,k,v,pop)=>{ const inner=`${ui?`<span class="vico">${uiIcon(ui)}</span>`:""}<span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span>`;
-    return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>` : `<div class="vpill ${cls}">${inner}</div>`; };
+  const pill=vpillHtml;
   // W45: one row that scrolls sideways on a phone; the toggle sits outside
   // it, so what opens the full panel (and Pin) is never scrolled away.
   let h=`<div class="vbar" aria-label="Vitals"><div class="vbar-row scroll-row" data-row="vbar">`;
+  if (!strip){
   h+=pill((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"health","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}<small>/${hp.total}</small>`,"hp");
   h+=pill((pain.level?"danger":"")+landedCls("pain"),"pain","Pain",pain.down?"DOWN":(pain.level?`Lv ${pain.level} <small>${signed(pain.skillPenalty)}</small>`:"&mdash;"),"pain");
   const cs=Engine.conditionState(ch);
@@ -361,6 +396,7 @@ function sheetVitalsBar(ch){
   h+=pill(luck.current===0?"luck danger":"luck","luck","LUCK",`${countHtml("luck", luck.current)}<small>/${luck.max}</small>`,"luck");
   if (sf && sf.value!=null){ const left=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     h+=pill("sfr","sfr","SFR",`${countHtml("sfr", left)}<small>/${sf.value}</small>`); }
+  }
   h+=pill("cred","credits",CR,countHtml("cred", numText(ch.trackers.credits.current)),"cred");
   h+=pill(ip.available<0?"danger":"","","IP",countHtml("ip", numText(ip.available)));
   h+=pill("","","MP",countHtml("mp", ms.mp));
@@ -4192,7 +4228,7 @@ function bindVitalControls(root){
     // W42: the re-render replaced Main's button, so focus comes back to its
     // twin and Enter can tap again. Once Heal 1 greys out it goes to the
     // Health card, never to Hurt 1: a held Enter on Heal must not start hurting.
-    if (keep){ const again=[`.vital-verbs [data-dmg="${d}"]`, `[data-vpop="hp"]`].map(s=>document.querySelector(s)).find(x=>x && !x.disabled);
+    if (keep){ const again=[`.vital-verbs [data-dmg="${d}"]`, `#main [data-vpop="hp"]`].map(s=>document.querySelector(s)).find(x=>x && !x.disabled);
       if (again) again.focus(); }
   });
   const ds=root.querySelector("[data-dmgset]");

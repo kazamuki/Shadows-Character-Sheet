@@ -24,8 +24,10 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.88.0
+## [Unreleased] — app 0.89.0
 
+- **Your HP never scrolls away.** On a phone or tablet, HP, Pain, SAN and Luck sit under the tabs on every tab, and tap open as their cards do. A caster sees TOL there too, and a Condition shows as a count.
+- **On a wide screen the vitals panel starts pinned.** Unpin it, or open Help in its place, and the same strip takes its place.
 - **Find a skill as you type** on the Skills tab: the box stays at the top as you scroll. It matches a skill's name, or what the skill covers when no name matches.
 - **A skill's total is the biggest thing on its row,** and a check below zero reads 1d10 − 3, not 1d10 + -3.
 - **Each spell says its roll:** how many dice, the TN, and how many Hits it needs, with the dice your held spells take already set aside. Spell Attack reads as the check it is.

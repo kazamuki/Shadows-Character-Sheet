@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.88.0";
+const APP_VERSION = "0.89.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -97,9 +97,11 @@ function showActiveTab(nav){
 
 // Pinned vitals (Decision 160): a preference of this browser, not of the
 // character. The body class lays the panel beside the sheet, and the CSS only
-// honours it from 1280px; narrower, the bar and the flyout come back.
+// honours it from 1280px; narrower, the bar and the flyout come back. Pinned
+// unless this browser stored "unpinned" (Decision 335); a storage that throws
+// reads as pinned, which the 1280px media query still gates.
 const PIN_KEY = "shadows.ui.vitalsPinned", PIN_MEDIA = "(min-width:1280px)";
-function vitalsPinned(){ try{ return localStorage.getItem(PIN_KEY)==="pinned"; }catch(e){ return false; } }
+function vitalsPinned(){ try{ return localStorage.getItem(PIN_KEY)!=="unpinned"; }catch(e){ return true; } }
 function pinRoom(){ return !!(window.matchMedia && window.matchMedia(PIN_MEDIA).matches); }
 function setVitalsPinned(on){
   try{ localStorage.setItem(PIN_KEY, on?"pinned":"unpinned"); }catch(e){}
@@ -111,6 +113,32 @@ function setVitalsPinned(on){
 // room to pin, it's the panel; otherwise it's out of sight and inert, so Tab
 // can't walk into it. Pinned is not closed.
 const vitalsShown = () => !!S.vitalsOpen || (S.screen==="sheet" && !!S.ch && vitalsPinned() && pinRoom());
+// Decision 335: HP, Pain, SAN and LUCK are always on screen on the sheet. Where the panel is a column (pinned with room, and
+// Help's column hasn't taken its place) it holds them; anywhere else the header's strip does. One predicate, in JavaScript,
+// so the bar and the tests can read it.
+const vitalsColumn = () => S.screen==="sheet" && !!S.ch && vitalsPinned() && pinRoom() && !(helpPinRoom() && helpShown());
+const stripShown = () => S.screen==="sheet" && !!S.ch && !vitalsColumn();
+// The strip is a row of header.top (the header is sticky, and everything that sticks under it reads its height), made when it
+// shows and gone when it doesn't. Drawn after the tab's body, so a hit's flash and count reach it (Decision 316).
+function renderStrip(){
+  const hdr=document.querySelector("header.top"); if (!hdr) return;
+  let el=$("hdrstrip");
+  if (!stripShown()){
+    if (el) el.remove();
+    hdr.classList.remove("has-strip");
+    if (popState && popState.scope==="#hdrstrip") closePopover(false);
+    return;
+  }
+  if (!el){
+    el=document.createElement("div"); el.id="hdrstrip"; el.className="hdr-strip"; el.setAttribute("data-vstrip", "");
+    el.setAttribute("role", "group"); el.setAttribute("aria-label", "Vitals"); hdr.appendChild(el);
+    hdr.classList.add("has-strip");
+  }
+  keepPlace(el, ()=>{
+    el.innerHTML = sheetStripHtml(S.ch);
+    el.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop, "#hdrstrip"));
+  }, ["#topnav .tab.active"]);
+}
 // Where focus goes when the panel leaves: what opens it again, or failing
 // that (Main has no toggle; a wide wizard shows the rail instead of its
 // pill) the active tab or the step's title.
@@ -142,11 +170,12 @@ function closeVitals(){
   // A click on the scrim leaves focus nowhere; it goes back to the toggle.
   if (was && (!document.activeElement || document.activeElement===document.body)) vitalsHandBack();
 }
-function renderDrawer(){
+function renderDrawer(skipStrip){
   const dr=$("vdrawer"), sc=$("vscrim");
   if (!dr) return;
   const pinned = S.screen==="sheet" && !!S.ch && vitalsPinned();
   document.body.classList.toggle("vitals-pinned", pinned);
+  if (!skipStrip) renderStrip();   // Decision 335: crossing 1280px, Pin and Unpin move HP between the panel and the strip (renderMain draws it earlier, while the hit is still landing)
   if (S.screen==="sheet" && S.ch){
     // W47: Pin keeps its place as Unpin; an Unpin that closes the panel hands
     // focus to whatever opens it again.
@@ -192,6 +221,7 @@ function renderMain(){
   const app=$("app");
   if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); }
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);
+  if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");
   if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; }   // Decision 276: browser state, gone when the step is left
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }
@@ -210,11 +240,12 @@ function renderMain(){
     issuedNow = !!S.issued; S.issued = false;          // W46: the TAG prints once
     const body = SHEET_RENDER[S.section] ? SHEET_RENDER[S.section]() : SHEET_RENDER.main();
     // Main carries its own condition strip; every other tab gets the vitals bar.
-    const bar = S.section==="main" ? "" : sheetVitalsBar(S.ch);
+    const bar = S.section==="main" ? "" : sheetVitalsBar(S.ch, { strip: stripShown() });
     const banner = S.admin ? adminBannerHtml() : "";
     fill(bar + banner + body);
+    renderStrip();   // after the body, before landedNow clears: a hit's flash and count reach the strip (Decision 316)
     landedNow = null; issuedNow = false;
-    renderDrawer();
+    renderDrawer(true);
     bindMain(); bindSheet();
     syncHelp(); paintHelp();   // K1: after the drawer, so a column's swap with the pinned vitals is the last word
     refreshPopover(); refreshFocusedPicker();

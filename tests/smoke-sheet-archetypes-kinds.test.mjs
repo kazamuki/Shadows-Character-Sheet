@@ -140,7 +140,11 @@ test("Raise a Power: a Discipline and a written power rise on Progression, the j
 test("Pinned vitals: Pin keeps the panel, its vitals open their popovers, Unpin returns the bar (Decision 160)", () => {
   const app = openSheet(lockedCharacter(), "skills");
   const body = app.window.document.body, drawer = () => app.$("#vdrawer");
-  assert.ok(!body.classList.contains("vitals-pinned"), "pinned before anyone asked");
+  // Decision 335: pinned unless this browser said otherwise. Unpin first, then Pin it back: the bar returns as it was.
+  assert.ok(body.classList.contains("vitals-pinned"), "not pinned before anyone asked");
+  app.click("#vdrawer [data-vitals-pin]");
+  assert.ok(!body.classList.contains("vitals-pinned") && app.$("#main .vbar"), "Unpin didn't bring the bar back");
+  assert.equal(app.window.localStorage.getItem("shadows.ui.vitalsPinned"), "unpinned");
   app.click("#vdrawer [data-vitals-pin]");
   assert.ok(body.classList.contains("vitals-pinned"), "Pin didn't pin");
   assert.equal(app.window.localStorage.getItem("shadows.ui.vitalsPinned"), "pinned", "the pin isn't remembered");
@@ -152,8 +156,8 @@ test("Pinned vitals: Pin keeps the panel, its vitals open their popovers, Unpin 
   assert.ok(!pop.hidden && pop.classList.contains("from-rail"), "the panel's LUCK didn't open its popover from the panel");
   assert.match(pop.textContent, /Boost the roll/);
   assert.equal(drawer().querySelector('[data-vpop="luck"]').getAttribute("aria-expanded"), "true");
-  app.click('#main [data-vpop="luck"]');                  // the bar's own LUCK is a different trigger
-  assert.ok(!pop.hidden && !pop.classList.contains("from-rail"), "the bar's LUCK didn't take the popover over");
+  app.click('header.top [data-vstrip] [data-vpop="luck"]');   // the strip's own LUCK is a different trigger (Decision 335)
+  assert.ok(!pop.hidden && !pop.classList.contains("from-rail") && pop.classList.contains("from-strip"), "the strip's LUCK didn't take the popover over");
 
   app.click('[data-sec="main"]');
   assert.ok(body.classList.contains("vitals-pinned") && drawer().querySelector('[data-vpop="hp"]'), "the panel left Main");
@@ -166,7 +170,7 @@ test("Pinned vitals: Pin keeps the panel, its vitals open their popovers, Unpin 
 // W58's harden re-run: Home and the wizard only closed the flyout, so a
 // pinned panel stayed beside them with the last character's numbers in it.
 test("W58: a pinned panel goes with the sheet, to Home and on into the wizard", () => {
-  const app = openSheet(lockedCharacter(), "skills");
+  const app = openSheet(lockedCharacter(), "skills", { storage: { "shadows.ui.vitalsPinned": "unpinned" } });   // Decision 335: Pin is pressed from unpinned
   const body = app.window.document.body, drawer = () => app.$("#vdrawer");
   app.click("#vdrawer [data-vitals-pin]");
   assert.ok(body.classList.contains("vitals-pinned"), "Pin didn't pin");
@@ -227,7 +231,7 @@ test("W58: Esc closes one layer, and a move to another tab closes the flyout", (
 });
 
 test("W58: pinned with room is not closed, and crossing 1280px with focus in the panel hands it to the toggle", () => {
-  const app = openSheet(lockedCharacter(), "skills", { width: 1400 });
+  const app = openSheet(lockedCharacter(), "skills", { width: 1400, storage: { "shadows.ui.vitalsPinned": "unpinned" } });   // Decision 335: Pin is pressed from unpinned
   const drawer = () => app.$("#vdrawer");
   app.click("#main [data-vitals-toggle]");
   app.click("#vdrawer [data-vitals-pin]");
@@ -259,7 +263,9 @@ test("W45: the vitals bar and the sheet's jump bars are one row each, with what 
   const ch = lockedCharacter(); ch.advantages.push({ id: "danger-sense", rank: 1, notes: "" });
   const app = openSheet(ch, "skills");
   const row = app.$("#main .vbar > .vbar-row.scroll-row");
-  assert.ok(row && row.querySelector('[data-vpop="hp"]'), "the vitals bar's pills aren't in a sideways row");
+  assert.ok(row && row.querySelector('[data-vpop="cred"]'), "the vitals bar's pills aren't in a sideways row");   // Decision 335: HP is the strip's
+  const strip = app.$("header.top [data-vstrip] > .vstrip-row");
+  assert.ok(strip && strip.querySelector('[data-vpop="hp"]') && !strip.querySelector("[data-vitals-toggle]"), "the strip's pills aren't one row");
   assert.ok(app.$("#main .vbar > [data-vitals-toggle]") && !row.querySelector("[data-vitals-toggle]"),
     "the Vitals toggle scrolls away with the pills");
   app.click('[data-sec="character"]');

@@ -1,0 +1,173 @@
+/**
+ * End-to-end smoke test in jsdom, run against the built single-file artifact.
+ *
+ * This file: the header's strip (Q6, Decision 335): HP, Pain, SAN and LUCK stay in view, from 1280px the vitals panel is
+ * pinned unless unpinned, and wherever it isn't a column the strip is a third row of header.top. jsdom has no layout, so
+ * these pin state, classes, text and focus; `npm run phone-check` measures the row in real Chromium.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { boot } from "./harness.mjs";
+import { Engine, GM_ON, lockedCharacter, openSheet, focused, sheetHome, tableCard } from "./smokekit.mjs";
+
+const SECTIONS = ["main", "skills", "character", "trackers", "progression", "loadout", "notes"];
+const PIN = "shadows.ui.vitalsPinned";
+const STRIP = "header.top [data-vstrip]";
+const keys = app => app.$$(`${STRIP} [data-vpop]`).map(b => b.dataset.vpop);
+const vv = (app, key) => app.$(`${STRIP} [data-vpop="${key}"] .vv`).textContent;
+const press = (app, sel) => { const b = app.$(sel); b.focus(); app.click(sel); };
+
+test("Q6: the strip is a header row on every sheet tab below 1280px", () => {
+  const app = openSheet(lockedCharacter(), "main", { width: 390 });
+  for (const sec of SECTIONS) {
+    app.click(`[data-sec="${sec}"]`);
+    assert.deepEqual(keys(app), ["hp", "pain", "san", "luck"], `the ${sec} tab's strip`);
+    assert.ok(app.$(`${STRIP} .vpill.tol`), `the Arcanist's TOL isn't in the ${sec} tab's strip`);
+    assert.ok(app.$("header.top").classList.contains("has-strip"));
+    assert.equal(app.$(STRIP).parentElement, app.$("header.top"), "the strip isn't a child of the sticky header");
+  }
+  sheetHome(app);
+  assert.equal(app.$("[data-vstrip]"), null, "Home drew the strip");
+  app.click("#btn-new");
+  assert.equal(app.$("[data-vstrip]"), null, "the wizard drew the strip");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: the strip reads what the cards read", () => {
+  const ch = lockedCharacter();
+  ch.trackers.damage = 7;
+  Engine.addCondition(ch, { id: "bleeding" });
+  Engine.adjustPanelTracker(ch, "tol-spent", 1);
+  const app = openSheet(ch, "main", { width: 390 });
+  const hp = Engine.health(ch), pain = Engine.painState(ch), card = app.$('#main .cond[data-vpop="hp"]');
+  assert.equal(vv(app, "hp"), card.querySelector(".big").textContent, "HP reads differently from Main's Health card");
+  for (const t of ["hurt", "danger", "bad"]) assert.equal(app.$(`${STRIP} .vpill.hp`).classList.contains(t), card.classList.contains(t), `HP's ${t} tone`);
+  assert.equal(vv(app, "pain"), app.$('#main .cond[data-vpop="pain"] .big').textContent, "Pain");
+  assert.equal(vv(app, "cond"), String(Engine.conditionState(ch).active.length), "Cond reads the count");
+  const tol = Engine.panelTracker(ch, Engine.archPanels(ch).find(p => p.id === "tol-spent"));
+  assert.ok(pain.level > 0 || hp.total > 0);
+  assert.equal(app.$(`${STRIP} .vpill.tol .vv`).textContent, String(tol.max - 1), "TOL reads max − spent");
+  assert.ok(!app.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  // Spent past the max: TOL below zero, with the sheet's minus, in the danger colour (Decision 106).
+  Engine.adjustPanelTracker(ch, "tol-spent", 1);
+  const over = openSheet(ch, "main", { width: 390 });
+  assert.equal(over.$(`${STRIP} .vpill.tol .vv`).textContent, "−" + (2 - tol.max));
+  assert.ok(over.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  // Down: HP reads the past-zero text and Pain DOWN.
+  const down = lockedCharacter(); down.trackers.damage = hp.total + 7;
+  const d = openSheet(down, "main", { width: 390 });
+  assert.match(vv(d, "hp"), /^−7/);
+  assert.equal(vv(d, "pain"), "DOWN");
+  // A Cyborg's Tolerance Load is a load, not a caster's pool: no TOL pill.
+  const cy = lockedCharacter(); cy.identity.archetype = "cyborg";
+  assert.equal(openSheet(cy, "main", { width: 390 }).$(`${STRIP} .vpill.tol`), null, "the Cyborg's Tolerance Load is in the strip");
+  // SFR reads what the bar's does (QQ34).
+  const wolf = lockedCharacter(); wolf.identity.archetype = "werewolf";
+  const w = openSheet(wolf, "main", { width: 390 });
+  assert.ok(w.$(`${STRIP} .vpill.sfr`), "a werewolf's SFR isn't in the strip");
+  assert.equal(w.$(`${STRIP} .vpill.sfr .vv`).textContent, w.$('#main .cond.sfr .big').textContent);
+  assert.deepEqual([app.errors, over.errors, d.errors, w.errors].flat(), []);
+});
+
+test("Q6: a strip pill opens its popover and gives focus back", () => {
+  const app = openSheet(lockedCharacter(), "skills", { width: 390 });
+  const hpBtn = () => app.$(`${STRIP} [data-vpop="hp"]`);
+  app.click(`${STRIP} [data-vpop="hp"]`);
+  assert.ok(!app.$("#vpop").hidden, "the strip's HP didn't open its popover");
+  assert.equal(hpBtn().getAttribute("aria-expanded"), "true");
+  assert.ok(app.$("#vpop").classList.contains("from-strip"), "from a sticky trigger the popover isn't placed fixed");
+  app.click('#vpop [data-dmg="1"]');
+  assert.ok(!app.$("#vpop").hidden, "a hurt closed the popover");
+  assert.equal(hpBtn().getAttribute("aria-expanded"), "true", "the redrawn pill lost its place as the anchor");
+  app.window.document.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.ok(app.$("#vpop").hidden);
+  assert.equal(focused(app), hpBtn(), "Esc didn't put focus back on the strip's HP");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: Heal 1 on Main keeps W42's focus on Main's card, not the strip's", () => {
+  const app = openSheet(lockedCharacter(), "main", { width: 390 });
+  app.click('#main .vital-verbs [data-dmg="1"]');
+  press(app, '#main .vital-verbs [data-dmg="-1"]');
+  assert.equal(activeDamage(app), 0);
+  assert.equal(focused(app), app.$('#main [data-vpop="hp"]'), "focus went to the strip's HP, not Main's Health card");
+  assert.deepEqual(app.errors, []);
+});
+const activeDamage = app => app.window.eval("S.ch.trackers.damage");
+
+test("Q6: pinned unless unpinned", () => {
+  const at = (width, storage) => openSheet(lockedCharacter(), "skills", { width, storage });
+  const pinned = app => app.window.document.body.classList.contains("vitals-pinned");
+  const nothing = at(1300);
+  assert.ok(pinned(nothing) && !nothing.$("[data-vstrip]"), "nothing stored at 1300: not pinned, or the strip shows beside the panel");
+  assert.equal(nothing.$("#vdrawer").hasAttribute("inert"), false, "the pinned panel is inert");
+  const un = at(1300, { [PIN]: "unpinned" });
+  assert.ok(!pinned(un) && un.$("[data-vstrip]"), "unpinned at 1300: the strip should show");
+  assert.ok(pinned(at(1300, { [PIN]: "pinned" })));
+  const phone = at(390);
+  assert.ok(phone.$("[data-vstrip]") && phone.$("#vdrawer").hasAttribute("inert"), "at 390 the strip shows and the panel isn't on screen");
+  phone.resize(1300);
+  assert.ok(!phone.$("[data-vstrip]") && !phone.$("#vdrawer").hasAttribute("inert"), "crossing up to 1300: the strip stays or the panel doesn't come");
+  phone.resize(390);
+  assert.ok(phone.$("[data-vstrip]"), "crossing back down: the strip didn't return");
+  // A player who unpins keeps it: Unpin at 1300 brings the strip.
+  nothing.click("#vdrawer [data-vitals-pin]");
+  assert.ok(nothing.$("[data-vstrip]") && nothing.window.localStorage.getItem(PIN) === "unpinned");
+  assert.deepEqual([nothing, un, phone].flatMap(a => a.errors), []);
+});
+
+test("Q6: Help's column takes the panel's place, and the strip comes back", () => {
+  const app = openSheet(lockedCharacter(), "skills", { width: 1300 });
+  assert.equal(app.$("[data-vstrip]"), null);
+  app.click("[data-shelp]");
+  assert.ok(app.$("[data-vstrip]"), "Help's column is in the panel's place and the strip didn't show");
+  app.click("[data-help-close]");
+  assert.equal(app.$("[data-vstrip]"), null, "Help closed and the strip stayed");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: below 1280px the bar keeps only what the strip doesn't show", () => {
+  const bar = app => app.$$("#main .vbar [data-vpop]").map(b => b.dataset.vpop);
+  const narrow = openSheet(lockedCharacter(), "skills", { width: 390 });
+  assert.deepEqual(bar(narrow), ["cred"], "the bar still repeats the strip");
+  assert.ok(narrow.$("#main .vbar [data-vitals-toggle]"));
+  const un = openSheet(lockedCharacter(), "skills", { width: 1300, storage: { [PIN]: "unpinned" } });
+  assert.deepEqual(bar(un), ["cred"]);
+  const wolf = lockedCharacter(); wolf.identity.archetype = "werewolf";
+  const w = openSheet(wolf, "skills", { width: 390 });
+  assert.ok(!w.$("#main .vbar .vpill.sfr") && w.$(`${STRIP} .vpill.sfr`), "SFR is in both, or neither");
+  assert.deepEqual([narrow, un, w].flatMap(a => a.errors), []);
+});
+
+test("Q6: the seat copy has no strip, and its bar keeps every pill", () => {
+  const ch = lockedCharacter(); ch.identity.name = "Chrome"; ch.meta.id = "TAG-CCCC-CCCC-CCCC";
+  const t = Engine.newTable("Dead Air");
+  const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
+  assert.ok(Engine.importSeat(t, pid, ch).ok);
+  const app = boot({ width: 390, storage: { ["shadows.table.v1." + t.meta.id]: { table: t, section: "players", changed: "2026-10-05T10:00:00.000Z", exported: null }, ...GM_ON } });
+  tableCard(app, "Dead Air").querySelector("[data-topen]").click();
+  app.click('[data-seat="TAG-CCCC-CCCC-CCCC"]');
+  app.click('[data-rotab="skills"]');
+  assert.equal(app.$("[data-vstrip]"), null, "a table's seat copy drew the strip");
+  const pills = [...app.$("[data-rosheet] .vbar").querySelectorAll("[data-vpop]")].map(b => b.dataset.vpop);
+  for (const k of ["hp", "pain", "san", "luck"]) assert.ok(pills.includes(k), `the seat copy's bar lost ${k}`);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: a hit counts and flashes in the strip", () => {
+  const app = openSheet(lockedCharacter(), "skills", { width: 390 });
+  app.click(`${STRIP} [data-vpop="hp"]`);
+  app.click('#vpop [data-dmg="1"]');
+  assert.ok(app.$(`${STRIP} [data-count="hp"]`).hasAttribute("data-from"), "the strip's HP didn't count");
+  assert.ok(app.$(`${STRIP} .vpill.hp`).classList.contains("struck") || app.$(`${STRIP} .vpill.hp.struck`), "the strip's HP didn't flash");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q6: a garbage tracker or panel draws a strip of text, never throws", () => {
+  const ch = lockedCharacter();
+  ch.trackers = { damage: "x", luck: null, sfr: { spent: {} }, credits: [] };
+  ch.panelData = "junk";
+  const app = openSheet(Engine.migrate(ch), "skills", { width: 390 });
+  assert.ok(app.$(`${STRIP} [data-vpop="hp"]`), "no strip");
+  assert.deepEqual(app.errors, []);
+});

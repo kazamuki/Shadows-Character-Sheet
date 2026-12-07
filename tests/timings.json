@@ -21,6 +21,7 @@
   "smoke-sheet-progression-spend.test.mjs": 124.1,
   "smoke-sheet-skills-effects.test.mjs": 185.3,
   "smoke-sheet-skills-grid.test.mjs": 176.9,
+  "smoke-sheet-strip.test.mjs": 42,
   "smoke-table-beats.test.mjs": 34.8,
   "smoke-table-cast.test.mjs": 150.8,
   "smoke-table-city.test.mjs": 24.2,

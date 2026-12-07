@@ -89,6 +89,23 @@ header.top{
 @media (max-width:480px){ .brand .pre{display:none} }
 /* A short screen (a phone on its side) can't spare two pinned rows. */
 @media (max-height:540px){ header.top{position:static} }
+/* Decision 335: wherever the vitals panel isn't a column, HP, Pain, SAN and LUCK are a third row of the header: sticky with it,
+   so everything that sticks under the header (--hdr-off, measured from its height) moves down with no rule of its own. */
+header.top.has-strip{grid-template-areas:"brand act theme" "nav nav nav" "strip strip strip"}
+header.top.has-strip nav.topnav{margin-bottom:0}
+.hdr-strip{grid-area:strip; grid-column:1 / -1; min-width:0; margin:8px -14px -2px; padding:0 14px}
+.vstrip-row{display:flex; align-items:stretch; gap:5px; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; margin:-3px -2px}   /* a screen under 390px scrolls it sideways rather than push the page */
+.vstrip-row::-webkit-scrollbar{display:none}
+.hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 6px; border-radius:6px; position:relative; background:var(--panel)}
+.hdr-strip .vpill .vtext{flex-direction:row; align-items:baseline; gap:4px}
+.hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
+.hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}
+.hdr-strip .vpill.tol .vv{color:var(--violet-text)}
+/* A small target keeps its drawn size; the press area is the header's own 44px under a coarse pointer (as .hdr-act's is). */
+.hdr-strip .vpill.act::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
+@media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px)} }
+/* QQ35: where the row won't fit, the /max goes first; the popover has it. */
+@media (max-width:640px){ .hdr-strip .vmax{display:none} }
 /* Tabs, hosted in the header on the live sheet: one row, scrolled sideways
    where it doesn't fit, with a fade on the side that has more (set in app.js). */
 nav.topnav{grid-area:nav; min-width:0; display:flex; gap:2px; flex-wrap:nowrap;
@@ -1015,6 +1032,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   text-align:left; cursor:pointer; padding:5px 4px; margin:0 -4px; width:calc(100% + 8px); border-radius:3px}
 .vrow.act:hover, .vrow.act[aria-expanded="true"]{background:var(--panel-2)}
 .vrow.act:focus-visible{outline:2px solid var(--cyan); outline-offset:-2px}
+.popover.from-strip{position:fixed; z-index:85; overflow-y:auto}
 .popover.from-rail{position:fixed; z-index:85; border-top:1px solid var(--frame); border-right:3px solid var(--cyan)}
 /* Pinned (Decision 160): from 1280px the panel is a column beside the sheet,
    the header and page make room for it, and the bar's pills go, since the
