@@ -656,3 +656,10 @@ test("Q5 12: the Skills check's total is set larger than its row's name", () => 
   assert.ok(phoneName > 0 && tableCell > 0, "the sizes the total must beat weren't found");
   assert.ok(size > phoneName && size > tableCell, `the total (${size}rem) isn't larger than the phone's name (${phoneName}rem) and the table (${tableCell}rem)`);
 });
+
+test("Q5: the seat copy's sticky bars let go, so the table's own bar keeps the top", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(m => m[1].trim() === ".app.table-mode .ro-sheet .jumpbar.sticky");
+  assert.ok(rule, "no rule releasing the seat copy's sticky jump bars");
+  assert.match(rule[2], /position\s*:\s*static/);
+});
