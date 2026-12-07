@@ -6319,18 +6319,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.90.0, no game-data or schema move, PR #445, Q7. Log 2026-12-07.
 
 337. **An NPC's row takes quick stats (HP as BOD, a catalog armor, Combat Sense and one attack skill) written into the block it already reads, and the cast search makes a new NPC from the fight.**
-     *2026-12-07 · Ken + Claude · Touches: Quick stats, Stats, encRowHtml, More, Setup, setRowStats, hpSteps, bodyArmorChoices, rowStatsView, setCastBlock, _block, block.stats.BOD, block.armor, block.skills, block.gear, combat-sense, the attack flag, encPickHtml, New NPC, addCastMember, addParticipant, Name matches, PT10*
-     - **Decided:** Every cast and Codex-copy row in an encounter has **Quick stats** under More's Setup, and a row with no HP also shows **Stats** beside Hurt. The form asks four things, each filled from the block and each optional: HP, picked from the HP each BOD gives and stored as BOD; Armor, a catalog body piece by what it stops, stored as the block's first armor line; Combat Sense, stored as the block's `combat-sense` total; and one attack, an `attack: true` skill and its total stored as a block skill, with a weapon name stored as a gear line. Save writes only the fields the GM changed, into the cast member's block (made from nothing if it has none) or the copy's own block, as one Undo. A row's Combat Sense roll stays the GM's. The Encounters tab's cast search offers **New NPC: "<typed>"** when no member's name matches exactly. It makes a cast member, adds its row on the other side, and opens its quick stats. QQ41–QQ45 were all Default (Ken, 2026-12-07).
-     - **Why:** at the playtest a GM without a pack had no way to stat an NPC without leaving the fight (PT10). Every quick stat already has a place in the block (175), and the hit pipeline (191), the rolls line (336) and the cast page already read those places, so nothing new is stored.
+     *2026-12-07 · Ken + Claude · Touches: Quick stats, Stats, setRowStats, hpSteps, rowStatsView, block.stats.BOD, block.armor, block.skills, block.gear, combat-sense, New NPC, encPickHtml, Name matches, PT10*
+     - **Decided:** Every cast and Codex-copy row has **Quick stats** under More's Setup, and a row with no HP shows **Stats** beside Hurt. The form asks, each optional and filled from the block: HP (a list of what each BOD gives, stored as BOD), Armor (a catalog body piece by what it stops, stored as the first armor line), Combat Sense (the block's `combat-sense` total, never the row's roll) and one `attack: true` skill with its total and an optional weapon (a gear line). Save writes only what changed, into the member's block or the copy's own, as one Undo. The cast search offers **New NPC: "<typed>"** when no member's name matches exactly, makes the member on the other side and opens its form.
+     - **Why:** a GM without a pack couldn't stat an NPC mid-fight (PT10). Every quick stat has a place in the block (175) that the hit (191), the rolls line (336) and the cast page already read.
      - **Rejected:**
-       - A typed HP, stored: the block derives Health from BOD (175), and an override field is a schema move for a number the HP list already reaches in steps of 5.
-       - A typed PROT, stored: the hit pipeline reads a catalog piece (191), and flat armor is that decision's own Revisit, a rules question bigger than this form.
-       - An attack line with damage: the block stores no damage, and gear is prose (175, 336).
-       - A typed NPC as its own kind of row with its own block (QQ11's alternative): a schema move, and an NPC the GM met once still belongs in the cast.
-       - Quick stats on a PC row: its HP fields are the GM's scratch copy already (188), and a claimed row reads the character (257).
-       - The full stat block editor in the row: thirty fields where four are asked for.
-     - **Replaces:** Decision 269 in part (Stats beside Hurt on a row with no HP), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
-     - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps (QQ41, QQ42), or the playtest wants damage on the row.
+       - A stored HP or PROT: a schema move, and flat armor is 191's own Revisit.
+       - An attack with damage: the block stores none (175, 336).
+       - A typed NPC with its own block (QQ11): a schema move.
+       - Quick stats on a PC row: its HP fields are the GM's already (188, 257).
+     - **Replaces:** Decision 269 in part (Stats beside Hurt), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
+     - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps, or damage is wanted on the row.
      - **Built:** app 0.91.0, no game-data or schema move, PR #PRNUM, Q8. Log 2026-12-07.
 
 ## 5. Open Flags
