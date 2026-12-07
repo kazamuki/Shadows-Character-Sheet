@@ -5,8 +5,9 @@ audit](../../audits/2026-12-03_playtest-usability-audit.md): a GM without a Thre
 a fight. A name-only NPC's row reads "0 taken" with **Hurt** and **Heal**. It has no HP ceiling, no rolls and no Hit. The
 route to fix it is Cast → Edit → the full form, on another tab, with the players waiting.
 
-**Status:** drafted 2026-12-07 by Claude (Opus), Q7's reviewer, at the conductor's request. **Waiting on Ken:** the shape
-(Decision N) and QQ41–QQ45 (§4).
+**Status:** drafted 2026-12-07 by Claude (Opus), Q7's reviewer, at the conductor's request. **Approved by Ken
+2026-12-07**, in the conductor's session: the shape and Decision N ("Approve the shape"), and QQ41–QQ45 (§4) all
+**Default** ("HP by BOD, armor from catalog", "Skill + total + weapon name", "Setup + Stats button; New NPC in search").
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q9 (measure it) follows.
 **Impeccable:** `shape` (this order is the shape), then `onboard` (the first-time GM's path to a statted NPC).
@@ -190,6 +191,8 @@ also adds the schema bump, and the matching **Rejected** bullet moves out.)*
 
 The plan's QQ1–QQ12 are answered. QQ11 (a typed NPC becomes a cast member) was answered **Default** and stands here.
 These are new, from the pre-flight. Each has a default. A blank is **Default**.
+
+**Answered by Ken, 2026-12-07: all Default.**
 
 - **QQ41: How HP is typed.** **Default: HP from a list**, one choice per BOD ("HP 5" … "HP 50", then 60, 70…), stored as
   BOD. The block derives Health from BOD, so the list is exactly what the pipeline can hold. **Alternative A:** a BOD
