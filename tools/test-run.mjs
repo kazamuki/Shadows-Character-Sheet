@@ -48,7 +48,7 @@ export const FAST = ["engine.test.mjs", "rules.test.mjs", "docs.test.mjs", "buil
 // An area is the fast four plus the files its patterns match. A pattern ending in `*` is a prefix; any other is the whole name.
 export const AREAS = {
   sheet: ["smoke-sheet-*", "tagbars"],
-  table: ["smoke-table-*", "sample-table", "codexpack"],
+  table: ["smoke-table-*", "sample-table", "codexpack", "encounter-title-zone"],
   wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.

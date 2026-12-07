@@ -2,6 +2,23 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.90.0",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "GM mode",
+        "items": [
+          "**An NPC's rolls are on its row.** In a fight, a row with a stat block lists its best attack and its next two skills, so you can run its turn without leaving the fight. Its name is a link, and it opens the stat block.",
+          "A new encounter's name has today's date, not tomorrow's. **Add to** shows the encounter's whole name, Find puts a name match first, and the toast after a new encounter has an **Open** button.",
+          "On a phone the table's name fits in the header: Jot and ? are in the ⋮ menu. The wizard's name fits at the narrowest width too.",
+          "An NPC's HP turns from green once it's hurt, as yours does. A row's **Hurt** is the sheet's word for damage without a hit."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.89.0",
     "date": "2026-12-07",
     "intro": [],

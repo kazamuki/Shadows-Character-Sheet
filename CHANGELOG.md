@@ -24,6 +24,15 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.90.0
+
+### GM mode
+
+- **An NPC's rolls are on its row.** In a fight, a row with a stat block lists its best attack and its next two skills, so you can run its turn without leaving the fight. Its name is a link, and it opens the stat block.
+- A new encounter's name has today's date, not tomorrow's. **Add to** shows the encounter's whole name, Find puts a name match first, and the toast after a new encounter has an **Open** button.
+- On a phone the table's name fits in the header: Jot and ? are in the ⋮ menu. The wizard's name fits at the narrowest width too.
+- An NPC's HP turns from green once it's hurt, as yours does. A row's **Hurt** is the sheet's word for damage without a hit.
+
 ## v0.89.0 — 2026-12-07
 
 - **Your HP never scrolls away.** On a phone or tablet, HP, Pain, SAN and Luck sit under the tabs on every tab, and tap open as their cards do. A caster sees TOL there too, and a Condition shows as a count.

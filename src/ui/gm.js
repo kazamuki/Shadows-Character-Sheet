@@ -387,6 +387,8 @@ function renderTableChrome(){
   act.innerHTML = `<button type="button" class="hdr-act" data-tfind>Find</button><button type="button" class="hdr-act" data-tjot>Jot</button><button type="button" class="hdr-act" data-thelp aria-label="Help" aria-controls="ghelp" aria-expanded="${helpShown()}">?</button>
     <button class="kebab" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="Table actions">⋮</button>
     <div class="hdr-menu" id="hdrmenu" hidden>
+      <button data-tjot-menu="1">Jot</button>
+      <button data-thelp-menu="1">Help</button>
       <button data-trename="1">Rename</button>
       <button data-texport-open="1">Export .shadows-table.json</button>
       <button data-tactivity="1">Activity</button>
@@ -398,6 +400,9 @@ function renderTableChrome(){
   act.querySelector("[data-tfind]").onclick=()=>openFind();
   act.querySelector("[data-tjot]").onclick=()=>openJot();
   act.querySelector("[data-thelp]").onclick=()=>toggleHelp();
+  // Below 480px Jot and ? are in ⋮, so the table's name keeps its room (Decision 336); their keys still work.
+  act.querySelector("[data-tjot-menu]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus(); openJot(); };
+  act.querySelector("[data-thelp-menu]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); toggleHelp({ returnTo:kb }); };
   keyHints();
   const menu=$("hdrmenu"), kb=act.querySelector("[data-menu-toggle]");
   kb.onclick=e=>{ e.stopPropagation(); const willOpen=menu.hidden; menu.hidden=!willOpen; kb.setAttribute("aria-expanded", willOpen?"true":"false"); };
@@ -879,11 +884,13 @@ function findResultsHtml(q){
   if (String(q||"").trim().length < 2) return "";
   const hits=Engine.tableSearch(S.table, q);
   if (!hits.length) return `<p class="step-note">Nothing on the table matches.</p>`;
-  return FIND_KINDS.map(([kind, label])=>{
-    const of=hits.filter(h=>h.kind===kind);
-    return of.length ? `<h3 class="find-h">${esc(label)} <span class="find-n">${of.length}</span></h3><ul class="find-list">${of.map(h=>
-      `<li><button type="button" class="find-hit" data-fkind="${esc(h.kind)}" data-fid="${esc(h.id)}" data-ffield="${esc(h.field)}"><span class="find-title">${esc(h.title)}</span>
-        <span class="find-field">${esc(findFieldLabel(h.field))}</span> <span class="find-snip">${findSnipHtml(h.snip)}</span></button></li>`).join("")}</ul>` : "";
+  // A hit whose title is a name match leads, in a group of its own, each keeping its kind; the kinds then hold the rest (Decision 336).
+  const hitHtml = (h, kind) => `<li><button type="button" class="find-hit" data-fkind="${esc(h.kind)}" data-fid="${esc(h.id)}" data-ffield="${esc(h.field)}"><span class="find-title">${esc(h.title)}</span>${kind ? ` <span class="find-kind">${esc(kind)}</span>` : ""}
+        <span class="find-field">${esc(findFieldLabel(h.field))}</span> <span class="find-snip">${findSnipHtml(h.snip)}</span></button></li>`;
+  const names=hits.filter(h=>h.name), lead = names.length ? `<h3 class="find-h">Name matches <span class="find-n">${names.length}</span></h3><ul class="find-list find-names">${names.map(h=>hitHtml(h, (FIND_KINDS.find(k=>k[0]===h.kind)||[0, h.kind])[1])).join("")}</ul>` : "";
+  return lead + FIND_KINDS.map(([kind, label])=>{
+    const of=hits.filter(h=>h.kind===kind && !h.name);
+    return of.length ? `<h3 class="find-h">${esc(label)} <span class="find-n">${of.length}</span></h3><ul class="find-list">${of.map(h=>hitHtml(h)).join("")}</ul>` : "";
   }).join("");
 }
 function openFind({ viaKey }={}){
@@ -1257,7 +1264,7 @@ function castStatBlockHtml(n){
       <input type="text" data-ctname="${i}" value="${esc(k.name)}" placeholder="Trait" aria-label="Trait name" autocomplete="off">
       <textarea data-cttext="${i}" aria-label="Trait text" placeholder="What it does.">${esc(k.text)}</textarea>
       <button class="btn sm danger" data-ctdel="${i}">Remove</button></div>`).join("");
-  return `<h2 class="cast-h sec-h">Stat block</h2>
+  return `<h2 class="cast-h sec-h" id="cast-block" tabindex="-1">Stat block</h2>
     <p class="cast-health" data-chealth-row hidden>Health <b data-chealth></b></p>
     ${packs ? `<p class="cast-guide" data-cmodnote hidden></p><p class="cast-guide" data-cstatguide hidden></p>` : ""}
     <div class="cast-stats">${stats}${authored}</div>${authoredErrs}
@@ -1314,6 +1321,16 @@ const castPickHtml = (key, names, label) => names.length ? `<div class="form-tog
 // A member opens to read (Decision 271); Edit is today's form.
 function castPageHtml(n){
   return editingNow("member", n.id) ? castFormHtml(n) : castReadHtml(n);
+}
+// Scroll a heading to just under the pinned header and the table's sticky bar, without moving focus (Q7: from an encounter row's name,
+// the member's page opens with its stat block in view). `jumpTo` counts the header alone, which left the heading behind the bar.
+function jumpUnderBar(id){
+  const el=document.getElementById(id); if (!el) return;
+  const hdr=document.querySelector("header.top"), bar=document.querySelector("#main > .tbl-bar");
+  const stuck=bar && getComputedStyle(bar).position==="sticky";
+  const off=(hdr ? hdr.getBoundingClientRect().bottom : 0) + (stuck ? bar.offsetHeight : 0) + 8;
+  const calm=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try{ pageScrollTo(el.getBoundingClientRect().top + pageScrollTop() - off, calm); }catch(e){}
 }
 const castBarHtml = (n, editing) => {
   const back=encBackTitle() || (S.backClose && S.closeOut ? "the close-out" : S.backSess ? (sessOpenNow() ? Engine.sessionTitle(sessOpenNow()) : "sessions") : cityBackTitle());
@@ -1689,7 +1706,7 @@ function bindCastPage(main, n){
   typed("[data-clinev]", (b,el)=>{ const [key,i]=el.dataset.clinev.split("|"); if (b[key] && i in b[key]) b[key][+i]=el.value; });
   typed("[data-ctname]", (b,el)=>{ const k=b.traits[+el.dataset.ctname]; if (k) k.name=el.value; });
   typed("[data-cttext]", (b,el)=>{ const k=b.traits[+el.dataset.cttext]; if (k) k.text=el.value; });
-  const focus = sel => { const el=$("main").querySelector(sel); if (el) el.focus(); };
+  const focus = sel => { const el=$("main").querySelector(sel); if (el) el.focus(); return !!el; };
   // Rows: a new one puts the keyboard in its first field, a removed one on
   // that list's Add button.
   const rows = (addSel, delAttr, list, fresh, firstSel, addFocus) => {
@@ -3715,7 +3732,7 @@ function readBlockHtml(block){
   const traits=b.traits.filter(k=>k.name.trim() || k.text.trim()).map(k=>`<li>${k.name.trim() ? `<b>${esc(k.name)}</b> ` : ""}${esc(k.text)}</li>`).join("");
   const health=r.health ? `<p class="cast-health">Health <b>${r.health.total}</b> (${r.health.levels} Health Level${r.health.levels===1?"":"s"})</p>` : "";
   if (!stats && !skills && !health && !traits && !b.armor.some(x=>x.trim()) && !b.gear.some(x=>x.trim())) return "";
-  return `<h2 class="cast-h sec-h">Stat block</h2>${health}${stats ? `<div class="cast-stats">${stats}</div>` : ""}
+  return `<h2 class="cast-h sec-h" id="cast-block" tabindex="-1">Stat block</h2>${health}${stats ? `<div class="cast-stats">${stats}</div>` : ""}
     ${skills ? `<div class="cast-lines"><span class="cast-sub">Skills</span><ul class="threat-list">${skills}</ul></div>` : ""}
     ${list("Armor", b.armor)}${list("Gear", b.gear)}
     ${traits ? `<div class="cast-lines"><span class="cast-sub">Traits</span><ul class="threat-list">${traits}</ul></div>` : ""}`;
@@ -3863,9 +3880,9 @@ function bindThreatPage(main, back, focusFirst){
 // Who's in an encounter, whose turn it is, and every Condition on everyone. State is on S, so it
 // goes with the open table and no further: S.encOpen (an encounter's id; it stays when the GM
 // moves to Threats or Cast, where it comes first for their Add buttons), S.encPick and S.encQ (the cast
-// picker), S.encCodex and S.encCodexQ (From the Codex), S.encPlayer (the encounter whose Add a player field is open, Decision 262), S.encDmg (a Take or Heal field open on a row), S.encHit (the Hit panel open on a row, with
+// picker), S.encCodex and S.encCodexQ (From the Codex), S.encPlayer (the encounter whose Add a player field is open, Decision 262), S.encDmg (a Hurt or Heal field open on a row), S.encHit (the Hit panel open on a row, with
 // its fields and answers), S.encCond (the Add a Condition draft), S.encMore (rows whose More is open)
-// S.encReset (the numbers and Keeps typed at a Reset) and S.encWrap (the wrap-up's draft, Decision 193). One of Take, Hit and the Condition form is
+// S.encReset (the numbers and Keeps typed at a Reset) and S.encWrap (the wrap-up's draft, Decision 193). One of Hurt, Hit and the Condition form is
 // open at a time.
 // A rule the sheet names is a tap away, through the same tip (139): a Condition's, and a Pain Level's.
 TIPS.condition = id => { const d=Engine.conditionById(id); return d && { title:d.name, text:d.effect, more:[d.recovery].filter(Boolean) }; };
@@ -3911,8 +3928,10 @@ function encAddPress(src, name){
   if (!r.ok){ notice(r.why); return; }
   tableChange(()=>{}, false);
   const enc=encList().find(x=>x.id===r.encId), title=enc ? Engine.encounterTitle(enc) : "the encounter", where=r.made ? `a new encounter, ${title}` : title;
-  if (src.kind==="group") notice(`${name}: ${r.ids.length} added to ${where}.`);
-  else { const row=enc && enc.rows.find(x=>x.id===r.ids[0]); notice(`${row ? row.name : name} is in ${where}.`); }
+  // A new encounter's toast opens it, beside its Undo (Decisions 212, 336).
+  const open = r.made && enc ? { label:"Open", run:()=>goFight(enc.id, enc.rows[0] && enc.rows[0].id) } : null;
+  if (src.kind==="group") notice(`${name}: ${r.ids.length} added to ${where}.`, open);
+  else { const row=enc && enc.rows.find(x=>x.id===r.ids[0]); notice(`${row ? row.name : name} is in ${where}.`, open); }
   encRelabel();
 }
 // Where Back goes from a member's page the encounter sent the GM to.
@@ -3941,7 +3960,7 @@ function encListHtml(t){
 function encHealthHtml(v){
   const h=v.health, bits=[];
   // The HP figure is the readout (U1): styled as one, its words exactly the sentence's.
-  if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : ""}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP ${h.left} / ${h.total}`}</span>`);
+  if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone })}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP ${h.left} / ${h.total}`}</span>`);
   bits.push(`${h.taken} taken`);
   if (h.levels!==null) bits.push(`${h.levelsLeft} of ${h.levels} Health Levels`);
   if (h.pain) bits.push(`<button type="button" class="tag" data-tip="painlevel" data-term="${esc(h.pain.level)}">${esc(h.pain.label)}</button>`);
@@ -3976,6 +3995,13 @@ function encArmorHtml(v){
   else if (a.scrapped) main = `${esc(a.piece.name)} · Scrap`;
   else main = `${esc(a.piece.name)} · stops ${a.stops.prot + (a.compromised ? 0 : a.stops.res)} · INT ${a.integrity}/${a.integrityMax}${a.compromised ? " · Compromised: RES is gone" : ""}`;
   return `<p class="enc-armor">${main}</p>${a.extra ? `<p class="enc-armor enc-armor-extra">${esc(a.extra)}</p>` : ""}`;
+}
+// What the row's NPC rolls (Decision 336): its best attack, then its next two skills by total, as the block prints them.
+// Every row with a block, planned, running or ended. It wraps; it never scrolls sideways.
+function encRollsHtml(v){
+  if (!v.rolls || !v.rolls.length) return "";
+  return `<p class="enc-rolls" aria-label="Rolls: ${esc(v.rolls.map(k=>`${k.name} ${k.total}`).join(", "))}">${v.rolls.map(k=>
+    `<span class="enc-roll">${esc(k.name)} <b>${esc(k.total)}</b></span>`).join(" · ")}</p>`;
 }
 function encTraitsHtml(v, running){
   if (!running || !v.active || !v.traits.length) return "";
@@ -4148,10 +4174,10 @@ function encRowHtml(v, e, sides){
   const waiting = running && r.delay ? r.delay : null;
   // Running, Combat Sense is a fact about the row, read as text in its head; the field to fix it is under More (Decision 270).
   const csText = running && e.by!=="wave";
-  // Hit and Heal are the row's own (U1); Take stands in where a row can't be hit, and a waiting row leads with Act now.
+  // Hit and Heal are the row's own (U1); Hurt stands in where a row can't be hit, and a waiting row leads with Act now.
   // A Down row offers no Hit unless it's Dying, when a hit is a Death Mark. The rest is under More.
   const dying = v.conditions.some(c=>c.id==="dying"), hitOn = v.canHit && (!v.health.down || dying);
-  const take = lead => `<button class="btn sm${lead ? " primary" : ""}" data-edmg="${id}|1">Take</button>`;
+  const take = lead => `<button class="btn sm${lead ? " primary" : ""}" data-edmg="${id}|1">Hurt</button>`;
   const acts = ended ? "" : `<div class="enc-acts">
       ${waiting && !r.out ? `<button class="btn sm" data-eacnow="${id}">Act now</button>` : ""}${!v.canHit ? take(true) : hitOn ? `<button class="btn sm primary" data-ehit="${id}">Hit</button>` : ""}<button class="btn sm" data-edmg="${id}|-1">Heal</button>
       <details class="enc-more" data-emore="${id}"${S.encMore && S.encMore[r.id] ? " open" : ""}><summary>More</summary>
@@ -4166,7 +4192,7 @@ function encRowHtml(v, e, sides){
           ${sides ? `<label class="field"><span>Side</span><select data-eside="${id}">${sides.map(s=>`<option value="${esc(s.id)}"${s.id===v.side ? " selected" : ""}>${esc(s.title)}</option>`).join("")}</select></label>` : ""}</div>
         <div class="enc-more-grp enc-more-rm" data-emore-grp="remove" role="group" aria-label="Remove"><button class="btn sm danger" data-erm="${id}">Remove</button></div></details></div>
     ${S.encDmg && S.encDmg.row===r.id ? `<form class="enc-dmg" data-edmgform="${id}">
-        <input type="number" min="0" step="1" inputmode="numeric" data-edmgn aria-label="${S.encDmg.sign>0?"HP taken":"HP healed"}">
+        <input type="number" min="0" step="1" inputmode="numeric" data-edmgn aria-label="${S.encDmg.sign>0?"HP lost":"HP healed"}">
         <button class="btn sm primary" type="submit">OK</button><button class="btn sm" type="button" data-edmgcancel>Cancel</button></form>` : ""}
     ${S.encHit && S.encHit.row===r.id && v.canHit ? encHitHtml(v) : ""}
     ${S.encCond && S.encCond.row===r.id ? encCondFormHtml(v) : ""}
@@ -4188,7 +4214,7 @@ function encRowHtml(v, e, sides){
   return `<li class="enc-row${v.active?" active":""}${r.out?" out":""}" data-erow="${id}" tabindex="-1"${v.active ? ` aria-current="step"` : ""}>
     <div class="enc-head"${running && !r.out ? ` data-eturn="${id}"` : ""}>${name} ${mark}${hurt ? " "+hurt : ""}${v.active ? ` <span class="tag plain enc-now">Now</span>` : ""}${r.out ? ` <span class="tag plain">Out</span>` : ""}${v.acted && !waiting ? ` <span class="tag plain">Done</span>` : ""}${openTag ? ` <span class="tag plain enc-open-tag">${esc(openTag)}</span>` : ""}${r.last ? ` <span class="tag plain">Goes last</span>` : ""}
       ${e.by==="wave" ? "" : csText ? `<span class="enc-cs"><span class="enc-cs-k">CS</span> <span class="enc-cs-v">${r.order===null ? "—" : esc(r.order)}</span></span>` : num("data-eorder", r.order, "Combat Sense")}${v.ties ? `<span class="tag enc-tied">Tied: reroll</span>` : ""}${aware ? ` ${aware}` : ""}</div>
-    ${waiting ? `<p class="enc-wait">Waiting${waiting.until.trim() ? `: ${esc(waiting.until)}` : ""}</p>` : ""}${kept}${seatLine}${encHealthHtml(v)}${encSegsHtml(v)}${encArmorHtml(v)}${pcFields}${encTraitsHtml(v, running)}
+    ${waiting ? `<p class="enc-wait">Waiting${waiting.until.trim() ? `: ${esc(waiting.until)}` : ""}</p>` : ""}${kept}${seatLine}${encHealthHtml(v)}${encSegsHtml(v)}${encRollsHtml(v)}${encArmorHtml(v)}${pcFields}${encTraitsHtml(v, running)}
     ${v.conditions.length ? `<ul class="enc-conds">${v.conditions.map(c=>encCondHtml(v, c, ended)).join("")}</ul>` : ""}
     ${acts}</li>`;
 }
@@ -4638,7 +4664,7 @@ function bindEncounters(main){
       const to=order.slice(order.indexOf(tag)+1).find(x=>{ const el=$("main").querySelector(attrSel("data-enc-seat", x)); return el && !el.disabled; });
       focus(to ? attrSel("data-enc-seat", to) : "[data-enc-player]"); },
     "data-eopencast": b => { const id=b.dataset.eopencast; if (!S.table.cast.some(n=>n.id===id)) return;
-      S.tsection="cast"; S.castOpen=id; S.castFrom=null; S.intAdd=null; S.backSess=false; S.backClose=false; S.backEnc=eid(); S.castView="cast"; scrollPageTop(); update(); focus("[data-cback]"); },
+      S.tsection="cast"; S.castOpen=id; S.castFrom=null; S.intAdd=null; S.backSess=false; S.backClose=false; S.backEnc=eid(); S.castView="cast"; scrollPageTop(); update(); jumpUnderBar("cast-block"); focus("[data-cback]"); },
     "data-eopenseat": b => { const tag=b.dataset.eopenseat; if (!Engine.seatView(S.table, tag)) return;
       S.backEnc=eid(); S.tsection="players"; openSeat(tag); },
     "data-eopenentry": b => openThreat(b.dataset.eopenentry, null, null, eid()),
@@ -4780,7 +4806,7 @@ function bindEncounters(main){
     const r=Engine.participantDamage(S.table, eid(), row, Number(raw) * sign);
     if (!r.ok){ notice(r.why); return; }
     const named=Engine.encounterView(S.table, eid(), packsMemo).rows.find(x=>x.row.id===row), who=named && String(named.name||"").trim() || "a row";
-    S.encDmg=null; tableChange(()=>{}, true, sign>0 ? `${who} took ${Number(raw)}` : `Healed ${who} ${Number(raw)}`); focus(attrSel("data-edmg", `${row}|${sign}`));
+    S.encDmg=null; tableChange(()=>{}, true, sign>0 ? `${who} lost ${Number(raw)}` : `Healed ${who} ${Number(raw)}`); focus(attrSel("data-edmg", `${row}|${sign}`));
   };
   main.onkeydown = ev => {
     if (ev.key==="Enter" && ev.target.matches("[data-enc-pname]")){ ev.preventDefault(); addPlayer(); }
@@ -4826,7 +4852,7 @@ function seatTopHtml(v){
   const hp=c.health, line = html => `<div class="seat-line">${html}</div>`, out=[];
   if (hp){
     const rest=[hp.lost ? `${hp.lost} Health Level${hp.lost===1 ? "" : "s"} lost` : "", hp.down ? "Down" : ""].filter(Boolean).join(" · ");
-    out.push(line(`<span class="seat-key">HP</span> <span class="seat-hp${hp.down ? " down" : ""}">${esc(`${hp.pastZero ? "−"+hp.pastZero : hp.hpLeft}/${hp.total}`)}</span>${rest ? `<span class="seat-val"> · ${esc(rest)}</span>` : ""}`));
+    out.push(line(`<span class="seat-key">HP</span> <span class="seat-hp${hp.down ? " down" : hpTone({ level:hp.pain, down:false }, { damage:hp.damage, massive:hp.massive })}">${esc(`${hp.pastZero ? "−"+hp.pastZero : hp.hpLeft}/${hp.total}`)}</span>${rest ? `<span class="seat-val"> · ${esc(rest)}</span>` : ""}`));
   }
   if (typeof c.awareness==="number") out.push(line(`<span class="seat-key">Awareness</span> <span class="seat-val">${esc(castSigned(c.awareness))}</span>`));
   if (Array.isArray(c.conditions)) out.push(line(c.conditions.length ? `<span class="seat-key">Conditions:</span> <span class="seat-val">${esc(c.conditions.join(", "))}</span>` : `<span class="seat-val">No Conditions</span>`));

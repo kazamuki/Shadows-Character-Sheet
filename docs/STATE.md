@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-07
-**Versions:** app `0.89.0` · game data `0.62` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.90.0` · game data `0.62` · character schema `0.36` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -87,7 +87,7 @@ is the authority on a flag's full text.
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
-| **Playtest usability** — `plans/playtest-usability.md`, from `audits/2026-12-03_playtest-usability-audit.md` | 📋 QQ1–QQ12 answered 2026-12-03. **Q1–Q6 built and released in 0.89.0** (Decisions 332–335; Q4 and Q5 Fixes, no decision; Q6 put HP in the header on every sheet tab and pinned the panel by default). **Q7's order drafted**: sessions Q7–Q8 one at a time (the wizard, the sheet, GM mode), each with its own order; released when the plan is done, or per surface. Ken and Deighton playtest **2026-12-07**, then feedback, then packaging for new playtesters (Q9) | Ken: Q7's order (`plans/playtest-usability/Q7-an-npcs-rolls-on-its-row.md`): the row's decision and QQ36–QQ40. Q8 brings him a shape |
+| **Playtest usability** — `plans/playtest-usability.md`, from `audits/2026-12-03_playtest-usability-audit.md` | 📋 QQ1–QQ12 answered 2026-12-03. **Q1–Q6 built and released in 0.89.0** (Decisions 332–335; Q4 and Q5 Fixes, no decision; Q6 put HP in the header on every sheet tab and pinned the panel by default). **Q7 built in 0.90.0** (Decision 336: an NPC's rolls on its row, the first table's bugs, Hurt as the one verb for raw damage; unreleased). Sessions Q8 one at a time, with its own order; released when the plan is done, or per surface. Ken and Deighton playtest **2026-12-07**, then feedback, then packaging for new playtesters (Q9) | Ken: merge Q7's PR. Q8 brings him a shape |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
 economics) are in `plans/archive/`.

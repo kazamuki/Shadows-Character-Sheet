@@ -498,12 +498,14 @@ window.SHADOWS_DATA = {
      A Professional subtype's `focusedSkills.ids` name skills here by id, and
      `focusedSkills.choose.category` names a `category` (Decision 134).
      `melee: true` marks a Skill whose weapons are melee ones (a grenade's Skill is Melee, so a
-     grenade is a melee weapon, Decision 248); a weapon that attacks with any other Skill is ranged. */
+     grenade is a melee weapon, Decision 248); a weapon that attacks with any other Skill is ranged.
+     `attack: true` marks a Skill an attack is rolled with. Only an encounter row's rolls read it (Decision 336). */
   "skills": [
     {
       "id": "archery",
       "name": "Archery",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "COOL",
       "flavorLine": "Archery is older than the LINK. That's not a weakness.",
@@ -518,6 +520,7 @@ window.SHADOWS_DATA = {
       "id": "beam-weapons",
       "name": "Beam Weapons",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "TECH",
       "flavorLine": "Energy doesn’t care about cover. Neither does the person holding it.",
@@ -563,6 +566,7 @@ window.SHADOWS_DATA = {
       "id": "handguns",
       "name": "Handguns",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "COOL",
       "flavorLine": "Everyone in NYTE City has one. Not everyone knows what to do after the first shot.",
@@ -577,6 +581,7 @@ window.SHADOWS_DATA = {
       "id": "heavy-weapons",
       "name": "Heavy Weapons",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "BOD",
       "flavorLine": "The conversation’s already over. This is the punctuation.",
@@ -590,6 +595,7 @@ window.SHADOWS_DATA = {
     {
       "id": "martial-arts",
       "melee": true,
+      "attack": true,
       "picks": [
         {
           "id": "style",
@@ -680,6 +686,7 @@ window.SHADOWS_DATA = {
       "melee": true,
       "name": "Melee",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "BOD",
       "flavorLine": "When the gun jams, the knife doesn't.",
@@ -694,6 +701,7 @@ window.SHADOWS_DATA = {
       "id": "rifles",
       "name": "Rifles",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "COOL",
       "flavorLine": "Distance is a luxury. Patience is a skill.",
@@ -708,6 +716,7 @@ window.SHADOWS_DATA = {
       "id": "smgs",
       "name": "SMGs",
       "category": "combat",
+      "attack": true,
       "primaryStat": "REF",
       "synergyStat": "COOL",
       "flavorLine": "Close. Fast. Loud. In that order.",
@@ -5602,7 +5611,7 @@ window.SHADOWS_DATA = {
         "when": [
           "during"
         ],
-        "for": "A fight in progress, in turn order. **Next** (N) moves to whoever acts next; each row has **Hit** and **Heal**, and **More** adds a Condition or a Delay.",
+        "for": "A fight in progress, in turn order. **Next** (N) moves to whoever acts next; each row has **Hit**, **Hurt** and **Heal**, and **More** adds a Condition or a Delay.",
         "words": [
           "round",
           "nextTurn",

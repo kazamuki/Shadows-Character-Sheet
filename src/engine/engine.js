@@ -8932,7 +8932,11 @@ const Engine = (() => {
         const v = seatView(t, s.tag);
         if (v) test("seat", s.tag, v.name, [["Character", _copyName(_copyOf(t, s.tag))], ...v.names.map(n=>["Answers to", n]), ["Player", v.player.name], ["TAG", s.tag], ..._seatGear(t, s.tag)]);
       }
-      return hits;
+      // A hit whose title holds every word comes first, in kind order within each half (Decision 336). A line's "title" is who it was
+      // with, not its name, so a line is always a mention.
+      const inTitle = h => { if (h.kind=="interaction") return false; const low = _foldPlace(h.title); return words.every(w=>low.includes(w)); };
+      for (const h of hits) h.name = inTitle(h);   // the screen's "Name matches" group reads it
+      return hits.map((h, i)=>({ h, i, t:h.name ? 0 : 1 })).sort((a, b)=>a.t - b.t || a.i - b.i).map(x=>x.h);
     } catch (e) { return []; }
   }
   // The names of what a seat's character carries, weapons then armor then gear, as the sheet shows them, read off a
@@ -9335,7 +9339,7 @@ const Engine = (() => {
       name:_part(() => _str(ch.identity.name)),
       archetype:_part(() => def && typeof def.name==="string" ? def.name : null),
       tagNumber:_part(() => tagNumber(ch)),
-      health:_part(() => { const h = hlState(ch); return { hpLeft:h.hpLeft, pastZero:h.pastZero, total:h.total, lost:h.lost, levels:h.levels, down:h.down }; }),
+      health:_part(() => { const h = hlState(ch); return { hpLeft:h.hpLeft, pastZero:h.pastZero, total:h.total, lost:h.lost, levels:h.levels, down:h.down, damage:h.damage, massive:h.massive, pain:painState(ch).level }; }),
       awareness:_part(() => skillLine(ch, "awareness").checkBonus),
       conditions:_part(() => conditionState(ch).active.map(a=>a.label)),
       pain:_part(() => { const p = painState(ch); return { level:p.level, label:p.label, skillPenalty:p.skillPenalty, down:!!p.down }; }),
@@ -10144,7 +10148,8 @@ const Engine = (() => {
   function encounterTitle(e){
     const n = _str(e && e.name).trim();
     if (n) return n;
-    const day = _str(e && e.created).slice(0, 10);
+    // The local day, as the sheet's own are (Decision 336): the UTC slice read "tomorrow" on an American evening.
+    const day = _localDay(e && e.created);
     return day ? `Encounter ${day}` : "Encounter";
   }
   const _enc = (t, id) => _encList(t).find(e=>e.id===id) || null;
@@ -10955,7 +10960,7 @@ const Engine = (() => {
     const s = _standIn(t, r);
     return s ? hlState(s).capacity : null;
   }
-  const NO_BOD = "Their block has no BOD, so there are no Health Levels to hit. Use Take.";
+  const NO_BOD = "Their block has no BOD, so there are no Health Levels to hit. Use Hurt.";
   // A PC row: what got through is the damage; for Massive, the Health Levels the player calls out.
   function _resolvePcHit(r, hit){
     hit = _isObj(hit) ? hit : {};
@@ -11084,6 +11089,24 @@ const Engine = (() => {
     const lvl = hl.painLevels.find(p=>p.level===target) || band;
     return { level:lvl.level, label:lvl.label, description:lvl.description };
   }
+  // A row's rolls: its best attack skill, then the next two by total, as the block prints them (Decision 336).
+  // Which skills are attacks is the data's `attack` flag. Total: a garbage block gives [] or its valid skills.
+  function _rowRolls(block){
+    try {
+      if (!_isObj(block) || !Array.isArray(block.skills)) return [];
+      const all = [];
+      for (const k of block.skills){
+        if (!_isObj(k) || typeof k.total!=="number" || !isFinite(k.total)) continue;
+        const def = typeof k.skill==="string" ? skillById(k.skill) : null;
+        const name = _str(k.name).trim() || (def ? _str(def.name).trim() : "");
+        if (name) all.push({ name, total:k.total, attack:!!(def && def.attack===true), i:all.length });
+      }
+      const byTotal = (a, b) => b.total - a.total || a.i - b.i;
+      const lead = all.filter(x=>x.attack).sort(byTotal)[0] || null;
+      const rest = all.filter(x=>x!==lead).sort(byTotal).slice(0, lead ? 2 : 3);
+      return (lead ? [lead] : []).concat(rest).map(x=>({ name:x.name, total:x.total, attack:x.attack }));
+    } catch (e) { return []; }
+  }
   function _rowBlock(t, r){
     if (r.kind==="entry") return r.block;
     if (r.kind!=="cast") return null;
@@ -11160,7 +11183,7 @@ const Engine = (() => {
       const opening = _isObj(e.opening) && (_int(e.round) || 0) <= 1 && e.status==="running" ? (_rowSide(e, _sideList(e), r)===e.opening.side ? "attacker" : e.opening.kind==="ambush" ? "ambushed" : "surprised") : null;
       const seat = rs && stand && rs.tag ? { tag:rs.tag, name:rs.name, updated:_part(() => _isoOrNull(stand.meta.updated)) } : null;
       const unclaimed = rs && !seat ? (rs.why || (rs.tag ? "nocopy" : null)) : null;
-      return { row:r, name:_str(name).trim() || "Unnamed", gone, opening, health, awareness, seat, unclaimed, seatName:rs ? rs.name || null : null, clashNames:rs && rs.names ? rs.names : [], ties:ord.tied(r), side:_rowSide(e, _sideList(e), r), active:e.status==="running" && e.turn===r.id,
+      return { row:r, name:_str(name).trim() || "Unnamed", gone, opening, health, awareness, rolls:_rowRolls(block), seat, unclaimed, seatName:rs ? rs.name || null : null, clashNames:rs && rs.names ? rs.names : [], ties:ord.tied(r), side:_rowSide(e, _sideList(e), r), active:e.status==="running" && e.turn===r.id,
                acted:e.status==="running" && _actedIds(e).includes(r.id),
                from:r.kind==="entry" ? entryLink(packs, r.from) : null,
                kept:r.kind==="entry" && r.kept ? linkName(t, r.kept) : null, conditions, armor, traits, canHit:r.kind==="pc" || !!stand };

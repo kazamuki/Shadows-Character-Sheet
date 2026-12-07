@@ -686,3 +686,24 @@ test("Q6: the strip is a row of the header, and no sticky bar in the page knows 
     assert.ok(classes(s) < 3 || (classes(s) === 3 && i < danger), `${s} outranks .vpill.danger .vv, so TOL below zero isn't in the danger colour`);
   }));
 });
+
+test("Q7: Add to never cuts its title", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] })).filter(r => /\[data-encadd\]/.test(r.sel));
+  assert.ok(rules.length, "no rule for Add to");
+  for (const r of rules) {
+    assert.doesNotMatch(r.body, /text-overflow\s*:\s*ellipsis/, `${r.sel} cuts the title with an ellipsis`);
+    assert.ok(!/max-width\s*:/.test(r.body) || !/overflow\s*:\s*hidden/.test(r.body), `${r.sel} caps the button's width and hides what passes it`);
+    assert.doesNotMatch(r.body, /white-space\s*:\s*nowrap/, `${r.sel} won't wrap`);
+  }
+});
+
+test("Q7: an encounter row's name is a link at rest, and only there", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
+  const link = rules.find(r => r.sel === ".enc-row .enc-name.cast-open");
+  assert.ok(link, "no rule for the encounter row's name");
+  assert.match(link.body, /text-decoration\s*:\s*underline/, "the name isn't underlined at rest");
+  const plain = rules.find(r => r.sel === ".cast-open");
+  assert.ok(plain && !/text-decoration/.test(plain.body), "the cast list's, Find's and places' names are the plain ones, unchanged");
+});
