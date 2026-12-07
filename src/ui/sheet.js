@@ -452,12 +452,13 @@ const checkNotesHtml = ch => Engine.checkNotes(ch).map(n=>`<p class="attack-note
 // The check as it reads on a row: 1d10 + the number, then each kicker beside it (Decision 233).
 // Q5 (PT8): the sign is the sheet's minus (modText's), so a check below zero reads "1d10 − 3", never "1d10 + -3". Every check
 // written as words takes its sign from here: the Skills tab, Main's table, a maneuver, print's attacks, the raise list.
-const bonusText = (n, sep=" ") => `${n<0?"−":"+"}${sep}${Math.abs(n)}`;
+const signOf = n => n<0 ? "−" : "+";
+const bonusText = (n, sep=" ") => `${signOf(n)}${sep}${Math.abs(n)}`;
 const kickersText = (l, sep) => (l.kickers||[]).map(k=>`${sep}+${sep}${k.die}`).join("");
 const checkText = (l, sep) => `1d10${sep}${bonusText(l.checkBonus, sep)}` + kickersText(l, sep);
 // The same check for the screen: the dice small, the total in an element of its own (largest on its row), then each kicker.
 // Its textContent is checkText's with a space, so a check at or over zero reads as it always did.
-const checkHtml = l => `<span class="chk-dice">1d10 ${l.checkBonus<0?"−":"+"} </span><b class="chk-total">${Math.abs(l.checkBonus)}</b>${(l.kickers||[]).length?`<span class="chk-dice">${esc(kickersText(l, " "))}</span>`:""}`;
+const checkHtml = l => `<span class="chk-dice">1d10 ${signOf(l.checkBonus)} </span><b class="chk-total">${Math.abs(l.checkBonus)}</b>${(l.kickers||[]).length?`<span class="chk-dice">${esc(kickersText(l, " "))}</span>`:""}`;
 // A skill in training shows when its rank arrives (Decision 230).
 function trainingChipHtml(ch, id){
   const t = ch.progression && ch.progression.training;
@@ -2904,7 +2905,7 @@ function grimoireHtml(ch, p){
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
   let h = sp ? `<p class="grim-sp" title="${esc(sp.text)}">Spell Power <b>${sp.value}</b> <span class="sub">${esc(sp.discipline)} ${sp.rank} + ${esc(sp.stat)} ${sp.statValue}</span></p>` : "";
   if (g.pool && g.pool.held) h += `<p class="grim-sp"${g.pool.rolls?` title="${esc(g.pool.text)}"`:""}>Casting pool <b>${g.pool.rolls}</b> <span class="sub">${esc(g.pool.discipline)} ${g.pool.rank} · holding ${g.pool.held}: ${g.pool.rolls?`roll ${g.pool.rolls}`:"no dice left"}</span></p>`;
-  if (sa) h += `<p class="grim-sp" title="${esc(sa.text)}">Spell Attack <span class="atk">1d10 ${sa.value<0?"−":"+"} <b>${Math.abs(sa.value)}</b></span> <span class="sub">${esc(sa.discipline)} ${sa.rank}${sa.parts.map(x=>` + ${esc(x.stat)} ${x.value}`).join("")}</span></p>`;
+  if (sa) h += `<p class="grim-sp" title="${esc(sa.text)}">Spell Attack <span class="atk">1d10 ${signOf(sa.value)} <b>${Math.abs(sa.value)}</b></span> <span class="sub">${esc(sa.discipline)} ${sa.rank}${sa.parts.map(x=>` + ${esc(x.stat)} ${x.value}`).join("")}</span></p>`;
 
   // From the book
   h += book.length ? book.map(l=>{

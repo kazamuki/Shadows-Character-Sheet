@@ -143,7 +143,7 @@ test("256: every live control on the read-only sheet only reads", () => {
     for (const el of body.querySelectorAll("button, select")) assert.ok(el.disabled || el.matches(readers), `${id}: live ${el.tagName} ${el.textContent.trim().slice(0, 20)}`);
     for (const el of body.querySelectorAll("input")) {
       if (["checkbox", "radio", "file", "range", "button", "submit"].includes(el.type)) assert.ok(el.disabled, `${id}: live ${el.type}`);
-      else assert.ok(el.readOnly || el.matches(readers), `${id}: writable ${el.type}`);   // Q5: the Skills filter is a reader: it hides rows and writes nothing
+      else assert.ok(el.readOnly || el.matches("[data-skillfind]"), `${id}: writable ${el.type}`);   // Q5: the Skills filter, and only it, is a field that reads: it hides rows and writes nothing
     }
     for (const el of body.querySelectorAll("textarea")) assert.ok(el.readOnly, `${id}: writable textarea`);
   }

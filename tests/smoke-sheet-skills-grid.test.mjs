@@ -1010,7 +1010,7 @@ test("Q5 8: held dice come off every card's roll", () => {
   ch.trackers.heldSpells = ["fog-shroud"];
   let app = openSheet(ch, "character");
   assert.equal(cardNum(app, "Dart"), "Roll 2d10 · TN 7 · need 1");
-  assert.equal(app.$$("#main details.spell summary .num .atk").find(x => /Dart|TN 7/.test(x.textContent)).title, "Evocation 3 − 1 held");
+  assert.equal(app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Dart").querySelector(".num .atk").title, "Evocation 3 − 1 held");
   const all = holdingArcanist(3);
   all.panelData.grimoire.push({ spellId: "dart", stage: "known", notes: "" });
   all.trackers.heldSpells = ["fog-shroud", "wind-walker", "blazing-fury"];
