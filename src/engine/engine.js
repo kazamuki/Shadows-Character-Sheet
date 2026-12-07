@@ -11113,6 +11113,125 @@ const Engine = (() => {
     const m = (Array.isArray(t.cast) ? t.cast : []).find(n=>_isObj(n) && _isObj(r.cast) && n.id===r.cast.id);
     return m ? m.block : null;
   }
+  // ── Quick stats (Decision 337) ──────────────────────────────────────────
+  // The HP each BOD gives, as npc() derives it from the data's healthLevels: BOD 1 up to twice the level cap.
+  // Computed, so the list follows the data. Total.
+  function hpSteps(){
+    try {
+      const hl = D().resources.healthLevels, out = [];
+      for (let bod = 1; bod <= hl.maxLevels * 2; bod++){
+        const h = npc({ stats:{ BOD:bod } }).health;
+        if (h) out.push({ bod, hp:h.total });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  const _bodyPiece = id => (D().armor||[]).find(a=>a && a.slot==="body" && a.id===id && _staticProt(a)!==null) || null;
+  const _namesCatalogPiece = line => {
+    const open = line.indexOf(" ("), name = _fold(open < 0 ? line : line.slice(0, open));
+    return (D().armor||[]).some(a=>a && a.slot==="body" && _fold(a.name)===name);
+  };
+  // The body armor a quick-stats form can list, by what each stops (the die's static PROT plus its RES), as
+  // encounterArmor reads it, so every piece listed is one the hit pipeline wears. Total.
+  function bodyArmorChoices(){
+    try {
+      return (D().armor||[]).filter(a=>a && a.slot==="body" && _staticProt(a)!==null)
+        .map(a=>({ id:a.id, name:_str(a.name), stops:_staticProt(a) + (Number(a.res)||0) }))
+        .sort((x, y)=>x.stops - y.stops || x.name.localeCompare(y.name));
+    } catch (e) { return []; }
+  }
+  // What a row's quick-stats form opens filled with, read from the block the row reads. Total: a block that
+  // isn't one reads blank.
+  function rowStatsView(t, encId, rowId){
+    const blank = { bod:null, hp:null, armor:null, armorLine:"", combatSense:null, attack:null };
+    try {
+      if (!_isTable(t)) return blank;
+      const l = _liveRow(t, encId, rowId);
+      if (l.why || (l.r.kind!=="cast" && l.r.kind!=="entry")) return blank;
+      const had = _rowBlock(t, l.r);
+      let b = null;
+      try { b = _isObj(had) ? _block(JSON.parse(JSON.stringify(had))) : null; } catch (x) {}
+      if (!b) return blank;
+      const arm = encounterArmor(b), cs = b.skills.find(k=>k.skill==="combat-sense" && k.total!==null);
+      const atk = b.skills.filter(k=>k.total!==null && k.skill && (skillById(k.skill)||{}).attack===true).sort((x, y)=>y.total - x.total)[0];
+      const h = npc(b).health;
+      return { bod:b.stats.BOD, hp:h ? h.total : null, armor:arm.piece ? arm.piece.id : null, armorLine:arm.line || "",
+               combatSense:cs ? cs.total : null, attack:atk ? { skill:atk.skill, total:atk.total } : null };
+    } catch (e) { return blank; }
+  }
+  // A row's quick stats, written into the block the row already reads: a cast member's own block (made from
+  // nothing when it has none) or a Codex copy's own copy, never the pack's entry (Decisions 175, 188). Only the
+  // keys of `f` that are present are touched, and only a value that differs counts as a change.
+  //   bod: whole number ≥ 1 or null · armor: a catalog body piece's id or null (clears the armor lines)
+  //   combatSense: whole number or null (the skill's total, not the row's roll, Decision 189)
+  //   attack: { skill, total, weapon } for an attack skill, the weapon's name becoming a gear line
+  // A bad value refuses the whole save and writes nothing. Total.
+  function setRowStats(t, encId, rowId, f){
+    try {
+      if (!_isTable(t)) return { ok:false, why:"No such table." };
+      const l = _liveRow(t, encId, rowId);
+      if (l.why) return { ok:false, why:l.why };
+      f = _isObj(f) ? f : {};
+      const r = l.r;
+      let owner = null;
+      if (r.kind==="cast") owner = (Array.isArray(t.cast) ? t.cast : []).find(n=>_isObj(n) && _isObj(r.cast) && n.id===r.cast.id) || null;
+      else if (r.kind!=="entry") return { ok:false, why:"Only the GM's people take quick stats." };
+      if (r.kind==="cast" && !owner) return { ok:false, why:"No such cast member." };
+      const had = r.kind==="cast" ? owner.block : r.block;
+      let b = null;
+      try { b = _isObj(had) ? JSON.parse(JSON.stringify(had)) : null; } catch (x) {}
+      b = _block(b || { stats:{}, authored:{}, skills:[], armor:[], gear:[], traits:[] });
+      const before = JSON.stringify(b), changed = [];
+      if ("bod" in f){
+        const v = f.bod===null ? null : _int(f.bod);
+        if (f.bod!==null && (v===null || v<1 || v>999)) return { ok:false, why:"BOD is a whole number from 1." };
+        if (b.stats.BOD!==v){ b.stats.BOD = v; changed.push(v===null ? "No HP" : `HP ${npc(b).health.total}`); }
+      }
+      if ("armor" in f){
+        if (f.armor===null){
+          if (b.armor.length){ b.armor = []; changed.push("No armor"); }
+        } else {
+          const piece = typeof f.armor==="string" ? _bodyPiece(f.armor) : null;
+          if (!piece) return { ok:false, why:"That isn't a piece of body armor." };
+          if (encounterArmor(b).piece!==piece){
+            b.armor = [piece.name].concat(b.armor.filter(x=>!_namesCatalogPiece(x)));
+            changed.push(piece.name);
+          }
+        }
+      }
+      if ("combatSense" in f){
+        const v = f.combatSense===null ? null : _int(f.combatSense);
+        if (f.combatSense!==null && v===null) return { ok:false, why:"Combat Sense is a whole number." };
+        const mine = b.skills.filter(k=>k.skill==="combat-sense");
+        if (v===null){
+          if (mine.length){ b.skills = b.skills.filter(k=>k.skill!=="combat-sense"); changed.push("No Combat Sense"); }
+        } else if (!mine.length){
+          b.skills.push({ skill:"combat-sense", name:_str((skillById("combat-sense")||{}).name), total:v });
+          changed.push(`Combat Sense ${v}`);
+        } else if (mine[0].total!==v){
+          mine[0].total = v;
+          changed.push(`${mine[0].name.trim() || "Combat Sense"} ${v}`);
+        }
+      }
+      if ("attack" in f){
+        const a = f.attack;
+        const def = _isObj(a) && typeof a.skill==="string" ? skillById(a.skill) : null;
+        const total = _isObj(a) ? _int(a.total) : null;
+        if (!def || def.attack!==true || total===null) return { ok:false, why:"An attack is a combat skill and its total." };
+        const has = b.skills.find(k=>k.skill===def.id);
+        if (!has){ b.skills.push({ skill:def.id, name:_str(def.name), total }); changed.push(`${def.name} ${total}`); }
+        else if (has.total!==total){ has.total = total; changed.push(`${has.name.trim() || def.name} ${total}`); }
+        const w = typeof a.weapon==="string" ? a.weapon.trim() : "";
+        if (w && !b.gear.some(x=>x===w)){ b.gear.push(w); changed.push(w); }
+      }
+      if (!changed.length || JSON.stringify(b)===before) return { ok:true, changed:[] };
+      b = _block(b);
+      if (r.kind==="cast"){ owner.block = b; _tableStamp(t, owner); }
+      else { r.block = b; }
+      _tableStamp(t, l.e);
+      return { ok:true, changed, name:_str(r.name) };
+    } catch (e) { return { ok:false, why:"That didn't save." }; }
+  }
   // A Health Level's HP as the row draws it: a positive number, or null when there is none to draw.
   function _wholePer(n){ return typeof n==="number" && isFinite(n) && n>0 ? n : null; }
   // Two rows named alike read A and B on the page (U1). The letter is drawn, never stored, and goes by the
@@ -11263,6 +11382,6 @@ const Engine = (() => {
     participantRemoveCondition, participantConditionMarks, rowCharacter, startEncounter, nextTurn, setTurn, setOpening, delayTurn, actNow, resolveEncounterReset,
     applyEncounterReset, endEncounter, encounterWrapUp, castHealth, healCast, encounterView, painFor,
     // The hit: an encounter row takes damage the way a character does
-    encounterArmor, resolveEncounterHit, applyEncounterHit };
+    encounterArmor, setRowStats, hpSteps, bodyArmorChoices, rowStatsView, resolveEncounterHit, applyEncounterHit };
 })();
 /*ENGINE-END*/

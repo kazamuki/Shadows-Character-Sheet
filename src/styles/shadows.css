@@ -1846,6 +1846,13 @@ label.check{display:inline-flex; align-items:center; gap:6px; min-height:24px}
 .enc-dmg input{width:96px}
 .enc-condform{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0 14px; align-items:end; margin-top:10px}
 .enc-condform select, .enc-condform input{min-width:0; max-width:100%}
+/* Quick stats (Decision 337): stacked at a phone's width, two across where there is room; no control passes its row. */
+.enc-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:0 14px; align-items:end; margin-top:10px; min-width:0}
+.enc-stats .field, .enc-stats-atk{min-width:0}
+.enc-stats select, .enc-stats input{min-width:0; max-width:100%; width:100%; box-sizing:border-box; text-overflow:ellipsis}
+.enc-stats-atk{grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:0 14px; align-items:end}
+.enc-stats-weapon{grid-column:1 / -1}
+.enc-stats .enc-condbtns, .enc-stats .enc-err{grid-column:1 / -1}
 .enc-condbtns{display:flex; gap:8px; margin-bottom:14px}
 .enc-err{grid-column:1 / -1; color:var(--magenta-text); margin:0 0 10px}
 .enc-pickrow{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; min-width:0}

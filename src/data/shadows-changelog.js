@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.90.0",
+    "version": "0.91.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -13,7 +13,10 @@ window.SHADOWS_CHANGELOG = [
           "**An NPC's rolls are on its row.** In a fight, a row with a stat block lists its best attack and its next two skills, so you can run its turn without leaving the fight. Its name is a link, and it opens the stat block.",
           "A new encounter's name has today's date, not tomorrow's. **Add to** shows the encounter's whole name, Find puts a name match first, and the toast after a new encounter has an **Open** button.",
           "On a phone the table's name fits in the header: Jot and ? are in the ⋮ menu. The wizard's name fits at the narrowest width too.",
-          "An NPC's HP turns from green once it's hurt, as yours does. A row's **Hurt** is the sheet's word for damage without a hit."
+          "An NPC's HP turns from green once it's hurt, as yours does. A row's **Hurt** is the sheet's word for damage without a hit.",
+          "**Quick stats from the fight.** An NPC's row gives it HP, armor, Combat Sense and an attack without leaving the encounter. A row with no stats yet has **Stats** right beside Hurt.",
+          "Search the cast in an encounter for someone who isn't there, and **New NPC** makes them, puts them in the fight and asks for their stats.",
+          "Find names a name match's kind: Place, Encounter, Thread."
         ]
       }
     ]

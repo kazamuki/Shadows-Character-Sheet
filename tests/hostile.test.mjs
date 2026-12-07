@@ -1951,3 +1951,34 @@ test("Q3: a hostile Çredits roll comes out of migrate a number or blank, and Re
     }
   }
 });
+
+// ── Q8 (PT10; Decision 337): a row whose block is garbage opens its quick stats blank, and Save makes a clean block ──
+test("Q8: a garbage block opens quick stats with every control blank, and Save writes a clean block", () => {
+  const t = Engine.newTable("Q8h");
+  const e = Engine.addEncounter(t, { name: "Job" }).id;
+  const id = Engine.addCastMember(t, { name: P("q8.name") }).id;
+  Engine.addParticipant(t, e, { kind: "cast", id });
+  t.cast[0].block = { stats: { BOD: P("q8.bod") }, armor: [7, null, P("q8.armor")], gear: "x", skills: [null, { skill: "handguns", total: P("q8.total"), name: P("q8.skill") }], traits: 5 };
+  const key = "shadows.table.v1." + t.meta.id;
+  const app = boot({ storage: { "shadows.feature.gm": "on", [key]: { table: t, section: "encounters", changed: "2026-10-05T10:00:00.000Z", exported: null } } });
+  app.$("[data-topen]").click();
+  app.window.eval(`S.encOpen = ${JSON.stringify(e)}; renderTable();`);
+  const open = app.$('[data-estats$="|more"]');
+  assert.ok(open, "a row with a garbage block still offers quick stats");
+  open.click();
+  assert.equal(app.$("[data-estats-bod]").value, "", "HP is blank");
+  assert.equal(app.$("[data-estats-armor]").value, "", "Armor is None from the catalog");
+  assert.equal(app.$("[data-estats-cs]").value, "", "Combat Sense is blank");
+  assert.equal(app.$("[data-estats-atkn]").value, "", "the attack's total is blank");
+  assert.deepEqual(found(app), [], "no payload became markup");
+  app.$("[data-estats-bod]").value = "4";
+  app.$("[data-estats-bod]").dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  app.$("[data-estatsform]").dispatchEvent(new app.window.Event("submit", { bubbles: true, cancelable: true }));
+  const b = JSON.parse(app.window.eval("JSON.stringify(S.table.cast[0].block)"));
+  assert.equal(b.stats.BOD, 4);
+  assert.ok(b.skills.every(k => typeof k.total === "number" || k.total === null), "every total is a number or nothing");
+  assert.ok(b.armor.every(l => typeof l === "string") && Array.isArray(b.gear) && Array.isArray(b.traits), "lists are lists");
+  assert.deepEqual(found(app), [], "no payload became markup after Save");
+  assert.deepEqual(app.errors, []);
+});
+function found(app) { return [...app.$("#main").querySelectorAll("[data-pwn]")].map(el => el.dataset.pwn); }

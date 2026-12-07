@@ -293,6 +293,15 @@ const tableMeasure = () => {
       return { cut: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || cs.textOverflow === "ellipsis", lines: new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size, text: b.textContent }; }),
     rolls: [...main.querySelectorAll(".enc-rolls")].filter(shown).map(p => { const rg = document.createRange(); rg.selectNodeContents(p);
       return { cut: p.scrollWidth > p.clientWidth + 1 || box(p).right > de.clientWidth + 0.5, lines: new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size, text: p.textContent }; }),
+    // Q8 (PT10): `.enc-stats`, the quick-stats form, against the page's edge, its row's `li` and its own box, and whether its fields stack;
+    // `.enc-pickrow` holding New NPC, against the page's edge and its own Add button. Each is read off the worst case the screen holds.
+    stats: [...main.querySelectorAll(".enc-stats")].filter(shown).map(f => { const fr = box(f), li = f.closest("li"), lr = li ? box(li) : fr;
+      const fields = [...f.querySelectorAll(".field")].filter(shown);
+      return { past: fr.right > de.clientWidth + 0.5, outOfRow: fr.right > lr.right + 0.5, rowPast: lr.right > de.clientWidth + 0.5,
+        wide: [...f.querySelectorAll("select, input, button")].filter(c => box(c).right > fr.right + 0.5 || box(c).left < fr.left - 0.5).map(c => c.getAttribute("data-estats-bod") !== null ? "HP" : c.getAttribute("data-estats-armor") !== null ? "Armor" : c.getAttribute("data-estats-weapon") !== null ? "Weapon" : c.getAttribute("data-estats-atk") !== null ? "Attack" : c.tagName.toLowerCase()),
+        columns: new Set(fields.map(x => Math.round(box(x).left))).size }; }),
+    npc: [...main.querySelectorAll(".enc-pickrow")].filter(r => r.querySelector("[data-enc-newnpc]") && shown(r)).map(r => { const rr = box(r), n = r.querySelector(".enc-name"), b = r.querySelector("[data-enc-newnpc]");
+      return { past: rr.right > de.clientWidth + 0.5, btnOut: box(b).right > rr.right + 0.5, overlap: box(n).right > box(b).left + 0.5, text: n.textContent }; }),
     header: Math.round(hdr.getBoundingClientRect().height), scrollW: de.scrollWidth - de.clientWidth,
     rail: on("nav.ledger"), vitals: on("aside.vitals"),
     // U5, #39: the open section's tab lies inside the tab row, so a route never leaves it scrolled out of sight (0 = inside, in px past an edge).
@@ -368,6 +377,21 @@ async function tableScreens(browser, file, rows, numbers) {
         Engine.addParticipant(S.table, e, { kind: "cast", id });
         S.tsection = "encounters"; S.encOpen = e; update();
       })), { bar: true, enc: true, rolls: true });
+    // Q8 (PT10): the worst case of quick stats. `.enc-stats` is open on a row whose armor is the longest catalog name, whose attack is the longest
+    // attack skill, and whose Weapon field holds 40 characters with no space to break at; and `.enc-pickrow` holds New NPC for a 40-character name.
+    await walk("an encounter's quick stats form, the worst case", then(
+      () => page.evaluate(() => {
+        const piece = D.armor.filter(a => a.slot === "body").sort((a, b) => b.name.length - a.name.length)[0];
+        const atk = D.skills.filter(k => k.attack).sort((a, b) => b.name.length - a.name.length)[0];
+        const e = Engine.addEncounter(S.table, { name: "Quick stats" }).id;
+        const id = Engine.addCastMember(S.table, { name: "Lieutenant Maximilian Aurelius Blackwood-Ravenscroft" }).id;
+        Engine.setCastBlock(S.table, id, { stats: { BOD: 8 }, armor: [piece.name], skills: [{ skill: atk.id, name: atk.name, total: 12 }] });
+        const r = Engine.addParticipant(S.table, e, { kind: "cast", id }).id;
+        S.tsection = "encounters"; S.encOpen = e; S.encStats = { row: r, from: "more" }; update();
+      }),
+      () => page.fill("[data-estats-weapon]", "W".repeat(40))), { bar: true, enc: true, stats: true });
+    await walk("an encounter's Add, New NPC with a long name", then(
+      () => page.evaluate(() => { S.encStats = null; S.encPick = true; S.encQ = "N".repeat(40); update(); })), { bar: true, enc: true, npc: true });
     await walk("a member, with Add to naming a long encounter", then(tab("cast"), click("[data-copen]")), { bar: true, add: true });
     await walk("reference", tab("reference"));
     await walk("notes", tab("notes"));
@@ -407,6 +431,19 @@ async function tableScreens(browser, file, rows, numbers) {
       for (const r of m.rolls) if (r.cut) bad.push(`a rolls line scrolls or runs past the edge: "${r.text}"`);
       if (s.rolls && !m.rolls.length) bad.push("no rolls line on the encounter's rows");
       if (s.add && !m.add.length) bad.push("no Add to on the member's page");
+      if (s.stats && !m.stats.length) bad.push("no .enc-stats form on the row");
+      for (const f of m.stats){
+        if (f.past || f.rowPast) bad.push(".enc-stats passes the right edge");
+        if (f.outOfRow) bad.push(".enc-stats is wider than its row's li");
+        if (f.wide.length) bad.push(`a control wider than .enc-stats: ${f.wide.join(", ")}`);
+        if (z.width <= 390 && f.columns !== 1) bad.push(`.enc-stats has ${f.columns} columns at ${z.width}px, it stacks`);
+      }
+      if (s.npc && !m.npc.length) bad.push("no New NPC row in .enc-pickrow");
+      for (const n of m.npc){
+        if (n.past) bad.push(`.enc-pickrow passes the right edge: "${n.text}"`);
+        if (n.btnOut) bad.push(".enc-pickrow's Add is outside its row");
+        if (n.overlap) bad.push(".enc-pickrow's name runs under its Add");
+      }
       if (m.bar && z.width <= 390 && (m.header + m.bar) / z.height > (m.barKind === "enc-bar" ? ENC_BAR_MAX_SHARE : HEADER_MAX_SHARE)) bad.push(`header + bar ${Math.round((m.header + m.bar) / z.height * 100)}%`);
       numbers.push({ w: z.width + (z.touch ? " touch" : ""), screen: s.name, main: `${m.x}+${m.w}`, over: m.over, field: m.field, area: m.area, prose: `${m.prose}/${m.ch75}`,
         cards: m.cards ? `${m.perRow}/row ${m.cardMin}-${m.cardMax}` : "", enc: m.enc ? `${m.enc}px` : "", bar: m.bar ? `${m.barKind} ${m.bar}px` : "", header: m.header });
