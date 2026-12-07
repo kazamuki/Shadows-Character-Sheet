@@ -995,7 +995,7 @@ test("Q5 7: a spell card says its roll", () => {
   assert.equal(cardNum(app, "Firebolt"), "Roll 1d10 · TN 8 · need 2");
   const fire = app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Firebolt");
   assert.match(fire.textContent, /Beyond your pool/);
-  assert.equal(cardNum(app, "Lightning Trap"), "Needs Enchantment · TN 8 · need 4");
+  assert.equal(cardNum(app, "Lightning Trap"), "No Enchantment · TN 8 · need 4");
   assert.doesNotMatch(app.$$("#main details.spell summary").find(x => x.querySelector("b").textContent === "Lightning Trap").textContent, /Beyond your pool/, "an inscribed card is never Beyond your pool (Decision 136)");
   const ch2 = addBook(lockedCharacter(), ["lightning-trap"]);
   ch2.archetypeChoices.disciplines = { enchantment: 1 };

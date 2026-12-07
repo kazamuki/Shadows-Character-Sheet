@@ -2812,7 +2812,7 @@ function spellRollHtml(l){
   const r = l.roll, tn = l.tn==null ? "—" : l.tn;
   if (!r) return `<span class="atk">${esc(tnth(l))}${l.noRoll?" · no roll":""}</span>`;
   const title = r.parts.map(x=>`${x.discipline} ${x.rank}`).join(" + ") + (r.held ? ` − ${r.held} held` : "");
-  const what = l.noRoll ? "No roll" : r.needs ? `Needs ${r.needs} · TN ${tn} · need ${l.th}`
+  const what = l.noRoll ? "No roll" : r.needs ? `No ${r.needs} · TN ${tn} · need ${l.th}`
     : `${r.dice>0 ? `Roll ${r.dice}d10` : "No dice left"} · TN ${tn} · need ${l.th==null?"—":l.th}`;
   return `<span class="atk" title="${esc(title)}">${esc(what)}</span>`;
 }
