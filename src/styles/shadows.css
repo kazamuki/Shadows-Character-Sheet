@@ -100,7 +100,6 @@ header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip .vpill .vtext{flex-direction:row; align-items:baseline; gap:4px}
 .hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
 .hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}
-.hdr-strip .vpill.tol .vv{color:var(--violet-text)}
 /* A small target keeps its drawn size; the press area is the header's own 44px under a coarse pointer (as .hdr-act's is). */
 .hdr-strip .vpill.act::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
 @media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px)} }
@@ -977,7 +976,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .vpill .vv{font-family:var(--mono); font-size:.98rem; color:var(--cyan)}
 .vpill .vv small{font-size:.72rem; color:var(--dim)}
 .vpill.hp .vv{color:var(--green)} .vpill.hp.hurt .vv{color:var(--magenta-text)} .vpill.san .vv{color:var(--cyan)} .vpill.luck .vv{color:var(--gold)}
-.vpill.cred .vv{color:var(--gold)} .vpill.sfr .vv{color:var(--violet-text)}
+.vpill.cred .vv{color:var(--gold)} .vpill.sfr .vv, .vpill.tol .vv{color:var(--violet-text)}   /* before .danger, which outranks them: TOL below zero is the Cascade (Decision 106) */
 .vpill.danger{border-color:var(--magenta)}
 .vpill.danger .vv{color:var(--magenta-text)} .vpill.danger .vico{color:var(--magenta)}
 /* W2/W3: a vital that opens its popover. The pill and Main's card are

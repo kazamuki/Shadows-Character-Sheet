@@ -678,4 +678,11 @@ test("Q6: the strip is a row of the header, and no sticky bar in the page knows 
     assert.ok(top === "var(--hdr-off)" || /^calc\(var\(--hdr-off\) \+ [\d.]+rem\)$/.test(top), `${r.sel}: its top (${top}) adds something for the strip`);
     assert.doesNotMatch(r.body, /strip/, `${r.sel} knows about the strip`);
   }
+  // TOL below zero is the Cascade, in the danger colour (Decision 106): no colour for TOL outranks `.vpill.danger .vv`.
+  const classes = sel => (sel.match(/[.#:][\w-]+/g) || []).length;
+  const danger = rules.findIndex(r => r.sel.split(",").some(s => s.trim() === ".vpill.danger .vv"));
+  assert.ok(danger >= 0, "no danger colour for a pill's value");
+  rules.forEach((r, i) => r.sel.split(",").map(s => s.trim()).filter(s => /\.tol\b/.test(s) && /\.vv\b/.test(s) && /(^|;|\s)color\s*:/.test(r.body)).forEach(s => {
+    assert.ok(classes(s) < 3 || (classes(s) === 3 && i < danger), `${s} outranks .vpill.danger .vv, so TOL below zero isn't in the danger colour`);
+  }));
 });
