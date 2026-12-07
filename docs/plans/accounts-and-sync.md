@@ -67,7 +67,13 @@ one origin means:
   origin, so moving the app to a new address would leave every saved
   character behind);
 - the release workflow (Decision 138) deploys the page as it does now. The
-  Worker gets its own deploy.
+  Worker gets its own deploy;
+- an installed copy of the site (**W186**, the sheet as an app) shares the
+  same saved characters on a desktop. W186 also adds an opt-in update check:
+  a second request the page may make, only with its Keep updated switch on.
+  N1's guard must allow that one and still refuse everything else before a
+  sign-in click. N1 also tests signing in from an installed app (on an
+  iPhone, the Discord login can open in Safari and not come back).
 
 **The pieces, all on Cloudflare's free plan** (checked 2026-10-28; a busy
 table makes a few hundred requests a night):

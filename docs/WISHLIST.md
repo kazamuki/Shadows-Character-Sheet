@@ -576,7 +576,7 @@ in; whether a pack can be removed, and what that does to characters that
 use it.
 
 **W138 — Shadows accounts: sign in with Discord, open your sheets anywhere, join a table.** *Ken · 🔎 · Rule or shape · raised 2026-10-28*\
-**Plan:** [accounts-and-sync](plans/accounts-and-sync.md), after GM mode's plan is done
+**Plan:** [accounts-and-sync](plans/accounts-and-sync.md), after GM mode's plan is done · **Goes with:** W186
 
 A player's characters live in one browser. Moving to another computer means
 exporting a file and carrying it over, and handing a sheet to the GM is the
@@ -586,6 +586,94 @@ and join a GM's table with the account, so a seat takes the sheet directly.
 It carries W29's stages 2–3. *It must respect:* constraint 1 (the folder copy
 never needs it, and can't sign in), the player owning the character, and
 `migrate()` as the gate on every copy that comes down.
+
+**W186 — Install the sheet as an app, with the player in charge of updates and their data.** *Ken + Claude · 🔎 · Rule or shape · raised 2026-12-07*\
+**Plan:** none yet · **Goes with:** W138
+
+Today the hosted sheet is a browser tab like any other. It works offline only
+for players who downloaded the file, and a player who wants it "on their
+computer" has nowhere to click. The wish: Edge, Chrome and phones can
+**install** `charactersheet.shadowsrpg.com` as an app, with its own window,
+icon and name. That's the branding moment Ken wants once the sheet is out
+and about. And because the sheet is offline-first, the installed app plays
+with the wifi down.
+*Settled with Ken, 2026-12-07:*
+- **Hosted site only, added at deploy.** The release workflow already copies
+  one self-contained HTML file into `site/`. A manifest, icons and a small
+  service worker that caches that one file are added beside it there.
+  `index.html` and `src/` don't change, and the `file://` folder works
+  exactly as it does today (constraint 1). A page opened from disk can't be
+  installed anyway.
+- **Keep updated: a switch, off by default.** With it off, the app makes no
+  request of its own (Decision 137 holds as it stands). With it on, each
+  launch opens the cached copy at once, then fetches the latest page in the
+  background and compares versions. If it's newer: "A new version is ready —
+  Reload", with What's new after the reload. It **never reloads by itself**:
+  a player mid-fight keeps the page. (The sheet saves after every change; a
+  test should prove the last change is saved before the reload.)
+- **Check for updates: a button that asks first.** Pressing it explains what
+  it does and asks the player to turn on Keep updated. Nothing is fetched
+  until they do. The opt-in is the player's, never assumed.
+- **Last checked.** Beside the switch: the date and time of the last check
+  and what it found, or "Never".
+- **Clear data.** One button that empties the app from this device: every
+  character, table, pack, setting and the cached copy, so a player never has
+  to learn about browser storage or caches. Behind heavy warnings: what goes
+  (a count of characters and tables, by name), that it can't be undone, an
+  **Export everything first** step offered before it, and a box where the
+  player types `DELETE`.
+- **Managing characters in the app.** With no address bar or browser around
+  it, a player loses the cues they have in a tab. The app should say plainly
+  where the characters are kept ("in this app, on this device") and how to
+  move them (Export makes a file you can take anywhere). That's needed until
+  accounts arrive ([accounts-and-sync](plans/accounts-and-sync.md), W138),
+  and worth keeping after.
+*What the shape has to respect, as Claude sees it:*
+- **A numbered decision.** The switch and the update check are a second,
+  opt-in exception to Decision 137, beside the accounts plan's `/api/` one.
+  It's a request to our own site, only on the hosted copy, carrying nothing
+  about the player. N1's planned guard ("no request until a sign-in click")
+  must be written to allow it **only when the switch is on**, and both
+  guards are mutation-tested: one against a build that checks with the
+  switch off, the other against a build that fetches at load.
+- **What "off" can honestly promise.** Once a service worker is registered,
+  the browser itself re-checks the worker's own file on launch now and then.
+  That isn't the app asking, and it sends no player data, but it is a
+  request. The switch's wording, and the decision, say exactly that rather
+  than "no network, ever". Weigh this against the other shape: **no service
+  worker at all**. Then an installed app loads from the site each launch
+  (always current, nothing to check) and doesn't work offline. The
+  downloaded file stays the offline path.
+- **The settings are the device's, not the character's.** Keep updated and
+  Last checked live under their own storage key, never on a character
+  (constraint 7) or in a table file. Clear data removes them too.
+- **There's no settings place yet.** The switch, the button, Last checked and
+  Clear data need a home: a small "This app" section, reached from the ⋮ menu
+  and Home. Where it goes is a UX call for the order.
+- **Saved characters belong to an address.** A player's browser copy is
+  kept per site, so the installed app shares characters with the site's tab
+  in the same browser on a desktop (Chrome, Edge). It doesn't share them
+  with a `file://` copy, and on an iPhone a home-screen app keeps its own,
+  apart from Safari. The first launch says so, and Export/Import is the way
+  across. It's also why the accounts plan keeps one address.
+- **Ask the browser to keep the data.** Today nothing asks
+  (`navigator.storage.persist()` appears nowhere), so a browser short on
+  space may clear a player's characters. Installed apps are usually granted
+  it. Ask on install, and show the answer beside Clear data.
+- **Opening a character file.** The manifest can let a double-clicked
+  `.shadows.json` open in the installed app (desktop Chrome and Edge). It
+  goes through `migrate()` like any import (constraint 10). On Chrome and
+  Edge, Export can offer Save as… rather than dropping the file in Downloads.
+- **Voice.** The switch, the warnings and the first-launch note are player
+  copy: tool voice where the player could lose something (`VOICE-APP.md`).
+- **The icon and name are Ken's.** The manifest's name, short name, icon set
+  and theme colour are a brand call, made with GDG's art.
+*Open for whoever picks it up:* whether Check for updates may run once
+without turning the switch on, if the player asks for exactly that; whether
+Clear data also offers clearing one kind (characters, tables, packs) on its
+own; the shortcuts on the app's icon (New character, GM table); and whether
+signing in from an installed app works everywhere (on an iPhone the Discord
+login can open in Safari and not come back), which N1 tests.
 
 ### GM mode
 
@@ -1022,7 +1110,7 @@ Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other she
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W186.** Everything above is open. What was built is in
+- **Next free number: W187.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
