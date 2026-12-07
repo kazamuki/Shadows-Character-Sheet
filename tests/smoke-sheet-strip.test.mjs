@@ -183,6 +183,8 @@ test("Q6: in a fight the strip's Pain reads its bare level and Helpless is a dan
   assert.ok(cond.classList.contains("danger"), "Helpless isn't danger-toned");
   assert.equal(cond.querySelector(".vv").textContent, String(Engine.conditionState(ch).active.length));
   assert.match(cond.getAttribute("aria-label"), /Helpless/, "Helpless isn't reachable by name");
+  // The name starts with what the pill shows ("Cond 1"), so a voice command that says what it sees still finds it.
+  assert.ok(cond.getAttribute("aria-label").startsWith(`Cond ${Engine.conditionState(ch).active.length}`), "the pill's name drops what it shows");
   assert.deepEqual(app.errors, []);
 });
 

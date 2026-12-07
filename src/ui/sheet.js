@@ -366,7 +366,7 @@ function sheetStripHtml(ch){
   h+=vpillHtml((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}${mx("/"+hp.total)}`,"hp");
   h+=vpillHtml((pain.level?"danger":"")+landedCls("pain"),"","Pain",pain.down?"DOWN":(pain.level?String(pain.level):"&mdash;"),"pain");   // the bare level: "Lv 1" is the card's, and the row has to fit a phone in a fight
   const cs=Engine.conditionState(ch);
-  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?"Conditions: Helpless":"");   // Helpless is the danger colour and the accessible name; the count is what fits
+  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?`Cond ${cs.active.length}, Helpless`:"");   // Helpless is the danger colour and part of the accessible name, which starts with what the pill shows; the count is what fits
   h+=vpillHtml(san.band?"san danger":"san","","SAN",`${countHtml("san", san.current)}${mx("/"+san.max+"%")}`,"san");
   h+=vpillHtml(luck.current===0?"luck danger":"luck","","LUCK",`${countHtml("luck", luck.current)}${mx("/"+luck.max)}`,"luck");
   const tol=tolLeft(ch);

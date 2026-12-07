@@ -130,7 +130,7 @@ function redrawBar(){
     const nb=document.querySelector("#main .vbar");
     nb.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop));
     nb.querySelectorAll("[data-vitals-toggle]").forEach(b=>b.onclick=()=>{ if (S.vitalsOpen) closeVitals(); else openVitals(); });
-    bindScrollRows($("main"));
+    bindScrollRows(nb);   // only the new row: the page's other rows are bound already
   }, ["#topnav .tab.active"]);
 }
 function renderStrip(inRender){

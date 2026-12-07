@@ -103,7 +103,8 @@ header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}
 /* A small target keeps its drawn size; the press area is the header's own 44px under a coarse pointer (as .hdr-act's is). */
 .hdr-strip .vpill.act::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
-@media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px)} }
+/* Set 2px low: the gap above the strip is 2px shorter than below it, and the press area must not reach into the tabs. */
+@media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px); top:calc(50% + 2px)} }
 /* QQ35: where the row won't fit, the /max goes first; the popover has it. */
 @media (max-width:640px){ .hdr-strip .vmax{display:none} }
 /* Tabs, hosted in the header on the live sheet: one row, scrolled sideways
