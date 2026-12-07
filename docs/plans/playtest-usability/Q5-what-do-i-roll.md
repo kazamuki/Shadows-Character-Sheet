@@ -5,8 +5,9 @@
 Skills, its "1d10 + 12" is about its label's size, a spell card shows "TN 7 · TH 1" and never the dice, and a check
 below zero reads "1d10 + -1".
 
-**Status:** drafted 2026-12-05 by Claude (Opus), the conductor, with no reviewer to ask (Q4's had closed). Awaiting
-Ken: QQ29–QQ31 (§4), and **the correction below**.
+**Status:** drafted 2026-12-05 by Claude (Opus), the conductor, with no reviewer to ask (Q4's had closed). **Approved by Ken
+2026-12-06**, in the conductor's session ("Approve, all Default"): QQ29–QQ31 (§4) all **Default**, and the
+correction below accepted.
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). **Q6 follows on the sheet** and adds a sticky vitals strip
 below 1280px; this order's sticky bar sits under the header at `--hdr-off`, and Q6 stacks its strip with it.
@@ -131,6 +132,8 @@ character stores, that's a stop (§13).
 
 The plan's QQ1–QQ12 are answered (QQ8: the filter is the Skills tab's only). These are new. Each has a default; a blank
 is **Default**.
+
+**Answered by Ken, 2026-12-06: all Default.**
 
 - **QQ29: What the Skills filter matches.** **Default:** a skill's name; when no name matches, what the skill covers
   (its *Covers* list), as Every word matches titles first and then text. "lock" finds the skill that covers locks.
