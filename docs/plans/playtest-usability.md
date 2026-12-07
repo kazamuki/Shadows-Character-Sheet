@@ -53,8 +53,8 @@ every number is correct, and the player or GM has to go and get it.
 | Q3 | No lock without the Çredits roll, plus Set all to 4 past a trait's cap and the phone-check fixture re-recorded (Ken, folded in 2026-12-04) ([order](playtest-usability/Q3-no-lock-without-the-credits-roll.md), approved 2026-12-04, QQ21–QQ25 all Default; **built**, Decision 334) | PT5 | — | Rule or shape | Q2 |
 | Q4 | What that hit did, and labels that agree ([order](playtest-usability/Q4-what-that-hit-did.md), approved 2026-12-04, QQ26–QQ28 all Default; **built**) | PT7, PT9, PT13 (the sheet's half) | `clarify`, `polish` | Fix | — |
 | Q5 | What do I roll ([order](playtest-usability/Q5-what-do-i-roll.md), approved 2026-12-06, QQ29–QQ31 all Default; **built**) | PT8 | `typeset`, `clarify` | Fix | Q4 |
-| Q6 | HP that never scrolls away ([order](playtest-usability/Q6-hp-that-never-scrolls-away.md), approved 2026-12-07; QQ32–QQ35 all Default) — **built, Decision 335, app 0.89.0** | PT6 | `layout` (a shape first) | Rule or shape | Q5 |
-| Q7 | An NPC's rolls on its row, and the first table's bugs | PT11, PT12, PT13 (GM mode's half) | `layout`, `harden` | Fix | Q4 (the HP scale) |
+| Q6 | HP that never scrolls away ([order](playtest-usability/Q6-hp-that-never-scrolls-away.md), approved 2026-12-07; QQ32–QQ35 all Default) — **built, Decision 335, released in 0.89.0** | PT6 | `layout` (a shape first) | Rule or shape | Q5 |
+| Q7 | An NPC's rolls on its row, and the first table's bugs ([order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md), drafted 2026-12-07; QQ36–QQ40 and the row's decision wait on Ken) | PT11, PT12, PT13 (GM mode's half) | `layout`, `harden` | Rule or shape (light: the row's rolls and its verb, superseding 269 in part) + Fix | Q4 (the HP scale) |
 | Q8 | Quick stats from the fight | PT10 | `shape`, then `onboard` | Rule or shape · table schema | Q7 |
 | Q9 | Measure it | — | `critique` ×3 | Docs | all |
 
@@ -164,6 +164,8 @@ seat card's order), 258 (the frame), and `gm-at-the-table.md`'s findings #2, #30
 **Tier:** Fix, unless the pre-flight finds the row's contents are a decision (188, 192), in which case the row half
 is *Rule or shape*.
 **Done when:** "What does this NPC roll?" reads *glance* for an NPC with a block.
+[The order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md)'s pre-flight found the row's contents and its Take are Decision
+269's, so that half is *Rule or shape* (one decision, superseding 269 in part); the bugs are *Fix*.
 
 ### Q8 — Quick stats from the fight
 
@@ -239,6 +241,7 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
 *QQ26–QQ28 are Q4's, in [its order](playtest-usability/Q4-what-that-hit-did.md) §4.*
 *QQ29–QQ31 are Q5's, in [its order](playtest-usability/Q5-what-do-i-roll.md) §4.*
 *QQ32–QQ35 are Q6's, in [its order](playtest-usability/Q6-hp-that-never-scrolls-away.md) §4.*
+*QQ36–QQ40 are Q7's, in [its order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md) §4.*
 
 ## 6. Adding a session
 
