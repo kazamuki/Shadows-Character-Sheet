@@ -24,7 +24,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.89.0
+## v0.89.0 — 2026-12-07
 
 - **Your HP never scrolls away.** On a phone or tablet, HP, Pain, SAN and Luck sit under the tabs on every tab, and tap open as their cards do. A caster sees TOL there too, and a Condition shows as a count.
 - **On a wide screen the vitals panel starts pinned.** Unpin it, or open Help in its place, and the same strip takes its place.

@@ -3,7 +3,7 @@
 window.SHADOWS_CHANGELOG = [
   {
     "version": "0.89.0",
-    "date": null,
+    "date": "2026-12-07",
     "intro": [],
     "items": [
       "**Your HP never scrolls away.** On a phone or tablet, HP, Pain, SAN and Luck sit under the tabs on every tab, and tap open as their cards do. A caster sees TOL there too, and a Condition shows as a count.",
