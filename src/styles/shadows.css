@@ -1497,7 +1497,6 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 .app.table-mode .tbl-bar .btn{flex:none; white-space:nowrap}
 /* A long fight's name in Add to encounter cut the strip's chips to "Round 2 · R…" at 1024px (S23): the button gives way first, and its title says the rest. */
 .app.table-mode .tbl-bar .btn[data-encadd]{flex:0 0 auto; white-space:normal; text-align:left}   /* Q7: the whole title; the bar scrolls past it, never cuts it */
-@media (max-width:639px){ .app.table-mode .tbl-bar .btn[data-encadd]{max-width:20rem} }   /* a phone's: two lines, so the bar stays a row and its sticky neighbours' offsets hold */
 @media (max-width:1060px){
   .app.table-mode:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) .tbl-bar{position:static}
 }

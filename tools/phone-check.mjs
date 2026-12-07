@@ -286,7 +286,7 @@ const tableMeasure = () => {
     bar: bar ? Math.round(box(bar).height) : 0, barKind: bar ? bar.className.split(" ")[0] : "",
     lead: Math.round(Math.max(0, ...[...main.querySelectorAll(".tn-lead")].filter(shown).map(e => box(e).width))),
     tn: [...main.querySelectorAll(".tn-item")].filter(shown).length, tnCut: [...main.querySelectorAll(".tn")].some(e => e.scrollWidth > e.clientWidth + 1),
-    // Q7 (PT11, PT12): the table's name whole in its header; Add to's whole title, wrapping inside a bar that stays one row;
+    // Q7 (PT11, PT12): the table's name whole in its header; Add to's whole title, one line, the bar scrolling past it;
     // an NPC's rolls line wrapping and never scrolling sideways. Each is read off the worst case the screen holds.
     nameCut: (b => !!b && b.scrollWidth > b.clientWidth + 1)(document.querySelector("header.top .brand")),
     add: [...main.querySelectorAll("[data-encadd]")].filter(shown).map(b => { const cs = getComputedStyle(b), rg = document.createRange(); rg.selectNodeContents(b);
@@ -362,7 +362,7 @@ async function tableScreens(browser, file, rows, numbers) {
     await walk("an encounter's rows with the longest rolls", then(
       () => page.evaluate(() => {
         const longest = D.skills.filter(k => k.attack).sort((a, b) => b.name.length - a.name.length).slice(0, 3);
-        const e = Engine.addEncounter(S.table, { name: "Achterberg's clinic, moonrise, the long way round" }).id;
+        const e = Engine.addEncounter(S.table, { name: "Achterberg's clinic, moonrise, the long way round, and what the Lieutenant knew" }).id;
         const id = Engine.addCastMember(S.table, { name: "Lieutenant Maximilian Aurelius Blackwood-Ravenscroft" }).id;
         Engine.setCastBlock(S.table, id, { stats: { BOD: 8 }, skills: longest.map((k, i) => ({ skill: k.id, name: k.name, total: 12 - i })) });
         Engine.addParticipant(S.table, e, { kind: "cast", id });
@@ -400,11 +400,10 @@ async function tableScreens(browser, file, rows, numbers) {
         // Fight first (Ken): on a phone the lead item must be wide enough to read the round and the start of the actor, and a bar the strip pushes Add to out of scrolls with its fade (barCut).
         if (z.width <= 390 && m.lead < LEAD_MIN) bad.push(`the strip's lead item is ${m.lead}px, ${LEAD_MIN} wanted to read round and actor`);
       }
-      // Add to wraps rather than cut its title, so a bar with a two-line button is one line taller (it is still one row of buttons).
-      const addLines = Math.max(1, ...m.add.map(a => a.lines));
-      if (m.barKind === "tbl-bar" && m.bar > (z.touch ? 56 : BAR_MAX) + (addLines - 1) * 20) bad.push(`the bar is ${m.bar}px`);
+      // Add to is one line and whole: a long title scrolls the bar sideways rather than wrap or cut, so the bar's height never depends on a title.
+      if (m.barKind === "tbl-bar" && m.bar > (z.touch ? 56 : BAR_MAX)) bad.push(`the bar is ${m.bar}px`);
       if (m.nameCut) bad.push("the table's name is cut in the header");
-      for (const a of m.add) if (a.cut) bad.push(`Add to cuts its title: "${a.text}"`);
+      for (const a of m.add) { if (a.cut) bad.push(`Add to cuts its title: "${a.text}"`); if (a.lines > 1) bad.push(`Add to wraps to ${a.lines} lines: "${a.text}"`); }
       for (const r of m.rolls) if (r.cut) bad.push(`a rolls line scrolls or runs past the edge: "${r.text}"`);
       if (s.rolls && !m.rolls.length) bad.push("no rolls line on the encounter's rows");
       if (s.add && !m.add.length) bad.push("no Add to on the member's page");

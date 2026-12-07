@@ -8935,7 +8935,8 @@ const Engine = (() => {
       // A hit whose title holds every word comes first, in kind order within each half (Decision 336). A line's "title" is who it was
       // with, not its name, so a line is always a mention.
       const inTitle = h => { if (h.kind=="interaction") return false; const low = _foldPlace(h.title); return words.every(w=>low.includes(w)); };
-      return hits.map((h, i)=>({ h, i, t:inTitle(h) ? 0 : 1 })).sort((a, b)=>a.t - b.t || a.i - b.i).map(x=>x.h);
+      for (const h of hits) h.name = inTitle(h);   // the screen's "Name matches" group reads it
+      return hits.map((h, i)=>({ h, i, t:h.name ? 0 : 1 })).sort((a, b)=>a.t - b.t || a.i - b.i).map(x=>x.h);
     } catch (e) { return []; }
   }
   // The names of what a seat's character carries, weapons then armor then gear, as the sheet shows them, read off a

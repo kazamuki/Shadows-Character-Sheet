@@ -884,11 +884,13 @@ function findResultsHtml(q){
   if (String(q||"").trim().length < 2) return "";
   const hits=Engine.tableSearch(S.table, q);
   if (!hits.length) return `<p class="step-note">Nothing on the table matches.</p>`;
-  return FIND_KINDS.map(([kind, label])=>{
-    const of=hits.filter(h=>h.kind===kind);
-    return of.length ? `<h3 class="find-h">${esc(label)} <span class="find-n">${of.length}</span></h3><ul class="find-list">${of.map(h=>
-      `<li><button type="button" class="find-hit" data-fkind="${esc(h.kind)}" data-fid="${esc(h.id)}" data-ffield="${esc(h.field)}"><span class="find-title">${esc(h.title)}</span>
-        <span class="find-field">${esc(findFieldLabel(h.field))}</span> <span class="find-snip">${findSnipHtml(h.snip)}</span></button></li>`).join("")}</ul>` : "";
+  // A hit whose title is a name match leads, in a group of its own, each keeping its kind; the kinds then hold the rest (Decision 336).
+  const hitHtml = (h, kind) => `<li><button type="button" class="find-hit" data-fkind="${esc(h.kind)}" data-fid="${esc(h.id)}" data-ffield="${esc(h.field)}"><span class="find-title">${esc(h.title)}</span>${kind ? ` <span class="find-kind">${esc(kind)}</span>` : ""}
+        <span class="find-field">${esc(findFieldLabel(h.field))}</span> <span class="find-snip">${findSnipHtml(h.snip)}</span></button></li>`;
+  const names=hits.filter(h=>h.name), lead = names.length ? `<h3 class="find-h">Name matches <span class="find-n">${names.length}</span></h3><ul class="find-list find-names">${names.map(h=>hitHtml(h, (FIND_KINDS.find(k=>k[0]===h.kind)||[0, h.kind])[1])).join("")}</ul>` : "";
+  return lead + FIND_KINDS.map(([kind, label])=>{
+    const of=hits.filter(h=>h.kind===kind && !h.name);
+    return of.length ? `<h3 class="find-h">${esc(label)} <span class="find-n">${of.length}</span></h3><ul class="find-list">${of.map(h=>hitHtml(h)).join("")}</ul>` : "";
   }).join("");
 }
 function openFind({ viaKey }={}){
@@ -1704,7 +1706,7 @@ function bindCastPage(main, n){
   typed("[data-clinev]", (b,el)=>{ const [key,i]=el.dataset.clinev.split("|"); if (b[key] && i in b[key]) b[key][+i]=el.value; });
   typed("[data-ctname]", (b,el)=>{ const k=b.traits[+el.dataset.ctname]; if (k) k.name=el.value; });
   typed("[data-cttext]", (b,el)=>{ const k=b.traits[+el.dataset.cttext]; if (k) k.text=el.value; });
-  const focus = sel => { const el=$("main").querySelector(sel); if (el) el.focus(); };
+  const focus = sel => { const el=$("main").querySelector(sel); if (el) el.focus(); return !!el; };
   // Rows: a new one puts the keyboard in its first field, a removed one on
   // that list's Add button.
   const rows = (addSel, delAttr, list, fresh, firstSel, addFocus) => {

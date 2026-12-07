@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { boot } from "./harness.mjs";
-import { GM_ON, runTable, deadAirApp } from "./smokekit.mjs";
+import { GM_ON, runTable, deadAirApp, type } from "./smokekit.mjs";
 
 const rowByName = (app, name) => app.$$("[data-erow]").find(li => li.querySelector(".enc-name").textContent === name);
 const rollsOf = li => { const p = li.querySelector(".enc-rolls"); return p ? [...p.querySelectorAll(".enc-roll")].map(s => s.textContent.replace(/\s+/g, " ").trim()) : null; };
@@ -57,6 +57,7 @@ test("Q7 5: a cast row's name lands on the stat block, and Back returns to the r
   assert.equal(app.doc.activeElement, app.$("[data-cback]"), "focus is on Back");
   app.click("[data-cback]");
   assert.ok(rowByName(app, "Lt. Caz Ibarra"), "Back returned to the encounter's row");
+  assert.equal(app.doc.activeElement, rowByName(app, "Lt. Caz Ibarra").querySelector("[data-eopencast]"), "focus is back on the row's name");
   assert.deepEqual(app.errors, []);
 });
 
@@ -110,5 +111,23 @@ test("Q7 8: raw damage has one verb: Hurt", () => {
   assert.equal(app.$("[data-edmgn]").getAttribute("aria-label"), "HP lost");
   const data = readFileSync(new URL("../src/data/shadows-data.js", import.meta.url), "utf8");
   assert.match(data, /each row has \*\*Hit\*\*, \*\*Hurt\*\* and \*\*Heal\*\*/, "the help names Hit, Hurt and Heal");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q7 9: Find leads with a Name matches group, and a place named for the word comes before every line that only mentions it", () => {
+  const app = deadAirApp("sessions");
+  app.click("[data-tfind]");
+  type(app, "[data-findq]", "Achterberg");
+  const hits = app.$$("#modal .find-hit");
+  assert.ok(hits.length > 3, "the word is mentioned in several places");
+  assert.equal(app.$("#modal .find-h").textContent.replace(/\s+\d+$/, "").trim(), "Name matches", "the first group is Name matches");
+  const kinds = hits.map(b => b.dataset.fkind);
+  const place = kinds.indexOf("place");
+  assert.ok(place >= 0, "the place is a hit");
+  for (const k of ["session", "interaction"]) {
+    if (kinds.includes(k)) assert.ok(place < kinds.indexOf(k), `the place comes before every ${k} hit`);
+  }
+  assert.ok(hits[place].closest(".find-names"), "the place is in the Name matches group");
+  assert.ok(hits[place].querySelector(".find-kind"), "and keeps its kind label");
   assert.deepEqual(app.errors, []);
 });
