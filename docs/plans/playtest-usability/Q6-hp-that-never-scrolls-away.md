@@ -5,8 +5,9 @@
 static, Main has cards instead (Decision 35), and from 1280px the panel that would hold HP in view is pinned only by
 a player who finds Pin (Decision 160 made it opt-in and never weighed a default).
 
-**Status:** drafted 2026-12-07 by Claude (Opus), Q5's reviewer, at the conductor's request. **Waiting on Ken:** the
-shape (§3's decision, §9) and QQ32–QQ35 (§4). Not approved.
+**Status:** drafted 2026-12-07 by Claude (Opus), Q5's reviewer, at the conductor's request. **Approved by Ken
+2026-12-07**, in the conductor's session: the shape and Decision N ("Approve the shape"), and QQ32–QQ35
+(§4) all **Default** ("Bar keeps the rest", "Whenever no panel", "SFR in, drop /max").
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q7 follows, in GM mode: this order leaves the table's
 header, its seat copy's bar and its rows alone (§7).
@@ -173,6 +174,8 @@ the **Decided** sentence they touch changes and its **Replaces** clause goes.)*
 
 The plan's QQ1–QQ12 are answered: QQ9 (the strip's contents) and QQ10 (Main keeps its cards) are this order's.
 These are new, from the pre-flight. Each has a default; a blank is **Default**.
+
+**Answered by Ken, 2026-12-07: all Default.**
 
 - **QQ32: The vitals bar under the strip.** Below 1280px, on every tab but Main, the strip (in the header) and the bar
   (at the top of the page) both say HP, Pain, SAN and LUCK, about 20px apart. **Default: the bar keeps only what the
