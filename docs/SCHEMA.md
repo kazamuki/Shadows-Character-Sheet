@@ -6313,7 +6313,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - **Damage** as the verb: the sheet already says Hurt.
      - **Replaces:** Decision 269 in part (a row's Take is Hurt; a row with a block gains its rolls).
      - **Revisit if:** Q8's quick stats add an attack line that isn't a skill, or three prove too few.
-     - **Built:** app 0.90.0, no game-data or schema move, PR #TBD, Q7. Log 2026-12-07.
+     - **Built:** app 0.90.0, no game-data or schema move, PR #445, Q7. Log 2026-12-07.
 
 ## 5. Open Flags
 
