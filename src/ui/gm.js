@@ -3878,9 +3878,9 @@ function bindThreatPage(main, back, focusFirst){
 // Who's in an encounter, whose turn it is, and every Condition on everyone. State is on S, so it
 // goes with the open table and no further: S.encOpen (an encounter's id; it stays when the GM
 // moves to Threats or Cast, where it comes first for their Add buttons), S.encPick and S.encQ (the cast
-// picker), S.encCodex and S.encCodexQ (From the Codex), S.encPlayer (the encounter whose Add a player field is open, Decision 262), S.encDmg (a Take or Heal field open on a row), S.encHit (the Hit panel open on a row, with
+// picker), S.encCodex and S.encCodexQ (From the Codex), S.encPlayer (the encounter whose Add a player field is open, Decision 262), S.encDmg (a Hurt or Heal field open on a row), S.encHit (the Hit panel open on a row, with
 // its fields and answers), S.encCond (the Add a Condition draft), S.encMore (rows whose More is open)
-// S.encReset (the numbers and Keeps typed at a Reset) and S.encWrap (the wrap-up's draft, Decision 193). One of Take, Hit and the Condition form is
+// S.encReset (the numbers and Keeps typed at a Reset) and S.encWrap (the wrap-up's draft, Decision 193). One of Hurt, Hit and the Condition form is
 // open at a time.
 // A rule the sheet names is a tap away, through the same tip (139): a Condition's, and a Pain Level's.
 TIPS.condition = id => { const d=Engine.conditionById(id); return d && { title:d.name, text:d.effect, more:[d.recovery].filter(Boolean) }; };
