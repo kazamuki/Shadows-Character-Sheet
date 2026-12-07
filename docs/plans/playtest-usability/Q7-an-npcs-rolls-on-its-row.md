@@ -4,7 +4,8 @@
 half** of [the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md). Mid-fight, no row says what an
 NPC rolls. A first table also hits five small bugs, and GM mode's HP and damage verbs disagree with the sheet's.
 
-**Status:** drafted 2026-12-07 by Claude (Opus), Q6's reviewer, at the conductor's request. **Not yet approved.**
+**Status:** drafted 2026-12-07 by Claude (Opus), Q6's reviewer, at the conductor's request. **Approved by Ken 2026-12-07**, in the conductor's session: the shape, the split tier and Decision N ("Approve the
+shape"), and QQ36–QQ40 (§4) all **Default** ("Best attack + next two", "Jot and ? into ⋮; fix wizard", "Hurt").
 **Branch:** the builder's own, cut from `main` once this order has merged.
 **Runs beside:** nothing. Ken works the plan in order (QQ3). Q8 (quick stats from the fight) follows on the same
 rows, so this order keeps the row's new line to what a block already stores.
@@ -190,6 +191,8 @@ moves **Damage** out of Rejected.)*
 ## 4. Questions for Ken
 
 The plan's QQ1–QQ12 are answered. These are new, from the pre-flight. Each has a default. A blank is **Default**.
+
+**Answered by Ken, 2026-12-07: all Default.**
 
 - **QQ36: What the row's line shows.** **Default: the best attack skill, then the next two skills by total, as the
   block prints them** ("Handguns 11 · Intimidation 12 · Streetwise 11"), on every row with a block. **Alternative:**
