@@ -1535,7 +1535,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     supersedes Decision 32's "rail hidden on Main only" — the rail is now hidden
     across the whole locked sheet, recovering the right-hand whitespace. (Ken,
     2026-06-16)
-    → **Superseded in part by Decision 160** — a pinned vitals panel brings back a right-hand column from 1280px.
+    → **Superseded in part by Decisions 160 and 335** — a pinned vitals panel brings back a right-hand column from 1280px (160); below 1280px the bar drops what the header's strip shows (335).
 36. **(Phase 3.2)** **Four-sphere stat layout on Main.** Stats cluster into
     Physical (BOD/REF/MOB) · Mental (INT/TECH/COOL) · Social (MAG/EMP) · Soul
     (TOL/WILL), rendered as four side-by-side columns (cells stacked vertically,
@@ -3926,7 +3926,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 38 in part: the tabs no longer wrap to a second row.
      - **Revisit if:** the sheet gains a tenth tab, or playtesters on tablets don't find the tabs past the fade.
      - **Built:** app 0.27.1. Log 2026-09-25 (S6b); `npm run phone-check` passes all three widths.
-     → **Superseded in part by Decision 208** — on a table's screen, row one also holds Find and Jot.
+     → **Superseded in part by Decisions 208 and 335** — on a table's screen, row one also holds Find and Jot (208); on the sheet, while the strip shows, the header is three rows (335).
 
 141. **The browser keeps a roster: one entry per character, keyed by its TAG, and Home says which ones have play no file holds.**
      *2026-09-25 · Ken + Claude · Touches: roster, localStorage, shadows.char.v1, shadows.active.v1, shadows.draft.v1, Home, New character, Import, Lock, Remove, export, unexported marker, replace guard, save failure, R10, AQ5, B18*
@@ -4193,7 +4193,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 35 in part (a pinned panel brings back a right-hand column on the locked sheet); Decision 37 in part (the flyout can be pinned); Decision 119 in part (the panel's vitals open popovers too, to the left).
      - **Revisit if:** a narrower screen wants the pin, or the panel's stats and derived rows prove to be what's used least and want trimming.
      - **Built:** app 0.35.0; `smoke.test.mjs`, mutation-tested; `npm run phone-check` passes. Log 2026-10-01.
-    → **Superseded in part by Decision 307** — a pinned column narrows the page's scroll box (from 1280px `#app`) instead of padding the window's page, so the page's scrollbar sits beside the page.
+    → **Superseded in part by Decisions 307 and 335** — a pinned column narrows the page's scroll box (from 1280px `#app`) instead of padding the window's page, so the page's scrollbar sits beside the page (307); pinned unless unpinned, and a strip in the header wherever the panel isn't a column (335).
 
 161. **Below 1060px the wizard's rail is one sticky line of the points left, the full rail is a tap away in the flyout, and each step has one title.**
      *2026-10-01 · Ken + Claude · Touches: vitals rail, aside.vitals, vstrip, Vitals pill, vdrawer, wizardRailHtml, step strip, ledger, step title, stepHeader, creationFlow.steps.short, jump bar, jumpTo, wiznav, Back, Continue, footer, Home glyph, W44*
@@ -4262,7 +4262,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 32 in part (Combat is the left column, Stats the right). It extends 35 (the bar is one row), 122 (Main is the fight view) and 160 (Pin from Main).
      - **Revisit if:** players on phones miss the pills past the fade.
      - **Built:** app 0.36.0; smoke tests and `phone-check` measures, mutation-tested. Log 2026-10-02 (W45).
-     → **Superseded in part by Decision 169**: CRANK is alone.
+     → **Superseded in part by Decisions 169 and 335**: CRANK is alone (169); phone-check's HP floor is the strip's HP, not Main's card (335).
 166. **The closed vitals flyout is inert; it takes focus when it opens, gives it back when it closes, Esc closes one layer, and a move to another tab closes it.**
      *2026-10-02 · Ken + Claude · Touches: vdrawer, vscrim, vitals flyout, syncVitals, vitalsShown, vitalsHandBack, openVitals, closeVitals, renderDrawer, setVitalsPinned, inert, aria-hidden, S.vitalsOpen, S.vitalsFrom, Escape, popover, modal, PIN_MEDIA, renderHome, W58*
      - **Decided:** One setter, `syncVitals` (`app.js`), writes `open`, `aria-hidden`, `inert` and the scrim from one predicate: open, or pinned with room to pin. Focus leaves before the panel goes inert, for the toggle, the wizard's pill, the active tab or the title, in that order. Opening moves focus to Close. Esc stands down while a popover or modal is open. A move to another tab closes the flyout. Leaving the sheet empties the panel and drops the pin's class. The flyout still doesn't trap focus.
@@ -6286,6 +6286,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 162 in part: the lock waits for the Çredits roll as well as the points.
      - **Revisit if:** the CRB gives a power level a flat starting Çredits amount, or no roll.
      - **Built:** app 0.87.1, no game-data or schema move, PR #435, Q3. Log 2026-12-04.
+
+335. **HP, Pain, SAN and LUCK stay in view on the sheet: from 1280px the vitals panel is pinned unless you unpin it, and wherever it isn't a column, a strip in the header holds them.**
+     *2026-12-07 · Ken + Claude · Touches: vitalsPinned, shadows.ui.vitalsPinned, vitals-pinned, the strip, header.top, --hdr-off, sheetVitalsBar, vpill, popTrigger, placePopover, Help's column, drawReadOnly, phone-check, PT6*
+     - **Decided:** From 1280px the vitals panel is pinned unless this browser stored "unpinned". Wherever the panel isn't a column (below 1280px, unpinned, or while Help's column has its place) the header gains a third row: HP, Pain, SAN, LUCK, TOL for a caster (the `overMax: "cascade"` tracker), SFR, and a Conditions count (Helpless is that count in the danger colour), Pain as its bare level, each opening its card's popover. Below it the bar keeps only what the strip doesn't show. A table's header and its seat copy have no strip. Under 540px tall the header still scrolls away (140). Under 640px the strip drops each `/max`.
+     - **Why:** the playtest lost HP on every scroll (PT6), and 160 never weighed a default. A header row is sticky already, and everything that sticks under the header reads its height. At 390×844 the header goes from 94px to 132px (16%).
+     - **Rejected:**
+       - A sticky strip in the page: every sticky bar in `#main` would need its `top` raised.
+       - Making the bar itself sticky: nine pills, IP and MP included.
+       - Slimming Main's cards beside the panel: the playtest decides (QQ10).
+       - Storing "pinned" for everyone: a player who unpinned would lose that choice.
+     - **Replaces:** Decision 35 in part (the bar drops what the strip shows); 140 in part (three rows on the sheet while the strip shows); 160 in part (pinned unless unpinned; the strip); 165 in part (phone-check's HP floor is the strip's HP).
+     - **Revisit if:** players on small phones find the header too tall, or the playtest finds Main's cards redundant beside the strip.
+     - **Built:** app 0.89.0, no game-data or schema move, PR #443, Q6. Log 2026-12-07.
 
 ## 5. Open Flags
 

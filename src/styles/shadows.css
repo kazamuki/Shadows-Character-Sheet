@@ -89,6 +89,24 @@ header.top{
 @media (max-width:480px){ .brand .pre{display:none} }
 /* A short screen (a phone on its side) can't spare two pinned rows. */
 @media (max-height:540px){ header.top{position:static} }
+/* Decision 335: wherever the vitals panel isn't a column, HP, Pain, SAN and LUCK are a third row of the header: sticky with it,
+   so everything that sticks under the header (--hdr-off, measured from its height) moves down with no rule of its own. */
+header.top.has-strip{grid-template-areas:"brand act theme" "nav nav nav" "strip strip strip"}
+header.top.has-strip nav.topnav{margin-bottom:0}
+.hdr-strip{grid-area:strip; grid-column:1 / -1; min-width:0; margin:8px -14px -2px; padding:0 14px}
+.vstrip-row{display:flex; align-items:stretch; gap:4px; min-width:0}
+/* Only a screen under 375px scrolls it sideways rather than push the page, with a fade on the edge; wider, the row clips nothing, so each pill's press area (::after) stays whole. */
+@media (max-width:374px){ .vstrip-row{overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; margin:-3px -2px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)} .vstrip-row::-webkit-scrollbar{display:none} }
+.hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 5px; border-radius:6px; position:relative; background:var(--panel)}
+.hdr-strip .vpill .vtext{flex-direction:row; align-items:baseline; gap:4px}
+.hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
+.hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}
+/* A small target keeps its drawn size; the press area is the header's own 44px under a coarse pointer (as .hdr-act's is). */
+.hdr-strip .vpill.act::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
+/* Set 2px low: the gap above the strip is 2px shorter than below it, and the press area must not reach into the tabs. */
+@media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px); top:calc(50% + 2px)} }
+/* QQ35: where the row won't fit, the /max goes first; the popover has it. */
+@media (max-width:640px){ .hdr-strip .vmax{display:none} }
 /* Tabs, hosted in the header on the live sheet: one row, scrolled sideways
    where it doesn't fit, with a fade on the side that has more (set in app.js). */
 nav.topnav{grid-area:nav; min-width:0; display:flex; gap:2px; flex-wrap:nowrap;
@@ -960,7 +978,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .vpill .vv{font-family:var(--mono); font-size:.98rem; color:var(--cyan)}
 .vpill .vv small{font-size:.72rem; color:var(--dim)}
 .vpill.hp .vv{color:var(--green)} .vpill.hp.hurt .vv{color:var(--magenta-text)} .vpill.san .vv{color:var(--cyan)} .vpill.luck .vv{color:var(--gold)}
-.vpill.cred .vv{color:var(--gold)} .vpill.sfr .vv{color:var(--violet-text)}
+.vpill.cred .vv{color:var(--gold)} .vpill.sfr .vv, .vpill.tol .vv{color:var(--violet-text)}   /* before .danger, which outranks them: TOL below zero is the Cascade (Decision 106) */
 .vpill.danger{border-color:var(--magenta)}
 .vpill.danger .vv{color:var(--magenta-text)} .vpill.danger .vico{color:var(--magenta)}
 /* W2/W3: a vital that opens its popover. The pill and Main's card are
@@ -1015,6 +1033,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   text-align:left; cursor:pointer; padding:5px 4px; margin:0 -4px; width:calc(100% + 8px); border-radius:3px}
 .vrow.act:hover, .vrow.act[aria-expanded="true"]{background:var(--panel-2)}
 .vrow.act:focus-visible{outline:2px solid var(--cyan); outline-offset:-2px}
+.popover.from-strip{position:fixed; z-index:85; overflow-y:auto}
 .popover.from-rail{position:fixed; z-index:85; border-top:1px solid var(--frame); border-right:3px solid var(--cyan)}
 /* Pinned (Decision 160): from 1280px the panel is a column beside the sheet,
    the header and page make room for it, and the bar's pills go, since the

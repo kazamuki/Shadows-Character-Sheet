@@ -663,3 +663,26 @@ test("Q5: the seat copy's sticky bars let go, so the table's own bar keeps the t
   assert.ok(rule, "no rule releasing the seat copy's sticky jump bars");
   assert.match(rule[2], /position\s*:\s*static/);
 });
+
+test("Q6: the strip is a row of the header, and no sticky bar in the page knows its height", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
+  const strip = rules.find(r => r.sel === ".hdr-strip");
+  assert.ok(strip, "no rule for the strip");
+  assert.match(strip.body, /grid-column\s*:\s*1\s*\/\s*-1/, "the strip doesn't span the header's grid");
+  assert.doesNotMatch(strip.body, /position\s*:\s*sticky/, "the strip is sticky itself; the header is");
+  const stuck = rules.filter(r => /position\s*:\s*sticky/.test(r.body) && /(^|[\s,.])(#main|\.jumpbar|\.enc-bar|\.tbl-bar|\.ro-sheet)/.test(r.sel) && /--hdr-off/.test(r.body));
+  assert.ok(stuck.length >= 3, "the sticky bars under the header weren't found");
+  for (const r of stuck) {
+    const top = (r.body.match(/\btop\s*:\s*([^;]+)/) || [])[1].trim();
+    assert.ok(top === "var(--hdr-off)" || /^calc\(var\(--hdr-off\) \+ [\d.]+rem\)$/.test(top), `${r.sel}: its top (${top}) adds something for the strip`);
+    assert.doesNotMatch(r.body, /strip/, `${r.sel} knows about the strip`);
+  }
+  // TOL below zero is the Cascade, in the danger colour (Decision 106): no colour for TOL outranks `.vpill.danger .vv`.
+  const classes = sel => (sel.match(/[.#:][\w-]+/g) || []).length;
+  const danger = rules.findIndex(r => r.sel.split(",").some(s => s.trim() === ".vpill.danger .vv"));
+  assert.ok(danger >= 0, "no danger colour for a pill's value");
+  rules.forEach((r, i) => r.sel.split(",").map(s => s.trim()).filter(s => /\.tol\b/.test(s) && /\.vv\b/.test(s) && /(^|;|\s)color\s*:/.test(r.body)).forEach(s => {
+    assert.ok(classes(s) < 3 || (classes(s) === 3 && i < danger), `${s} outranks .vpill.danger .vv, so TOL below zero isn't in the danger colour`);
+  }));
+});

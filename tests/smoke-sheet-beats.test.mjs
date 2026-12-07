@@ -83,7 +83,7 @@ test("I1: a hit fills its Health Levels in order, and a heal gets a green line i
   assert.deepEqual(landed.map(c => c.style.animationDelay), ["0ms", "60ms"], "each flash waits for its fill");
   await wait(450);
   app.click('[data-dmg="-5"]');                                     // Heal 5 (a heal step is the engine's)
-  assert.ok(app.$("#main .trk .big.mended") && app.$("#main .vpill.mended"), "a heal should put a green line on the HP block and the pill");
+  assert.ok(app.$("#main .trk .big.mended") && app.$("header.top [data-vstrip] .vpill.mended"), "a heal should put a green line on the HP block and the pill");
   assert.equal(app.$$(".landed, .struck").length, 0, "a heal isn't a hit");
   await wait(60);
   const delays2 = app.$$("#main .hl .fill").map(f => f.style.transitionDelay).filter(Boolean).map(d => Number.parseInt(d));

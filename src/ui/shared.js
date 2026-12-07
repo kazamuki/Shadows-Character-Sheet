@@ -914,7 +914,8 @@ function popEl(){
   return el;
 }
 // A popover's trigger lives in the page (#main) or in the vitals panel
-// (#vdrawer, Decision 160); `scope` says which, since both can hold one key.
+// (#vdrawer, Decision 160) or in the header's strip (#hdrstrip, Decision 335);
+// `scope` says which, since all can hold one key.
 const popTrigger = (key, scope="#main") => document.querySelector(`${scope} [data-vpop="${key}"]`);
 function placePopover(){
   const el=popEl(), a=popState && popTrigger(popState.key, popState.scope); if (!a) return;
@@ -923,8 +924,18 @@ function placePopover(){
   const w=el.offsetWidth||320;
   // From the vitals panel it opens to the left of the row, fixed beside the
   // panel, kept on screen.
-  const side = popState.scope==="#vdrawer";
+  const side = popState.scope==="#vdrawer", fromStrip = popState.scope==="#hdrstrip";
   el.classList.toggle("from-rail", side);
+  el.classList.toggle("from-strip", fromStrip);
+  el.style.maxHeight = "";
+  if (fromStrip){
+    // A sticky trigger: the popover is fixed under its pill, so the page scrolling under it can't carry it off (Decision 335).
+    const top=Math.round(r.bottom + 6);
+    el.style.top=`${top}px`;
+    el.style.left=`${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px`;
+    el.style.maxHeight=`${Math.max(160, vh - top - 8)}px`;
+    return;
+  }
   if (side){
     const h=el.offsetHeight||0;
     el.style.top=`${Math.round(Math.max(8, Math.min(r.top, vh - h - 8)))}px`;
