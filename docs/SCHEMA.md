@@ -6298,7 +6298,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Storing "pinned" for everyone: a player who unpinned would lose that choice.
      - **Replaces:** Decision 35 in part (the bar drops what the strip shows); 140 in part (three rows on the sheet while the strip shows); 160 in part (pinned unless unpinned; the strip); 165 in part (phone-check's HP floor is the strip's HP).
      - **Revisit if:** players on small phones find the header too tall, or the playtest finds Main's cards redundant beside the strip.
-     - **Built:** app 0.89.0, no game-data or schema move, PR #TBD, Q6. Log 2026-12-07.
+     - **Built:** app 0.89.0, no game-data or schema move, PR #443, Q6. Log 2026-12-07.
 
 ## 5. Open Flags
 
