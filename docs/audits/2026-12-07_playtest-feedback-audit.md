@@ -34,6 +34,10 @@ broken rather than slow: Mend Flesh's "1d" (PT23) and Take a hit losing what was
 release (Recommended)". Mend Flesh becomes this finding and a question for Deighton; the lost Take-a-hit draft is
 ranked before the open playtest. The release ships without either fix.
 
+**Ken's answers on the rankings, 2026-12-07** (relayed by the conductor): "Approve as ranked (Recommended)": every rank
+below stands as drawn. On whether PT29 (grenades) should come before the open playtest: "After, as PT proposals
+(Recommended)": PT29 and PT30 stay after it, as PT proposals rather than wishlist ids.
+
 ---
 
 ## 1. Before and after
