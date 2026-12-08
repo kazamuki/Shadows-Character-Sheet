@@ -193,3 +193,16 @@ test("Q8 6: Find names a name match's kind in the singular", () => {
   assert.ok(!kinds.includes("Places"), kinds.join());
   assert.deepEqual(app.errors, []);
 });
+
+test("Q8: a BOD the HP list can't show stays as it was when another field is saved", () => {
+  const app = deadAirApp("encounters"); const id = running(app);
+  app.window.eval(`(() => { const m = S.table.cast.find(n => n.name === "Lt. Caz Ibarra"); Engine.setCastBlock(S.table, m.id, Object.assign({}, m.block, { stats: Object.assign({}, m.block.stats, { BOD: 0 }) })); Engine.addParticipant(S.table, "${id}", { kind: "cast", id: m.id }); })()`);
+  app.click(`[data-enc-open="${id}"]`);
+  rowByName(app, "Lt. Caz Ibarra").querySelector('[data-estats$="|more"]').click();
+  assert.equal(app.$("[data-estats-bod]").value, "", "BOD 0 gives no HP, so HP opens as —");
+  formFill(app, { cs: 9 });
+  save(app);
+  assert.equal(castBlock(app, "Lt. Caz Ibarra").stats.BOD, 0, "HP wasn't touched, so BOD stays 0");
+  assert.ok(!app.$("#undotoast").textContent.includes("No HP"), app.$("#undotoast").textContent);
+  assert.deepEqual(app.errors, []);
+});

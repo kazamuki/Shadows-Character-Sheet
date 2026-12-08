@@ -4760,8 +4760,9 @@ function bindEncounters(main){
   function saveStats(sf){
     const row=sf.dataset.estatsform, cur=Engine.rowStatsView(S.table, eid(), row), q=sel=>sf.querySelector(sel), f={};
     const fail = why => { let p=sf.querySelector(".enc-err"); if (!p){ p=document.createElement("p"); p.className="enc-err"; p.setAttribute("role", "alert"); sf.appendChild(p); } p.textContent=why; };
-    const bodRaw=q("[data-estats-bod]").value, bod=bodRaw==="" ? null : Number(bodRaw);
-    if (bod!==cur.bod) f.bod=bod;
+    // HP is changed only against the option the form opened on: a BOD the list can't show (BOD 0) opens as "—" and stays.
+    const bodSel=q("[data-estats-bod]"), bodRaw=bodSel.value, bodWas=([...bodSel.options].find(o=>o.defaultSelected) || { value:"" }).value;
+    if (bodRaw!==bodWas) f.bod=bodRaw==="" ? null : Number(bodRaw);
     const armor=q("[data-estats-armor]").value || null;
     if (armor!==cur.armor) f.armor=armor;
     const csRaw=q("[data-estats-cs]").value.trim();
