@@ -11162,7 +11162,7 @@ const Engine = (() => {
   // A row's quick stats, written into the block the row already reads: a cast member's own block (made from
   // nothing when it has none) or a Codex copy's own copy, never the pack's entry (Decisions 175, 188). Only the
   // keys of `f` that are present are touched, and only a value that differs counts as a change.
-  //   bod: whole number ≥ 1 or null · armor: a catalog body piece's id or null (clears the armor lines)
+  //   bod: whole number ≥ 1 or null · armor: a catalog body piece's id, or null to drop the catalog pieces (a line the catalog lacks stays)
   //   combatSense: whole number or null (the skill's total, not the row's roll, Decision 189)
   //   attack: { skill, total, weapon } for an attack skill, the weapon's name becoming a gear line
   // A bad value refuses the whole save and writes nothing. Total.
@@ -11189,7 +11189,7 @@ const Engine = (() => {
       }
       if ("armor" in f){
         if (f.armor===null){
-          if (b.armor.length){ b.armor = []; changed.push("No armor"); }
+          if (b.armor.some(_namesCatalogPiece)){ b.armor = b.armor.filter(x=>!_namesCatalogPiece(x)); changed.push("No armor"); }
         } else {
           const piece = typeof f.armor==="string" ? _bodyPiece(f.armor) : null;
           if (!piece) return { ok:false, why:"That isn't a piece of body armor." };

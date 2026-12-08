@@ -4800,8 +4800,15 @@ function bindEncounters(main){
     }
   };
   // Typed fields save on change; a number field that can't be a whole number shows what was stored (the redraw).
+  // The quick-stats form keeps its draft on S.encStats, as the Condition form's lives on S.encCond, so a redraw (Next, Act now, an Undo of something else) refills what was typed.
+  const STATS_FIELDS = ["bod", "armor", "cs", "atk", "atkn", "weapon"];
+  const statsDraft = el => { const f=el.closest("[data-estatsform]"); if (!f || !S.encStats) return false;
+    S.encStats.draft=Object.fromEntries(STATS_FIELDS.map(k=>[k, f.querySelector(`[data-estats-${k}]`).value])); return true; };
+  { const f=main.querySelector("[data-estatsform]"), dr=S.encStats && S.encStats.draft;
+    if (f && dr) for (const k of STATS_FIELDS) f.querySelector(`[data-estats-${k}]`).value=dr[k]; }
   main.onchange = ev => {
     const el=ev.target, d=el.dataset;
+    if (statsDraft(el)) return;
     keepMore(el);   // a field changed inside More leaves it open through the redraw
     const row = (key, f) => { edit(el.dataset[key], f(el.value)); focus(attrSel(`data-${key.replace(/[A-Z]/g, c=>"-"+c.toLowerCase())}`, el.dataset[key])); };
     if ("eplan" in d || "eadv" in d) planKey(el);
@@ -4830,6 +4837,7 @@ function bindEncounters(main){
   };
   main.oninput = ev => {
     const el=ev.target, d=el.dataset;
+    if (statsDraft(el)) return;
     if ("encTitle" in d) tableChange(()=>Engine.editEncounter(S.table, eid(), { name:el.value }), false);
     else if ("eplan" in d || "eadv" in d) planKey(el);
     else if ("ewText" in d) encWrapDraft(d.ewText).text=el.value;

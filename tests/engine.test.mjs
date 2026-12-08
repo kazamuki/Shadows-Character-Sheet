@@ -15584,7 +15584,8 @@ test("Q8: the pick goes first, so it is the piece worn; a Codex copy owns its bl
   assert.deepEqual(Array.from(f.t.cast[0].block.armor), ["Kevlar Vest", "Eclipse longcoat (weave, PROT 4)"]);
   assert.equal(f.view(0).armor.piece.name, "Kevlar Vest");
   assert.equal(f.set(0, { armor: null }).ok, true);
-  assert.deepEqual(Array.from(f.t.cast[0].block.armor), []);
+  assert.deepEqual(Array.from(f.t.cast[0].block.armor), ["Eclipse longcoat (weave, PROT 4)"], "None drops the catalog pieces, never a line the catalog lacks");
+  assert.deepEqual(Array.from(f.set(0, { armor: null }).changed), [], "and nothing is recorded when there was none to drop");
   // A Codex copy: only the row's own block moves.
   const t = Engine.newTable("Q8b"), e = Engine.addEncounter(t, { name: "Job" }).id;
   const pack = { meta: { id: "PK-ABCDEFGH" }, entries: [{ id: "g1", name: "Goon", block: { stats: { BOD: 3 }, skills: [] } }] };

@@ -206,3 +206,16 @@ test("Q8: a BOD the HP list can't show stays as it was when another field is sav
   assert.ok(!app.$("#undotoast").textContent.includes("No HP"), app.$("#undotoast").textContent);
   assert.deepEqual(app.errors, []);
 });
+
+test("Q8 9: the form keeps what was typed through a redraw (Next, a name edit)", () => {
+  const app = deadAirApp("encounters"); open(app);
+  rowByName(app, ACH).querySelector('[data-estats$="|top"]').click();
+  formFill(app, { hp: 6, cs: 9 });
+  app.click("[data-enext]");
+  assert.ok(app.$("[data-estatsform]"), "the form is still open");
+  assert.equal(app.$("[data-estats-bod]").value, "6", "HP is as picked");
+  assert.equal(app.$("[data-estats-cs]").value, "9", "Combat Sense is as typed");
+  save(app);
+  assert.equal(castBlock(app, ACH).stats.BOD, 6);
+  assert.deepEqual(app.errors, []);
+});
