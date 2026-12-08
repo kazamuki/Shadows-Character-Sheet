@@ -6329,7 +6329,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Quick stats on a PC row: its HP fields are the GM's already (188, 257).
      - **Replaces:** Decision 269 in part (Stats beside Hurt), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
      - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps, or damage is wanted on the row.
-     - **Built:** app 0.91.0, no game-data or schema move, PR #PRNUM, Q8. Log 2026-12-07.
+     - **Built:** app 0.91.0, no game-data or schema move, PR #447, Q8. Log 2026-12-07.
 
 ## 5. Open Flags
 
