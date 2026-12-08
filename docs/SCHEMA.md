@@ -4908,6 +4908,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** switched off (173); log 2026-10-10.
     → **Superseded in part by Decision 258** — on a page, Add to <encounter> sits in the bar under the header.
     → **Superseded in part by Decision 269** — the button reads "Add to encounter: <title>".
+    → **Superseded in part by Decision 337** — the cast search makes a new NPC.
 
 212. **A table keeps an activity log as a character does: every change one entry, undone last first, with a toast on each press and an Activity list in the menu.**
      *2026-10-10 · Ken + Claude · Touches: table audit, audit, undo, Undo, Activity, Clear activity, tableChange, diffTable, recordTableAction, undoTableAction, insertAt, migrateTable, table schema 0.12, undo toast, notice, Decision 48, Decision 49, Decision 50, Decision 107, Decision 124, Decision 171, Decision 176, W83, GQ9*
@@ -5561,6 +5562,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.63.0, no data or schema move, PR #304, log 2026-11-05 (U1).
     → **Superseded in part by Decision 270** — More is grouped as Play, Setup and Remove, and a running row's Combat Sense is under it.
     → **Superseded in part by Decision 336** — a row's Take is Hurt, and a row with a stat block shows its rolls.
+    → **Superseded in part by Decision 337** — a row with no HP shows Stats beside Hurt.
 
 270. **A table at play shows one Tonight strip; the open session is the latest one not closed out, and Jot files to it; Close out ends on its awards and an Export; a running encounter reads as play.**
      *2026-11-06 · Ken + Claude · Touches: Tonight strip, tbl-bar, enc-bar, openSession, nextSession, last session, Jot, jotWhere, addTableNote, _sessionOnDay, Unexported, tableUnexported, exportTable, markTableExported, openTable, scroll, h1 focus, close-out's end, writeCloseOut, Debrief, JOURNAL, Close to full, clocksNearFull, clocks, clockCountText, clock +/−, encounter title, Rename, data-enc-title, Combat Sense, data-eorder, More, Play, Setup, Remove, Hit panel order, encHitHtml, phone-check, Decision 203, Decision 204, Decision 205, Decision 208, Decision 245, Decision 258, Decision 269*
@@ -5575,6 +5577,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decisions 208 (a jot's session), 258 (the bar on a tab), 204 (an open session counts as being played) and 269 (More), each in part.
      - **Revisit if:** two sessions run at once.
      - **Built:** app 0.64.0, no data or schema move, PR #309, log 2026-11-06 (U2).
+    → **Superseded in part by Decision 337** — Setup holds Quick stats.
 
 271. **A record opens to read: a dossier with Edit one press away; Notes lists titles that open one at a time; Add sits below what it adds to.**
      *2026-11-06 · Ken + Claude · Touches: read view, dossier, Edit, Done, S.editing, member page, castPageHtml, place page, placePageHtml, faction page, factionPageHtml, session page, sessionPageHtml, threadRowHtml, Current, Make current, readBlockHtml, stat block, summary line, What they want, If pushed, Their line, Key NPCs, factionsKeyFor, member's clocks, Notes tab, noteCardHtml, openNote, S.noteOpen, Delete this note, quick-add, Add, keepPlace, tab focus, placeCardHtml, breadcrumb, placeLines, N lines, roster-list, card grid, sess-list, Sessions order, Slot in a pack, phone-check, Decision 176, Decision 179, Decision 204, Decision 208, Decision 243, Decision 244, Decision 258, Decision 270*
@@ -6314,6 +6317,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 269 in part (a row's Take is Hurt; a row with a block gains its rolls).
      - **Revisit if:** Q8's quick stats add an attack line that isn't a skill, or three prove too few.
      - **Built:** app 0.90.0, no game-data or schema move, PR #445, Q7. Log 2026-12-07.
+
+337. **An NPC's row takes quick stats (HP as BOD, a catalog armor, Combat Sense and one attack skill) written into the block it already reads, and the cast search makes a new NPC from the fight.**
+     *2026-12-07 · Ken + Claude · Touches: Quick stats, Stats, setRowStats, hpSteps, rowStatsView, block.stats.BOD, block.armor, block.skills, block.gear, combat-sense, New NPC, encPickHtml, Name matches, PT10*
+     - **Decided:** Every cast and Codex-copy row has **Quick stats** under More's Setup, and a row with no HP shows **Stats** beside Hurt. The form asks, each optional and filled from the block: HP (a list of what each BOD gives, stored as BOD), Armor (a catalog body piece by what it stops, stored as the first armor line), Combat Sense (the block's `combat-sense` total, never the row's roll) and one `attack: true` skill with its total and an optional weapon (a gear line). Save writes only what changed, into the member's block or the copy's own, as one Undo. The cast search offers **New NPC: "<typed>"** when no member's name matches exactly, makes the member on the other side and opens its form.
+     - **Why:** a GM without a pack couldn't stat an NPC mid-fight (PT10). Every quick stat has a place in the block (175) that the hit (191), the rolls line (336) and the cast page already read.
+     - **Rejected:**
+       - A stored HP or PROT: a schema move, and flat armor is 191's own Revisit.
+       - An attack with damage: the block stores none (175, 336).
+       - A typed NPC with its own block (QQ11): a schema move.
+       - Quick stats on a PC row: its HP fields are the GM's already (188, 257).
+     - **Replaces:** Decision 269 in part (Stats beside Hurt), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
+     - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps, or damage is wanted on the row.
+     - **Built:** app 0.91.0, no game-data or schema move, PR #447, Q8. Log 2026-12-07.
 
 ## 5. Open Flags
 

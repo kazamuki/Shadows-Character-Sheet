@@ -15541,3 +15541,102 @@ test("Q7: Find lists a name match first", () => {
   const mention = dead.findIndex(k => ["interaction", "session", "faction"].includes(k));
   assert.ok(mention > dead.indexOf("place") && mention > dead.indexOf("encounter"), dead.join());
 });
+
+// ── Q8 (PT10; Decision 337): quick stats written into the block a row reads ───────────────────────────
+const q8Id = name => D.armor.find(a => a.slot === "body" && a.name === name).id;
+function q8Fight(...kinds) {
+  const t = Engine.newTable("Q8"), e = Engine.addEncounter(t, { name: "Job" }).id, rows = [];
+  for (const k of kinds) {
+    if (k === "cast") { const id = Engine.addCastMember(t, { name: "Ganger" }).id; rows.push({ id, row: Engine.addParticipant(t, e, { kind: "cast", id }).id }); }
+    else rows.push({ row: Engine.addParticipant(t, e, { kind: "pc", name: "Wren" }).id });
+  }
+  const view = i => Engine.encounterView(t, e).rows.find(v => v.row.id === rows[i].row);
+  return { t, e, rows, view, set: (i, f) => Engine.setRowStats(t, e, rows[i].row, f) };
+}
+
+test("Q8: quick stats write into the block the row reads", () => {
+  const f = q8Fight("cast");
+  assert.equal(f.view(0).canHit, false);
+  const r = f.set(0, { bod: 4, armor: q8Id("Leather Jacket"), combatSense: 8, attack: { skill: "handguns", total: 10, weapon: "Pistol" } });
+  assert.equal(r.ok, true);
+  assert.deepEqual(Array.from(r.changed), ["HP 20", "Leather Jacket", "Combat Sense 8", "Handguns 10", "Pistol"]);
+  const b = f.t.cast[0].block;
+  assert.equal(b.stats.BOD, 4);
+  assert.deepEqual(Array.from(b.armor), ["Leather Jacket"]);
+  assert.deepEqual(Array.from(b.gear), ["Pistol"]);
+  assert.deepEqual(Array.from(b.skills.map(k => `${k.skill} ${k.total}`)), ["combat-sense 8", "handguns 10"]);
+  const v = f.view(0);
+  assert.equal(v.health.total, 20);
+  assert.equal(v.canHit, true);
+  assert.equal(v.armor.stops.prot + v.armor.stops.res, 5);
+  assert.deepEqual(Array.from(v.rolls.map(k => `${k.name} ${k.total}`)), ["Handguns 10", "Combat Sense 8"]);
+  // The same values again change nothing and stamp nothing.
+  const stamp = f.t.meta.updated;
+  assert.deepEqual(Array.from(f.set(0, { bod: 4, armor: q8Id("Leather Jacket"), combatSense: 8, attack: { skill: "handguns", total: 10, weapon: "Pistol" } }).changed), []);
+  assert.equal(f.t.meta.updated, stamp);
+});
+
+test("Q8: the pick goes first, so it is the piece worn; a Codex copy owns its block; a PC row is refused", () => {
+  const f = q8Fight("cast");
+  Engine.setCastBlock(f.t, f.rows[0].id, { stats: { BOD: 6 }, armor: ["Eclipse longcoat (weave, PROT 4)", "Denim Jacket (patched)"] });
+  assert.equal(f.view(0).armor.piece.name, "Denim Jacket");
+  f.set(0, { armor: q8Id("Kevlar Vest") });
+  assert.deepEqual(Array.from(f.t.cast[0].block.armor), ["Kevlar Vest", "Eclipse longcoat (weave, PROT 4)"]);
+  assert.equal(f.view(0).armor.piece.name, "Kevlar Vest");
+  assert.equal(f.set(0, { armor: null }).ok, true);
+  assert.deepEqual(Array.from(f.t.cast[0].block.armor), ["Eclipse longcoat (weave, PROT 4)"], "None drops the catalog pieces, never a line the catalog lacks");
+  assert.deepEqual(Array.from(f.set(0, { armor: null }).changed), [], "and nothing is recorded when there was none to drop");
+  // A Codex copy: only the row's own block moves.
+  const t = Engine.newTable("Q8b"), e = Engine.addEncounter(t, { name: "Job" }).id;
+  const pack = { meta: { id: "PK-ABCDEFGH" }, entries: [{ id: "g1", name: "Goon", block: { stats: { BOD: 3 }, skills: [] } }] };
+  const rid = Engine.participantFromEntry(t, e, pack, "g1").id;
+  const before = JSON.stringify(pack);
+  assert.equal(Engine.setRowStats(t, e, rid, { bod: 8, combatSense: 7 }).ok, true);
+  assert.equal(JSON.stringify(pack), before);
+  assert.equal(Engine.encounterView(t, e).rows[0].row.block.stats.BOD, 8);
+  // A PC row is refused.
+  const p = q8Fight("pc");
+  assert.equal(p.set(0, { bod: 4 }).ok, false);
+  assert.equal(p.t.cast.length, 0);
+});
+
+test("Q8: damage already taken stays when HP drops, and garbage changes nothing and never throws", () => {
+  const f = q8Fight("cast");
+  Engine.setCastBlock(f.t, f.rows[0].id, { stats: { BOD: 8 } });
+  Engine.participantDamage(f.t, f.e, f.rows[0].row, 22);
+  assert.equal(f.view(0).health.down, false);
+  f.set(0, { bod: 4 });
+  assert.equal(f.view(0).health.total, 20);
+  assert.equal(f.view(0).health.down, true);
+  assert.equal(f.view(0).row.damage, 22);
+  const g = q8Fight("cast"), before = JSON.stringify(g.t);
+  for (const bad of [{ bod: "x" }, { bod: 0 }, { bod: 2.5 }, { armor: "nope" }, { armor: 7 }, { combatSense: "x" }, { attack: { skill: "dodge", total: 5 } },
+    { attack: { skill: "handguns", total: "x" } }, { attack: "handguns" }, { attack: null }, null, "x", 7, [], {}]) {
+    const r = g.set(0, bad);
+    assert.equal(typeof r.ok, "boolean");
+  }
+  assert.equal(JSON.stringify(g.t), before);
+  assert.equal(Engine.setRowStats(null, "x", "y", { bod: 4 }).ok, false);
+  assert.equal(Engine.setRowStats(g.t, "no", "no", { bod: 4 }).ok, false);
+  assert.equal(Engine.rowStatsView(null, "x", "y").bod, null);
+  // A bad value refuses the whole save: nothing before it is written.
+  assert.equal(g.set(0, { bod: 4, armor: "nope" }).ok, false);
+  assert.equal(JSON.stringify(g.t), before);
+});
+
+test("Q8: the HP list is what BOD gives", () => {
+  const steps = Engine.hpSteps();
+  assert.deepEqual(JSON.parse(JSON.stringify(steps.slice(0, 2))), [{ bod: 1, hp: 5 }, { bod: 2, hp: 10 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(steps.find(s => s.bod === 10))), { bod: 10, hp: 50 });
+  assert.deepEqual(JSON.parse(JSON.stringify(steps.find(s => s.bod === 11))), { bod: 11, hp: 60 });
+  for (const s of steps) assert.equal(Engine.npc({ stats: { BOD: s.bod } }).health.total, s.hp, `BOD ${s.bod}`);
+  // It follows the data: a copy whose hpPerLevel is 7 lists 7, 14, …
+  const alt = loadEngine();
+  alt.D.resources.healthLevels.hpPerLevel = 7;
+  assert.deepEqual(JSON.parse(JSON.stringify(alt.Engine.hpSteps().slice(0, 2))), [{ bod: 1, hp: 7 }, { bod: 2, hp: 14 }]);
+  // Every piece the form lists is one the pipeline wears.
+  for (const a of Engine.bodyArmorChoices()) assert.equal(Engine.encounterArmor({ armor: [a.name] }).piece.id, a.id, a.name);
+  const stops = Engine.bodyArmorChoices().map(a => a.stops);
+  assert.deepEqual(Array.from(stops), [...stops].sort((x, y) => x - y));
+  assert.equal(Engine.bodyArmorChoices().find(a => a.name === "Leather Jacket").stops, 5);
+});

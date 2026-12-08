@@ -5611,7 +5611,7 @@ window.SHADOWS_DATA = {
         "when": [
           "during"
         ],
-        "for": "A fight in progress, in turn order. **Next** (N) moves to whoever acts next; each row has **Hit**, **Hurt** and **Heal**, and **More** adds a Condition or a Delay.",
+        "for": "A fight in progress, in turn order. **Next** (N) moves to whoever acts next; each row has **Hit**, **Hurt** and **Heal**, and **More** adds a Condition, a Delay or quick stats.",
         "words": [
           "round",
           "nextTurn",

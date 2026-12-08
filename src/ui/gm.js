@@ -200,7 +200,7 @@ function undoTableEntry(table, entry){
   rebaseTable();
   table.meta.updated=new Date().toISOString();
   // Drafts over rows that may have moved close; a draft whose record is gone goes with it.
-  S.encDmg=null; S.encHit=null; S.encCond=null; S.encReset=null; S.encWrap=null;
+  S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encReset=null; S.encWrap=null;
   if (S.closeOut && !table.sessions.some(x=>x.id===S.closeOut.id)) S.closeOut=null;
   if (S.intAdd && S.castOpen && !table.cast.some(x=>x.id===S.castOpen)) S.intAdd=null;
   update();
@@ -676,7 +676,7 @@ function paintTonight(){
 function goFight(eid, rowId){
   const here=S.tsection==="encounters" && S.encOpen===eid;
   pickTableTab("encounters"); S.encOpen=eid;
-  if (!here){ S.backFromLine=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encDelay=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ=""; }
+  if (!here){ S.backFromLine=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encDelay=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ=""; }
   scrollPageTop(); update();
   const main=$("main"), row=rowId && main.querySelector(attrSel("data-erow", rowId));
   if (row){ takeFocus(row, true); if (row.scrollIntoView) row.scrollIntoView({ block:"nearest" }); return; }
@@ -877,7 +877,8 @@ function openActivity({ viaKey }={}){
 // included. Find is Engine.tableSearch, computed on every keystroke and stored nowhere;
 // S.findQ is the search as typed, S.jotDraft an unsaved jot, and both go with the table.
 // The field is never redrawn while typing: the results below it are.
-const FIND_KINDS = [["cast", "Cast"], ["session", "Sessions"], ["interaction", "Lines"], ["thread", "Threads"], ["note", "Notes"], ["encounter", "Encounters"], ["place", "Places"], ["faction", "Factions"], ["clock", "Clocks"], ["seat", "Players"]];
+// [kind, the group's label, one hit's kind]: a name match says what it is in the singular (Decision 337).
+const FIND_KINDS = [["cast", "Cast", "Cast member"], ["session", "Sessions", "Session"], ["interaction", "Lines", "Line"], ["thread", "Threads", "Thread"], ["note", "Notes", "Note"], ["encounter", "Encounters", "Encounter"], ["place", "Places", "Place"], ["faction", "Factions", "Faction"], ["clock", "Clocks", "Clock"], ["seat", "Players", "Player"]];
 const findFieldLabel = f => f.indexOf("journal.")===0 ? (JOURNAL.find(j=>"journal."+j[0]===f) || [0, f])[1] : f;
 const findSnipHtml = s => `${esc(s.before)}<mark>${esc(s.hit)}</mark>${esc(s.after)}`;
 function findResultsHtml(q){
@@ -887,7 +888,7 @@ function findResultsHtml(q){
   // A hit whose title is a name match leads, in a group of its own, each keeping its kind; the kinds then hold the rest (Decision 336).
   const hitHtml = (h, kind) => `<li><button type="button" class="find-hit" data-fkind="${esc(h.kind)}" data-fid="${esc(h.id)}" data-ffield="${esc(h.field)}"><span class="find-title">${esc(h.title)}</span>${kind ? ` <span class="find-kind">${esc(kind)}</span>` : ""}
         <span class="find-field">${esc(findFieldLabel(h.field))}</span> <span class="find-snip">${findSnipHtml(h.snip)}</span></button></li>`;
-  const names=hits.filter(h=>h.name), lead = names.length ? `<h3 class="find-h">Name matches <span class="find-n">${names.length}</span></h3><ul class="find-list find-names">${names.map(h=>hitHtml(h, (FIND_KINDS.find(k=>k[0]===h.kind)||[0, h.kind])[1])).join("")}</ul>` : "";
+  const names=hits.filter(h=>h.name), lead = names.length ? `<h3 class="find-h">Name matches <span class="find-n">${names.length}</span></h3><ul class="find-list find-names">${names.map(h=>hitHtml(h, (FIND_KINDS.find(k=>k[0]===h.kind)||[0, 0, h.kind])[2])).join("")}</ul>` : "";
   return lead + FIND_KINDS.map(([kind, label])=>{
     const of=hits.filter(h=>h.kind===kind && !h.name);
     return of.length ? `<h3 class="find-h">${esc(label)} <span class="find-n">${of.length}</span></h3><ul class="find-list">${of.map(h=>hitHtml(h)).join("")}</ul>` : "";
@@ -944,7 +945,7 @@ function openFound(kind, id, field){
     const c=(t.clocks||[]).find(x=>x && x.id===id), on=c && c.on, owner=on && (on.kind==="faction" || on.kind==="place" || on.kind==="encounter") ? on.id : null;
     if (!owner) return;
     if (on.kind==="encounter"){
-      S.tsection="encounters"; S.encOpen=owner; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encDelay=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
+      S.tsection="encounters"; S.encOpen=owner; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encDelay=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
       update(); land(attrSel("data-clock", id) + " [data-clockname]") || land("[data-enc-h]") || land("[data-enc-title]") || land("h1");
       return;
     }
@@ -953,7 +954,7 @@ function openFound(kind, id, field){
     land(attrSel("data-clock", id) + " [data-clockname]") || land(attrSel("data-cline", id)) || land(on.kind==="place" ? "[data-ptitle]" : "[data-ftitle]");
   }
   else if (kind==="encounter"){
-    S.tsection="encounters"; S.encOpen=id; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
+    S.tsection="encounters"; S.encOpen=id; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
     update(); land("[data-enc-h]") || land("[data-esrc], [data-efinish]:not([disabled]), [data-enext]") || land("[data-enc-title]") || land("h1");
   }
 }
@@ -1438,7 +1439,7 @@ function bindFightLinks(main){
     if (!encList().some(e=>e.id===enc)) return;
     S.backFromLine={ line, enc, key, tsection:S.tsection, castOpen:S.castOpen, castView:S.castView, castFrom:S.castFrom, backEnc:S.backEnc, backSess:S.backSess,
       backClose:S.backClose, backCity:S.backCity, placeOpen:S.placeOpen, placeRoute:S.placeRoute, sessOpen:S.sessOpen, castQ:S.castQ, closeView:S.closeOut ? S.closeOut.view : false };
-    S.intEdit=null; S.tsection="encounters"; S.encOpen=enc; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
+    S.intEdit=null; S.tsection="encounters"; S.encOpen=enc; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
     scrollPageTop(); update();
     const h=$("main").querySelector("[data-enc-h]"); if (h) takeFocus(h, true);
   });
@@ -4157,6 +4158,23 @@ function encCondFormHtml(v){
     <div class="enc-condbtns"><button class="btn sm primary" data-econd-add>Add</button><button class="btn sm" data-econd-cancel>Cancel</button></div>
     ${d.err ? `<p class="enc-err" role="alert">${esc(d.err)}</p>` : ""}</div>`;
 }
+// Quick stats (Decision 337): HP, armor, Combat Sense and one attack, each filled from the block the row reads.
+// Only a field the GM changed is saved. HP is a list because the block derives Health from BOD.
+function encStatsHtml(v, e){
+  const rid=esc(v.row.id), cur=Engine.rowStatsView(S.table, e.id, v.row.id), steps=Engine.hpSteps();
+  const hpOpts=steps.map(x=>[x.bod, x.hp]);
+  if (cur.bod!==null && !steps.some(x=>x.bod===cur.bod) && cur.hp!==null) hpOpts.push([cur.bod, cur.hp]);
+  const atks=D.skills.filter(k=>k.attack===true), a=cur.attack;
+  return `<form class="enc-stats" data-estatsform="${rid}" aria-label="Quick stats for ${esc(v.label)}">
+    <label class="field"><span>HP</span><select data-estats-bod><option value="">—</option>${hpOpts.map(([bod, hp])=>`<option value="${bod}"${bod===cur.bod ? " selected" : ""}>HP ${hp}</option>`).join("")}</select></label>
+    <label class="field"><span>Armor</span><select data-estats-armor><option value="">None from the catalog</option>${Engine.bodyArmorChoices().map(x=>`<option value="${esc(x.id)}"${x.id===cur.armor ? " selected" : ""}>${esc(x.name)} · stops ${x.stops}</option>`).join("")}</select></label>
+    <label class="field"><span>Combat Sense</span><input type="number" step="1" inputmode="numeric" data-estats-cs value="${numAttr(cur.combatSense)}"></label>
+    <div class="enc-stats-atk" role="group" aria-label="Attack">
+      <label class="field"><span>Attack</span><select data-estats-atk><option value="">—</option>${atks.map(k=>`<option value="${esc(k.id)}"${a && a.skill===k.id ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select></label>
+      <label class="field"><span>Total</span><input type="number" step="1" inputmode="numeric" data-estats-atkn value="${numAttr(a ? a.total : null)}"></label>
+      <label class="field enc-stats-weapon"><span>Weapon (optional)</span><input type="text" data-estats-weapon value="" autocomplete="off"></label></div>
+    <div class="enc-condbtns"><button class="btn sm primary" type="submit">Save</button><button class="btn sm" type="button" data-estatscancel>Cancel</button></div></form>`;
+}
 function encRowHtml(v, e, sides){
   const r=v.row, id=esc(r.id), ended=e.status==="ended", running=e.status==="running", seat=!!v.seat, pc=r.kind==="pc" && !seat;
   const ref = r.kind==="entry" && v.from && v.from.packId ? (()=>{
@@ -4178,13 +4196,16 @@ function encRowHtml(v, e, sides){
   // A Down row offers no Hit unless it's Dying, when a hit is a Death Mark. The rest is under More.
   const dying = v.conditions.some(c=>c.id==="dying"), hitOn = v.canHit && (!v.health.down || dying);
   const take = lead => `<button class="btn sm${lead ? " primary" : ""}" data-edmg="${id}|1">Hurt</button>`;
+  // Quick stats (Decision 337): a cast member's or a Codex copy's row, never a PC's, and not one whose member is gone.
+  const statsOpen = !pc && !seat && r.kind!=="pc" && !v.gone;
   const acts = ended ? "" : `<div class="enc-acts">
-      ${waiting && !r.out ? `<button class="btn sm" data-eacnow="${id}">Act now</button>` : ""}${!v.canHit ? take(true) : hitOn ? `<button class="btn sm primary" data-ehit="${id}">Hit</button>` : ""}<button class="btn sm" data-edmg="${id}|-1">Heal</button>
+      ${waiting && !r.out ? `<button class="btn sm" data-eacnow="${id}">Act now</button>` : ""}${!v.canHit ? take(true) : hitOn ? `<button class="btn sm primary" data-ehit="${id}">Hit</button>` : ""}${statsOpen && v.health.total===null ? `<button class="btn sm" data-estats="${id}|top">Stats</button>` : ""}<button class="btn sm" data-edmg="${id}|-1">Heal</button>
       <details class="enc-more" data-emore="${id}"${S.encMore && S.encMore[r.id] ? " open" : ""}><summary>More</summary>
         <div class="enc-more-grp" data-emore-grp="play" role="group" aria-labelledby="emg-play-${id}"><p class="enc-more-h" id="emg-play-${id}">Play</p>
           <div class="enc-more-acts">${v.canHit ? take(false) : ""}<button class="btn sm" data-econdopen="${id}">Add a Condition</button>${running && v.active ? `<button class="btn sm" data-edelay-open="${id}">Delay</button>` : ""}</div></div>
         <div class="enc-more-grp" data-emore-grp="setup" role="group" aria-labelledby="emg-setup-${id}"><p class="enc-more-h" id="emg-setup-${id}">Setup</p>
           ${r.kind==="cast" ? "" : `<label class="field"><span>Name</span><input type="text" data-ename="${id}" value="${esc(r.name)}" autocomplete="off"></label>`}
+          ${statsOpen ? `<button class="btn sm" data-estats="${id}|more">Quick stats</button>` : ""}
           ${csText ? num("data-eorder", r.order, "Combat Sense") : ""}
           <div class="form-toggle" role="group" aria-label="${esc(v.label)}">
             <button type="button" data-elast="${id}" class="${r.last?"on":""}" aria-pressed="${r.last}">Goes last</button>
@@ -4194,6 +4215,7 @@ function encRowHtml(v, e, sides){
     ${S.encDmg && S.encDmg.row===r.id ? `<form class="enc-dmg" data-edmgform="${id}">
         <input type="number" min="0" step="1" inputmode="numeric" data-edmgn aria-label="${S.encDmg.sign>0?"HP lost":"HP healed"}">
         <button class="btn sm primary" type="submit">OK</button><button class="btn sm" type="button" data-edmgcancel>Cancel</button></form>` : ""}
+    ${S.encStats && S.encStats.row===r.id && statsOpen ? encStatsHtml(v, e) : ""}
     ${S.encHit && S.encHit.row===r.id && v.canHit ? encHitHtml(v) : ""}
     ${S.encCond && S.encCond.row===r.id ? encCondFormHtml(v) : ""}
     ${S.encDelay && S.encDelay.row===r.id && v.active ? `<form class="enc-dmg" data-edelayform="${id}">
@@ -4338,9 +4360,13 @@ function encPickHtml(e){
   const q=foldName(S.encQ);
   const inIt=new Set(e.rows.filter(r=>r.cast).map(r=>r.cast.id));
   const members=Engine.castFilter(S.table, { q:S.encQ||"", status:"all" });
+  // Decision 337: a name nobody in the cast has makes a new NPC, in the fight, with its quick stats open.
+  const typed=(S.encQ||"").trim(), makes=q.length>=2 && !members.some(n=>foldName(n.name)===q);
+  const make=makes ? `<ul class="roster-list"><li class="roster-card enc-pickrow"><span class="enc-name">New NPC: "${esc(typed)}"</span>
+      <button class="btn sm" data-enc-newnpc aria-label="Add a new NPC named ${esc(typed)}">Add</button></li></ul>` : "";
   return `<div data-encpicklist>${members.length ? `<ul class="roster-list">${members.map(n=>`<li class="roster-card enc-pickrow"><span class="enc-name">${esc(n.name.trim() || "Unnamed")}</span>
       ${inIt.has(n.id) ? `<span class="step-note">Already in</span>` : `<button class="btn sm" data-enc-addcast="${esc(n.id)}" aria-label="Add ${esc(n.name.trim() || "Unnamed")}">Add</button>`}</li>`).join("")}</ul>`
-    : `<p class="step-note">${q ? "No one matches." : "No one in the cast yet."}</p>`}</div>`;
+    : `<p class="step-note">${q ? "No one matches." : "No one in the cast yet."}</p>`}${make}</div>`;
 }
 // From the Codex (Decision 211): the slotted packs' entries and groups, from two characters, 25 at most.
 const CODEX_SHOWN = 25;
@@ -4531,7 +4557,7 @@ function bindEncounters(main){
     if (box && row) box.innerHTML=encWrapSentence(row, e, u.crew);
   };
   const open = id => {
-    S.backFromLine=null; S.encOpen=id; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encDelay=null; S.clockEdit=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
+    S.backFromLine=null; S.encOpen=id; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.encDelay=null; S.clockEdit=null; S.encPick=false; S.encQ=""; S.encCodex=false; S.encCodexQ="";
     scrollPageTop(); redraw();
     const e=encOpenNow(); if (!e) return;
     if (e.status==="planned") focus("[data-enc-title]");
@@ -4594,22 +4620,22 @@ function bindEncounters(main){
     "data-enc-open": b => open(b.dataset.encOpen),
     "data-enc-back": () => { const r=backFromLineNow();
       if (r){
-        S.backFromLine=null; S.encOpen=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.intEdit=null;
+        S.backFromLine=null; S.encOpen=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; S.intEdit=null;
         Object.assign(S, { tsection:r.tsection, castOpen:r.castOpen, castView:r.castView, castFrom:r.castFrom, backEnc:r.backEnc, backSess:r.backSess, backClose:r.backClose, backCity:r.backCity||null, placeOpen:r.placeOpen||null, placeRoute:r.placeRoute||null, sessOpen:r.sessOpen, castQ:r.castQ });
         if (S.closeOut) S.closeOut.view=r.closeView;
         scrollPageTop(); update();
         const link=$("main").querySelector(attrSel("data-eopenline", r.key)); if (link) link.focus(); else { const h=$("main").querySelector("h1"); if (h) takeFocus(h, true); }
         return;
       }
-      const id=S.encOpen; S.encOpen=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; scrollPageTop(); redraw(); focus(attrSel("data-enc-open", id)) || focus("[data-enc-new]"); },
+      const id=S.encOpen; S.encOpen=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; scrollPageTop(); redraw(); focus(attrSel("data-enc-open", id)) || focus("[data-enc-new]"); },
     "data-enc-start": () => { const r=Engine.startEncounter(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encReset=null; tableChange(()=>{}); focus("[data-enext]"); toActive(); },
     "data-enc-end": () => { const e=encOpenNow(), t=Engine.encounterTitle(e);
-      if (e.status==="running"){ S.encWrap={ enc:e.id, rows:{}, diff:"", err:"" }; S.encDmg=null; S.encHit=null; S.encCond=null; redraw(); focus("[data-ew-h]"); return; }
+      if (e.status==="running"){ S.encWrap={ enc:e.id, rows:{}, diff:"", err:"" }; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-ew-h]"); return; }
       askFirst({ title:`End ${t}?`, text:"It's kept, read-only, under Past encounters.", yes:"End it", danger:false, then(){
-        const id=eid(); S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; change(()=>Engine.endEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
+        const id=eid(); S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; change(()=>Engine.endEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
     "data-enc-del": () => { const e=encOpenNow(), t=Engine.encounterTitle(e), n=Engine.clocksOn(S.table, { kind:"encounter", id:e.id }).length;
       askFirst({ title:`Delete ${t}?`, text:n ? `It and its ${n} ${n===1 ? "clock" : "clocks"} go. Undo brings ${n===1 ? "it" : "them"} back, from the toast or ⋮ → Activity.` : UNDO_ASK, yes:"Delete", then(){
-        const id=eid(); S.clockEdit=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; change(()=>Engine.removeEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
+        const id=eid(); S.clockEdit=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; change(()=>Engine.removeEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
     "data-ew-cancel": () => { S.encWrap=null; redraw(); focus("[data-enc-end]"); },
     "data-ew-end": () => { const e=encOpenNow(), w=Engine.encounterWrapUp(S.table, e.id), rows={};
       for (const u of w.rows){
@@ -4618,7 +4644,7 @@ function bindEncounters(main){
       }
       const id=e.id, title=Engine.encounterTitle(e), r=Engine.endEncounter(S.table, id, { rows }, packsMemo);
       if (!r.ok){ S.encWrap.err=r.why; redraw(); focus("[data-ew-end]"); return; }
-      S.encWrap=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; tableChange(()=>{}, true, `Ended ${title}`); focus("[data-enc-new]"); },
+      S.encWrap=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; tableChange(()=>{}, true, `Ended ${title}`); focus("[data-enc-new]"); },
     "data-enext": next,
     "data-eopen-kind": b => { const k=b.dataset.eopenKind, cur=encOpenNow().opening; openingWrite(k==="none" ? null : { kind:k, side:cur ? cur.side : "crew" }); focus(attrSel("data-eopen-kind", k)); },
     "data-eopen-side": b => { const cur=encOpenNow().opening; if (!cur) return; openingWrite({ kind:cur.kind, side:b.dataset.eopenSide }); focus(attrSel("data-eopen-side", b.dataset.eopenSide)); },
@@ -4629,7 +4655,7 @@ function bindEncounters(main){
     "data-eobj": b => { const id=b.dataset.eobj; let on;
       const r=planTyped(d=>{ on=!d.beyond.includes(id); d.beyond=on ? d.beyond.concat([id]) : d.beyond.filter(x=>x!==id); }, false);
       if (r && r.ok){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); } b.focus(); },
-    "data-edelay-open": b => { keepMore(b); S.encDelay={ row:b.dataset.edelayOpen }; S.encDmg=null; S.encHit=null; S.encCond=null; redraw(); focus("[data-edelay-until]"); },
+    "data-edelay-open": b => { keepMore(b); S.encDelay={ row:b.dataset.edelayOpen }; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-edelay-until]"); },
     "data-edelaycancel": () => { const row=S.encDelay && S.encDelay.row; S.encDelay=null; redraw(); focus(attrSel("data-edelay-open", row)); },
     "data-eacnow": b => { const r=Engine.actNow(S.table, eid(), b.dataset.eacnow); if (!r.ok){ notice(r.why); return; } S.encDelay=null; tableChange(()=>{}); focus(attrSel("data-erow", b.dataset.eacnow)); toActive(); },
     "data-eby": b => { if (b.dataset.eby===encOpenNow().by){ focus(attrSel("data-eby", b.dataset.eby)); return; } const r=Engine.editEncounter(S.table, eid(), { by:b.dataset.eby }); if (!r.ok){ notice(r.why); return; } tableChange(()=>{}); focus(attrSel("data-eby", b.dataset.eby)); },
@@ -4668,11 +4694,19 @@ function bindEncounters(main){
     "data-eopenseat": b => { const tag=b.dataset.eopenseat; if (!Engine.seatView(S.table, tag)) return;
       S.backEnc=eid(); S.tsection="players"; openSeat(tag); },
     "data-eopenentry": b => openThreat(b.dataset.eopenentry, null, null, eid()),
-    "data-edmg": b => { keepMore(b); const [row, sign]=b.dataset.edmg.split("|"); S.encDmg={ row, sign:+sign }; S.encHit=null; S.encCond=null; redraw(); focus("[data-edmgn]"); },
+    // Quick stats (Decision 337): one form at a time, opened from Stats beside Hurt or from More's Setup.
+    "data-estats": b => { keepMore(b); const [row, from]=b.dataset.estats.split("|"); S.encStats={ row, from }; S.encDmg=null; S.encHit=null; S.encCond=null; S.encDelay=null; redraw(); focus("[data-estats-bod]"); },
+    "data-estatscancel": () => closeStats(),
+    "data-enc-newnpc": () => { const name=(S.encQ||"").trim(); if (foldName(name).length<2) return;
+      const m=Engine.addCastMember(S.table, { name }), r=Engine.addParticipant(S.table, eid(), { kind:"cast", id:m.id });
+      if (!r.ok){ Engine.removeCastMember(S.table, m.id); notice(r.why); return; }
+      S.encStats={ row:r.id, from:"top" }; S.encDmg=null; S.encHit=null; S.encCond=null; S.encDelay=null; S.encPick=false; S.encQ="";
+      tableChange(()=>{}, true, `New NPC: ${name}`); focus("[data-estats-bod]"); },
+    "data-edmg": b => { keepMore(b); const [row, sign]=b.dataset.edmg.split("|"); S.encDmg={ row, sign:+sign }; S.encHit=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-edmgn]"); },
     "data-ehit": b => { S.encHit=encHitNew(b.dataset.ehit);
       // Decision 266: a seat's running power starts its Natural Armor box ticked, as on the player's own sheet.
       const hr=encHitRow(); if (encSeatOn(hr)){ const copyCh=Engine.rowCharacter(S.table, S.encOpen, hr.id); S.encHit.nat=runningNatural(copyCh); S.encHit.pw=Object.fromEntries(Engine.hitAnswers(copyCh).immune.map(x=>[x.id, true])); }
-      S.encDmg=null; S.encCond=null; redraw(); focus("[data-ehit-damage]"); },
+      S.encDmg=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-ehit-damage]"); },
     "data-ehit-cancel": () => { const row=S.encHit.row; S.encHit=null; redraw(); focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|-1`)); },
     "data-ehit-cat": b => { const d=S.encHit; d.cat=b.dataset.ehitCat; d.conds={}; d.shock=""; d.atZero=""; d.err=""; redraw(); focus(attrSel("data-ehit-cat", d.cat)); },
     "data-ehit-ap": () => { const d=S.encHit; d.ap=!d.ap; d.err=""; redraw(); focus("[data-ehit-ap]"); },
@@ -4689,12 +4723,12 @@ function bindEncounters(main){
       }
       applyHitNow(); },
     "data-edmgcancel": () => { const row=S.encDmg && S.encDmg.row, sign=S.encDmg ? S.encDmg.sign : 1; S.encDmg=null; redraw(); focus(attrSel("data-edmg", `${row}|${sign}`)); },
-    "data-econdopen": b => { keepMore(b); S.encCond={ row:b.dataset.econdopen, id:"", loc:"", source:"", rounds:"", err:"" }; S.encDmg=null; S.encHit=null; redraw(); focus("[data-econd-id]"); },
-    "data-econd-cancel": () => { const row=S.encCond.row; S.encCond=null; redraw(); focus(attrSel("data-econdopen", row)); },
+    "data-econdopen": b => { keepMore(b); S.encCond={ row:b.dataset.econdopen, id:"", loc:"", source:"", rounds:"", err:"" }; S.encDmg=null; S.encHit=null; S.encStats=null; redraw(); focus("[data-econd-id]"); },
+    "data-econd-cancel": () => { const row=S.encCond.row; S.encCond=null; S.encStats=null; redraw(); focus(attrSel("data-econdopen", row)); },
     "data-econd-add": () => { const d=S.encCond, rowId=d.row, rounds=d.rounds.trim();
       const r=Engine.participantAddCondition(S.table, eid(), rowId, { id:d.id, location:d.loc, source:d.source, rounds:rounds==="" ? null : rounds });
       if (!r.ok){ d.err=r.why; redraw(); focus("[data-econd-add]"); return; }
-      S.encCond=null; tableChange(()=>{});
+      S.encCond=null; S.encStats=null; tableChange(()=>{});
       const chips=$("main").querySelectorAll(`${attrSel("data-erow", rowId)} .enc-cond [data-tip]`);
       if (chips.length) chips[chips.length-1].focus(); else focus(attrSel("data-econdopen", rowId)); },
     "data-econdrm": b => { const [row, i]=b.dataset.econdrm.split("|"); change(()=>Engine.participantRemoveCondition(S.table, eid(), row, +i)); focus(attrSel("data-econdopen", row)); },
@@ -4719,6 +4753,31 @@ function bindEncounters(main){
     "data-eturn": (el, ev) => { if (ev.target.closest("button, input, select, label, a, summary")) return;
       const r=Engine.setTurn(S.table, eid(), el.dataset.eturn); if (!r.ok){ notice(r.why); return; } tableChange(()=>{}); toActive(); },
   };
+  // Cancel, and Esc in the form: the row is as it was, and focus goes back to the button that opened the form.
+  function closeStats(){ const d=S.encStats; if (!d) return; S.encStats=null; redraw();
+    focus(attrSel("data-estats", `${d.row}|${d.from}`)) || focus(attrSel("data-estats", `${d.row}|top`)) || focus(attrSel("data-estats", `${d.row}|more`)); }
+  // Save writes what the GM changed, never the whole form (Decision 337): a field left as it was isn't sent.
+  function saveStats(sf){
+    const row=sf.dataset.estatsform, cur=Engine.rowStatsView(S.table, eid(), row), q=sel=>sf.querySelector(sel), f={};
+    const fail = why => { let p=sf.querySelector(".enc-err"); if (!p){ p=document.createElement("p"); p.className="enc-err"; p.setAttribute("role", "alert"); sf.appendChild(p); } p.textContent=why; };
+    // HP is changed only against the option the form opened on: a BOD the list can't show (BOD 0) opens as "—" and stays.
+    const bodSel=q("[data-estats-bod]"), bodRaw=bodSel.value, bodWas=([...bodSel.options].find(o=>o.defaultSelected) || { value:"" }).value;
+    if (bodRaw!==bodWas) f.bod=bodRaw==="" ? null : Number(bodRaw);
+    const armor=q("[data-estats-armor]").value || null;
+    if (armor!==cur.armor) f.armor=armor;
+    const csRaw=q("[data-estats-cs]").value.trim();
+    if (csRaw==="" ? cur.combatSense!==null : Number(csRaw)!==cur.combatSense) f.combatSense= csRaw==="" ? null : csRaw;
+    const skill=q("[data-estats-atk]").value, totalRaw=q("[data-estats-atkn]").value.trim(), weapon=q("[data-estats-weapon]").value.trim(), was=cur.attack;
+    if (skill!=="" && (!was || was.skill!==skill || totalRaw==="" || Number(totalRaw)!==was.total || weapon)) f.attack={ skill, total:totalRaw, weapon };
+    else if (skill==="" && (weapon || totalRaw!=="") && !was){ fail("Pick the attack first."); focus("[data-estats-atk]"); return; }
+    if (!Object.keys(f).length){ closeStats(); return; }
+    const r=Engine.setRowStats(S.table, eid(), row, f);
+    if (!r.ok){ fail(r.why); return; }
+    if (!r.changed.length){ closeStats(); return; }
+    const named=Engine.encounterView(S.table, eid(), packsMemo).rows.find(x=>x.row.id===row), who=named && String(named.label||"").trim() || "a row";
+    S.encStats=null; tableChange(()=>{}, true, `${who}: ${r.changed.join(", ")}`);
+    focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|1`)) || focus(attrSel("data-estats", `${row}|more`));
+  }
   function addPlayer(){
     const input=$("main").querySelector("[data-enc-pname]"); if (!input || !input.value.trim()) return;
     const r=Engine.addParticipant(S.table, eid(), { kind:"pc", name:input.value });
@@ -4741,8 +4800,15 @@ function bindEncounters(main){
     }
   };
   // Typed fields save on change; a number field that can't be a whole number shows what was stored (the redraw).
+  // The quick-stats form keeps its draft on S.encStats, as the Condition form's lives on S.encCond, so a redraw (Next, Act now, an Undo of something else) refills what was typed.
+  const STATS_FIELDS = ["bod", "armor", "cs", "atk", "atkn", "weapon"];
+  const statsDraft = el => { const f=el.closest("[data-estatsform]"); if (!f || !S.encStats) return false;
+    S.encStats.draft=Object.fromEntries(STATS_FIELDS.map(k=>[k, f.querySelector(`[data-estats-${k}]`).value])); return true; };
+  { const f=main.querySelector("[data-estatsform]"), dr=S.encStats && S.encStats.draft;
+    if (f && dr) for (const k of STATS_FIELDS) f.querySelector(`[data-estats-${k}]`).value=dr[k]; }
   main.onchange = ev => {
     const el=ev.target, d=el.dataset;
+    if (statsDraft(el)) return;
     keepMore(el);   // a field changed inside More leaves it open through the redraw
     const row = (key, f) => { edit(el.dataset[key], f(el.value)); focus(attrSel(`data-${key.replace(/[A-Z]/g, c=>"-"+c.toLowerCase())}`, el.dataset[key])); };
     if ("eplan" in d || "eadv" in d) planKey(el);
@@ -4771,6 +4837,7 @@ function bindEncounters(main){
   };
   main.oninput = ev => {
     const el=ev.target, d=el.dataset;
+    if (statsDraft(el)) return;
     if ("encTitle" in d) tableChange(()=>Engine.editEncounter(S.table, eid(), { name:el.value }), false);
     else if ("eplan" in d || "eadv" in d) planKey(el);
     else if ("ewText" in d) encWrapDraft(d.ewText).text=el.value;
@@ -4798,6 +4865,8 @@ function bindEncounters(main){
       if (r.reset) focus("[data-esrc]") || focus("[data-efinish]"); else { focus("[data-enext]"); toActive(); }
       return;
     }
+    const sf=ev.target.closest("[data-estatsform]");
+    if (sf){ ev.preventDefault(); saveStats(sf); return; }
     const f=ev.target.closest("[data-edmgform]"); if (!f) return;
     ev.preventDefault();
     const row=f.dataset.edmgform, sign=S.encDmg ? S.encDmg.sign : 1, raw=f.querySelector("[data-edmgn]").value.trim();
@@ -4809,6 +4878,7 @@ function bindEncounters(main){
     S.encDmg=null; tableChange(()=>{}, true, sign>0 ? `${who} lost ${Number(raw)}` : `Healed ${who} ${Number(raw)}`); focus(attrSel("data-edmg", `${row}|${sign}`));
   };
   main.onkeydown = ev => {
+    if (ev.key==="Escape" && ev.target.closest("[data-estatsform]")){ ev.preventDefault(); closeStats(); return; }
     if (ev.key==="Enter" && ev.target.matches("[data-enc-pname]")){ ev.preventDefault(); addPlayer(); }
     else if (ev.key==="Enter" && ev.target.matches("[data-econd-src], [data-econd-rounds]")){ ev.preventDefault(); act["data-econd-add"](); }
     else if (ev.key==="Enter" && ev.target.matches("[data-ehit-damage], [data-ehit-from]")){ ev.preventDefault(); const b=main.querySelector("[data-ehit-apply]"); if (b && !b.disabled) act["data-ehit-apply"](); }
