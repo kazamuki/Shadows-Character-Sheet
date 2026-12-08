@@ -56,7 +56,7 @@ every number is correct, and the player or GM has to go and get it.
 | Q6 | HP that never scrolls away ([order](playtest-usability/Q6-hp-that-never-scrolls-away.md), approved 2026-12-07; QQ32–QQ35 all Default) — **built, Decision 335, released in 0.89.0** | PT6 | `layout` (a shape first) | Rule or shape | Q5 |
 | Q7 | An NPC's rolls on its row, and the first table's bugs ([order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md), approved 2026-12-07; QQ36–QQ40 all Default) — **built, Decision 336, app 0.90.0** | PT11, PT12, PT13 (GM mode's half) | `layout`, `harden` | Rule or shape (light: the row's rolls and its verb, superseding 269 in part) + Fix | Q4 (the HP scale) |
 | Q8 | Quick stats from the fight ([order](playtest-usability/Q8-quick-stats-from-the-fight.md), drafted 2026-12-07, approved with QQ41–QQ45 all Default; **built in 0.91.0, Decision 337**) | PT10 | `shape`, then `onboard` | Rule or shape (no schema move under the defaults) | Q7 |
-| Q9 | Measure it | — | `critique` ×3 | Docs | all |
+| Q9 | Measure it ([order](playtest-usability/Q9-measure-it.md), drafted 2026-12-07, revised after the playtest; QQ47–QQ50 Default, QQ46 (the close-out's order) waits on Ken) | — | `critique` ×3 | Docs | all |
 
 **Three tracks, run in order.** The wizard (Q1 → Q2 → Q3), the sheet (Q4 → Q5 → Q6) and GM mode (Q7 → Q8) touch
 different files for the most part and could run at once, but Ken will work them **one at a time, Q1 to Q8, over the
@@ -243,6 +243,7 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
 *QQ32–QQ35 are Q6's, in [its order](playtest-usability/Q6-hp-that-never-scrolls-away.md) §4.*
 *QQ36–QQ40 are Q7's, in [its order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md) §4.*
 *QQ41–QQ45 are Q8's, in [its order](playtest-usability/Q8-quick-stats-from-the-fight.md) §4.*
+*QQ46–QQ50 are Q9's, in [its order](playtest-usability/Q9-measure-it.md) §4.*
 
 ## 6. Adding a session
 
