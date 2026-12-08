@@ -1,7 +1,7 @@
 # Work order Q5 — What do I roll
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q5. Finding **PT8** of
-[the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): on a phone Stealth is four screens down
+[the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): on a phone Stealth is four screens down
 Skills, its "1d10 + 12" is about its label's size, a spell card shows "TN 7 · TH 1" and never the dice, and a check
 below zero reads "1d10 + -1".
 

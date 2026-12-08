@@ -1,13 +1,14 @@
 # Plan — Usable at the first open playtest
 
-**Status:** **proposed 2026-12-03** by Claude (Opus), from the 2026-12-03 audit. **§5 answered by Ken the same day**
+**Status:** **closed 2026-12-07, kept as history.** All nine sessions built (Q1–Q8 in 0.86.0–0.91.0, Q9 the
+close); released as 0.89.0 and 0.91.0; the close is §7. Proposed 2026-12-03 by Claude (Opus), from the 2026-12-03 audit. **§5 answered by Ken the same day**
 (QQ2, QQ3 and QQ12 his own way, the rest Default); approved when he merges it. Ken and Deighton play the first
 playtest on **2026-12-07**. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are
-`Q`_n_ (Q for quick to use: the letters before it were taken) and its questions `QQ`_n_ (§5). Its orders will be in
-`plans/playtest-usability/`.
-**Covers:** every pre-playtest finding of [`../audits/2026-12-03_playtest-usability-audit.md`](../audits/2026-12-03_playtest-usability-audit.md):
+`Q`_n_ (Q for quick to use: the letters before it were taken) and its questions `QQ`_n_ (§5). Its orders are in
+`plans/archive/playtest-usability/`.
+**Covers:** every pre-playtest finding of [`../../audits/2026-12-03_playtest-usability-audit.md`](../../audits/2026-12-03_playtest-usability-audit.md):
 the ten fixes (PT1–PT4, PT7–PT9, PT11–PT13) and the three proposals (PT5, PT6, PT10). PT14–PT21 are held (§4).
-**The yardstick:** `../../PRODUCT.md`, *The usability yardstick* (Ken, 2026-12-03). Every order's *Done when* is
+**The yardstick:** `../../../PRODUCT.md`, *The usability yardstick* (Ken, 2026-12-03). Every order's *Done when* is
 written against it.
 **Sources:** `src/ui/wizard.js`, `src/ui/sheet.js`, `src/ui/gm.js`, `src/ui/shared.js`, `src/ui/app.js`,
 `src/engine/engine.js` (`validate`, `encounterTitle`, the encounter rows), `src/styles/shadows.css`, `DESIGN.md`;
@@ -56,7 +57,7 @@ every number is correct, and the player or GM has to go and get it.
 | Q6 | HP that never scrolls away ([order](playtest-usability/Q6-hp-that-never-scrolls-away.md), approved 2026-12-07; QQ32–QQ35 all Default) — **built, Decision 335, released in 0.89.0** | PT6 | `layout` (a shape first) | Rule or shape | Q5 |
 | Q7 | An NPC's rolls on its row, and the first table's bugs ([order](playtest-usability/Q7-an-npcs-rolls-on-its-row.md), approved 2026-12-07; QQ36–QQ40 all Default) — **built, Decision 336, app 0.90.0** | PT11, PT12, PT13 (GM mode's half) | `layout`, `harden` | Rule or shape (light: the row's rolls and its verb, superseding 269 in part) + Fix | Q4 (the HP scale) |
 | Q8 | Quick stats from the fight ([order](playtest-usability/Q8-quick-stats-from-the-fight.md), drafted 2026-12-07, approved with QQ41–QQ45 all Default; **built in 0.91.0, Decision 337**) | PT10 | `shape`, then `onboard` | Rule or shape (no schema move under the defaults) | Q7 |
-| Q9 | Measure it ([order](playtest-usability/Q9-measure-it.md), drafted 2026-12-07, revised after the playtest; QQ47–QQ50 Default, QQ46 (the close-out's order) waits on Ken) | — | `critique` ×3 | Docs | all |
+| Q9 | Measure it ([order](playtest-usability/Q9-measure-it.md), drafted 2026-12-07, revised after the playtest; QQ46–QQ50 all Default) — **built**: the playtest's account, three critiques, [the feedback audit](../../audits/2026-12-07_playtest-feedback-audit.md) (#449), the 0.91.0 release (#450), the packaging sheet and this close | — | `critique` ×3 | Docs | all |
 
 **Three tracks, run in order.** The wizard (Q1 → Q2 → Q3), the sheet (Q4 → Q5 → Q6) and GM mode (Q7 → Q8) touch
 different files for the most part and could run at once, but Ken will work them **one at a time, Q1 to Q8, over the
@@ -182,20 +183,21 @@ Encounters tab, and the row shows HP, Combat Sense and the attack.
 
 ### Q9 — Measure it
 
-In three steps (QQ12):
-1. **The 2026-12-07 playtest.** Ken and Deighton play on what the sessions have merged by then. Before it, a
-   one-page sheet for noting where either got stuck, built from the yardstick's jobs; it's the next audit's input.
-2. **A round of feedback.** Re-run the three critiques against the same yardstick, each beside its 2026-12-03
-   snapshot, and fold in the playtest's sheet. What it raises goes to a new audit, then to a new session here (§6),
-   and PT14–PT21 are re-ranked.
-3. **Packaging it for new playtesters,** people who have never played Shadows: the release (QQ2), and the same
-   one-page sheet for their GMs. The plan closes with the scores, what moved, and the release.
+What happened, in the order QQ46 set:
+1. **The 2026-12-07 playtest.** Ken and Deighton played it with two players, on what Q1–Q8 had merged; another of
+   the team tried GM mode. No sheet was handed out first: Ken's account, ten items across the three surfaces, is the
+   playtest's evidence, kept in the private repo (QQ48).
+2. **A round of feedback.** The three critiques re-ran against the same yardstick, each beside its 2026-12-04
+   snapshot and timing the same tasks, with the playtest's stuck points added. What they raised is
+   [the feedback audit](../../audits/2026-12-07_playtest-feedback-audit.md): PT22–PT35, and PT14–PT21 re-ranked.
+3. **Packaging it for new playtesters:** the 0.91.0 release, then the one-page sheet for their GMs,
+   [`docs/playtest/stuck-sheet.md`](../../playtest/stuck-sheet.md), written against the live build.
 
 ## 4. Kept out
 
 - **PT14–PT21**, held by Ken's scope answers: the lock toast, Expert mode as summary-first rows, TOL counted down and
   ammo on touch, a caster's Main, a "Last hit" line, GM mode's phone row, its other leftovers, and the detector's
-  items. They wait for what the playtest shows; Q9's critiques re-rank them.
+  items. Q9's critiques re-ranked them: all after the open playtest, four narrowed (the feedback audit, §4).
 - **Battle Hardened's immunity**, which the wizard never asks for: W132's, waiting on the book.
 - **The printed sheet**: its own plan (`print-sheet-scotts-look.md`).
 
@@ -247,6 +249,27 @@ Each has a default. A question left blank is answered **Default** (`WORK-ORDERS.
 
 ## 6. Adding a session
 
-The plan stays open until Q9. A new session takes the next `Q` number, a row in §3's table and a section in §3, and
+*Closed with Q9: nothing more is added here.* While it was open, a new session took the next `Q` number, a row in §3's table and a section in §3, and
 names its findings, its impeccable command and its tier. A finding the playtest raises goes to a new audit first,
 then here if it's this plan's kind of work.
+
+## 7. The close (2026-12-07)
+
+**What the eight sessions moved,** measured by Q9's critiques against Ken's yardstick, each beside its 2026-12-04
+snapshot:
+
+| Surface | 2026-12-04 | 2026-12-07 | What moved |
+|---|---|---|---|
+| The creation wizard | 25/40 | **29/40** | The veteran's build ≈39 clicks + 67 keys → ≈35 + 44; Skills ≈50 inputs → 20 clicks; a typed stat takes what you type; Stats shows every archetype's minimums, with a fix-it; no lock without the Çredits roll |
+| The play sheet | 24/40 | **28/40** | HP scrolled down on a phone: fails → glance; what a hit did, after its toast: fails → 2 taps; Stealth on a phone: a long scroll → 2 moves; a spell's roll: fails → on its card |
+| GM mode | 26/40 | **28/40** | What an NPC rolls: fails → glance; a first-time GM's fight: an NPC with no stats and an OS file dialog → a statted NPC with no file; Find puts a name first; the default date is today's |
+
+Every surface rose from Acceptable to Good, and every P1 a session targeted is gone. The P1s left are new: the
+playtest found them (the feedback audit, §3).
+
+**What shipped:** Q1–Q6 in **v0.89.0** and Q7–Q8 in **v0.91.0**, both released 2026-12-07 (QQ2: released when the plan
+was done, one release per surface where one finished ahead).
+
+**What's next** is the feedback audit's, not this plan's: its *before the open playtest* list (PT22–PT24, PT26–PT28,
+PT31, PT35) as three Fix sessions, the wizard's, the sheet's and GM mode's, plus PT23's flag for Deighton; then its
+two proposals, PT29 (grenades as a count) and PT30 (a casting panel, a plan of its own). Its §6 sketches them.

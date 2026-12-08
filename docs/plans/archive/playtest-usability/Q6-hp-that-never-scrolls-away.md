@@ -1,7 +1,7 @@
 # Work order Q6 — HP that never scrolls away
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q6. Finding **PT6** of
-[the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): HP is lost on scroll. The vitals bar is
+[the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): HP is lost on scroll. The vitals bar is
 static, Main has cards instead (Decision 35), and from 1280px the panel that would hold HP in view is pinned only by
 a player who finds Pin (Decision 160 made it opt-in and never weighed a default).
 

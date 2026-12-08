@@ -1,7 +1,7 @@
 # Work order Q3 — No lock without the Çredits roll
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q3. Finding **PT5** of
-[the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): a blank Çredits roll locks as Ç0. Folded in
+[the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): a blank Çredits roll locks as Ç0. Folded in
 by Ken (2026-12-04, through the conductor): **Set all to 4 past a trait's cap**, Q2's reviewer's finding, and **the
 phone-check frame fixture, re-recorded**.
 

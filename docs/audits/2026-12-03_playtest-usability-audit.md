@@ -95,7 +95,7 @@ the book naming its Conditions.
 
 ## 5. How to run it
 
-**The plan is [`../plans/playtest-usability.md`](../plans/playtest-usability.md)**: these findings as sessions Q1–Q9,
+**The plan is [`../plans/archive/playtest-usability.md`](../plans/archive/playtest-usability.md)**: these findings as sessions Q1–Q9,
 each with its own work order and questions. What follows was the audit's first sketch of it.
 
 
@@ -106,3 +106,5 @@ each with its own work order and questions. What follows was the audit's first s
 - **Then measure it.** Re-run each surface's critique against the same yardstick, and before the open playtest watch
   two or three people who have never seen the app (Brogan first) try five of the yardstick's jobs without help. Give
   the playtest's GMs a one-page sheet for where players got stuck; that sheet is the next audit's input.
+
+*Since (2026-12-07): the plan closed with Q9. The playtest's feedback is [`2026-12-07_playtest-feedback-audit.md`](2026-12-07_playtest-feedback-audit.md), and the one-page sheet is [`../playtest/stuck-sheet.md`](../playtest/stuck-sheet.md).*

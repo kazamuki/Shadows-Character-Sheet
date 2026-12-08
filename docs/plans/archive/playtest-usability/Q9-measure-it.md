@@ -6,7 +6,7 @@ the playtest as input and re-runs the three critiques beside their 2026-12-03 sn
 then packages the app for playtesters who have never played Shadows: a one-page sheet for their GMs and the release
 (QQ2). The plan closes on the scores, what moved, and the release.
 
-**Status:** drafted 2026-12-07 by Claude (Opus), Q8's reviewer, at the conductor's request. It was **revised the same
+**Status:** **built 2026-12-07** (#449 the audit, #450 the release, the close in the plan's §7). Drafted 2026-12-07 by Claude (Opus), Q8's reviewer, at the conductor's request. It was **revised the same
 day** after Ken's answers, which the conductor relayed: the playtest is done, and there's no timeline. QQ47–QQ50 are
 answered (§4). **Approved by Ken 2026-12-07**, in the conductor's session: the revised shape and QQ46 **Default**
 ("Approve, release after audit").

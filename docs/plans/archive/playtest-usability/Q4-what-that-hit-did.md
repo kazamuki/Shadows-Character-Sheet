@@ -1,7 +1,7 @@
 # Work order Q4 — What that hit did, and labels that agree
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q4. Findings **PT7**, **PT9** and **PT13's sheet half**
-of [the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): what a hit did is gone with its
+of [the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): what a hit did is gone with its
 six-second toast; three sheet labels contradict the state they show; HP stays calm green while hurt.
 
 **Status:** drafted 2026-12-04 by Claude (Opus), Q3's reviewer, at the conductor's request. Ken answered QQ26–QQ28 (§4)

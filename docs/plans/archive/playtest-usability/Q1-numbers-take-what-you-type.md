@@ -1,7 +1,7 @@
 # Work order Q1 — The wizard's numbers take what you type
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q1. Findings **PT1** and **PT3** of
-[the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): a number field that appends what you
+[the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): a number field that appends what you
 type, and no fast path for the veteran.
 
 **Status:** drafted 2026-12-03 by Claude (Opus), the conductor, from the plan Ken answered the same day (QQ4 and QQ5:

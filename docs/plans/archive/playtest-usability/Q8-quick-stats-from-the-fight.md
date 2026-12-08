@@ -1,7 +1,7 @@
 # Work order Q8 — Quick stats from the fight
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q8. Finding **PT10** of [the 2026-12-03
-audit](../../audits/2026-12-03_playtest-usability-audit.md): a GM without a Threats pack can't give an NPC stats from inside
+audit](../../../audits/2026-12-03_playtest-usability-audit.md): a GM without a Threats pack can't give an NPC stats from inside
 a fight. A name-only NPC's row reads "0 taken" with **Hurt** and **Heal**. It has no HP ceiling, no rolls and no Hit. The
 route to fix it is Cast → Edit → the full form, on another tab, with the players waiting.
 

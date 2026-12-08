@@ -1,7 +1,7 @@
 # Work order Q2 — Stats that know the archetype, and the wizard's minors
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q2. Findings **PT2** and **PT4** of
-[the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md): the subtype minimums that bite a step after
+[the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md): the subtype minimums that bite a step after
 the points are spent, and five small wizard faults.
 
 **Status:** drafted 2026-12-04 by Claude (Opus), Q1's reviewer, at the conductor's request. Ken answered QQ17–QQ20 (§4)
