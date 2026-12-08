@@ -1,7 +1,7 @@
 # Work order Q7 — An NPC's rolls on its row, and the first table's bugs
 
 **Plan:** [playtest-usability](../playtest-usability.md), session Q7. Findings **PT11**, **PT12** and **PT13's GM-mode
-half** of [the 2026-12-03 audit](../../audits/2026-12-03_playtest-usability-audit.md). Mid-fight, no row says what an
+half** of [the 2026-12-03 audit](../../../audits/2026-12-03_playtest-usability-audit.md). Mid-fight, no row says what an
 NPC rolls. A first table also hits five small bugs, and GM mode's HP and damage verbs disagree with the sheet's.
 
 **Status:** drafted 2026-12-07 by Claude (Opus), Q6's reviewer, at the conductor's request. **Approved by Ken 2026-12-07**, in the conductor's session: the shape, the split tier and Decision N ("Approve the

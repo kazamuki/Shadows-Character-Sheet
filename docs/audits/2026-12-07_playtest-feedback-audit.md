@@ -1,7 +1,7 @@
 # Audit: the first playtest's feedback
 
 **Date:** 2026-12-07 · **Build audited:** `main` at `7ac2378` (app `0.91.0`)
-**Asked for by:** Ken, as Q9 of [`../plans/playtest-usability.md`](../plans/playtest-usability.md), the plan's close. The
+**Asked for by:** Ken, as Q9 of [`../plans/archive/playtest-usability.md`](../plans/archive/playtest-usability.md), the plan's close. The
 first playtest was played on 2026-12-07 on what Q1–Q8 had merged, and Ken says it went well. This audit takes his
 account of it, re-runs the three critiques beside their 2026-12-04 snapshots, and ranks what's left for the open
 playtest. **This is documentation only.** Nothing in `src/`, `tests/` or `tools/` changed. Every fix below waits on
