@@ -8,7 +8,8 @@ then packages the app for playtesters who have never played Shadows: a one-page 
 
 **Status:** drafted 2026-12-07 by Claude (Opus), Q8's reviewer, at the conductor's request. It was **revised the same
 day** after Ken's answers, which the conductor relayed: the playtest is done, and there's no timeline. QQ47–QQ50 are
-answered (§4). **Only QQ46 (the sequence) waits on Ken.**
+answered (§4). **Approved by Ken 2026-12-07**, in the conductor's session: the revised shape and QQ46 **Default**
+("Approve, release after audit").
 **Branch:** the session's own, cut from `main` at the commit the conductor names when it starts.
 **Runs beside:** nothing. Q1–Q8 are merged.
 **Impeccable:** `critique`, three times: the wizard, the sheet and GM mode. Each run is the audit's method,
@@ -127,7 +128,7 @@ Each has a default. A blank is **Default**.
 **Answered by Ken on 2026-12-07, as the conductor relayed them:** QQ47–QQ50, all **Default**. On QQ46 Ken said:
 "We did the playtest today, which went well! So we are not on any timeline now, I am just looking to close out the
 plan now!" The first draft's QQ46 (release before the playtest) no longer applies, and **QQ46 is open again with a
-new default.**
+new default.** **Answered by Ken, 2026-12-07: QQ46 Default** ("Approve, release after audit"), in the conductor's session.
 
 - **QQ46: The order of the close-out.** **Default:**
   1. Ken's playtest notes;
