@@ -69,7 +69,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `C`_n_ | Carried note — real but not yet actionable | C1–C3: rev 9 audit §3 · C4–C16: 2026-09-24 audit §6 |
 | `R`_n_ | Recommended practice — a proposal until Ken adopts it and it is numbered | 2026-09-24 audit §8 |
 | `AQ`_n_ | A question the 2026-09-24 audit raises for Ken | `plans/archive/audit-2026-09-remediation.md` §5 |
-| `PT`_n_ | Usability finding before the first open playtest, judged against `PRODUCT.md`'s yardstick (PT for playtest) | `audits/2026-12-03_playtest-usability-audit.md`: PT1–PT5 the wizard, PT6–PT9 the sheet, PT10–PT13 GM mode, PT14–PT21 held for after. The plan that builds them is `plans/playtest-usability.md` |
+| `PT`_n_ | Usability finding around the open playtest, judged against `PRODUCT.md`'s yardstick (PT for playtest) | `audits/2026-12-03_playtest-usability-audit.md`: PT1–PT5 the wizard, PT6–PT9 the sheet, PT10–PT13 GM mode, PT14–PT21 held for after; the plan that built them is `plans/playtest-usability.md`. `audits/2026-12-07_playtest-feedback-audit.md`: the first playtest's feedback, PT22–PT35, and PT14–PT21 re-ranked |
 | `QQ`_n_, `Q`_n_ | A question the playtest-usability plan raises for Ken, and its sessions Q1–Q9 (Q for quick to use: the letters before it were taken) | `plans/playtest-usability.md` §5 and §3; QQ13–QQ16 in `plans/playtest-usability/Q1-numbers-take-what-you-type.md` §4 |
 | `GQ`_n_, `S`_n_ | A question GM mode (W29) raises for Scott, Deighton or Ken, and its sessions (S1–S21 the first plan's, S22 on the next one's) | GQ1–GQ30 and S1–S21: `plans/archive/gm-mode.md` §9 and §6 · GQ31 on and S22–S31: `plans/archive/gm-mode-next.md` §5 and §3 (closed 2026-12-03; S22, S12a and S17 are W183–W185) · S32 on: one-session orders, `plans/archive/gm-loose-ends.md` (S32, built 2026-12-03) |
 | `TQ`_n_, `T`_n_ | A question the characters-you-can-trust plan (W38, W147, W122) raises for Ken, and its sessions T1–T3 | `plans/archive/two-tabs-one-character.md` §5 and §6 |
@@ -161,7 +161,33 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT11` | What an NPC rolls isn't on its encounter row | **closed** | Q7 · Decision 336 · supersedes in part D269 |
 | `PT12` | GM bugs a first table hits (UTC date, truncation, Find, toast, header) | **closed** | Q7 · Decision 336 |
 | `PT13` | HP green while hurt, on the sheet and in GM mode; Hit vs Take | **closed** | Q4 (sheet) · Q7 (GM mode) · Decision 336 |
-| `PT14–PT21` | Held for after the playtest: the lock toast, Expert mode, TOL, caster's Main, Last hit, GM phone row, GM leftovers, detector items | held | after the playtest |
+| `PT14` | The lock's toast is easy to miss (contrast, placement, the file name fades) | after the open playtest | re-ranked 2026-12-07 |
+| `PT15` | Explanation is all-or-nothing: summary-first rows and term tips | after the open playtest | re-ranked 2026-12-07 · Rule or shape |
+| `PT16` | TOL counts up as Spent beside "left" (narrowed: a weapon's rounds now show) | after the open playtest, with PT30 | re-ranked 2026-12-07 |
+| `PT17` | A caster's Main shows only a TOL tile | after the open playtest, with PT30 | re-ranked 2026-12-07 · Rule or shape |
+| `PT18` | A "Last hit" line under the Health card | after the open playtest | re-ranked 2026-12-07 · Rule or shape |
+| `PT19` | GM mode on a phone: 207px of sticky chrome (narrowed: rows ≈2.2 a screen) | after the open playtest | re-ranked 2026-12-07 |
+| `PT20` | GM leftovers: "not a piece the book lists", seating from this browser, the plan on a fight's page (narrowed) | after the open playtest | re-ranked 2026-12-07 |
+| `PT21` | Detector items: heading order, small prose, caps rules, violet name, the ⋮ shadow, Reference's line length (narrowed) | after the open playtest | re-ranked 2026-12-07 |
+
+**From the 2026-12-07 playtest feedback audit.** Open unless marked; full text, severity and command in the audit. **Before** means before the open playtest. The last column is the tier.
+
+| Id | What | Status | Where |
+|---|---|---|---|
+| `PT22` | The starting-spells picker is cramped, and on a phone Choose is off the screen; no sort or "what I can take" | open, before | Fix |
+| `PT23` | Mend Flesh says "Restores 1d SP Health Levels" with no way to tell what to roll: a flag for Deighton | open, before | Content (a flag) |
+| `PT24` | Wizard bugs: Enter's flush, raw ids in Review's Boost ledger, LUCK ignores a typed 2 | open, before | Fix |
+| `PT25` | Changing archetype clears an Arcanist's choices without a warning or Undo | open, after | Rule or shape (light) |
+| `PT26` | Take a hit hides the stat its check needs, and loses what was typed when closed | open, before | Fix |
+| `PT27` | The catalog popups are too narrow; at 768px Buy is clipped | open, before | Fix |
+| `PT28` | Nothing says what opens: catalog rows, Main's tiles, spell cards, the TOL pill | open, before | Fix |
+| `PT29` | A grenade is never used up | open, after (first proposal) | Rule or shape |
+| `PT30` | A panel for casting, shaped like Take a hit | open, after (a plan of its own) | Rule or shape |
+| `PT31` | Delete an encounter is six screens down, and the plan opens in a running fight | open, before | Fix |
+| `PT32` | A Codex copy's source tag opens a stale entry after quick stats (Q8's review) | open, after | Fix |
+| `PT33` | The New NPC toast covers the quick stats form at 375px (Q8's review) | open, after, with PT19 | Fix |
+| `PT34` | GM words that mean two things: "CS —" and Combat Sense, two Add a player, the Blade default | open, after | Fix |
+| `PT35` | The wizard's Vitals rail fails contrast in the light theme (2.0:1) | open, before | Fix |
 
 ### Open flags
 
