@@ -105,7 +105,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.89.0** (data 0.62, schema 0.36), released 2026-12-07: the playtest-usability plan's Q1–Q6, the wizard's and the sheet's, with HP in the header on every tab; Sanity as the book plays it; and GM mode's loose ends.
+**The live site is v0.91.0** (data 0.62, schema 0.36), released 2026-12-07: the playtest-usability plan's Q7 and Q8, GM mode's, with an NPC's rolls on its row and quick stats from the fight. v0.89.0, the same day, had Q1–Q6, the wizard's and the sheet's.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
