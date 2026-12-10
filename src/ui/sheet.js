@@ -4848,7 +4848,7 @@ function bindSheet(){
   });
   // AE1 (Decision 338): counting an Improvised own spell toward Known. Each press is one commit(); the engine
   // refuses what doesn't fit, and focus goes back to the button the player was on, or the next one that matters.
-  const ownName = i => { const l = Engine.grimoire(ch).lines[i]; const c = ((l && Engine.grimoire(ch).panel.columns)||[])[0]; return String((l && l.row && c && l.row[c]) || "").trim() || "This spell"; };
+  const ownName = i => { const g = Engine.grimoire(ch), l = g.lines[i], c = ((g.panel && g.panel.columns)||[])[0]; return String((l && l.row && c && l.row[c]) || "").trim() || "This spell"; };
   const afterCast = (sel, alt) => { if (!takeFocus(document.querySelector("#main "+sel))) takeFocus(document.querySelector("#main "+alt)); };
   const countBtn = (attr, kind) => b => b.onclick = ()=>{
     const i = Number(b.getAttribute(attr)), dry = Engine.countCast(clone(ch), i, kind);

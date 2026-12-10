@@ -26,7 +26,7 @@ own in the footer.
 
 ## [Unreleased] — app 0.92.0
 
-- **An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known
+- **An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known.
 
 ## v0.91.3 — 2026-12-09
 

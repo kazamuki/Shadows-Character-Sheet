@@ -5545,7 +5545,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** a round counter, or a heal-per-round button outside Reset (the sheet knows no round but Reset; W128); Regeneration as a running power (it costs nothing, and the form carries it, Decision 195); a heal through `heal()` uncapped (it trims Withering); storing the HL surged this round (HQ21); healing a GM's claimed row (it keeps no Withering, Decision 257); healing that ends Dying (only a Nanomed Kit does, Decision 105).
      - **Replaces:** nothing; extends 195 (the form carries Regeneration), 220 (who heals at Reset) and 266 (what a running power does at Reset).
      - **Revisit if:** W128 knows a round or a scene; the book says the form ends at Unconscious on the sheet's side; a table asks for Vitality Surge's per-round cap.
-     - **Built:** app 0.62.0 (unreleased), game data 0.53 (unreleased), character schema 0.34, PR #463, log 2026-11-05 (H3).
+     - **Built:** app 0.62.0 (unreleased), game data 0.53 (unreleased), character schema 0.34, PR #…, log 2026-11-05 (H3).
 
 269. **An encounter row reads like the sheet's Health readout: one row acts at a time, two buttons are its own, and a hit past twice what it holds asks first.**
      *2026-11-05 · Ken + Claude · Touches: encounter row, encRowHtml, encounterView, health.hpPer, label, hlCellsOf, More, Hit, Heal, Take, Down, Dying, Act now, Now badge, Hit panel, Apply, enc-bar, plan labels, Add to <encounter>, Decision 190, Decision 211, Decision 258*
@@ -5910,7 +5910,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** A `jobs` collection with the first plan's `JobRecord` and a board: it duplicates threads. A `rep` field on each award line (205's rejected option): rep is read from the outcome, so it can't disagree. An even split only: the crew splits as it likes. Away characters on a job: off-screen work builds no rep (295). Halving a Burned share: the table doesn't know rep (GQ52). A job that resolves its thread: a thread changes at once, a job waits for Write (GQ71).
      - **Replaces:** Decision 205 in part: the award log keeps the night's CRANK jobs, and rep reaches the log through them.
      - **Revisit if:** a GM wants jobs posted and tracked before they run (the board, W172), the dispatch (W146) carries the log, or the book changes the +1, −2 or the split.
-     - **Built:** app 0.73.0, table schema 0.20 → 0.21, no game-data move (Decision 68), PR #463, log 2026-11-19 (S11b).
+     - **Built:** app 0.73.0, table schema 0.20 → 0.21, no game-data move (Decision 68), PR #…, log 2026-11-19 (S11b).
 
 303. **A session can have a name, read after its number: "Session 5: The Hub". The number stays its identity and its order.**
      *2026-11-19 · Ken + Claude · Touches: sessions, session title, sessionTitle, sessionLine, addSession, editSession, _session, the session form, Name, Closed in, Last session set up, Find, table schema 0.22, migrateTable, W73, GQ75, Decision 203*
@@ -5919,7 +5919,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** The name instead of the number: a GM's number is the order and Ken's "last session" (S5a's review). A name separated by "·": the session list already uses "·" between the day, who came and the hours. Sorting by name: a name is text, not an order.
      - **Replaces:** Decision 203 in part: a session also keeps a name.
      - **Revisit if:** a GM wants sessions grouped into arcs by name, or the player's own Session Log wants the GM's name.
-     - **Built:** app 0.74.0, table schema 0.21 → 0.22, no game-data move (Decision 68), PR #463, log 2026-11-19 (S26).
+     - **Built:** app 0.74.0, table schema 0.21 → 0.22, no game-data move (Decision 68), PR #…, log 2026-11-19 (S26).
 
 304. **A table page prints as it reads: a session, a cast member or an encounter, in portrait, without the app around it.**
      *2026-11-19 · Ken + Claude · Touches: Print, print.css, @page, #printSheet, #app, printSheet, table-print, the session page, the cast member's page, the encounter page, the Debrief, recHeadHtml, W84, GQ76, GQ77, GQ80, Decision 96, Decision 270*
@@ -6330,6 +6330,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 269 in part (Stats beside Hurt), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
      - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps, or damage is wanted on the row.
      - **Built:** app 0.91.0, no game-data or schema move, PR #447, Q8. Log 2026-12-07.
+
 338. **An own spell can be Improvised, and counts its successful casts to Known: 10 × its TH, a Rupture sets it back one, and Formalize makes it Known.**
      *2026-12-10 · Ken + Claude · Touches: Grimoire, Your own spells, custom row, stage, casts, Improvised, Known, Formalize, formalizing, spellcraftRules.formalizing, Engine.grimoire, Engine.formalizing, Engine.countCast, Engine.setOwnStage, Engine.formalizeSpell, grimoireHtml, ownProgressHtml, data-spellown, data-spellimprov, data-spellimprov-add, data-spellcast, data-spellrupture, data-spellformal, migrate, schema 0.37, AE1*
      - **Decided:** An own Grimoire row may be `stage: "improvised"` with `casts`, a whole number from 0. No stage means Known, so every row from before reads as it did. The goal is `spellcraftRules.formalizing.castsPerTH` × the row's own typed TH, read only when that TH is a whole number from 1. A success adds one up to the goal; a Rupture takes off `ruptureSetback`, never below 0; **Formalize** at the goal deletes both fields. Each is one commit. Book rows stay Known or Mastered.
