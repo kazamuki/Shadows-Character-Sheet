@@ -87,7 +87,7 @@ is the authority on a flag's full text.
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
-| **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07), and its feedback, `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. **Next, before the open playtest** (the feedback audit, §3 and §6; the sessions are `plans/open-playtest.md`): three Fix sessions, the sheet's (Q10: PT26–PT28, built, in review), the wizard's (Q11: PT22, PT24, PT35, with PT23's flag F57, built, in review) and GM mode's (Q12: PT31); then PT29 (grenades as a count) and PT30 (a casting panel) as proposals | Ken: merge Q11's build when reviewed · Deighton: **F57**, what Mend Flesh's "1d SP" restores |
+| **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07), and its feedback, `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. **Next, before the open playtest** (the feedback audit, §3 and §6; the sessions are `plans/open-playtest.md`): three Fix sessions, the sheet's (Q10: PT26–PT28, merged, #453), the wizard's (Q11: PT22, PT24, PT35, with PT23's flag F57, merged, #455) and GM mode's (Q12: PT31, its order drafted); then PT29 (grenades as a count) and PT30 (a casting panel) as proposals | Ken: approve Q12's order · Deighton and Scott: **F57**, what Mend Flesh's "1d SP" restores, with Ken's proposal |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
 economics) are in `plans/archive/`.
@@ -119,12 +119,13 @@ economics) are in `plans/archive/`.
 **Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
-- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), how many dice Mend Flesh's "1d SP" is (F57), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
+- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
 - **Deighton, on vehicles (W91, off the plan):** 17 of the 28 follow-up questions
   (`reference/rulings-2026-10-23.md`), SH3, VK1b, and his in-person talk on
   vehicles without PROT and RES. The loadout plan's §6 lists the rest.
 - **GM mode's open questions:** GQ5 and GQ22 ride on W184 and W185 (Scott's). GQ103–GQ106 are answered and built.
-- **Scott:** no questions left. What's his is to-dos (W183–W185, and the print plan's PQ1–PQ2), a session on the live version first: he tells Ken when one is done, and nobody asks him to reopen a page.
+- **Deighton and Scott:** F57, Mend Flesh's "1d SP Health Levels", with Ken's proposal (SP in HP, no die) in its row; the ruling is asked to cover Return's "SP × 2 Health Levels" too.
+- **Scott:** besides F57, no questions. What's his is to-dos (W183–W185, and the print plan's PQ1–PQ2), a session on the live version first: he tells Ken when one is done, and nobody asks him to reopen a page.
 
 **Don't invest in** the Arcanist's creation-time Unique Aberrations: they
 follow `0411` (Decision 110), and Ken expects the Origins subtypes to replace
