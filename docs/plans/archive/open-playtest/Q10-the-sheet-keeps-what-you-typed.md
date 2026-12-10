@@ -1,7 +1,7 @@
 # Work order Q10: the sheet keeps what you typed, and shows what opens
 
 **Plan:** [open-playtest](../open-playtest.md), session Q10. Findings **PT26**, **PT27** and **PT28** of
-[the 2026-12-07 feedback audit](../../audits/2026-12-07_playtest-feedback-audit.md) §3, each from Ken's account of the
+[the 2026-12-07 feedback audit](../../../audits/2026-12-07_playtest-feedback-audit.md) §3, each from Ken's account of the
 first playtest (the audit's §2, Sheet 1, 3, 5 and 6):
 - **PT26:** Take a hit hides the stat its check needs, and closing it to look loses what was typed.
 - **PT27:** the catalog popups are too narrow.

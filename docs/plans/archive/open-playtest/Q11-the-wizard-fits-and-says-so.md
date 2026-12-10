@@ -1,7 +1,7 @@
 # Work order Q11: the wizard's spells fit the screen, and it says what it means
 
 **Plan:** [open-playtest](../open-playtest.md), session Q11. Findings **PT22**, **PT24**, **PT35** and **PT23** of
-[the 2026-12-07 feedback audit](../../audits/2026-12-07_playtest-feedback-audit.md) §3:
+[the 2026-12-07 feedback audit](../../../audits/2026-12-07_playtest-feedback-audit.md) §3:
 - **PT22 (P1):** the starting-spells picker is cramped, and at 375px Choose is off the screen.
 - **PT24:** three small wizard bugs: a typed value lost on Enter, raw ids in Review's Boost ledger, LUCK's "up to 2".
 - **PT35:** the Vitals rail fails contrast in the light theme.
