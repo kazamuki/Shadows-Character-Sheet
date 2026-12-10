@@ -17,8 +17,8 @@ merges second takes the next patch and rebases its changelog lines.
 | Session | Findings | Files | Order | Status |
 |---|---|---|---|---|
 | **Q10** | PT26, PT27, PT28: the sheet | `sheet.js`, `shared.js` (`openModal`), `shadows.css`, the data's three damage checks | [`open-playtest/Q10-the-sheet-keeps-what-you-typed.md`](open-playtest/Q10-the-sheet-keeps-what-you-typed.md) | **merged** (#453; approved 2026-12-09, all Default) |
-| **Q11** | PT22, PT24, PT35, and PT23's flag (Content): the wizard | `sheet.js` (the shared spell picker), `wizard.js`, `shadows.css`, the data's Mend Flesh | [`open-playtest/Q11-the-wizard-fits-and-says-so.md`](open-playtest/Q11-the-wizard-fits-and-says-so.md) | **built** (approved 2026-12-09, all Default) |
-| Q12 | PT31: GM mode | `gm.js` | not drafted | — |
+| **Q11** | PT22, PT24, PT35, and PT23's flag (Content): the wizard | `sheet.js` (the shared spell picker), `wizard.js`, `shadows.css`, the data's Mend Flesh | [`open-playtest/Q11-the-wizard-fits-and-says-so.md`](open-playtest/Q11-the-wizard-fits-and-says-so.md) | **merged** (#455; approved 2026-12-09, all Default) |
+| **Q12** | PT31: GM mode | `gm.js` | [`open-playtest/Q12-delete-is-where-you-look.md`](open-playtest/Q12-delete-is-where-you-look.md) | approved 2026-12-09 (both Default) |
 
 After these, the audit's §4: PT29 (grenades as a count) and PT30 (a casting panel) as proposals, then the held Fix
 items by surface.
