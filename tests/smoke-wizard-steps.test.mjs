@@ -1222,6 +1222,17 @@ test("Q11 (PT24): a press on another stepper's + commits every typed field too",
   assert.deepEqual(app.errors, []);
 });
 
+test("Q11 (PT24): Enter in an untouched field commits another's typed value and stays (Decision 314)", () => {
+  const app = statsDraft();
+  const base = D.statRules.base, bod = typed(app, "stat|BOD"), ref = typed(app, "stat|REF");
+  bod.value = String(base + 1);
+  bod.dispatchEvent(new app.window.Event("change", { bubbles: true }));   // its timer hasn't run
+  q11Enter(app, ref);                                                    // REF holds nothing typed
+  assert.equal(draft(app).stats.BOD.base, base + 1, "the field left by Tab was lost");
+  assert.ok(typed(app, "stat|BOD"), "Enter moved on past a change it had just committed");
+  assert.deepEqual(app.errors, []);
+});
+
 test("Q11 (PT24): a quick-set chip commits every typed field too", () => {
   const app = onStep("professional", "street", "skills", () => {});
   const [a, b, c] = D.skills.map(s => s.id).filter(id => typed(app, `skill|${id}`) && app.$(`#main [data-qset="skill|${id}|2"]`));
