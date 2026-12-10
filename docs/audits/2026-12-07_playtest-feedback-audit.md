@@ -153,6 +153,8 @@ from the fight; an NPC's rolls are on its row.
 | `PT32` | GM mode | **A Codex copy's source tag opens a stale entry** after quick stats edits the copy (Q8's review): the row says BOD 8, the printed entry BOD 3. Decision 188 keeps the copy's block its own, so the tag says what it opens ("Printed entry") or marks the copy edited; it isn't relinked | after | Fix |
 | `PT33` | GM mode | **The New NPC toast covers the quick stats form at 375px** (Q8's review), over Weapon and near Save, and the form's scroll hides which NPC it's for under the sticky chrome. With PT19 | after, with PT19 | Fix |
 | `PT34` | GM mode | **Words that mean two things.** "CS —" (the turn-order roll, Decision 270) beside "Combat Sense 6" (the block's total) on one row; the encounter's "Add a player" makes a scratch row, the Players tab's makes a seat; the Hit panel defaults to Blade beside a "Rook's SMG" placeholder | after | Fix |
+| `PT36` | All | **On iPhone and iPad, Cancel in an "are you sure?" dialog leaves focus nowhere** (Q12's review). Safari doesn't focus a tapped button, so `openModal` records `<body>` as the opener (`shared.js:867`), and `askFirst` (`shared.js:1237`) passes no `returnTo`, so on close nothing gets focus. Decision 164 says never `<body>`. It hits every confirm. The fix: `askFirst` passes a `returnTo` for the control that opened it | after | Fix |
+| `PT37` | GM mode | **Opening a planned encounter focuses its Name field** (Q12's review), so on a phone the keyboard rises each time an encounter is opened. Q11's lesson (a focus move is checked on a phone) applies: land on the heading or a button, and leave the field for a tap | after | Fix |
 
 **Dropped:** none. Each held item is still at least partly true; PT16, PT19, PT20 and PT21 are narrowed above.
 

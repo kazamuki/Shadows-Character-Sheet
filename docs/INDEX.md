@@ -189,6 +189,8 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT33` | The New NPC toast covers the quick stats form at 375px (Q8's review) | open, after, with PT19 | Fix |
 | `PT34` | GM words that mean two things: "CS —" and Combat Sense, two Add a player, the Blade default | open, after | Fix |
 | `PT35` | The wizard's Vitals rail fails contrast in the light theme (2.0:1) | **closed** | Q11 |
+| `PT36` | On iPhone and iPad, Cancel in a confirm leaves focus on `<body>`: `askFirst` passes no `returnTo` (Q12's review) | open, after | Fix |
+| `PT37` | Opening a planned encounter focuses its Name field, raising a phone's keyboard (Q12's review) | open, after | Fix |
 
 ### Open flags
 
