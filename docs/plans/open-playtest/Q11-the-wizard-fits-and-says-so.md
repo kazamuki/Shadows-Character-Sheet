@@ -8,7 +8,8 @@
 - **PT23 (Content):** Mend Flesh says "Restores 1d SP Health Levels", and nothing says what to roll. This order opens a
   flag for it. It doesn't answer the question.
 
-**Status:** drafted 2026-12-09 by Claude (Opus), as orchestrator (Q10's reviewer). Questions QQ55–QQ59 (§4) are Ken's.
+**Status:** drafted 2026-12-09 by Claude (Opus), as orchestrator (Q10's reviewer). Ken answered QQ55–QQ59 (§4) the same
+day: **all Default**. **Approved by Ken 2026-12-09**, in the conductor's session ("Approve, all Default").
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** Q12 (GM mode, `gm.js`) may run at the same time. Both share `CHANGELOG.md`, the version and STATE. Whichever
 merges second takes the next patch (the plan's note).
