@@ -882,9 +882,13 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .cat-results tr.cat-detail p{margin:2px 0}
 .cat-results .cat-act{white-space:nowrap}
 .cat-pick .hitrow .check{white-space:nowrap}
-/* On a phone each entry is a card: the name across the top, its numbers
-   labelled in a wrapping row, Add and Buy last. */
-@media (max-width:640px){
+.hitkept{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 10px; color:var(--dim); font-size:.84rem}
+/* Q10 (PT28): the name is the control that opens the row, so Tab and Enter reach it; the row's own click still works. */
+.cat-results .catopen{background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer}
+.cat-results .catopen:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+/* On a tablet or a phone each entry is a card (Q10, PT27: the weapons table needs about 900px): the name across the top,
+   its numbers labelled in a wrapping row, Add and Buy last. */
+@media (max-width:900px){
   .cat-results thead{display:none}
   .cat-results tr.catrow{display:flex; flex-wrap:wrap; gap:4px 14px; padding:8px 0; border-top:1px solid var(--frame)}
   .cat-results tr.catrow td{border:0; padding:0}
@@ -986,6 +990,15 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .vpill.act, .cond.act{font:inherit; color:inherit; text-align:left; cursor:pointer}
 .cond.act{display:block; width:100%}
 .cond .lab, .cond .big, .cond .meta, .cond .meter{display:block}
+/* Q10 (PT28): a readout (TOL, SFR) has no border and no button shape; only a pill that opens something looks pressable. */
+.vpill.ro:not(.danger){border-color:transparent; background:transparent}
+/* Q10 (PT28): the one "this opens" cue, in the dim colour (not details.group's `--frame`, which is too faint): a ▸ that turns ▾ when it's open, and a › on a
+   Main tile, which opens a popover rather than unfolding. */
+.catopen.opens::before{content:"▸"; color:var(--dim); font-family:var(--mono); margin-right:6px}
+.catopen.opens[aria-expanded="true"]::before{content:"▾"}
+.spell > summary.opens::before{content:"▸"; color:var(--dim); font-family:var(--mono)}
+.spell[open] > summary.opens::before{content:"▾"}
+.cond.act.opens .lab::after{content:" ›"; color:var(--dim)}
 .vpill.act:hover, .cond.act:hover, .vpill.act[aria-expanded="true"], .cond.act[aria-expanded="true"]{border-color:var(--cyan)}
 .vpill.act:focus-visible, .cond.act:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 .popover{position:absolute; z-index:40; width:min(380px, calc(100vw - 16px)); box-sizing:border-box;
@@ -1347,6 +1360,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   background:var(--panel); color:var(--text); width:min(920px, calc(100vw - 32px)); max-height:calc(100vh - 48px);
   box-shadow:0 12px 48px rgba(5,10,22,.6); animation:modalIn .16s ease-out;
   margin:auto}   /* the * reset zeroes margins, which pinned the dialog top-left */
+@media (min-width:641px){ .modal.modal-wide{width:min(1200px, calc(100vw - 32px))} }   /* Q10 (PT27): the catalogs; openModal's `size`. Not on a phone, where every modal is full-screen */
 .modal:not([open]){display:none}
 .modal::backdrop{background:rgba(5,10,22,.62)}
 /* The head and the footer stay put; only the body scrolls. */

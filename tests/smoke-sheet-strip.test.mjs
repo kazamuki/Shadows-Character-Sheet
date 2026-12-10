@@ -215,3 +215,12 @@ test("Q6: the bar is drawn again wherever the strip comes or goes without a rend
   assert.ok(!b.$("[data-vstrip]") && full(b), "crossing up left a bar without HP");
   assert.deepEqual([a, b, c].flatMap(x => x.errors), []);
 });
+
+test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like one", () => {
+  const app = openSheet(lockedCharacter(), "trackers", { width: 390 });
+  const tol = app.$(`${STRIP} .vpill.tol`);
+  assert.equal(tol.tagName, "DIV", "TOL is a button");
+  assert.ok(tol.classList.contains("ro") && !tol.classList.contains("act"), "TOL isn't marked a readout");
+  for (const k of ["hp", "pain", "san", "luck"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
+  assert.deepEqual(app.errors, []);
+});

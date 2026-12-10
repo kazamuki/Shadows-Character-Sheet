@@ -16,7 +16,7 @@ merges second takes the next patch and rebases its changelog lines.
 
 | Session | Findings | Files | Order | Status |
 |---|---|---|---|---|
-| **Q10** | PT26, PT27, PT28: the sheet | `sheet.js`, `shared.js` (`openModal`), `shadows.css`, the data's three damage checks | [`open-playtest/Q10-the-sheet-keeps-what-you-typed.md`](open-playtest/Q10-the-sheet-keeps-what-you-typed.md) | approved 2026-12-09 (all Default) |
+| **Q10** | PT26, PT27, PT28: the sheet | `sheet.js`, `shared.js` (`openModal`), `shadows.css`, the data's three damage checks | [`open-playtest/Q10-the-sheet-keeps-what-you-typed.md`](open-playtest/Q10-the-sheet-keeps-what-you-typed.md) | **built** (PR open; approved 2026-12-09, all Default) |
 | Q11 | PT22, PT24, PT35, and PT23's flag (Content): the wizard | `wizard.js`, `shadows.css`, the data's spell | not drafted | — |
 | Q12 | PT31: GM mode | `gm.js` | not drafted | — |
 

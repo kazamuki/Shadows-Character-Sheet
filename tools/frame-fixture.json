@@ -65,7 +65,7 @@
    "7 section.main-conditions 16,765.3,358,94.5",
    "8 div.main-grid 16,873.7,358,1370.7"
   ],
-  "deep": "355 boxes, c690f543"
+  "deep": "355 boxes, 5455fee1"
  },
  "sheet: skills @390": {
   "header": [
@@ -104,7 +104,7 @@
    "8 div.skill-cols 16,562.8,358,3822.3",
    "9 details.group 16,4385.1,358,30.3"
   ],
-  "deep": "829 boxes, 1b0eee33"
+  "deep": "829 boxes, 5ee42b23"
  },
  "sheet: character @390": {
   "header": [
@@ -144,7 +144,7 @@
    "9 div.reference 16,4392.7,358,298.8",
    "10 div.tab-links 16,4709.5,358,62"
   ],
-  "deep": "696 boxes, 681f94d2"
+  "deep": "696 boxes, fa86ae2"
  },
  "sheet: trackers @390": {
   "header": [
@@ -182,7 +182,7 @@
    "7 p.step-note 16,2604.5,358,93",
    "8 div.trk 16,2719.5,358,158.6"
   ],
-  "deep": "161 boxes, fa49fdaa"
+  "deep": "161 boxes, 6e358b3a"
  },
  "sheet: progression @390": {
   "header": [
@@ -232,7 +232,7 @@
    "19 div.trk 16,2818.1,358,174.7",
    "20 p.step-note 16,3004.8,358,23.3"
   ],
-  "deep": "190 boxes, b64afa6b"
+  "deep": "190 boxes, 308b993b"
  },
  "sheet: loadout @390": {
   "header": [
@@ -275,7 +275,7 @@
    "12 p.step-note 16,759.4,358,23.3",
    "13 div.lo-add 16,804.6,358,27"
   ],
-  "deep": "53 boxes, 93aafce6"
+  "deep": "53 boxes, 8790f916"
  },
  "sheet: notes @390": {
   "header": [
@@ -311,7 +311,7 @@
    "5 div.note-add 16,453.7,358,39",
    "6 label.field 16,507.7,358,368.6"
   ],
-  "deep": "39 boxes, 65f99277"
+  "deep": "39 boxes, 804c7967"
  },
  "wizard: power-level @390": {
   "header": [
@@ -922,7 +922,7 @@
    "7 section.main-conditions 16,651.8,736,94.5",
    "8 div.main-grid 16,760.2,736,1063.8"
   ],
-  "deep": "367 boxes, 92481caa"
+  "deep": "367 boxes, 8bf7804"
  },
  "sheet: skills @768": {
   "header": [
@@ -961,7 +961,7 @@
    "8 div.skill-cols 16,528.5,736,2137.9",
    "9 details.group 16,2666.3,736,30.3"
   ],
-  "deep": "851 boxes, 5c78707e"
+  "deep": "851 boxes, f54669ae"
  },
  "sheet: character @768": {
   "header": [
@@ -1001,7 +1001,7 @@
    "9 div.reference 16,3161.1,736,298.8",
    "10 div.tab-links 16,3477.8,736,27"
   ],
-  "deep": "696 boxes, 9eb27469"
+  "deep": "696 boxes, c10339"
  },
  "sheet: trackers @768": {
   "header": [
@@ -1039,7 +1039,7 @@
    "7 p.step-note 16,2133.1,586.7,46.5",
    "8 div.trk 16,2201.6,736,158.6"
   ],
-  "deep": "161 boxes, 889955e6"
+  "deep": "161 boxes, e1ecc3f6"
  },
  "sheet: progression @768": {
   "header": [
@@ -1089,7 +1089,7 @@
    "19 div.trk 16,2353.3,736,138",
    "20 p.step-note 16,2503.3,586.7,23.3"
   ],
-  "deep": "190 boxes, 55e00357"
+  "deep": "190 boxes, 9b6cc047"
  },
  "sheet: loadout @768": {
   "header": [
@@ -1132,7 +1132,7 @@
    "12 p.step-note 16,725,586.7,23.3",
    "13 div.lo-add 16,770.3,736,27"
   ],
-  "deep": "53 boxes, aae17c47"
+  "deep": "53 boxes, 70eba637"
  },
  "sheet: notes @768": {
   "header": [
@@ -1168,7 +1168,7 @@
    "5 div.note-add 16,419.4,736,39",
    "6 label.field 16,473.4,736,368.6"
   ],
-  "deep": "39 boxes, eff0873a"
+  "deep": "39 boxes, ab677faa"
  },
  "wizard: power-level @768": {
   "header": [
@@ -1779,7 +1779,7 @@
    "7 section.main-conditions 30,588.6,1240,94.5",
    "8 div.main-grid 30,697.1,1240,581.7"
   ],
-  "deep": "369 boxes, 2909d149"
+  "deep": "369 boxes, 72f4f53b"
  },
  "sheet: skills @1300": {
   "header": [
@@ -1818,7 +1818,7 @@
    "8 div.skill-cols 30,534.5,1240,1502.6",
    "9 details.group 30,2037,1240,30.3"
   ],
-  "deep": "851 boxes, 6c71bd96"
+  "deep": "851 boxes, f1120ece"
  },
  "sheet: character @1300": {
   "header": [
@@ -1858,7 +1858,7 @@
    "9 div.reference 30,2979.7,1240,298.8",
    "10 div.tab-links 30,3296.4,1240,27"
   ],
-  "deep": "696 boxes, 3081ca97"
+  "deep": "696 boxes, c7291e4f"
  },
  "sheet: trackers @1300": {
   "header": [
@@ -1896,7 +1896,7 @@
    "7 p.step-note 30,1742.9,586.7,46.5",
    "8 div.trk 30,1811.4,1240,158.6"
   ],
-  "deep": "161 boxes, a0c742a2"
+  "deep": "161 boxes, 574848da"
  },
  "sheet: progression @1300": {
   "header": [
@@ -1946,7 +1946,7 @@
    "19 div.trk 30,2120.9,1240,119.7",
    "20 p.step-note 30,2252.6,586.7,23.3"
   ],
-  "deep": "190 boxes, 10ad45de"
+  "deep": "190 boxes, 1defdc46"
  },
  "sheet: loadout @1300": {
   "header": [
@@ -1989,7 +1989,7 @@
    "12 p.step-note 30,731,586.7,23.3",
    "13 div.lo-add 30,776.3,1240,27"
   ],
-  "deep": "53 boxes, ba5c66a7"
+  "deep": "53 boxes, 2613095f"
  },
  "sheet: notes @1300": {
   "header": [
@@ -2025,7 +2025,7 @@
    "5 div.note-add 30,425.4,1240,39",
    "6 label.field 30,479.4,1240,368.6"
   ],
-  "deep": "39 boxes, a08b979a"
+  "deep": "39 boxes, 55f39f32"
  },
  "sheet: main @1300 pinned": {
   "header": [
@@ -2063,7 +2063,7 @@
    "7 section.main-conditions 30,502,940,94.5",
    "8 div.main-grid 30,610.5,940,650.1"
   ],
-  "deep": "367 boxes, c442e946"
+  "deep": "367 boxes, f07c640c"
  },
  "sheet: skills @1300 pinned": {
   "header": [
@@ -2920,7 +2920,7 @@
    "7 section.main-conditions 30,588.6,1920,94.5",
    "8 div.main-grid 30,697.1,1920,548"
   ],
-  "deep": "369 boxes, f7e721b2"
+  "deep": "369 boxes, 901ef8"
  },
  "sheet: skills @1980": {
   "header": [
@@ -2959,7 +2959,7 @@
    "8 div.skill-cols 30,534.5,1920,1067.7",
    "9 details.group 30,1602.2,1920,30.3"
   ],
-  "deep": "851 boxes, 68b566bd"
+  "deep": "851 boxes, 8af5e855"
  },
  "sheet: character @1980": {
   "header": [
@@ -2999,7 +2999,7 @@
    "9 div.reference 30,2527.8,1920,298.8",
    "10 div.tab-links 30,2844.5,1920,27"
   ],
-  "deep": "696 boxes, 25b76f99"
+  "deep": "696 boxes, 5dc00501"
  },
  "sheet: trackers @1980": {
   "header": [
@@ -3037,7 +3037,7 @@
    "7 p.step-note 30,1622.7,586.7,46.5",
    "8 div.trk 30,1691.2,1920,158.6"
   ],
-  "deep": "161 boxes, f6e0c90d"
+  "deep": "161 boxes, 4a1fc9d5"
  },
  "sheet: progression @1980": {
   "header": [
@@ -3087,7 +3087,7 @@
    "19 div.trk 30,2120.9,1920,119.7",
    "20 p.step-note 30,2252.6,586.7,23.3"
   ],
-  "deep": "190 boxes, 62cdb7f9"
+  "deep": "190 boxes, b8b23e21"
  },
  "sheet: loadout @1980": {
   "header": [
@@ -3130,7 +3130,7 @@
    "12 p.step-note 30,731,586.7,23.3",
    "13 div.lo-add 30,776.3,1920,27"
   ],
-  "deep": "53 boxes, b0439da5"
+  "deep": "53 boxes, 72df5b5d"
  },
  "sheet: notes @1980": {
   "header": [
@@ -3166,7 +3166,7 @@
    "5 div.note-add 30,425.4,1920,39",
    "6 label.field 30,479.4,1920,368.6"
   ],
-  "deep": "39 boxes, 921cca34"
+  "deep": "39 boxes, a9476d2c"
  },
  "sheet: main @1980 pinned": {
   "header": [
@@ -3204,7 +3204,7 @@
    "7 section.main-conditions 30,502,1620,94.5",
    "8 div.main-grid 30,610.5,1620,548"
   ],
-  "deep": "367 boxes, 78867a99"
+  "deep": "367 boxes, 4b938b73"
  },
  "sheet: skills @1980 pinned": {
   "header": [

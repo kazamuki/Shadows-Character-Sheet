@@ -855,9 +855,12 @@ function modalEl(){
 // The head and the footer stay put while the body scrolls. `foot` is the
 // footer's HTML; any [data-modalclose] in it closes, and `bind` gets both
 // halves, since a footer's buttons can depend on the body's inputs.
+// `size` (Q10): "wide" for the catalogs; anything else is the usual width.
 // `viaKey` (Decision 259): a key opened it, so focus comes back without moving the page.
-function openModal({ title, html, foot, bind, returnTo, onClose, viaKey }){
+function openModal({ title, html, foot, bind, returnTo, onClose, viaKey, size }){
   const el=modalEl();
+  el.classList.remove("modal-wide");           // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
+  if (size==="wide") el.classList.add("modal-wide");
   modalState={ opener: document.activeElement, returnTo, onClose, viaKey: !!viaKey };
   el.innerHTML=`<div class="modal-inner"><div class="modal-head"><h2 id="modal-title">${esc(title)}</h2>
     <button class="modal-x" data-modalclose aria-label="Close">×</button></div>
@@ -877,6 +880,7 @@ function closeModal(){
   if (tipNode && el.contains(tipNode)){ hideTip(); document.body.appendChild(tipNode); }
   if (typeof el.close==="function") el.close(); else el.removeAttribute("open");
   el.innerHTML="";
+  el.classList.remove("modal-wide");
   if (st && st.onClose) st.onClose();
   // Not every browser focuses a clicked button (Safari doesn't), so <body>
   // doesn't count as an opener.

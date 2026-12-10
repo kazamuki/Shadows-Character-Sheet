@@ -347,7 +347,7 @@ function hlCellsOf(hs){
 // opens that vital's popover (W2); never two builders for one pill.
 function vpillHtml(cls, ui, k, v, pop, label){
   const inner=`${ui?`<span class="vico">${uiIcon(ui)}</span>`:""}<span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span>`;
-  return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false"${label?` aria-label="${esc(label)}"`:""}>${inner}</button>` : `<div class="vpill ${cls}">${inner}</div>`;
+  return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false"${label?` aria-label="${esc(label)}"`:""}>${inner}</button>` : `<div class="vpill ro ${cls}">${inner}</div>`;
 }
 // TOL left for a caster (Decision 335): the tracker panel that declares `overMax: "cascade"` (the Arcanist's TOL Spent, the
 // custom archetype's Uses magic), as max minus what's spent. Not every `max: "TOL"` tracker: the Cyborg's Tolerance Load is a load.
@@ -580,7 +580,7 @@ function renderShMain(){
   const cond = (cls,name,uiName,big,meta,meter,seg,pop)=>{
     const inner=`<span class="corner">${uiIcon(uiName)}</span>
     <span class="lab">${name}</span><span class="big"${pop?` data-float="${esc(pop)}"`:""}>${big}</span>${meta?`<span class="meta">${meta}</span>`:""}${seg?seg:(meter!=null?`<span class="meter"${pop?` data-meter="${esc(pop)}"`:""}><i style="width:${meter}%"></i></span>`:"")}`;
-    return pop ? `<button class="cond act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>` : `<div class="cond ${cls}">${inner}</div>`; };
+    return pop ? `<button class="cond act opens ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>` : `<div class="cond ${cls}">${inner}</div>`; };
   // W45: Pin, from Main. Main has no vitals bar, so on a screen wide enough
   // to pin, this is how the panel gets there (CSS shows it from 1280px).
   h += `<div class="main-pin"><button class="btn ghost" data-vitals-pin-main>Pin vitals</button></div>`;
@@ -1312,6 +1312,14 @@ function starterRunHtml(ch, o){
   return rows.map(row=>{ const r = runnable.get(row.id);
     return r ? `<div class="run-card" data-starterrun="${esc(r.id)}"><span class="sub">${esc(r.name)}</span>${runCardHtml(r)}</div>` : ""; }).join("");
 }
+// Q10 (PT26): the check's own words, then the score in the stat it rolls. `rule` names a check in
+// damageRules and `statKey` the data key that says which stat; a missing or unknown id leaves the line as the data wrote it.
+function checkStatHtml(ch, rule, statKey){
+  const R=D.damageRules[rule], id=R && R[statKey];
+  const T = Engine.statTable(ch), v = typeof id!=="string" ? null : T[id] ? T[id].value : Engine.derived(ch)[id];   // a Basic Stat, or a derived one (WILL)
+  if (typeof v!=="number") return "";
+  return ` · your ${esc(id)} <b>${v}</b>`;
+}
 function newHitForm(){
   return { damage:"", damageType:"ballistic", category:"regular", ap:false, spell:false, melee:false, location:"",
            protRoll:"", shock:"", atZero:"", conds:{}, nat:{}, pw:{}, react:{}, silver:false };
@@ -1358,7 +1366,7 @@ function hitPending(st, r){
 function hitModalParts(ch){
   const st=S.hit, r=Engine.resolveHit(ch, hitInput(st)), pain=Engine.painState(ch), hp=Engine.health(ch);
   const pending=hitPending(st, r);
-  const body=`<div class="hit-now"><span class="big ${pain.down?"bad":"hp"}${hpTone(pain, Engine.hlState(ch))}">${pain.hpLeft} / ${hp.total} HP</span>
+  const body=(st.kept ? `<p class="hitkept" data-hitkept>${esc(copy("hitKept"))} <button class="btn" data-hitreset="1">${esc(copy("hitStartOver"))}</button></p>` : "") + `<div class="hit-now"><span class="big ${pain.down?"bad":"hp"}${hpTone(pain, Engine.hlState(ch))}">${pain.hpLeft} / ${hp.total} HP</span>
       <span class="sub">${esc(pain.label)}</span></div>${hlTrackHtml(ch)}` + hitPanelHtml(ch, r);
   const foot=`${pending?`<span class="modal-note hitwhy">${esc(pending)}</span>`:""}
     <button class="btn" data-hitcancel="1">Cancel</button>
@@ -1463,8 +1471,8 @@ function hitPanelHtml(ch, r){
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
 
     const P=r.prompts;
-    if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${esc(P.shock.check)}<p>${esc(P.shock.text)}</p>${passFail("shock")}</div>`;
-    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}<p>${esc(P.atZero.text)}${
+    if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${esc(P.shock.check)}${checkStatHtml(ch, "shock", "stat")}<p>${esc(P.shock.text)}</p>${passFail("shock")}</div>`;
+    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
       P.atZero.freePassHeld?" "+esc(P.atZero.freePass.text):""}</p>${passFail("atZero")}</div>`;
     if (P.deathMark) h+=`<div class="hitcheck bad"><b>Dying</b><p>${esc(P.deathMark.text)}</p></div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
@@ -1540,9 +1548,9 @@ function resetPanelHtml(ch, st){
       ? `<div class="hitrow"><span class="hitarmor">${esc(x.name)}: ${x.sfr} SFR to keep it running</span><label class="check"><input type="checkbox" data-act="stop:${esc(x.id)}" aria-label="Stop ${esc(x.name)}" ${st.stop[x.id]?"checked":""}> Stop</label></div>`
       : `<p class="hitwhy" data-runstops="${esc(x.id)}">${esc(x.name)} stops: it needs ${x.sfr} SFR, ${x.left} left.</p>`; });
     const P=r.prompts;
-    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}<p>${esc(P.atZero.text)}${
+    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
       P.atZero.freePassHeld?" "+esc(P.atZero.freePass.text):""}</p>${actPassFail(st,"atZero")}</div>`;
-    if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${esc(P.dyingCheck.check)}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
+    if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${esc(P.dyingCheck.check)}${checkStatHtml(ch, "whileDying", "resetStat")}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
   }
   if (r.recovery.length) h+=`<div class="hitconds"><span>What each Condition needs to end. Your GM calls the checks:</span></div>
@@ -2354,15 +2362,22 @@ function catalogMatches(ch, kind){
 const escalationText = l => l.escalation ? `On a 10: ${Object.entries(l.escalation).map(([k,v])=>`${k} ${v}`).join(" · ")}.` : null;
 const defenseText = l => l.defense ? `Defense ${l.defense}` : null;
 const perPurchase = l => l.chargesMax ? `${l.chargesMax} charges${l.startsEmpty?" (sold empty)":""}` : l.pack>1 ? `${l.pack} ${esc(l.unit||"")}s` : l.unit ? `1 ${esc(l.unit)}` : "1";
-function catalogCellsHtml(kind, l){
+// Q10 (PT27): a weapons column that prints "—" on every row of the list as it stands isn't drawn. The columns follow the
+// list (a search, a section, "what I can afford"), never the kind, so a search that leaves only guns brings RoF back.
+const weaponReach = l => !!(l.reach || l.range || l.radius || l.parry || l.defense);
+const WEAPON_BLANK = { Range: l=>!weaponReach(l), RoF: l=>!l.rof, "Cap.": l=>!l.capacity };
+function weaponDrop(list){ return Object.keys(WEAPON_BLANK).filter(k=>list.length && list.every(x=>WEAPON_BLANK[k](x.l))); }
+const weaponBlank = drop => Object.fromEntries((drop||[]).map(k=>[k, true]));
+function catalogCellsHtml(kind, l, drop){
   if (kind==="gear")
     return `<td data-k="Notes">${esc(l.itemNotes||"—")}${l.spell?`<div class="sub">${esc(l.spell.name)}: ${esc(tnth(l.spell))}, ${esc(l.spell.effect)}</div>`:""}</td>
       <td class="num" data-k="Comes as">${perPurchase(l)}</td>`;
   if (kind==="weapons"){
     const range = [l.reach ? `Reach ${l.reach}` : l.range, l.radius ? `Radius ${l.radius}` : null, l.parry ? `Parry ${l.parry}` : null, defenseText(l)].filter(Boolean).join(" · ");
+    const gone = weaponBlank(drop);
     return `<td class="num" data-k="Attack">${attackText(l.attack)}${l.acc?`<div class="sub">+${l.acc} ACC Single</div>`:""}${l.skill&&!l.skill.trained?`<div class="sub">untrained</div>`:""}</td>
       <td class="num" data-k="Damage">${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="sub">${esc(l.damageFormula)}</div>`:""}</td>
-      <td data-k="Range">${esc(range||"—")}</td><td class="num" data-k="RoF">${esc(l.rof||"—")}</td><td class="num" data-k="Cap.">${esc(l.capacity||"—")}</td>`;
+      ${gone.Range?"":`<td data-k="Range">${esc(range||"—")}</td>`}${gone.RoF?"":`<td class="num" data-k="RoF">${esc(l.rof||"—")}</td>`}${gone["Cap."]?"":`<td class="num" data-k="Cap.">${esc(l.capacity||"—")}</td>`}`;
   }
   const res = l.resAgainst.map(titleCase).join(", ");
   return l.slot==="body"
@@ -2373,7 +2388,8 @@ function catalogCellsHtml(kind, l){
 function catalogResultsHtml(ch, kind){
   const { list } = catalogMatches(ch, kind), open = (S.loPick||{}).open;
   if (!list.length) return `<p class="step-note">Nothing in the catalog matches that.</p>`;
-  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."] : kind==="gear" ? ["Item","Notes","Comes as"] : ["Armor","PROT","RES","Integrity","Mods"];
+  const drop = kind==="weapons" ? weaponDrop(list) : [];
+  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."].filter(h=>!drop.includes(h)) : kind==="gear" ? ["Item","Notes","Comes as"] : ["Armor","PROT","RES","Integrity","Mods"];
   const cols = head.length + 2;
   return `<table class="ref cat-results"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th>Price</th><th></th></tr></thead><tbody>` +
     list.map(({ g, l })=>{
@@ -2382,10 +2398,10 @@ function catalogResultsHtml(ch, kind){
         : kind==="gear" ? [g.label, l.material, l.spellName?`Holds ${l.spellName}`:null, l.action?`${l.action} Action`:null]
         : [g.label, l.quality, ...(l.slot==="body"?l.features:[])];
       const det = [l.flavorLine, l.weaponNotes, kind==="weapons"?escalationText(l):null, g.note].filter(Boolean);
-      return `<tr class="catrow${open===l.id?" open":""}" data-catrow="${esc(l.id)}" aria-expanded="${open===l.id}">
-        <td><b>${esc(l.name)}</b><div class="sub">${esc([...new Set(sub.filter(Boolean))].join(" · "))}</div>${
+      return `<tr class="catrow${open===l.id?" open":""}" data-catrow="${esc(l.id)}">
+        <td><button type="button" class="catopen opens" data-catopen="${esc(l.id)}" aria-expanded="${open===l.id}"><b>${esc(l.name)}</b></button><div class="sub">${esc([...new Set(sub.filter(Boolean))].join(" · "))}</div>${
           kind!=="armor" && (l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...new Set([...(l.tags||[]), ...(l.features||[])])])}</div>`:""}${l.buy.ok||l.price==null?"":`<div class="why">${esc(l.buy.why)}</div>`}</td>
-        ${catalogCellsHtml(kind, l)}
+        ${catalogCellsHtml(kind, l, drop)}
         <td class="num" data-k="Price">${priceText({cost:l.price})||esc(l.costText||"—")}${l.availability?`<div class="sub">${esc(l.availability)}</div>`:""}</td>
         <td class="cat-act"><button class="btn sm" data-catadd="${esc(l.id)}" title="Add it without paying: found, issued, or already bought">Add</button>
           <button class="btn sm" data-catbuy="${esc(l.id)}" ${l.buy.ok?"":"disabled"} title="${esc(l.buy.ok?`Pay ${priceText({cost:l.price})} from your Çredits`:l.buy.why)}">Buy</button></td></tr>
@@ -2948,7 +2964,7 @@ function grimoireHtml(ch, p){
     if (l.missing) return `<div class="spell missing"><b>${esc(l.spellId)}.</b> ${esc(copyFill("orphanNote", { kind:"Spell" }))}
       <button class="x" data-spellrm="${l.index}" aria-label="Remove">✕</button></div>`;
     const ov = l.overflow ? Object.entries(l.overflow).map(([k,v])=>`<li><b>${esc(k)}</b> ${spText(l.sp&&l.sp.overflow[k], v)}</li>`).join("") : "";
-    return `<details class="spell${l.mastered?" mastered":""}"><summary>
+    return `<details class="spell${l.mastered?" mastered":""}"><summary class="opens">
         <b>${esc(l.name)}</b>${l.mastered?` <span class="chip">Mastered</span>`:""}
         <span class="sub">${esc(l.tier)} · ${esc(l.domain)} / ${esc(glyphText(l.glyph))}${formNote(l.form)}</span>
         <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
@@ -3646,7 +3662,7 @@ function openCatalog(kind){
   const ch = S.ch; if (!ch || !["weapons","armor","gear"].includes(kind)) return;
   S.loPick = { kind, q:"", group:"", sort:"book", afford:false, open:null };
   openModal({ title: { armor:"The armor catalog", weapons:"The weapons catalog", gear:"The equipment catalog" }[kind], html: catalogPickerHtml(ch, kind),
-    foot: pickerFootHtml(), returnTo: `[data-lobrowse="${kind}"]`, onClose: ()=>{ S.loPick=null; },
+    foot: pickerFootHtml(), returnTo: `[data-lobrowse="${kind}"]`, size: "wide", onClose: ()=>{ S.loPick=null; },
     bind: body => {
       const results = body.querySelector("[data-catresults]"), status = body.querySelector("[data-catstatus]");
       const refresh = () => { if (!S.loPick) return;
@@ -3656,9 +3672,12 @@ function openCatalog(kind){
       body.querySelector("[data-catafford]").onchange = e => { S.loPick.afford = e.target.checked; refresh(); };
       results.onclick = e => {
         const b = e.target.closest("button");
-        if (!b){                                          // the row itself: its details
+        if (!b || b.dataset.catopen!=null){               // the row itself, or its name button: its details (Q10, PT28)
           const tr = e.target.closest("[data-catrow]"); if (!tr) return;
-          S.loPick.open = S.loPick.open===tr.dataset.catrow ? null : tr.dataset.catrow; refresh(); return;
+          const id = tr.dataset.catrow;
+          S.loPick.open = S.loPick.open===id ? null : id; refresh();
+          if (b){ const again = results.querySelector(attrSel("data-catopen", id)); if (again) again.focus(); }   // the keyboard stays on the row it opened
+          return;
         }
         if (b.disabled) return;
         const buy = b.dataset.catbuy!=null, id = buy ? b.dataset.catbuy : b.dataset.catadd;
@@ -4131,18 +4150,25 @@ function openTrainPicker(){
 // ── Take a hit (Decision 99; a modal since W6) ───────────────────────
 // The form lives in S.hit until Apply, which is one commit(), so the hit, its
 // armor wear and its Conditions undo together. Each change redraws the modal
-// and puts focus back on the control that changed; Cancel, ×, Esc and the
-// backdrop all drop the form. A number redraws as it's typed, not on
+// and puts focus back on the control that changed. Q10 (PT26): ×, Esc and the
+// backdrop keep the form in S.hit, so a player can look at their sheet and come back; Cancel, Start over and
+// Apply clear it, and so does a new round, a Recovery panel or another character (`owner`). A number redraws as it's typed, not on
 // `change`, which fires on blur: a redraw then would replace Apply between
 // the press and the click that was meant for it.
 function openHitModal(returnTo){
   const ch=S.ch; if (!ch) return;
   if (S.act){ S.act=null; renderMain(); }
-  // Decision 266: a Natural Armor source whose power is running starts ticked; unticking it is for this hit only.
-  S.hit=Object.assign(newHitForm(), { owner: ch, nat: runningNatural(ch), pw: runningHitBoxes(ch) });
+  if (!S.hit || S.hit.owner!==ch) S.hit=freshHit(ch);
   const p=hitModalParts(ch);
   openModal({ title: "Take a hit", html: p.body, foot: p.foot, returnTo: typeof returnTo==="string" ? returnTo : "[data-hitopen]",
-    onClose: ()=>{ S.hit=null; }, bind: bindHitModal });
+    onClose: ()=>{ if (S.hit && !hitDirty(ch, S.hit)) S.hit=null; else if (S.hit) S.hit.kept=true; }, bind: bindHitModal });
+}
+// Decision 266: a Natural Armor source whose power is running starts ticked; unticking it is for this hit only.
+const freshHit = ch => Object.assign(newHitForm(), { owner: ch, nat: runningNatural(ch), pw: runningHitBoxes(ch) });
+// Has the form been touched? An untouched one isn't kept, so the next open isn't "still here from before".
+function hitDirty(ch, st){
+  const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }), (k, v) => v===false ? undefined : v);   // a box ticked and unticked again is untouched
+  return strip(st)!==strip(freshHit(ch));
 }
 function bindHitModal(body, foot){
   const ch=S.ch;
@@ -4183,7 +4209,8 @@ function bindHitModal(body, foot){
     const next = body.querySelector("[data-letgo]") || foot.querySelector("[data-hitapply]:not([disabled])") || foot.querySelector("[data-hitcancel]");
     if (next) next.focus();
   });
-  foot.querySelectorAll("[data-hitcancel]").forEach(b=>b.onclick=closeModal);
+  foot.querySelectorAll("[data-hitcancel]").forEach(b=>b.onclick=()=>{ S.hit=null; closeModal(); });   // Cancel is the one close that drops the draft (its own clearing: closeModal's onClose runs for every way out)
+  body.querySelectorAll("[data-hitreset]").forEach(b=>b.onclick=()=>{ S.hit=freshHit(ch); redraw('data-hit="damage"'); });
   foot.querySelectorAll("[data-hitapply]").forEach(b=>b.onclick=()=>{
     const st=S.hit; if (!st) return;
     const input=hitInput(st), r=Engine.resolveHit(ch, input);
