@@ -1911,8 +1911,8 @@ test("Q11 (PT23): Mend Flesh says its amount isn't settled, everywhere it's draw
   assert.equal(row.querySelector("abbr.sp-abbr").title, `SP is your Spell Power: ${sp.value}.`);
   // The wizard's picker and its chosen list.
   const wiz = arcanistOnCP(c => { c.archetypeChoices.rolls.startingSpells = 3; });
-  const wsp = Engine.grimoire(draft(wiz)).spellPower;
   wiz.click('[data-step="disc|evocation|1"]');                       // Evocation 2 opens the Standard tier
+  const wsp = Engine.grimoire(draft(wiz)).spellPower;                  // read after the rank: it moves the Spell Power
   wiz.click('[data-spellpickopen="wizard"]');
   search(wiz, "mend flesh");
   assert.match(wiz.$("#modal .book-results tbody tr .flag").textContent, noteRx, "the wizard picker's row has no note");
@@ -1920,7 +1920,8 @@ test("Q11 (PT23): Mend Flesh says its amount isn't settled, everywhere it's draw
   wiz.$("#modal").dispatchEvent(new wiz.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   const picked = wiz.$$("#main .pick.selected").find(p => /Mend Flesh/.test(p.textContent));
   assert.match(picked.querySelector(".flag").textContent, noteRx, "the wizard's chosen list has no note");
-  if (wsp) assert.match(picked.querySelector("abbr.sp-abbr").title, /^SP is your Spell Power: \d+\.$/);
+  assert.ok(wsp && typeof wsp.value === "number", "the wizard's Arcanist has no Spell Power");
+  assert.equal(picked.querySelector("abbr.sp-abbr").title, `SP is your Spell Power: ${wsp.value}.`, "SP isn't glossed in the wizard's list");
   // Field Suture patch holds it: Loadout and the equipment catalog show the note, with no gloss (QQ59).
   const lo = openSheet(lockedCharacter(), "loadout");
   pickFromCatalog(lo, "gear", "field-suture-patch").click();

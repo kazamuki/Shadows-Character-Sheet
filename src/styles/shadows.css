@@ -244,6 +244,7 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .alloc-row .name{font-size:.9rem}
 .alloc-row .name small{display:block; color:var(--dim); font-size:.74rem}
 .alloc-row .name small.next-cost{color:var(--gold); font-family:var(--mono)}
+.pick .controls .luck-now{color:var(--dim)}   /* Q11 (QQ58): "LUCK 6" beside its stepper reads as a stat row's "value 9" */
 /* W20/W21: a skill's stats with this character's numbers. Primary violet,
    synergy magenta, as on the print sheet's badges. */
 .skstats{display:inline-flex; flex-wrap:wrap; gap:2px 6px; vertical-align:middle; margin-left:6px}

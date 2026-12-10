@@ -1222,6 +1222,22 @@ test("Q11 (PT24): a press on another stepper's + commits every typed field too",
   assert.deepEqual(app.errors, []);
 });
 
+test("Q11 (PT24): a quick-set chip commits every typed field too", () => {
+  const app = onStep("professional", "street", "skills", () => {});
+  const [a, b, c] = D.skills.map(s => s.id).filter(id => typed(app, `skill|${id}`) && app.$(`#main [data-qset="skill|${id}|2"]`));
+  const fa = typed(app, `skill|${a}`), fb = typed(app, `skill|${b}`);
+  fa.value = "1";
+  fa.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  fb.value = "1";
+  fb.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  app.click(`#main [data-qset="skill|${c}|2"]`);                         // the chip runs before either timer
+  const ch = draft(app);
+  assert.equal(ch.skills[a]?.rank, 1, `${a} was lost`);
+  assert.equal(ch.skills[b]?.rank, 1, `${b} was lost`);
+  assert.equal(ch.skills[c]?.rank, 2);
+  assert.deepEqual(app.errors, []);
+});
+
 test("Q11 (PT24): Review's Boost ledger names what was boosted", () => {
   const skill = D.skills.find(s => s.id === "streetwise");
   const app = onStep("arcanist", "street", "review", ch => {
