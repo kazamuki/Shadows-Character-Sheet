@@ -473,14 +473,15 @@ test("Z1 7: the read-only seat sheet's TAG has the Scan button too", () => {
 test("AE1: the seat sheet shows an Improvised spell's progress and its controls are dead", () => {
   const ar = arcanist(), cols = Engine.archPanels(ar).find(x => x.type === "grimoire").columns;
   ar.panelData.grimoire.push({ custom: true, [cols[0]]: "Ember Lash", [cols[3]]: "2", stage: "improvised", casts: 20 },
-                             { custom: true, [cols[0]]: "Spark", [cols[3]]: "1", stage: "improvised", casts: 3 });
+                             { custom: true, [cols[0]]: "Spark", [cols[3]]: "1", stage: "improvised", casts: 3 },
+                             { custom: true, stage: "improvised", casts: 0 });
   const app = open([cyborg(), ar]);
   openSheet(app, AR_TAG); goTab(app, "character");
   const body = app.$("[data-rosheet]");
   const text = [...body.querySelectorAll(".sp-prog")].map(e => e.textContent.replace(/\s+/g, " ").trim());
   assert.deepEqual(text.map(t => t.replace(/ (A success|A Rupture|Formalize)/g, "").trim()), ["Ready: 20 of 20", "Improvised · 3 of 10 casts to Known"], text.join("|"));
   const readers = ev(app, "RO_READERS");
-  for (const sel of ["[data-spellcast]", "[data-spellrupture]", "[data-spellformal]", "[data-spellimprov-add]"]) {
+  for (const sel of ["[data-spellcast]", "[data-spellrupture]", "[data-spellformal]", "[data-spellimprov]", "[data-spellimprov-add]"]) {
     const els = body.querySelectorAll(sel);
     assert.ok(els.length > 0, sel);
     for (const el of els) assert.ok(el.disabled && !el.matches(readers), `${sel} is live`);
@@ -488,6 +489,7 @@ test("AE1: the seat sheet shows an Improvised spell's progress and its controls 
   const before = tableJson(app);
   clickIn(app, body.querySelector("[data-spellformal]"));
   clickIn(app, body.querySelector("[data-spellcast]"));
+  clickIn(app, body.querySelector("[data-spellimprov]"));
   assert.equal(tableJson(app), before, "a dead control wrote to the table");
   assert.deepEqual(app.errors, []);
 });

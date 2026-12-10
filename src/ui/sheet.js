@@ -4865,7 +4865,7 @@ function bindSheet(){
   main.querySelectorAll("[data-spellformal]").forEach(b=>b.onclick=()=>{
     const i = Number(b.dataset.spellformal), nm = ownName(i), dry = Engine.formalizeSpell(clone(ch), i);
     if (!dry.ok){ notice(dry.why); return; }
-    commit("grimoire", `${nm} is Known. Settle its Overflow with your GM.`, ()=>{ Engine.formalizeSpell(ch, i); });
+    commit("grimoire", `${nm} is Known`, ()=>{ Engine.formalizeSpell(ch, i); }, { wrap:true, toast:`${nm} is Known. Settle its Overflow with your GM.` });
     takeFocus(document.querySelector("#main "+attrSel("data-spelledit", i)));
   });
   main.querySelectorAll("[data-spellimprov]").forEach(b=>b.onchange=()=>{

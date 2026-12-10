@@ -896,7 +896,10 @@ test("AE1: an Improvised own spell counts, sets back and formalizes from its lin
   assert.equal(progText(app), null, "a Known spell kept a progress line");
   assert.equal("stage" in rows() || "casts" in rows(), false);
   assert.equal(focused(app), app.$('[data-spelledit="0"]'), "focus isn't on Edit");
-  assert.match(lineText(app.$("[data-toastundo]").closest("[role=status], .toast") || app.$("[data-toastundo]").parentElement), /Ember Lash is Known\. Settle its Overflow with your GM\./);
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Lash is Known", "the audit line isn't the order's");
+  const msg = app.$(".toast-msg");
+  assert.equal(lineText(msg), "Ember Lash is Known. Settle its Overflow with your GM.");
+  assert.ok(msg.classList.contains("wrap"), "the toast sentence isn't allowed to wrap");
   app.click("[data-toastundo]");
   assert.equal(progText(app).startsWith("Ready: 20 of 20"), true, "Undo didn't bring the count back");
   assert.equal(rows().casts, 20);
