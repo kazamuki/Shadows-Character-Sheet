@@ -35,7 +35,10 @@ const numText = n => (n<0?"−":"")+Math.abs(n);   // an amount, unsigned unless
 // for prose too long to put in brackets, an Aberration's text. With no
 // amount, the book's words alone.
 const spTitle = a => `Your Spell Power is ${a.spellPower}${a.times%1?"; halves round up":""}.`;
-const spText = (a, text) => a ? `<b class="sp-num" title="${esc(spTitle(a))}">${a.adds?"+":""}${a.value}</b> <span class="sp-book">(${esc(text)})</span>` : esc(text);
+// Q11 (PT23): with no amount, the book's words alone; and `sp` (the character's Spell Power, if they have one) puts a title on the
+// bare "SP", so a text that names it without a number (Mend Flesh's) still says what it is.
+const spGloss = (text, sp) => typeof sp==="number" ? esc(text).replace(/\bSP\b/g, `<abbr class="sp-abbr" title="${esc(`SP is your Spell Power: ${sp}.`)}">SP</abbr>`) : esc(text);
+const spText = (a, text, sp) => a ? `<b class="sp-num" title="${esc(spTitle(a))}">${a.adds?"+":""}${a.value}</b> <span class="sp-book">(${esc(text)})</span>` : spGloss(text, sp);
 const spPart = n => n===1 ? "Spell Power" : n===0.5 ? "½ Spell Power" : `Spell Power × ${n}`;
 const spTail = a => a ? ` <span class="sp-tail" title="${esc(spTitle(a))}">${spPart(a.times)}: <b class="sp-num">${a.value}</b></span>` : "";
 
@@ -1756,6 +1759,8 @@ function focusedOwedHtml(ch){
 function flagHtml(entry){
   return `<div class="flag"><div><b>${esc(copy("unsettledLabel"))}</b> — ${termsHtml(String((entry && entry.playerNote) || copy("unsettledRule")))}</div></div>`;
 }
+// Q11 (PT23): a book spell's own note, wherever its effect is drawn: nothing else renders a spell's `playerNote`.
+const spellFlagHtml = s => s && s.flagged ? flagHtml(s) : "";
 // A settled rule that happens to constrain the player is NOT a design flag —
 // it reuses the panel but says so, rather than implying the rule is in doubt.
 function ruleHtml(text){ return noticeHtml(copy("houseRuleLabel"), text); }

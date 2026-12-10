@@ -823,6 +823,7 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .grim-sp .sub{color:var(--dim); font-size:.78rem; margin-left:6px}
 /* W32: a Spell Power amount worked out, the book's words beside it */
 .sp-num{font-family:var(--mono); color:var(--violet-text)}
+.sp-abbr{text-decoration:underline dotted; text-underline-offset:2px; cursor:help}
 .sp-book{color:var(--dim)}
 .sp-tail{display:block; margin-top:4px; font-size:.84rem; color:var(--dim)}
 .spell{border:1px solid var(--frame); border-radius:4px; margin-bottom:6px; background:var(--panel)}
@@ -873,6 +874,21 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .spell-results tr.off td:first-child{opacity:1}
 .spell-results tr.off td:first-child > b, .spell-results tr.off td:first-child > .sub{opacity:.55}
 .spell-results .why{font-size:.74rem; color:var(--gold); margin-top:2px}
+/* Q11 (PT22): the book picker's table (`book-results`, its own class: .spell-results is shared with the raise and IP-buy tables).
+   TN · TH stays on one line; below 900px each spell is a card, as the catalog's are, so Choose is never past the screen. */
+.book-check{white-space:nowrap}
+.book-results td.num{white-space:nowrap}
+.book-results .book-act{white-space:nowrap; text-align:right}
+@media (max-width:900px){
+  .book-results thead{display:none}
+  .book-results tr{display:flex; flex-wrap:wrap; gap:4px 14px; padding:8px 0; border-top:1px solid var(--frame)}
+  .book-results td{border:0; padding:0}
+  .book-results td:first-child{flex-basis:100%}
+  .book-results td[data-k]::before{content:attr(data-k); display:block; font-family:var(--mono); font-size:.7rem;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+  .book-results td[data-k="Effect"]{flex:1 1 100%}
+  .book-results td.book-act{flex-basis:100%; display:flex; justify-content:flex-end}
+}
 /* W4: the catalog browser. A row opens its details; its two buttons act. */
 .cat-results td .sub{color:var(--dim); font-size:.72rem}
 .cat-results .why{font-size:.74rem; color:var(--gold); margin-top:2px}
@@ -1424,6 +1440,9 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
    While a field has focus the line and Back/Continue let go, so an on-screen
    keyboard doesn't leave the field squeezed between bars. */
 :root{--hdr-off:var(--hdr-live, var(--header-h))}
+/* Q11 (PT35): the rail's wash is a dark tint, which under --dim text reads 1.97:1 on the light page. Above 1060px only: below it the
+   rail is the strip, on --ground, and that rule (inside the media block below) is untouched. */
+@media (min-width:1061px){ :root[data-theme="light"] aside.vitals{background:var(--panel)} }
 @media (max-width:1060px){
   .app:not(.sheet-mode){--strip-off:var(--vstrip-live, 0px)}
   .app:not(.sheet-mode) main{order:2}

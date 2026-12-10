@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
 
 // ── Adversarial review of PR #7 — the UI half ─────────────────────────
 
@@ -1885,4 +1885,49 @@ test("Q4: hitOutcome is total: a hit that doesn't resolve is null, a hostile one
   assert.match(words, /Bleeding/);
   assert.doesNotMatch(words, /undefined|no-such/);
   assert.deepEqual(app.errors, []);
+});
+
+// ── Q11 (PT23): Mend Flesh says its amount isn't settled, everywhere it's drawn ──
+
+test("Q11 (PT23): Mend Flesh says its amount isn't settled, everywhere it's drawn", () => {
+  const note = D.spells.find(s => s.id === "mend-flesh").playerNote;
+  assert.ok(note && !/\bF\d+\b|flag/i.test(note), "the note is missing, or names a flag");
+  const noteRx = new RegExp(note.slice(0, 30));
+  const ch = lockedCharacter();
+  ch.panelData.grimoire = [{ spellId: "mend-flesh", stage: "known", notes: "" }];
+  const sp = Engine.grimoire(ch).spellPower;
+  assert.ok(sp && typeof sp.value === "number", "the test character has no Spell Power");
+  // The Grimoire card, and the sheet's picker.
+  const app = openSheet(ch, "character");
+  const card = app.$$("#main details.spell").find(d => /Mend Flesh/.test(d.textContent));
+  assert.ok(card.querySelector(".spell-body .flag"), "the Grimoire card's body has no note");
+  assert.match(card.querySelector(".spell-body .flag").textContent, /Not settled yet/);
+  assert.match(card.querySelector(".spell-body .flag").textContent, noteRx);
+  assert.equal(card.querySelector(".eff abbr.sp-abbr").title, `SP is your Spell Power: ${sp.value}.`, "SP isn't glossed");
+  app.click('[data-spellpickopen="sheet"]');
+  search(app, "mend flesh");
+  const row = app.$("#modal .book-results tbody tr");
+  assert.match(row.querySelector(".flag").textContent, noteRx, "the sheet picker's row has no note");
+  assert.equal(row.querySelector("abbr.sp-abbr").title, `SP is your Spell Power: ${sp.value}.`);
+  // The wizard's picker and its chosen list.
+  const wiz = arcanistOnCP(c => { c.archetypeChoices.rolls.startingSpells = 3; });
+  const wsp = Engine.grimoire(draft(wiz)).spellPower;
+  wiz.click('[data-step="disc|evocation|1"]');                       // Evocation 2 opens the Standard tier
+  wiz.click('[data-spellpickopen="wizard"]');
+  search(wiz, "mend flesh");
+  assert.match(wiz.$("#modal .book-results tbody tr .flag").textContent, noteRx, "the wizard picker's row has no note");
+  wiz.click('#modal [data-startadd="mend-flesh"]');
+  wiz.$("#modal").dispatchEvent(new wiz.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  const picked = wiz.$$("#main .pick.selected").find(p => /Mend Flesh/.test(p.textContent));
+  assert.match(picked.querySelector(".flag").textContent, noteRx, "the wizard's chosen list has no note");
+  if (wsp) assert.match(picked.querySelector("abbr.sp-abbr").title, /^SP is your Spell Power: \d+\.$/);
+  // Field Suture patch holds it: Loadout and the equipment catalog show the note, with no gloss (QQ59).
+  const lo = openSheet(lockedCharacter(), "loadout");
+  pickFromCatalog(lo, "gear", "field-suture-patch").click();
+  assert.match(lo.$("#modal [data-catrow='field-suture-patch'] .flag").textContent, noteRx, "the catalog's row has no note");
+  assert.equal(lo.$("#modal [data-catrow='field-suture-patch'] abbr"), null, "SP is glossed on gear");
+  lo.$("#modal").dispatchEvent(new lo.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.match(lo.$("#main").textContent, noteRx, "Loadout's held-spell line has no note");
+  assert.equal(lo.$$("#main .lo-sub abbr").length, 0, "SP is glossed on gear");
+  assert.deepEqual([...app.errors, ...wiz.errors, ...lo.errors], []);
 });
