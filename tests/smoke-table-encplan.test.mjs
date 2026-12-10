@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { boot } from "./harness.mjs";
-import { Engine, GM_ON, type, runTable, keyIn, edit, done, editNote } from "./smokekit.mjs";
+import { Engine, GM_ON, type, runTable, keyIn, edit, done, editNote, later } from "./smokekit.mjs";
 
 const book = readFileSync(new URL("../private/crb/2642_Encounter_Design_Worksheet.md", import.meta.url), "utf8");
 const encTab = app => app.click('[data-tsec="encounters"]');
@@ -375,4 +375,74 @@ test("Decision 294: a planned row says how hurt the member is, and the wrap-up s
   app.click("[data-ew-end]");
   assert.deepEqual(JSON.parse(app.window.eval("JSON.stringify(S.table.cast[0].wounds)")), { damage: 13, massive: 0 });
   assert.deepEqual(app.errors, []);
+});
+
+// ── Q12 (PT31): an encounter's Delete is where you look, and a fight opens on the fight ──
+const planned = app => app.window.eval("S.encPlan ? JSON.stringify(S.encPlan) : 'null'");
+
+test("Q12 (PT31): a planned encounter opened and then started opens its fight with the plan folded", async () => {
+  const app = encApp("Dock fight");
+  addPc(app, "A");
+  await later(app);
+  assert.equal(app.$("[data-eplan-d]").open, true, "planned: the plan is open");
+  assert.equal(planned(app), "null", "the insertion's own toggle records nothing");
+  app.click("[data-enc-start]");
+  await later(app);
+  assert.equal(app.$("[data-eplan-d]").open, false, "running: the plan is folded");
+  // QQ61: a GM who closed and reopened the plan while planned still gets it folded.
+  const b = encApp("Dock fight 2");
+  addPc(b, "A");
+  const flip = async () => { b.$("[data-eplan-d]").open = !b.$("[data-eplan-d]").open; await later(b); };
+  await later(b);
+  await flip(); await flip();
+  assert.equal(b.window.eval("S.encPlan[S.encOpen]"), true, "the GM's own toggles are recorded, for this encounter");
+  b.click("[data-enc-start]"); await later(b);
+  assert.equal(b.$("[data-eplan-d]").open, false, "Start forgets the record");
+  assert.deepEqual(app.errors, []); assert.deepEqual(b.errors, []);
+});
+
+test("Q12 (PT31): the GM's own open or close of the plan holds through a redraw", async () => {
+  const app = encApp("Dock fight");
+  addPc(app, "A");
+  const box = () => app.$("[data-eplan-d]");
+  const flip = async () => { box().open = !box().open; await later(app); };
+  const redraw = () => app.window.eval("renderTable()");
+  await later(app);
+  await flip(); redraw(); await later(app);
+  assert.equal(box().open, false, "planned: closed holds");
+  app.click("[data-enc-start]"); await later(app);
+  await flip(); redraw(); await later(app);
+  assert.equal(box().open, true, "running: open holds");
+  await flip(); redraw(); await later(app);
+  assert.equal(box().open, false, "running: close holds");
+  // Open then close with no redraw between: the close matches what was drawn but is still the GM's.
+  await flip(); await flip(); redraw(); await later(app);
+  assert.equal(box().open, false, "open then close, no redraw between: closed");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q12 (PT31): Delete is in the title row, planned, running and ended, and there's one", () => {
+  const app = encApp("Dock fight");
+  addPc(app, "A");
+  const check = state => {
+    const dels = app.$$("[data-enc-del]");
+    assert.equal(dels.length, 1, state + ": one Delete");
+    assert.ok(dels[0].closest(".enc-title-row"), state + ": in the title row");
+    assert.equal(dels[0].getAttribute("aria-label"), "Delete Dock fight");
+    assert.equal(app.$(".cast-delete"), null, state + ": nothing at the page's end");
+  };
+  check("planned");
+  app.click("[data-enc-start]"); check("running");
+  app.click("[data-enc-end]"); app.click("[data-ew-end]"); app.click("[data-enc-open]"); check("ended");
+  const b = encApp("Dock fight");
+  b.click("[data-clkadd]"); both(b, '[data-kf="name"]', "Alarm"); b.click("[data-clkdone]");
+  b.window.eval("rebaseTable()");
+  b.$("[data-enc-del]").focus(); b.click("[data-enc-del]"); // a real press focuses it first
+  assert.match(b.$("#modal").textContent, /It and its 1 clock go\./);
+  b.click("#modal [data-modalclose]");
+  assert.match(focusedAttr(b), /data-enc-del/, "Cancel returns focus to Delete");
+  b.click("[data-enc-del]"); b.click("#modal [data-askyes]");
+  assert.match(focusedAttr(b), /data-enc-new/, "Delete leaves focus on New encounter");
+  assert.equal(b.window.eval("S.table.encounters.length"), 0);
+  assert.deepEqual(app.errors, []); assert.deepEqual(b.errors, []);
 });

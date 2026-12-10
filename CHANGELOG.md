@@ -24,8 +24,9 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.91.2
+## [Unreleased] — app 0.91.3
 
+- **An encounter's Delete is at the top,** beside Print, planned, running or ended. A fight you start opens on the fight, with its plan folded until you open it.
 - **Starting spells fit the screen.** The picker has column heads and keeps TN and TH on one line, and on a phone each spell is a card with Choose in reach. It opens on what you can take, sorts by tier or name, and clears the search after each pick.
 - **The wizard keeps what you type.** A number typed in one box and left with Tab still lands when you press Enter in the next. Review's Boost ledger names your skills, and LUCK's box takes the points you're buying.
 - **The Vitals rail is readable in the light theme.**
