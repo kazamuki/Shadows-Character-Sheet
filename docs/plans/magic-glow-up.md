@@ -1,0 +1,165 @@
+# Plan — Magic's glow-up: casting on the sheet, as the book plays it
+
+**Status:** **approved 2026-12-10** by Ken, proposed that day by Claude (Opus) from a planning talk with him. Every
+question in §6 is answered; the open ones took their defaults. The next step is AE1's work order.
+**Tier of this document:** *Docs*. Each session names its own tier. Every session but AE7's data pass is *Rule or
+shape*.
+
+Ken, 2026-12-10, from the 2026-12-07 playtest (PT30) and the team's magic revision (Scott's Spell Revision Review,
+2026-11-20; the Magic & Spell Revision Checklist and its math audit, 2026-12-09):
+
+1. **Cast a spell from the sheet** and have it record what happened: hits, duds, the outcome, TOL lost and the
+   Cascade (PT30, with PT16 and PT17).
+2. **Formalizing**: an Improvised spell's progress toward becoming Known, 10 × TH successful casts.
+3. **An improvised spell builder**: pick the Glyphs and what the spell does, and the sheet suggests its TN and TH.
+4. **Things that change a cast**: gear and traits that lower TN or TH, or add Hits, for a Domain, Glyph or
+   Discipline, shown when casting. A GM's custom item can carry one before the book prints any.
+5. **The Arcanist's Origins** (Book, Blood, Bound, with more from Deighton to come), which change casting too.
+6. **Prime the sheet for the revision**: TN −1, X1 / X2 / X+, explosions only past TH, healing in Health.
+
+Sessions are `AE1`… (for Aether). Questions are `AEQ`_n_. Decisions are numbered when each session is built
+(`CLAUDE.md`, *Decisions*).
+
+---
+
+## 1. What it must respect
+
+- **The player rolls; the sheet reads** (Decision 11). The cast panel takes the counts the player reads off their
+  dice, never dice faces, and never rolls. `Engine.cascade()` set the pattern (Decision 106).
+- **The GM runs the Cascade** (Decision 115). The cast panel goes on into the existing instruction and Aberration
+  picker. It doesn't read the Cascade's die.
+- **Spells stay on the Character tab** (Decision 158). Main gets a way into the cast panel (PT17), not a spell list.
+- **A modifier is data, never code.** A `spellMod` grant rides the paths traits and worn gear already use
+  (`grants()`, Decision 248's `wornGrants`), so a book focus, an Origin's feature and a GM's custom item are one
+  shape. Adding an Origin or a focus needs zero app changes (`CLAUDE.md`, *Where things live*).
+- **One place works out a spell's TN and TH.** Today the spell card's roll line (`spellRoll`), Mastery and Charging
+  each do their own piece. AE2 puts it in one engine reader. The card, the cast panel, the builder and prepared
+  magic all read it, and each number lists where its modifiers came from.
+- **Rules not in the book are labelled as the table's.** The improvised builder's potency table isn't in 0480 yet
+  (§5). It ships as a suggestion the GM confirms, with a `playerNote`, and a flag until the book prints it.
+- **The book's revision lands as data** (AE7), once Part 1 of the checklist is signed off and Ken's edits are in
+  the mirror. Until then the sheet plays the mirror as it stands. The engine is built so that pass only changes
+  numbers and text.
+- **Ids are immutable** (constraint 6). The overflow keys `1x` / `2x+` aren't stored on characters, so AE7 can
+  rename them to `X1` / `X2` / `X+` without a migration. Every new stored field gets a `migrate()` step.
+
+## 2. The shape
+
+**A spell's numbers.** `Engine.spellNumbers(ch, spell, context)` returns `{ tn, th, hits, sources, floors }`.
+- **Inputs:** the spell's printed TN and TH, for its form (Evocation, Enchantment, Alchemy). Then every `spellMod`
+  that matches it by Domain, Glyph, Discipline, form or stage (Improvised, Known). Then the cast's context: turns
+  Charged, and Sovereign Soul (willing, unconscious ally, unwilling).
+- **The floors** (Ken, AEQ2): nothing takes TN below 5 or TH below 1, and TN never goes above 10.
+  - **Mastery's −1 comes after the floor**, so Mastery is the only way to TH 0, and it always gets its full −1
+    (AEQ3).
+  - Enchantment's TH 2 and Alchemy's TH 5 floors stay, as they're higher.
+  - Charging's own TN 5 floor becomes this general one.
+- **Why the floors matter:** without them, a Blood Arcanist's −1 on a one-Glyph improvised spell, or a −1 focus on a
+  Cantrip, would reach TH 0. The book's callout says TH 0 needs no roll, can't Rupture and works while Exhausted:
+  free magic every turn. And a TN of 1 would make a 1 both a Hit and a Dud.
+
+**A cast's outcome.** `Engine.spellcraft(ch, numbers, { hits, duds, tens })` returns:
+- net Hits against TH, and which of the five outcomes it is;
+- the X total;
+- the Rupture's degree, TOL before and after, and whether a Cascade follows.
+
+Until AE7, explosions count the way the mirror says. AE7 switches it to only past TH from the data.
+
+**X, every X adds** (Ken, AEQ4).
+- Each X adds the spell's increment, adding up, with no ceiling. Once a spell's defined tiers run out, every further
+  X adds its X+ increment again.
+- Riders (conditions) arrive at their tier and don't repeat.
+- Checked by simulation against the Spell Revision Review's Zap table (6.7, 19.9 and 55.3 average damage, all
+  matched). Zap at X4 is ½ + 4 × ½ = 2½ SP.
+- `Engine.spAmounts` (Decision 147) learns this in AE7. AE3's panel shows the X total and the spell's own lines
+  meanwhile.
+
+## 3. Sessions
+
+| Session | What | Tier | Waits on |
+|---|---|---|---|
+| **AE1** | **Formalizing.** Your own spells (Decision 286's rows) gain an Improvised stage with a count of successful casts, shown as "7 of 20". **+1** and **Rupture −1** by hand (never below 0). At 10 × TH it offers **Formalize**: the row becomes Known, and the player writes its TN, TH and Overflow with the GM. Character schema bump with its `migrate()` step | Rule or shape | Nothing |
+| **AE2** | **A spell's numbers.** `Engine.spellNumbers`, the `spellMod` grant, the floors, Mastery after them, Charging and Sovereign Soul as context. The spell card's roll line reads it, with each modifier as a line under it. No book row carries a `spellMod` yet, so tests use fixtures | Rule or shape | Nothing |
+| **AE3** | **The cast panel** (PT30, PT16, PT17). **Cast** on each spell card, and **Cast a spell** from Main's TOL tile. Turns Charged, Hits, Duds and 10s go in, and `Engine.spellcraft` gives the outcome. **Apply** is one undoable commit: TOL Spent rises by a Rupture's degree, and an Improvised row's count moves (AE1). A Cascade goes on into Decision 115's instruction and picker in the same modal. Exhausted disables Cast and says why. **Something else** takes a typed TN and TH. Arcanist only until F56 is ruled. PT16's TOL wording folds in. Nothing new stored | Rule or shape | AE1, AE2 |
+| **AE4** | **A custom item that changes casting** (W109's first piece). A written-in gear row gets a **Spellcasting** field: TN −n, TH −n or +n Hits, for any spell or for a Domain, Glyph or Discipline. While the row is In use, it reaches AE2 like book gear. Character schema bump | Rule or shape | AE2 |
+| **AE5** | **The Origins.** Book, Blood and Bound, as a second choice beside the Unique Aberrations: how you came to magic, then what it did to you (Ken, AEQ5). They're data, so Deighton's next Origins are a data edit. Below the table: what each feature becomes. Character schema bump | Rule or shape | AE2; AE3 for Cosmic Intervention |
+| **AE6** | **The improvised builder.** Pick Glyphs and what the spell does (damage, range, area, targets, duration). It suggests a tier, so TN and TH come out like a Known spell's, plus 1 TH for each Glyph past the first, plus the Origin's ±1. The GM can override it; it's labelled as a suggestion, with a flag until the book prints the table. It fills AE3's **Something else** and AE1's new Improvised rows | Rule or shape | AE1–AE3; Ken's potency table (AEQ9), for the team to try |
+| **AE7** | **The book's revision, as data.** TN −1 (Superior's per the call), `X1` / `X2` / `X+` with every X adding, explosions only past TH, healing in Health (closes F57), the healing spells' roles, the full X+ pass on every spell, Concentration's text, and the Charging cap per the call. One game-data bump. Rules-text changes are cross-checked against the refreshed mirror, and the CRB's examples are pinned in `rules.test.mjs` | Content (Rule or shape for the engine's explosion switch) | Part 1 of the checklist signed off (Deighton, Bill), and Ken's 0480 and Appendix edits in the mirror |
+| **AE8** | **Prepared magic's numbers.** Enchantment and Alchemy through the same reader: Extended Time's TH reduction (capped by rank, floored at 2 and 5), the time table, material charges, and Book's free hour and Blood's +1 charge. The shape is proposed in its order: the smallest version is a **Prepared** mode on the cast panel | Rule or shape | AE2, AE5; AE7 for Alchemy's prose fix |
+
+**AE5's features, from 0411 (pulled 2026-11-04):**
+
+| Origin | Feature | Becomes |
+|---|---|---|
+| Book | Base + 3 Known spells | the wizard's starting-spell count |
+| Book | Improvised spells TH + 1 | a `spellMod`, stage Improvised |
+| Book | Spell Mastery 25 IP × TH | Mastery's cost per TH |
+| Book | One free hour of Enchantment ritual time | read by AE8 |
+| Book | Between the Lines | text |
+| Blood | Base − 2 Known spells | the wizard's starting-spell count |
+| Blood | Improvised spells TH − 1 | a `spellMod`, stage Improvised (the floor holds it at 1) |
+| Blood | Spell Mastery 35 IP × TH | Mastery's cost per TH |
+| Blood | +1 charge on Once-Living and Inorganic Durable Talismans | read by AE8 |
+| Blood | Feel the Flow | text |
+| Bound | Spell Mastery 30 IP × TH | Mastery's cost per TH |
+| Bound | Cosmic Intervention: Nudge, Aid, Act, Command, Save | a TOL spend from the cast panel and Trackers, one undoable commit. Aid's +3 Hits joins a cast. Past zero opens the Cascade (AEQ7) |
+
+**Order.** AE1 first (Ken). AE2 before anything that reads a spell's numbers. AE4 and AE5 can run beside each other
+once AE2 lands, since they touch different files (gear rows and the wizard). AE6 waits on its table. AE7 waits on
+the book. AE8 last.
+
+## 4. What this costs to get wrong
+
+- **A modifier that escapes the floors** is free magic (§2). AE2's tests try every source and order against the floors,
+  and the guard is mutation-tested.
+- **The sheet playing a rule the book doesn't print yet.** AE6's builder and AE4's custom modifiers are the table's
+  numbers, labelled that way. AE7 only lands once the book does.
+- **Two places computing TN and TH again.** Once AE2 lands, an architecture guard fails on any `.tn` or `.th` read of
+  a spell outside the reader and the data.
+- **Origins on existing Arcanists.** A locked Arcanist opens with no Origin (AEQ6). The sheet asks once. Creation-only
+  features (starting spells) don't apply after the fact.
+
+## 5. What the book doesn't say yet
+
+These go to Ken's CRB pass, or to Deighton, as each session reaches them:
+
+- **There are no casting foci in 0480 or 0460.** Ritual supplies are "not mechanically required", and the
+  specialist incense's Domain link is flavour. AE2 and AE4 build the hook. The book's own foci, when written, are a
+  data edit.
+- **There is no table for improvised TN and TH.** The book says potency raises TN and Glyphs raise TH. But Known
+  spells keep TN by tier and show potency as TH, so an improvised Fireball would come out TN 10, TH 1, against the
+  book's TN 8, TH 3, and formalize in 10 casts instead of 30. AE6 tries tier-from-potency with the team (Ken,
+  2026-12-10).
+- **WILL's limit on improvising has no number** ("cannot exceed the ceiling set by their WILL"). AE6's default is
+  TH ≤ WILL, for the team to confirm.
+- **The checklist's Cascade fix rests on a case that can't happen.** A Rupture 1 can't start a Cascade: casting
+  needs TOL above 0, so the smallest Cascade is 1d10 + 2 = 3, which is why Decision 106 starts the table at 3.
+  Writing `2–4` changes nothing. A Cosmic Intervention past zero is the open case (AEQ7). Ken, 2026-12-10: good
+  catch, for the CRB.
+- **Concentration's text** in the mirror still says "dice equal to its Threshold". The sheet plays the ruled one die
+  each (Decision 224). F43, the held spell's check, is still open.
+
+## 6. Questions
+
+**Answered (Ken, 2026-12-10)**
+
+| # | Question | Answer |
+|---|---|---|
+| AEQ1 | Formalizing in PT30, or on its own? | On its own: the first session of this plan, AE1 |
+| AEQ2 | Floors? | TN 5 and TH 1 for everything. Mastery is the only exception |
+| AEQ4 | How does X scale past a spell's defined tiers? | Each further X adds the spell's increment again, always a gain. X means how far past the target you landed |
+| AEQ5 | Origins or Unique Aberrations? | Both. Book, Blood and Bound to start, with more from Deighton. An Origin is settled as an idea |
+| AEQ8 | A modifier with no book item to carry it? | Spell modifiers as data, like gear's Skill bonuses, so a GM's custom item can carry one until the book prints gear. The Origins fold into this plan |
+| AEQ9 | Improvised TN and TH? | Try tier-from-potency, plus 1 TH per extra Glyph, and take it to the team |
+| AEQ10 | PT30 folded in? | Yes, as AE3, with its earlier answers: **Something else** for typed TN and TH, Arcanist only until F56, PT16 folded in, and the Cascade in the same panel |
+
+**Defaults Ken accepted (2026-12-10)**
+
+| # | Question | Answer |
+|---|---|---|
+| AEQ3 | Where does Mastery's −1 sit against the floor? | After it. A Mastered TH 2 spell with a −1 focus: max(1, 1) − 1 = **0**. A Mastered TH 3 with the same focus: max(1, 2) − 1 = **1** |
+| AEQ6 | An existing Arcanist with no Origin | The sheet asks once. Starting spells don't change after the fact. The GM uses Adjustments if the table wants them |
+| AEQ7 | Cosmic Intervention past zero: what's the Cascade's degree? And Save's "regardless of your current TOL"? | The TOL cost is the degree, like a Rupture's size. Save always Cascades at 1d10 + 10. Flagged for Deighton with a `playerNote` |
+| AEQ11 | Who can give a custom row a Spellcasting modifier? | Anyone writing one, on gear rows only. Balance is the table's, as a custom weapon's damage already is (W109's read) |
+| AEQ12 | Which TH counts toward formalizing, 10 × TH? | The spell's own TH, before the Origin and modifiers. With the floors, no Improvised spell is below TH 1 |
+| AEQ13 | Superior's TN, the Charging cap, and defenders' TN against a lowered spell | The book's calls (the checklist's Part 1). AE7 takes whatever they land on, and the data carries all three |
