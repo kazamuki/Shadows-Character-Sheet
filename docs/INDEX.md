@@ -175,9 +175,9 @@ Each id is defined in exactly one place and referenced everywhere.
 
 | Id | What | Status | Where |
 |---|---|---|---|
-| `PT22` | The starting-spells picker is cramped, and on a phone Choose is off the screen; no sort or "what I can take" | open, before | Fix |
-| `PT23` | Mend Flesh says "Restores 1d SP Health Levels" with no way to tell what to roll: a flag for Deighton | open, before | Content (a flag) |
-| `PT24` | Wizard bugs: Enter's flush, raw ids in Review's Boost ledger, LUCK ignores a typed 2 | open, before | Fix |
+| `PT22` | The starting-spells picker is cramped, and on a phone Choose is off the screen; no sort or "what I can take" | **closed** | Q11 |
+| `PT23` | Mend Flesh says "Restores 1d SP Health Levels" with no way to tell what to roll: a flag for Deighton | **flagged** (F57) | Q11 |
+| `PT24` | Wizard bugs: Enter's flush, raw ids in Review's Boost ledger, LUCK ignores a typed 2 | **closed** | Q11 |
 | `PT25` | Changing archetype clears an Arcanist's choices without a warning or Undo | open, after | Rule or shape (light) |
 | `PT26` | Take a hit hides the stat its check needs, and loses what was typed when closed | **closed** | Q10 |
 | `PT27` | The catalog popups are too narrow; at 768px Buy is clipped | **closed** | Q10 |
@@ -188,7 +188,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT32` | A Codex copy's source tag opens a stale entry after quick stats (Q8's review) | open, after | Fix |
 | `PT33` | The New NPC toast covers the quick stats form at 375px (Q8's review) | open, after, with PT19 | Fix |
 | `PT34` | GM words that mean two things: "CS —" and Combat Sense, two Add a player, the Blade default | open, after | Fix |
-| `PT35` | The wizard's Vitals rail fails contrast in the light theme (2.0:1) | open, before | Fix |
+| `PT35` | The wizard's Vitals rail fails contrast in the light theme (2.0:1) | **closed** | Q11 |
 
 ### Open flags
 
@@ -215,6 +215,7 @@ Full text in `SCHEMA.md` §5; who can clear each is in `STATE.md` §3.
 | `F54` | What Aether damage is? 0480 names it and never says. Stubbed: no description, flagged, a player note on Every word (K2, Decision 291) | Deighton |
 | `F55` | Does Bone Spines' +5 while grappling replace the +3 or add to it, and does a rank add to it? Stubbed: the mark computes the +3 with its rank and prints the +5 as the book does; a player note says the GM rules it (L5b, Decision 292) | Deighton |
 | `F56` | Does a Custom archetype's TOL, spent as its powers say (Uses magic), Cascade past zero, and once or per point? A Rupture's Cascade is the CRB's (0480), so the Arcanist isn't flagged. Shown once, with no roll, and the note says it's the GM's call (J4, Decision 315) | Deighton |
+| `F57` | How many dice is Mend Flesh's "Restores 1d SP Health Levels"? The book gives a die and SP with no count. Stubbed: the words stand alone (Decision 147), flagged, a player note that the GM rules it, on every place the effect is drawn (Q11, PT23) | Deighton |
 Every `flagged: true` in the data names an F-number open here; `tests/docs.test.mjs`
 fails on one that doesn't (audit A7).
 

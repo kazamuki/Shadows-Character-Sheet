@@ -338,6 +338,7 @@ test("starting spells: the count is TOL + the roll, the picker refuses a TH abov
   assert.ok(app.$("#main").textContent.includes(`TOL ${tol} + roll = ${tol + 2} spells`), "the count isn't TOL + the roll");
 
   app.click('[data-spellpickopen="wizard"]');
+  { const all = app.$("#modal [data-spellall]"); all.checked = false; all.dispatchEvent(new app.window.Event("change", { bubbles: true })); }   // Q11: "What I can take" hides what's over the cap; off, it's greyed
   search(app, "firebolt");                                             // Standard, TH 2
   const fb = app.$('#modal [data-startadd="firebolt"]');
   assert.equal(fb.disabled, true, "a TH 2 spell was open at Evocation 1");
@@ -1187,4 +1188,252 @@ test("Q3: Set all to 4 with a Dwarf greys out once MOB is at its cap", async () 
   await new Promise(r => app.window.setTimeout(r, 60));
   assert.match(app.$("#announcer").textContent, /at its cap of 3 \(Dwarf\)\. \d+ Stat Points left\.$/);
   assert.deepEqual(app.errors, []);
+});
+
+// ── Q11 (PT24): three small wizard bugs ─────────────────────────────────
+
+const q11Enter = (app, el) => el.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+
+test("Q11 (PT24): Enter commits every typed stepper, not just its own", () => {
+  const app = statsDraft();
+  const base = D.statRules.base, bod = typed(app, "stat|BOD"), ref = typed(app, "stat|REF");
+  bod.value = String(base + 1);
+  bod.dispatchEvent(new app.window.Event("change", { bubbles: true }));   // Tab away: its commit is a timer, which hasn't run
+  ref.value = String(base + 1);
+  q11Enter(app, ref);                                                    // no timer has run between
+  const ch = draft(app);
+  assert.equal(ch.stats.BOD.base, base + 1, "the field left by Tab was lost");
+  assert.equal(ch.stats.REF.base, base + 1);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT24): a press on another stepper's + commits every typed field too", () => {
+  const app = statsDraft();
+  const base = D.statRules.base, bod = typed(app, "stat|BOD"), ref = typed(app, "stat|REF");
+  bod.value = String(base + 1);
+  bod.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  ref.value = String(base + 1);
+  ref.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  app.click('#main [data-step="stat|MOB|1"]');                          // the press runs before either timer
+  const ch = draft(app);
+  assert.equal(ch.stats.BOD.base, base + 1, "BOD was lost");
+  assert.equal(ch.stats.REF.base, base + 1, "REF was lost");
+  assert.equal(ch.stats.MOB.base, base + 1);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT24): Enter in an untouched field commits another's typed value and stays (Decision 314)", () => {
+  const app = statsDraft();
+  const base = D.statRules.base, bod = typed(app, "stat|BOD"), ref = typed(app, "stat|REF");
+  bod.value = String(base + 1);
+  bod.dispatchEvent(new app.window.Event("change", { bubbles: true }));   // its timer hasn't run
+  q11Enter(app, ref);                                                    // REF holds nothing typed
+  assert.equal(draft(app).stats.BOD.base, base + 1, "the field left by Tab was lost");
+  assert.ok(typed(app, "stat|BOD"), "Enter moved on past a change it had just committed");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT24): a quick-set chip commits every typed field too", () => {
+  const app = onStep("professional", "street", "skills", () => {});
+  const [a, b, c] = D.skills.map(s => s.id).filter(id => typed(app, `skill|${id}`) && app.$(`#main [data-qset="skill|${id}|2"]`));
+  const fa = typed(app, `skill|${a}`), fb = typed(app, `skill|${b}`);
+  fa.value = "1";
+  fa.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  fb.value = "1";
+  fb.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  app.click(`#main [data-qset="skill|${c}|2"]`);                         // the chip runs before either timer
+  const ch = draft(app);
+  assert.equal(ch.skills[a]?.rank, 1, `${a} was lost`);
+  assert.equal(ch.skills[b]?.rank, 1, `${b} was lost`);
+  assert.equal(ch.skills[c]?.rank, 2);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT24): Review's Boost ledger names what was boosted", () => {
+  const skill = D.skills.find(s => s.id === "streetwise");
+  const app = onStep("arcanist", "street", "review", ch => {
+    ch.creation.boosts = [{ targetType: "stat", targetId: "BOD", times: 1 }, { targetType: "skill", targetId: "streetwise", times: 2 }];
+  });
+  const ledger = () => app.$$("#main .kv .k").find(k => k.textContent === "Boost ledger").nextElementSibling.textContent;
+  assert.equal(ledger(), `BOD ×1 · ${skill.name} ×2`);
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT24): an unknown boost id prints as written, and a non-string one doesn't throw", () => {
+  const app = onStep("arcanist", "street", "review", ch => { ch.creation.boosts = [{ targetType: "skill", targetId: "no-such-skill", times: 1 }]; });
+  assert.match(app.$("#main").textContent, /no-such-skill ×1/);
+  assert.deepEqual(app.errors, []);
+  const hostile = onStep("arcanist", "street", "review", ch => { ch.creation.boosts = [{ targetType: "skill", targetId: 42, times: 1 }]; });
+  assert.match(hostile.$("#main").textContent, /Boost ledger/);
+  assert.deepEqual(hostile.errors, []);
+});
+
+test("Q11 (PT24): LUCK's field takes the points to buy", () => {
+  const app = arcanistOnCP();
+  const start = D.resources.luck.startingValue;
+  const f = typed(app, "luck|x");
+  assert.equal(f.value, "0", "LUCK's stepper doesn't hold the points bought");
+  f.value = "2";
+  q11Enter(app, f);
+  assert.equal(draft(app).trackers.luck.bonus, 2);
+  const row = app.$$("#main .pick").find(p => /Buy up LUCK/.test(p.textContent));
+  assert.match(row.textContent, new RegExp(`LUCK ${start + 2}\\b`), "the total isn't shown beside the stepper");
+  const g = typed(app, "luck|x");
+  g.value = "5";
+  q11Enter(app, g);
+  assert.equal(draft(app).trackers.luck.bonus, 2, "a typed 5 went past the cap");
+  assert.deepEqual(app.errors, []);
+});
+
+// ── Q11 (PT22): the starting-spells picker fits ─────────────────────────
+
+const q11Open = app => app.click('[data-spellpickopen="wizard"]');
+const q11Rows = app => app.$$("#modal .book-results tbody tr");
+const q11Names = app => q11Rows(app).map(tr => tr.querySelector("td b").textContent);
+const q11Change = (app, el) => el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+
+test("Q11 (PT22): the starting-spells picker has a header row and TN · TH on one line", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  assert.deepEqual(app.$$("#modal .book-results thead th").slice(0, 4).map(th => th.textContent), ["Spell", "TN · TH", "Range", "Effect"]);
+  search(app, "dart");
+  const cell = app.$('#modal [data-startadd="dart"]').closest("tr").querySelector("td.num");
+  assert.equal(cell.textContent, "TN 7 · TH 1");
+  assert.match(wizCss(), /\.book-results td\.num\{white-space:nowrap\}/, "the TN · TH cell isn't nowrap");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT22): on a phone each spell is a card", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  search(app, "dart");
+  const tr = app.$('#modal [data-startadd="dart"]').closest("tr");
+  assert.deepEqual([...tr.querySelectorAll("td[data-k]")].map(td => td.dataset.k), ["TN · TH", "Range", "Effect"]);
+  const css = wizCss();
+  assert.match(css, /@media \(max-width:900px\)\{\s*\.book-results thead\{display:none\}/, "no card block for the book's table");
+  assert.doesNotMatch(css, /\n\s*\.spell-results (thead|tr|td)\{display/, "a card rule landed on the shared .spell-results class");
+});
+
+test("Q11 (PT22): the picker opens wide, in both places", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  assert.ok(app.$("#modal").classList.contains("modal-wide"), "the wizard's picker isn't wide");
+  const sheet = openSheet(lockedCharacter(), "character");
+  sheet.click('[data-spellpickopen="sheet"]');
+  assert.ok(sheet.$("#modal").classList.contains("modal-wide"), "the sheet's picker isn't wide");
+});
+
+test("Q11 (PT22): What I can take hides what's over the cap, and only that", () => {
+  const fill = ch => {                                                  // the count full of in-cap picks
+    ch.archetypeChoices.rolls.startingSpells = 0;
+    const st = Engine.startingSpells(ch);
+    for (const s of D.spells) { if (Engine.startingSpells(ch).have >= st.count) break; if (Engine.canAddStartingSpell(ch, s.id).ok) Engine.addStartingSpell(ch, s.id); }
+    assert.equal(Engine.startingSpells(ch).have, st.count, "the setup didn't fill the count");
+  };
+  const app = arcanistOnCP(fill);
+  q11Open(app);
+  const toggle = () => app.$("#modal [data-spellall]");
+  assert.equal(toggle().checked, true, "What I can take isn't on when the picker opens");
+  const over = D.spells.filter(s => Engine.canAddStartingSpell(draft(app), s.id).needs).map(s => s.id);
+  assert.ok(over.length, "the data has no spell over the cap; the test proves nothing");
+  assert.equal(app.$$("#modal [data-startadd]").filter(b => over.includes(b.dataset.startadd)).length, 0, "an over-cap spell is listed");
+  // The count is full: the in-cap spells left are greyed but still listed (QQ55), and only `needs` is hidden.
+  const left = app.$$("#modal [data-startadd]").filter(b => b.disabled && !/^Needs /.test(b.textContent));
+  assert.ok(left.length > 10, "the count-full spells vanished from the list");
+  toggle().checked = false; q11Change(app, toggle());
+  const firebolt = app.$('#modal [data-startadd="firebolt"]');
+  assert.ok(firebolt, "turning it off didn't bring the over-cap spells back");
+  assert.equal(firebolt.disabled, true);
+  assert.match(firebolt.textContent, /^Needs Evocation 2$/);
+  // A search that only matches hidden spells says so, and where the rest are.
+  toggle().checked = true; q11Change(app, toggle());
+  search(app, "firebolt");
+  assert.match(app.$("#modal [data-spellresults]").textContent, /Nothing you can take matches that\. Turn off "What I can take"/);
+  // The sheet's picker has no toggle.
+  const sheet = openSheet(lockedCharacter(), "character");
+  sheet.click('[data-spellpickopen="sheet"]');
+  assert.equal(sheet.$("#modal [data-spellall]"), null, "the sheet's picker has the wizard's toggle");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q11 (PT22): the picker sorts by tier or by name", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  const sort = app.$('#modal [data-spellf="sort"]');
+  assert.equal(sort.value, "tier");
+  const tiers = q11Rows(app).map(tr => tr.querySelector(".sub").textContent.split(" · ")[0]);
+  const order = D.spellTiers.map(t => t.name);
+  assert.deepEqual(tiers, [...tiers].sort((a, b) => order.indexOf(a) - order.indexOf(b)), "tier order isn't the default");
+  sort.value = "name"; q11Change(app, sort);
+  const names = q11Names(app);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+  assert.equal(names[0], [...names].sort((a, b) => a.localeCompare(b))[0]);
+  sort.value = "nonsense"; q11Change(app, sort);                         // an unknown value reads as the default
+  const again = q11Rows(app).map(tr => tr.querySelector(".sub").textContent.split(" · ")[0]);
+  assert.deepEqual(again, [...again].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+});
+
+test("Q11 (PT22): a pick clears the search, and each button names its spell", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  const total = q11Rows(app).length;
+  search(app, "dart");
+  const b = app.$('#modal [data-startadd="dart"]');
+  assert.equal(b.getAttribute("aria-label"), "Choose Dart");
+  app.click('#modal [data-startadd="dart"]');
+  const q = app.$("#modal [data-spellq]");
+  assert.equal(q.value, "", "the search wasn't cleared");
+  assert.equal(app.window.document.activeElement, q, "the search doesn't hold focus");
+  assert.equal(q11Rows(app).length, total, "the list is still filtered by the old search");
+  assert.equal(app.$('#modal [data-startrm]').getAttribute("aria-label"), "Remove Dart");
+  const needs = app.$$("#modal [data-startadd]").find(x => /^Needs /.test(x.textContent));
+  if (needs) assert.match(needs.getAttribute("aria-label"), /needs Evocation \d/);
+  // Remove keeps the search and the row's place.
+  search(app, "dart");
+  app.click('#modal [data-startrm]');
+  assert.equal(q.value, "dart", "a Remove cleared the search");
+  // The sheet's "Add from the book" clears it too (QQ56).
+  const sheet = openSheet(lockedCharacter(), "character");
+  sheet.click('[data-spellpickopen="sheet"]');
+  search(sheet, "firebolt");
+  assert.equal(sheet.$('#modal [data-spelladd="firebolt"]').getAttribute("aria-label"), "Add Firebolt");
+  sheet.click('#modal [data-spelladd="firebolt"]');
+  const sq = sheet.$("#modal [data-spellq]");
+  assert.equal(sq.value, "");
+  assert.equal(sheet.window.document.activeElement, sq);
+  assert.deepEqual([...app.errors, ...sheet.errors], []);
+});
+
+test("Q11 (QQ56, Ken's change): focus goes to the search after a pick only if it held text", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  const doc = app.window.document, q = app.$("#modal [data-spellq]");
+  // An empty search: the pick keeps the keyboard on its row, and no field is raised.
+  const b = app.$('#modal [data-startadd="dart"]');
+  b.focus(); b.dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+  assert.notEqual(doc.activeElement, q, "an empty search took focus after a pick");
+  assert.ok(doc.activeElement.closest("#modal tr"), "focus left the row");
+  // Text in the search: it clears and takes focus (the other branch).
+  search(app, "gust");
+  app.click('#modal [data-startadd="gust"]');
+  assert.equal(q.value, "");
+  assert.equal(doc.activeElement, q);
+  // The sheet's picker, both branches.
+  const sheet = openSheet(lockedCharacter(), "character");
+  sheet.click('[data-spellpickopen="sheet"]');
+  const sq = sheet.$("#modal [data-spellq]"), sd = sheet.window.document;
+  const a = sheet.$('#modal [data-spelladd="firebolt"]');
+  a.focus(); a.dispatchEvent(new sheet.window.MouseEvent("click", { bubbles: true }));
+  assert.notEqual(sd.activeElement, sq, "the sheet's empty search took focus");
+  search(sheet, "fireball");
+  sheet.click('#modal [data-spelladd="fireball"]');
+  assert.equal(sq.value, "");
+  assert.equal(sd.activeElement, sq);
+  assert.deepEqual([...app.errors, ...sheet.errors], []);
+});
+
+test("Q11 (Ken's change): the sort menu's options read \"Sort: Tier\" and \"Sort: Name\", with the same values", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  assert.deepEqual([...app.$('#modal [data-spellf="sort"]').options].map(o => [o.value, o.textContent]), [["tier", "Sort: Tier"], ["name", "Sort: Name"]]);
 });

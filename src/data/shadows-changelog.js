@@ -2,10 +2,14 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.91.1",
+    "version": "0.91.2",
     "date": null,
     "intro": [],
     "items": [
+      "**Starting spells fit the screen.** The picker has column heads and keeps TN and TH on one line, and on a phone each spell is a card with Choose in reach. It opens on what you can take, sorts by tier or name, and clears the search after each pick.",
+      "**The wizard keeps what you type.** A number typed in one box and left with Tab still lands when you press Enter in the next. Review's Boost ledger names your skills, and LUCK's box takes the points you're buying.",
+      "**The Vitals rail is readable in the light theme.**",
+      "**Mend Flesh says its amount isn't settled yet,** and your GM rules it until the book does.",
       "**Take a hit remembers what you typed.** Close it to check your sheet, and it's still there when you come back. Cancel or Start over clears it. Each damage check also shows your score in the stat it rolls.",
       "**The catalogs are wider,** and they hide columns that are blank for everything you're looking at. On a tablet they're a card list, so Buy is never off the edge.",
       "**What opens says so.** Catalog rows and spell cards show a ▸, Main's tiles a ›, and a catalog row opens from the keyboard. TOL and SFR in the header no longer look like buttons."

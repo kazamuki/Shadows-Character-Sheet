@@ -2370,7 +2370,7 @@ function weaponDrop(list){ return Object.keys(WEAPON_BLANK).filter(k=>list.lengt
 const weaponBlank = drop => Object.fromEntries((drop||[]).map(k=>[k, true]));
 function catalogCellsHtml(kind, l, drop){
   if (kind==="gear")
-    return `<td data-k="Notes">${esc(l.itemNotes||"—")}${l.spell?`<div class="sub">${esc(l.spell.name)}: ${esc(tnth(l.spell))}, ${esc(l.spell.effect)}</div>`:""}</td>
+    return `<td data-k="Notes">${esc(l.itemNotes||"—")}${l.spell?`<div class="sub">${esc(l.spell.name)}: ${esc(tnth(l.spell))}, ${esc(l.spell.effect)}</div>${spellFlagHtml(Engine.spellById(l.spell.id))}`:""}</td>
       <td class="num" data-k="Comes as">${perPurchase(l)}</td>`;
   if (kind==="weapons"){
     const range = [l.reach ? `Reach ${l.reach}` : l.range, l.radius ? `Radius ${l.radius}` : null, l.parry ? `Parry ${l.parry}` : null, defenseText(l)].filter(Boolean).join(" · ");
@@ -2592,7 +2592,7 @@ function gearRowsHtml(ch){
       : l.qty>1 ? `<span class="gear-count">×${l.qty}</span>` : "";
     const inUse = l.gives.length ? `<label class="check"><input type="checkbox" data-inuse="${l.index}" ${l.inUse?"checked":""}> In use</label>` : "";
     const gives = l.gives.length && l.inUse ? `<div class="lo-sub" data-inuseline>${esc(l.gives.join(" · "))}</div>` : "";
-    const spell = l.spell ? `<div class="lo-sub">Holds <b>${esc(l.spell.name)}</b> (${esc(tnth(l.spell))}): ${esc(l.spell.effect)}</div>`
+    const spell = l.spell ? `<div class="lo-sub">Holds <b>${esc(l.spell.name)}</b> (${esc(tnth(l.spell))}): ${esc(l.spell.effect)}</div>${spellFlagHtml(Engine.spellById(l.spell.id))}`
                 : l.spellName ? `<div class="lo-sub">Holds ${esc(l.spellName)}</div>` : "";
     return `<div class="lo-gear-row"><div class="lo-gear-name"><b>${esc(l.name)}</b><div class="lo-sub">${esc(sub.join(" · "))}</div>${gives}${(l.tags||[]).length?`<div class="tags">${tagChipsHtml(l.tags)}</div>`:""}${spell}</div>
       <div class="lo-gear-ctl">${count}${inUse}</div>
@@ -2869,13 +2869,19 @@ function spellRollHtml(l){
   return `<span class="atk" title="${esc(title)}">${esc(what)}</span>`;
 }
 const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
-function spellMatches(g){
-  const q = (S.spellPick||{}).q || "", tier = (S.spellPick||{}).tier || "", dom = (S.spellPick||{}).domain || "";
-  const disc = (S.spellPick||{}).discipline || "";
-  const k = q.toLowerCase().trim();
-  return (D.spells||[]).filter(s=>(!tier || s.tier===tier) && (!dom || s.domain===dom) &&
+// Q11 (PT22): in the wizard "What I can take" (on unless `all`) hides the spells over the TH cap, by the engine's `needs`
+// and never its words. A spell greyed only because the count is full, or a duplicate, stays listed. `sort` is "tier"
+// (the default: tier order, then the book's) or "name"; anything else reads as the default.
+function spellMatches(g, ch, mode){
+  const st = S.spellPick||{}, q = st.q || "", tier = st.tier || "", dom = st.domain || "", disc = st.discipline || "";
+  const k = q.toLowerCase().trim(), hide = mode==="wizard" && ch && !st.all;
+  const list = (D.spells||[]).filter(s=>(!tier || s.tier===tier) && (!dom || s.domain===dom) &&
     (!disc || Engine.spellForms(s).includes(disc)) &&
-    (!k || [s.name, s.glyph, s.effect, (s.tags||[]).join(" ")].join(" ").toLowerCase().includes(k)));
+    (!k || [s.name, s.glyph, s.effect, (s.tags||[]).join(" ")].join(" ").toLowerCase().includes(k)) &&
+    (!hide || !Engine.canAddStartingSpell(ch, s.id).needs));
+  if (st.sort==="name") return list.slice().sort((a, b)=>String(a.name).localeCompare(String(b.name)));
+  const rank = id => { const i = (D.spellTiers||[]).findIndex(t=>t.id===id); return i<0 ? 99 : i; };
+  return list.map((s, i)=>({ s, i })).sort((a, b)=>rank(a.s.tier)-rank(b.s.tier) || a.i-b.i).map(x=>x.s);
 }
 // The two places the picker opens. `action` is each result's button, and,
 // when that button can't act, the reason, which the row shows as text (W24:
@@ -2890,9 +2896,9 @@ const spellPickMode = {
     action: (ch, s, g) => {
       // A book spell you've already typed as your own links that row, not a copy.
       const yours = g.lines.find(l=>l.custom && l.match && l.match.id===s.id);
-      if (yours) return { btn: `<button class="btn sm" data-spelllink="${yours.index}" title="You typed this one in yourself. Link that row to the book, keeping your notes">Link yours</button>` };
-      if ((g.held||[]).includes(s.id)) return { btn: `<button class="btn sm" data-spelladd="${esc(s.id)}" disabled>Known</button>`, why: "Already in your Grimoire." };
-      return { btn: `<button class="btn sm" data-spelladd="${esc(s.id)}">Add</button>` };
+      if (yours) return { btn: `<button class="btn sm" data-spelllink="${yours.index}" aria-label="Link ${esc(s.name)}" title="You typed this one in yourself. Link that row to the book, keeping your notes">Link yours</button>` };
+      if ((g.held||[]).includes(s.id)) return { btn: `<button class="btn sm" data-spelladd="${esc(s.id)}" aria-label="Known: ${esc(s.name)}" disabled>Known</button>`, why: "Already in your Grimoire." };
+      return { btn: `<button class="btn sm" data-spelladd="${esc(s.id)}" aria-label="Add ${esc(s.name)}">Add</button>` };
     }
   },
   wizard: {
@@ -2901,10 +2907,11 @@ const spellPickMode = {
       return `Chosen <b>${st.have}</b>${st.count==null?"":` of <b>${st.count}</b>`} · TH up to ${st.cap} (${esc(st.discipline)} ${st.cap})`; },
     action: (ch, s, g) => {
       const mine = g.lines.find(l=>!l.custom && l.id===s.id);
-      if (mine) return { btn: `<button class="btn sm" data-startrm="${mine.index}" title="Take it back off your list">Remove</button>` };
+      if (mine) return { btn: `<button class="btn sm" data-startrm="${mine.index}" aria-label="Remove ${esc(s.name)}" title="Take it back off your list">Remove</button>` };
       const c = Engine.canAddStartingSpell(ch, s.id);
       const label = c.ok ? "Choose" : c.needs ? `Needs ${esc(Engine.startingSpells(ch).discipline)} ${c.needs}` : "Choose";
-      return { btn: `<button class="btn sm" data-startadd="${esc(s.id)}" ${c.ok?"":"disabled"}>${label}</button>`, why: c.ok ? "" : c.why };
+      const name = c.needs ? `${s.name} needs ${Engine.startingSpells(ch).discipline} ${c.needs}` : `Choose ${s.name}`;
+      return { btn: `<button class="btn sm" data-startadd="${esc(s.id)}" aria-label="${esc(name)}" ${c.ok?"":"disabled"}>${label}</button>`, why: c.ok ? "" : c.why };
     }
   }
 };
@@ -2916,21 +2923,26 @@ const formNote = f => f && !f.live ? ` · ${esc(f.name)}${f.only?" only":""}${f.
 // W23: the whole row acts, so a row whose button can't is dimmed (`off`)
 // rather than just its button.
 function spellResultsHtml(ch, mode){
-  const g = Engine.grimoire(ch), M = spellPickMode[mode], list = spellMatches(g), pool = g.pool;
+  const g = Engine.grimoire(ch), M = spellPickMode[mode], list = spellMatches(g, ch, mode), pool = g.pool;
   const tierName = id => ((D.spellTiers||[]).find(t=>t.id===id)||{name:id}).name;
   const domName = id => ((D.domains||[]).find(d=>d.id===id)||{name:id}).name;
-  if (!list.length) return `<p class="step-note">No spell in the book matches that.</p>`;
-  return `<table class="ref spell-results"><tbody>` + list.map(s=>{ const a = M.action(ch, s, g), f = Engine.spellForm(ch, s);
+  if (!list.length){
+    const rest = mode==="wizard" && !(S.spellPick||{}).all && spellMatches(g, ch, "sheet").length;
+    return rest ? `<p class="step-note">Nothing you can take matches that. Turn off "What I can take" to see the rest.</p>`
+      : `<p class="step-note">No spell in the book matches that.</p>`;
+  }
+  // Q11 (PT22): `book-results` is this table's own class: .spell-results is shared with the raise and IP-buy tables.
+  return `<table class="ref spell-results book-results"><thead><tr><th>Spell</th><th>TN · TH</th><th>Range</th><th>Effect</th><th><span class="sr-only">Pick</span></th></tr></thead><tbody>` + list.map(s=>{ const a = M.action(ch, s, g), f = Engine.spellForm(ch, s);
     return `<tr class="${a.why?"off":"pickrow"}">
       <td><b>${esc(s.name)}</b><div class="sub">${esc(tierName(s.tier))} · ${esc(domName(s.domain))} / ${esc(glyphText(s.glyph))}${formNote(f)}</div>${a.why?`<div class="why">${esc(a.why)}</div>`:""}</td>
-      <td class="num">${esc(tnth({ tn:s.tn, th:f.th }))}${mode==="sheet" && pool && f.live && typeof f.th==="number" && pool.rolls>0 && f.th>pool.rolls?`<div class="beyond" title="${esc(pool.text)}">Beyond your pool</div>`:""}</td>
-      <td>${esc(s.range||"")}</td><td>${spText((Engine.spAmounts(ch, s, g.spellPower)||{}).effect, s.effect||"")}</td>
-      <td>${a.btn}</td></tr>`; }).join("") + `</tbody></table>`;
+      <td class="num" data-k="TN · TH">${esc(tnth({ tn:s.tn, th:f.th }))}${mode==="sheet" && pool && f.live && typeof f.th==="number" && pool.rolls>0 && f.th>pool.rolls?`<div class="beyond" title="${esc(pool.text)}">Beyond your pool</div>`:""}</td>
+      <td data-k="Range">${esc(s.range||"")}</td><td data-k="Effect">${spText((Engine.spAmounts(ch, s, g.spellPower)||{}).effect, s.effect||"", g.spellPower && g.spellPower.value)}${spellFlagHtml(s)}</td>
+      <td class="book-act">${a.btn}</td></tr>`; }).join("") + `</tbody></table>`;
 }
 // The modal's body: filters and the status line, which stay in view while the
 // results scroll (W25), then the results.
 function spellPickerHtml(ch, mode){
-  const st = S.spellPick || (S.spellPick = { q:"", tier:"", domain:"", discipline:"" });
+  const st = S.spellPick || (S.spellPick = { q:"", tier:"", domain:"", discipline:"", sort:"tier", all:false });
   const forms = (((D.spellcraftRules||{}).forms||{}).disciplines||[]).map(id=>({ id, name: Engine.spellForm(ch, {}, id).name }));
   const opt = (v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
   return `<div class="spell-pick"><div class="pick-head"><div class="hitrow">
@@ -2938,6 +2950,8 @@ function spellPickerHtml(ch, mode){
       <select data-spellf="tier" aria-label="Tier">${opt("","Every tier",!st.tier)}${(D.spellTiers||[]).map(t=>opt(t.id,t.name,st.tier===t.id)).join("")}</select>
       <select data-spellf="domain" aria-label="Domain">${opt("","Every Domain",!st.domain)}${(D.domains||[]).map(d=>opt(d.id,d.name,st.domain===d.id)).join("")}</select>
       <select data-spellf="discipline" aria-label="Discipline">${opt("","Every Discipline",!st.discipline)}${forms.map(d=>opt(d.id,d.name,st.discipline===d.id)).join("")}</select>
+      <select data-spellf="sort" aria-label="Sort">${opt("tier","Sort: Tier",st.sort!=="name")}${opt("name","Sort: Name",st.sort==="name")}</select>
+      ${mode==="wizard" ? `<label class="check book-check"><input type="checkbox" data-spellall ${st.all?"":"checked"}> What I can take</label>` : ""}
     </div><p class="pick-status" data-spellstatus aria-live="polite">${spellPickMode[mode].status(ch)}</p></div>
     <div data-spellresults>${spellResultsHtml(ch, mode)}</div></div>`;
 }
@@ -2968,11 +2982,12 @@ function grimoireHtml(ch, p){
         <b>${esc(l.name)}</b>${l.mastered?` <span class="chip">Mastered</span>`:""}
         <span class="sub">${esc(l.tier)} · ${esc(l.domain)} / ${esc(glyphText(l.glyph))}${formNote(l.form)}</span>
         <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
-        <span class="eff">${spText(l.sp&&l.sp.effect, l.effect||"")}</span>${holdControlHtml(l)}</summary>
+        <span class="eff">${spText(l.sp&&l.sp.effect, l.effect||"", sp&&sp.value)}</span>${holdControlHtml(l)}</summary>
       <div class="spell-body">
         ${l.flavorLine?`<p class="flavor">${esc(l.flavorLine)}</p>`:""}
         <p>${[l.range&&`Range ${l.range}`, l.spellType, l.target&&`Target: ${l.target}`, l.duration&&`Duration: ${l.duration}`].filter(Boolean).map(esc).concat(l.defending?[`Defending: ${spText(l.sp&&l.sp.defending, l.defending)}`]:[]).join(" · ")}</p>
         ${l.spellNotes?`<p>${esc(l.spellNotes)}</p>`:""}
+        ${spellFlagHtml(Engine.spellById(l.id))}
         ${ov?`<ul class="overflow">${ov}</ul>`:""}
         ${l.tags.length?`<div class="tags">${tagChipsHtml(l.tags, "spelltag")}</div>`:""}
         <input type="text" class="cond-note" data-spellnote="${l.index}" value="${esc(l.notes)}" placeholder="notes: who taught it, how it behaves for you" aria-label="${esc(l.name)} notes">
@@ -3627,13 +3642,15 @@ function linkSpellRow(ch, i){
 function openSpellPicker(mode){
   const ch = S.ch, M = spellPickMode[mode];
   if (!ch || !M) return;
-  openModal({ title: M.title, html: spellPickerHtml(ch, mode), foot: pickerFootHtml(), returnTo: `[data-spellpickopen="${mode}"]`,
+  openModal({ title: M.title, html: spellPickerHtml(ch, mode), foot: pickerFootHtml(), returnTo: `[data-spellpickopen="${mode}"]`, size: "wide",
     bind: body => {
       const results = body.querySelector("[data-spellresults]"), status = body.querySelector("[data-spellstatus]");
       // W47: a pick keeps the keyboard on its row; a greyed one, on the row itself.
       const refresh = () => keepPlace(results, ()=>{ results.innerHTML = spellResultsHtml(S.ch, mode); status.innerHTML = M.status(S.ch); }, ["#modal-title"]);
       body.querySelector("[data-spellq]").oninput = e => { S.spellPick.q = e.target.value; refresh(); };
       body.querySelectorAll("[data-spellf]").forEach(sel=>sel.onchange=()=>{ S.spellPick[sel.dataset.spellf] = sel.value; refresh(); });
+      const all = body.querySelector("[data-spellall]");
+      if (all) all.onchange = () => { S.spellPick.all = !all.checked; refresh(); };
       // W23: a click anywhere on a row is its button's click. The button stays
       // for the keyboard and a screen reader; a field or a link keeps its own.
       results.onclick = e => {
@@ -3643,13 +3660,19 @@ function openSpellPicker(mode){
           const tr = e.target.closest("tr"); b = tr && tr.querySelector("button");
         }
         if (!b || b.disabled) return;
-        const d = b.dataset;
+        const d = b.dataset, hadText = !!S.spellPick.q;
         if (d.spelllink!=null) linkSpellRow(ch, Number(d.spelllink));
         else if (d.spelladd) commit("grimoire", `Grimoire: ${spellName(d.spelladd)}`, ()=>{ Engine.addSpell(ch, d.spelladd); });
         else if (d.startadd){ Engine.addStartingSpell(ch, d.startadd); update(); }
         else if (d.startrm!=null){ Engine.removeGrimoireRow(ch, Number(d.startrm)); update(); }
         else return;
         refresh();
+        // Q11 (QQ56, Ken's change): a pick clears the search; focus goes to it only if it held text (a phone's keyboard
+        // would otherwise rise after every pick). With none, focus keeps its place on the row (keepPlace, W47).
+        if (hadText && (d.startadd || d.spelladd)){
+          const q = body.querySelector("[data-spellq]");
+          S.spellPick.q = ""; q.value = ""; refresh(); q.focus();
+        }
       };
     } });
 }

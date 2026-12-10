@@ -712,7 +712,7 @@ function renderCP(){
   const luckCan = Engine.canBoost(ch, "luck", "LUCK");
   h += `<div class="pick"><div class="head"><h2>Buy up LUCK</h2>${foldBtn("luck", "LUCK")}
     <span class="cost">${luck.cpCostPerPoint} CP a point · up to ${pl.maxBoost} (Max Character Point Boost)</span>
-    <div class="controls">${stepper(luck.startingValue+ch.trackers.luck.bonus, "luck|x", ch.trackers.luck.bonus>0, luckCan.ok, "LUCK")}<span class="mod" title="${esc(luckCan.ok?"":luckCan.why)}">${luckCan.ok?"":"⛔"}</span></div></div>
+    <div class="controls"><small class="luck-now">LUCK ${luck.startingValue+ch.trackers.luck.bonus}</small>${stepper(ch.trackers.luck.bonus, "luck|x", ch.trackers.luck.bonus>0, luckCan.ok, "boosts to LUCK")}<span class="mod" title="${esc(luckCan.ok?"":luckCan.why)}">${luckCan.ok?"":"⛔"}</span></div></div>
     <div class="desc"${foldAttr("luck")}>Everyone starts at ${luck.startingValue}. ${esc(luck.refresh)}</div></div>`;
 
   // Disciplines: price, starting ranks and prerequisites are the data's (Decision 135); each CP rank is a
@@ -797,7 +797,7 @@ function renderCP(){
   // are spent. Buying a rank above opens the next tier in the picker.
   const ss = Engine.startingSpells(ch);
   if (ss){
-    const book = Engine.grimoire(ch).lines.filter(l=>!l.custom && !l.missing);
+    const gr = Engine.grimoire(ch), book = gr.lines.filter(l=>!l.custom && !l.missing), spellPow = gr.spellPower && gr.spellPower.value;
     h += secs.sect("Starting spells", `Starting spells — ${esc(ss.countFrom)} + ${esc(ss.rollDie)}`) + `
       <div class="roll-entry"><span class="die">${esc(ss.rollDie)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="startingSpells" value="${ss.roll==null?"":ss.roll}" aria-label="starting spells roll">
@@ -809,7 +809,7 @@ function renderCP(){
         <span class="cost">${esc(l.tier)} · TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}</span>
         ${over?`<span class="cost over">needs ${esc(ss.discipline)} ${l.printedTH}</span>`:""}
         <div class="controls"><button class="toggle" data-startrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div>
-        <div class="desc"${foldAttr("spell|"+l.index)}>${spText(l.sp&&l.sp.effect, l.effect||"")}</div></div>`;
+        <div class="desc"${foldAttr("spell|"+l.index)}>${spText(l.sp&&l.sp.effect, l.effect||"", spellPow)}${spellFlagHtml(Engine.spellById(l.id))}</div></div>`;
     }).join("");
     h += `<button class="btn" data-spellpickopen="wizard">Choose from the book</button>`;
   }
@@ -850,6 +850,12 @@ function startingCreditsLine(ch){
   return `Starting ${CR} <b>${n(sc.roll*sc.multiplier)}</b>${sc.bonus.map(b=>` + <b>${n(b.amount)}</b> ${esc(b.name)}`).join("")} = <b>${n(sc.total)}</b>`;
 }
 
+// Q11 (PT24): a Boost's target as the player knows it: a skill's name, a stat's key, anything else as written.
+function boostLabel(b){
+  const id = b && b.targetId;
+  const def = b && b.targetType==="skill" && typeof id==="string" ? Engine.skillById(id) : null;
+  return def ? def.name : String(id==null ? "" : id);
+}
 function renderReview(){
   const ch=S.ch, pl=Engine.powerLevel(ch), a=Engine.archetype(ch);
   const der=Engine.derived(ch), hp=Engine.health(ch), t=Engine.statTable(ch);
@@ -866,7 +872,7 @@ function renderReview(){
     <span class="k">Skills</span><span class="v">${Object.keys(ch.skills).map(id=>{const l=Engine.skillLine(ch,id);return esc(l.def.name)+" "+l.rank;}).join(" · ")||"—"}</span>
     <span class="k">Advantages</span><span class="v">${ch.advantages.map(x=>{const d2=Engine.advById(x.id);return esc(d2?d2.name:x.id)+(x.rank>1?" ×"+x.rank:"")+(x.source==="natural"?" (natural)":"");}).join(" · ")||"—"}</span>
     <span class="k">Disadvantages</span><span class="v">${ch.disadvantages.map(x=>{const d2=Engine.disById(x.id);return esc(d2?d2.name:x.id)+(x.rank>1?" ×"+x.rank:"");}).join(" · ")||"—"}</span>
-    <span class="k">Boost ledger</span><span class="v">${ch.creation.boosts.map(b=>esc(b.targetId)+" ×"+b.times).join(" · ")||"—"}</span>
+    <span class="k">Boost ledger</span><span class="v">${ch.creation.boosts.map(b=>esc(boostLabel(b))+" ×"+b.times).join(" · ")||"—"}</span>
   </div></div>`;
   h += wizIssuesHtml(issues);
   h += `<div class="wiznav">
@@ -1147,7 +1153,7 @@ function bindMain(){
     let btn = b;
     const pending = dirtyField();
     if (pending){
-      typedCommit(pending);
+      commitTyped(pending);
       btn = main.querySelector(attrSel("data-step", b.dataset.step));
       if (!btn || btn.disabled) return;
     }
@@ -1179,8 +1185,8 @@ function bindMain(){
     f.onkeydown = e => {
       if (e.key==="Enter"){
         e.preventDefault();
-        const held = f.value.trim()!==f.defaultValue;   // a change commits and stays (Decision 314); none moves on
-        typedCommit(f);
+        const held = [...main.querySelectorAll("[data-val]")].some(g => g.value.trim()!==g.defaultValue);   // a change commits and stays (Decision 314); none moves on
+        commitTyped(f);
         if (!held && !e.repeat && !e.isComposing) continueByEnter();   // a held-down Enter commits, never moves on too
       }
       else if (e.key==="Escape"){ e.preventDefault(); f.value = f.defaultValue; }
@@ -1197,7 +1203,7 @@ function bindMain(){
     const want = b.dataset.qset, pending = dirtyField();
     let chip = b;
     if (pending){
-      typedCommit(pending);
+      commitTyped(pending);
       chip = main.querySelector(attrSel("data-qset", want));
       if (!chip) return;
     }

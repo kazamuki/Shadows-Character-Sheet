@@ -569,6 +569,7 @@ test("Decision 265: a Street Arcanist's Evocation 3 opens TH 3 starting spells",
     ch.disadvantages = [{ id: five.id, rank: 1, notes: "" }];             // 5 Disadvantage points: 10 CP in all
   });
   app.click('[data-spellpickopen="wizard"]');
+  { const all = app.$("#modal [data-spellall]"); all.checked = false; all.dispatchEvent(new app.window.Event("change", { bubbles: true })); }   // Q11: "What I can take" hides what's over the cap; off, it's greyed
   search(app, "fireball");                                               // Advanced, TH 3
   assert.equal(app.$('#modal [data-startadd="fireball"]').disabled, true, "a TH 3 spell was open at Evocation 1");
   assert.match(app.$('#modal [data-startadd="fireball"]').textContent, /Needs Evocation 3/);
