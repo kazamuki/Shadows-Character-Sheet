@@ -2950,7 +2950,7 @@ function spellPickerHtml(ch, mode){
       <select data-spellf="tier" aria-label="Tier">${opt("","Every tier",!st.tier)}${(D.spellTiers||[]).map(t=>opt(t.id,t.name,st.tier===t.id)).join("")}</select>
       <select data-spellf="domain" aria-label="Domain">${opt("","Every Domain",!st.domain)}${(D.domains||[]).map(d=>opt(d.id,d.name,st.domain===d.id)).join("")}</select>
       <select data-spellf="discipline" aria-label="Discipline">${opt("","Every Discipline",!st.discipline)}${forms.map(d=>opt(d.id,d.name,st.discipline===d.id)).join("")}</select>
-      <select data-spellf="sort" aria-label="Sort">${opt("tier","Tier",st.sort!=="name")}${opt("name","Name",st.sort==="name")}</select>
+      <select data-spellf="sort" aria-label="Sort">${opt("tier","Sort: Tier",st.sort!=="name")}${opt("name","Sort: Name",st.sort==="name")}</select>
       ${mode==="wizard" ? `<label class="check book-check"><input type="checkbox" data-spellall ${st.all?"":"checked"}> What I can take</label>` : ""}
     </div><p class="pick-status" data-spellstatus aria-live="polite">${spellPickMode[mode].status(ch)}</p></div>
     <div data-spellresults>${spellResultsHtml(ch, mode)}</div></div>`;
@@ -3660,18 +3660,18 @@ function openSpellPicker(mode){
           const tr = e.target.closest("tr"); b = tr && tr.querySelector("button");
         }
         if (!b || b.disabled) return;
-        const d = b.dataset;
+        const d = b.dataset, hadText = !!S.spellPick.q;
         if (d.spelllink!=null) linkSpellRow(ch, Number(d.spelllink));
         else if (d.spelladd) commit("grimoire", `Grimoire: ${spellName(d.spelladd)}`, ()=>{ Engine.addSpell(ch, d.spelladd); });
         else if (d.startadd){ Engine.addStartingSpell(ch, d.startadd); update(); }
         else if (d.startrm!=null){ Engine.removeGrimoireRow(ch, Number(d.startrm)); update(); }
         else return;
         refresh();
-        // Q11 (QQ56): a pick clears the search, and the keyboard goes to it, for the next one.
-        if (d.startadd || d.spelladd){
+        // Q11 (QQ56, Ken's change): a pick clears the search; focus goes to it only if it held text (a phone's keyboard
+        // would otherwise rise after every pick). With none, focus keeps its place on the row (keepPlace, W47).
+        if (hadText && (d.startadd || d.spelladd)){
           const q = body.querySelector("[data-spellq]");
-          if (S.spellPick.q){ S.spellPick.q = ""; q.value = ""; refresh(); }
-          q.focus();
+          S.spellPick.q = ""; q.value = ""; refresh(); q.focus();
         }
       };
     } });

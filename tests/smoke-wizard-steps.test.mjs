@@ -1403,3 +1403,37 @@ test("Q11 (PT22): a pick clears the search, and each button names its spell", ()
   assert.equal(sheet.window.document.activeElement, sq);
   assert.deepEqual([...app.errors, ...sheet.errors], []);
 });
+
+test("Q11 (QQ56, Ken's change): focus goes to the search after a pick only if it held text", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  const doc = app.window.document, q = app.$("#modal [data-spellq]");
+  // An empty search: the pick keeps the keyboard on its row, and no field is raised.
+  const b = app.$('#modal [data-startadd="dart"]');
+  b.focus(); b.dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+  assert.notEqual(doc.activeElement, q, "an empty search took focus after a pick");
+  assert.ok(doc.activeElement.closest("#modal tr"), "focus left the row");
+  // Text in the search: it clears and takes focus (the other branch).
+  search(app, "gust");
+  app.click('#modal [data-startadd="gust"]');
+  assert.equal(q.value, "");
+  assert.equal(doc.activeElement, q);
+  // The sheet's picker, both branches.
+  const sheet = openSheet(lockedCharacter(), "character");
+  sheet.click('[data-spellpickopen="sheet"]');
+  const sq = sheet.$("#modal [data-spellq]"), sd = sheet.window.document;
+  const a = sheet.$('#modal [data-spelladd="firebolt"]');
+  a.focus(); a.dispatchEvent(new sheet.window.MouseEvent("click", { bubbles: true }));
+  assert.notEqual(sd.activeElement, sq, "the sheet's empty search took focus");
+  search(sheet, "fireball");
+  sheet.click('#modal [data-spelladd="fireball"]');
+  assert.equal(sq.value, "");
+  assert.equal(sd.activeElement, sq);
+  assert.deepEqual([...app.errors, ...sheet.errors], []);
+});
+
+test("Q11 (Ken's change): the sort menu's options read \"Sort: Tier\" and \"Sort: Name\", with the same values", () => {
+  const app = arcanistOnCP();
+  q11Open(app);
+  assert.deepEqual([...app.$('#modal [data-spellf="sort"]').options].map(o => [o.value, o.textContent]), [["tier", "Sort: Tier"], ["name", "Sort: Name"]]);
+});
