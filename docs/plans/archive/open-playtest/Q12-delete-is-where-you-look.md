@@ -1,7 +1,7 @@
 # Work order Q12: an encounter's Delete is where you look, and a running fight opens on the fight
 
 **Plan:** [open-playtest](../open-playtest.md), session Q12. Finding **PT31** of
-[the 2026-12-07 feedback audit](../../audits/2026-12-07_playtest-feedback-audit.md) §3 (P1, GM mode): deleting an
+[the 2026-12-07 feedback audit](../../../audits/2026-12-07_playtest-feedback-audit.md) §3 (P1, GM mode): deleting an
 encounter is six screens down, and the plan worksheet opens in a running fight. It came from a GM at the 2026-12-07
 playtest ("delete an encounter instead of removing everyone").
 
