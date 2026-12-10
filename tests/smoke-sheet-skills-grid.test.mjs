@@ -704,7 +704,7 @@ test("in the catalog a tag reads out inside the modal, and doesn't open the row 
   clickIn(app, row.querySelector('.tag[data-term="AP"]'));
   assert.match(tipShown(app), /Armor Piercing/);
   assert.ok(app.$("#modal").contains(tip(app)), "the tip sits under the modal's top layer");
-  assert.equal(app.$('#modal [data-catrow="razorwhip"]').getAttribute("aria-expanded"), "false", "the tap opened the row too");
+  assert.equal(app.$('#modal [data-catopen="razorwhip"]').getAttribute("aria-expanded"), "false", "the tap opened the row too");
   app.click("#modal [data-modalclose]");
   assert.equal(tipShown(app), "", "the tip outlived the modal");
   assert.deepEqual(app.errors, []);

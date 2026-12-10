@@ -24,6 +24,12 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.91.1
+
+- **Take a hit remembers what you typed.** Close it to check your sheet, and it's still there when you come back. Cancel or Start over clears it. Each damage check also shows your score in the stat it rolls.
+- **The catalogs are wider,** and they hide columns that are blank for everything you're looking at. On a tablet they're a card list, so Buy is never off the edge.
+- **What opens says so.** Catalog rows, spell cards and Main's tiles show a ▸, and a catalog row opens from the keyboard. TOL and SFR in the header no longer look like buttons.
+
 ## v0.91.0 — 2026-12-07
 
 ### GM mode

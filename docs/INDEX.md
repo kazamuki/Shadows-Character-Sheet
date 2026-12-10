@@ -179,9 +179,9 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT23` | Mend Flesh says "Restores 1d SP Health Levels" with no way to tell what to roll: a flag for Deighton | open, before | Content (a flag) |
 | `PT24` | Wizard bugs: Enter's flush, raw ids in Review's Boost ledger, LUCK ignores a typed 2 | open, before | Fix |
 | `PT25` | Changing archetype clears an Arcanist's choices without a warning or Undo | open, after | Rule or shape (light) |
-| `PT26` | Take a hit hides the stat its check needs, and loses what was typed when closed | open, before | Fix |
-| `PT27` | The catalog popups are too narrow; at 768px Buy is clipped | open, before | Fix |
-| `PT28` | Nothing says what opens: catalog rows, Main's tiles, spell cards, the TOL pill | open, before | Fix |
+| `PT26` | Take a hit hides the stat its check needs, and loses what was typed when closed | **closed** | Q10 |
+| `PT27` | The catalog popups are too narrow; at 768px Buy is clipped | **closed** | Q10 |
+| `PT28` | Nothing says what opens: catalog rows, Main's tiles, spell cards, the TOL pill | **closed** | Q10 |
 | `PT29` | A grenade is never used up | open, after (first proposal) | Rule or shape |
 | `PT30` | A panel for casting, shaped like Take a hit | open, after (a plan of its own) | Rule or shape |
 | `PT31` | Delete an encounter is six screens down, and the plan opens in a running fight | open, before | Fix |

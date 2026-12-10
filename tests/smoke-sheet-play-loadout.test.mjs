@@ -1459,3 +1459,82 @@ test("Q4: a Reload with nothing to reload from looks enabled", () => {
   assert.match(app.$("#modal").textContent, /You carry no Handgun Rounds\. Reload anyway\?/);
   assert.deepEqual(app.errors, []);
 });
+
+// ── Q10: the catalogs open wide, hide blank columns, and show what opens (PT27, PT28) ──
+const heads = app => app.$$("#modal .cat-results thead th").map(th => th.textContent);
+const pickGroup = (app, re) => {
+  const sel = app.$('#modal [data-catf="group"]');
+  const o = [...sel.options].find(x => re.test(x.textContent));
+  assert.ok(o, `no section matching ${re}`);
+  sel.value = o.value; sel.dispatchEvent(new app.window.Event("change"));
+};
+
+test("Q10 (PT27): the catalogs open wide, and other dialogs don't", () => {
+  const app = openSheet(lockedCharacter(), "loadout");
+  for (const kind of ["weapons", "armor", "gear"]) {
+    app.click(`[data-lobrowse="${kind}"]`);
+    assert.ok(app.$("#modal").classList.contains("modal-wide"), `the ${kind} catalog isn't wide`);
+    app.click("#modal [data-modalclose]");
+    assert.ok(!app.$("#modal").classList.contains("modal-wide"), "the width class outlived the catalog");
+  }
+  app.click('[data-lobrowse="weapons"]');
+  assert.ok(app.$("#modal").classList.contains("modal-wide"));
+  app.click('[data-sec="trackers"]');
+  app.click("[data-hitopen]");          // another dialog opens on the same element
+  assert.ok(!app.$("#modal").classList.contains("modal-wide"), "Take a hit opened wide");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT27): a column every row leaves blank isn't drawn", () => {
+  const app = openSheet(lockedCharacter(), "loadout");
+  app.click('[data-lobrowse="weapons"]');
+  assert.ok(heads(app).includes("RoF") && heads(app).includes("Cap."), "the full list lost RoF or Cap.");
+  pickGroup(app, /melee/i);
+  assert.ok(!heads(app).includes("RoF") && !heads(app).includes("Cap."), `a melee list drew ${heads(app)}`);
+  const row = app.$("#modal [data-catrow]");
+  assert.equal(row.querySelectorAll("td").length, heads(app).length, "a row's cells don't match its header");
+  assert.equal(row.nextElementSibling.querySelector("td").colSpan, heads(app).length, "the detail row's colspan didn't follow");
+  assert.ok(!row.querySelector('td[data-k="RoF"]'), "a hidden column's cell is still there");
+  pickGroup(app, /^Every/);
+  const q = app.$("#modal [data-catq]");
+  q.value = "viper"; q.dispatchEvent(new app.window.Event("input"));
+  assert.ok(heads(app).includes("RoF") && heads(app).includes("Cap."), "a gun's RoF and Cap. didn't come back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT28): a catalog row opens from the keyboard", () => {
+  const ch = lockedCharacter(); ch.trackers.credits.current = 1500;
+  const app = openSheet(ch, "loadout");
+  app.click('[data-lobrowse="weapons"]');
+  const btn = () => app.$('#modal [data-catopen="combat-knife"]');
+  const detail = () => app.$('#modal [data-catrow="combat-knife"] + tr');
+  assert.equal(btn().tagName, "BUTTON", "the row's opener isn't focusable");
+  assert.equal(btn().getAttribute("aria-expanded"), "false");
+  btn().focus();
+  btn().click();                          // Enter and Space on a button are a click
+  assert.ok(!detail().hidden, "the detail didn't open");
+  assert.equal(btn().getAttribute("aria-expanded"), "true");
+  assert.equal(app.window.document.activeElement, btn(), "focus left the row it opened");
+  btn().click();
+  assert.ok(detail().hidden && btn().getAttribute("aria-expanded") === "false", "a second press didn't close it");
+  app.click('#modal [data-catbuy="combat-knife"]');
+  assert.ok(detail().hidden, "Buy toggled the row");
+  assert.equal(activeChar(app).trackers.credits.current, 1400, "Buy didn't buy");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT28): what opens shows the cue, and what doesn't open doesn't", () => {
+  const ch = lockedCharacter();
+  ch.panelData.grimoire = [{ spellId: "zap" }];
+  const app = openSheet(ch, "main");
+  const tiles = app.$$("#main .cond.act");
+  assert.ok(tiles.length >= 3 && tiles.every(t => t.classList.contains("opens")), "a Main tile that opens a popover has no cue");
+  assert.ok(app.$$("#main .cond:not(.act)").every(t => !t.classList.contains("opens")), "a tile that opens nothing has the cue");
+  app.click('[data-sec="loadout"]');
+  app.click('[data-lobrowse="weapons"]');
+  assert.ok(app.$("#modal .catopen.opens"), "a catalog row has no cue");
+  app.click("#modal [data-modalclose]");
+  app.click('[data-sec="character"]');
+  assert.ok(app.$("#main details.spell > summary.opens"), "a spell card has no cue");
+  assert.deepEqual(app.errors, []);
+});

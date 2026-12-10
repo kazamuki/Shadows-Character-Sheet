@@ -4219,6 +4219,8 @@ window.SHADOWS_DATA = {
     "expertHint": "Expert mode folds each entry to its name and cost; tap ? to read one.",
     "expertTitle": "Folds the reading on the Stats, Archetype, Skills and Character Points steps. Tap ? to read one.",
     "unsettledLabel": "Not settled yet",
+    "hitKept": "Still here from before.",
+    "hitStartOver": "Start over",
     "hitMelee": "Melee or Martial Arts",
     "hitDoubled": "Head: ×2",
     "hitThickSkull": "Head: not doubled (Thick Skull)",
@@ -4940,11 +4942,13 @@ window.SHADOWS_DATA = {
     "shock": {
       "fractionOfMaxLevels": 0.5,
       "check": "BOD Essence Check TN 8 TH 2",
+      "stat": "BOD",
       "onFail": ["unconscious", "prone"],
       "text": "That hit took half your Health Levels or more. Fail and you're Unconscious and Prone until the start of your next turn."
     },
     "atZero": {
       "check": "WILL Essence Check TN 8 TH 2",
+      "stat": "WILL",
       "onPass": ["unconscious", "prone"],
       "onFail": ["dying"],
       "text": "Your last Health Level is gone. Pain doesn't apply to this check. Pass and you're Unconscious and Prone. Fail and you're Dying.",
@@ -4954,6 +4958,7 @@ window.SHADOWS_DATA = {
       "condition": "dying",
       "text": "Damage while Dying is an automatic Death Mark.",
       "resetCheck": "WILL Essence Check TN 8 TH 2",
+      "resetStat": "WILL",
       "resetText": "You're Dying. Make the check at every Reset, and Pain doesn't apply to it. Fail and it's a Death Mark. Pass and you've bought the round, nothing more. Each source that ticks is a Death Mark too."
     }
   },

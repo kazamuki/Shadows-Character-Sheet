@@ -333,7 +333,7 @@ test("Take a hit: neither an Electric hit nor a Blade hit calls its RES rule uns
   assert.deepEqual(app.errors, []);
 });
 
-test("Take a hit opens as a modal: HP and the track up top, Apply says what it waits for, Esc drops the form", () => {
+test("Take a hit opens as a modal: HP and the track up top, Apply says what it waits for, Esc keeps the form (Q10)", () => {
   const app = openSheet(lockedCharacter(), "trackers");
   app.click("[data-hitopen]");
   assert.ok(app.$("#modal").open, "Take a hit didn't open as a modal");
@@ -353,7 +353,102 @@ test("Take a hit opens as a modal: HP and the track up top, Apply says what it w
   assert.equal(activeChar(app).trackers.damage, 0, "closing the modal applied the hit");
   assert.equal(app.window.document.activeElement, app.$("[data-hitopen]"), "focus didn't go back to Take a hit");
   app.click("[data-hitopen]");
-  assert.equal(app.$('#modal [data-hit="damage"]').value, "", "a cancelled hit's form came back");
+  assert.equal(app.$('#modal [data-hit="damage"]').value, "12", "Esc dropped what was typed (Q10, PT26)");
+  assert.deepEqual(app.errors, []);
+});
+
+// ── Q10: the sheet keeps what you typed (PT26) ───────────────────────
+const esc = app => app.$("#modal").dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+const shockHit = app => { for (const d of ["10", "12", "15", "20", "25", "30"]) { setHit(app, "damage", d); if (app.$("[data-hit=shock]")) return d; } assert.fail("no damage asked a Shock Check"); };
+
+test("Q10 (PT26): closing Take a hit keeps what was typed", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  for (const close of [esc, app => app.click("#modal .modal-x"), app => clickIn(app, app.$("#modal"))]) {
+    app.click("[data-hitopen]");
+    if (!app.$("[data-hitkept]")) { setHit(app, "damage", "12"); setHit(app, "damageType", "energy"); }
+    else {
+      assert.equal(app.$('#modal [data-hit="damage"]').value, "12", "the damage didn't come back");
+      assert.equal(app.$('#modal [data-hit="damageType"]').value, "energy", "the type didn't come back");
+    }
+    close(app);
+    assert.equal(app.$("#modal").open, false, "the modal stayed open");
+  }
+  app.click("[data-hitopen]");
+  assert.match(app.$("[data-hitkept]").textContent, /Still here from before\./);
+  assert.equal(app.$('#modal [data-hit="damage"]').value, "12");
+  assert.equal(activeChar(app).trackers.damage, 0, "a kept draft reached the character");
+  // 1b: read against the live character, not a cached preview
+  const left = () => app.$("#modal .hit-now .big").textContent;
+  const before = Number(/^(\d+)/.exec(left())[1]);
+  esc(app);
+  app.click("[data-dmg='1']");
+  app.click("[data-hitopen]");
+  assert.equal(Number(/^(\d+)/.exec(left())[1]), before - 1, "the reopened form read a stale HP");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT26): an untouched form isn't 'kept'", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]"); esc(app);
+  app.click("[data-hitopen]");
+  assert.equal(app.$("[data-hitkept]"), null, "an empty form said it was still here");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT26): Cancel, Apply and Start over clear the hit", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  const reopen = () => { app.click("[data-hitopen]"); return app.$('#modal [data-hit="damage"]').value; };
+  reopen(); setHit(app, "damage", "7"); esc(app);
+  assert.equal(reopen(), "7");
+  app.click("#modal [data-hitreset]");
+  assert.equal(app.$("#modal").open, true, "Start over closed the dialog");
+  assert.equal(app.$('#modal [data-hit="damage"]').value, "", "Start over left the damage");
+  assert.equal(app.$("[data-hitkept]"), null, "the line outlived Start over");
+  assert.equal(app.window.document.activeElement, app.$('#modal [data-hit="damage"]'), "focus didn't go to Damage");
+  setHit(app, "damage", "7");
+  app.click("#modal [data-hitcancel]");
+  assert.equal(reopen(), "", "Cancel kept the draft");
+  setHit(app, "damage", "3");
+  app.click("#modal [data-hitapply]");
+  assert.equal(reopen(), "", "Apply kept the draft");
+  assert.equal(app.$("[data-hitkept]"), null);
+  esc(app);
+  // a Recovery panel clears it too
+  app.click("[data-hitopen]"); setHit(app, "damage", "5"); esc(app);
+  app.click('[data-actopen="reset"]'); app.click("[data-actcancel]");
+  assert.equal(reopen(), "", "a Recovery panel left the draft");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT26): a kept hit doesn't follow you to another character", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click("[data-hitopen]"); setHit(app, "damage", "9"); esc(app);
+  app.window.eval("S.ch = JSON.parse(JSON.stringify(S.ch))");   // another character loaded
+  app.click("[data-hitopen]");
+  assert.equal(app.$('#modal [data-hit="damage"]').value, "", "another character got the draft");
+  assert.deepEqual(app.errors, []);
+});
+
+test("Q10 (PT26): every damage check shows the stat it rolls", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  const T = Engine.statTable(lockedCharacter()), bod = T.BOD.value, will = Engine.derived(lockedCharacter()).WILL;
+  app.click("[data-hitopen]");
+  shockHit(app);
+  assert.match(app.$("#modal .hitcheck").textContent, new RegExp(`BOD Essence Check TN 8 TH 2 · your BOD ${bod}`));
+  setHit(app, "category", "massive"); setHit(app, "damage", "60");
+  assert.match(app.$("#modal .hitcheck.bad").textContent, new RegExp(`At zero · WILL Essence Check TN 8 TH 2 · your WILL ${will}`));
+  app.click("#modal [data-hitcancel]");
+  const dying = openSheet(pastZeroSubject(30, { trackers: { ...pastZeroSubject(30).trackers, conditions: [{ id: "dying", marks: 0 }] } }), "trackers");
+  dying.click('[data-actopen="reset"]');
+  assert.match(dying.$('[data-actpanel="reset"]').textContent, new RegExp(`Dying · WILL Essence Check TN 8 TH 2 · your WILL ${will}`));
+  // a check with no stat key: the string alone, nothing throws
+  const bare = openSheet(lockedCharacter(), "trackers"), BD = bare.window.SHADOWS_DATA.damageRules.shock;
+  delete BD.stat;
+  {
+    bare.click("[data-hitopen]"); shockHit(bare);
+    assert.match(bare.$("#modal .hitcheck").textContent, /Shock Check · BOD Essence Check TN 8 TH 2(?! · your)/);
+    assert.deepEqual(bare.errors, []);
+  }
   assert.deepEqual(app.errors, []);
 });
 
