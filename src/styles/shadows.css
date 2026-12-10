@@ -992,13 +992,13 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .cond .lab, .cond .big, .cond .meta, .cond .meter{display:block}
 /* Q10 (PT28): a readout (TOL, SFR) has no border and no button shape; only a pill that opens something looks pressable. */
 .vpill.ro:not(.danger){border-color:transparent; background:transparent}
-/* Q10 (PT28): the one "this opens" cue, in the frame colour like details.group's: a ▸ that turns ▾ when it's open, and a › on a
+/* Q10 (PT28): the one "this opens" cue, in the dim colour (not details.group's `--frame`, which is too faint): a ▸ that turns ▾ when it's open, and a › on a
    Main tile, which opens a popover rather than unfolding. */
-.catopen.opens::before{content:"▸"; color:var(--frame); font-family:var(--mono); margin-right:6px}
+.catopen.opens::before{content:"▸"; color:var(--dim); font-family:var(--mono); margin-right:6px}
 .catopen.opens[aria-expanded="true"]::before{content:"▾"}
-.spell > summary.opens::before{content:"▸"; color:var(--frame); font-family:var(--mono)}
+.spell > summary.opens::before{content:"▸"; color:var(--dim); font-family:var(--mono)}
 .spell[open] > summary.opens::before{content:"▾"}
-.cond.act.opens .lab::after{content:" ›"; color:var(--frame)}
+.cond.act.opens .lab::after{content:" ›"; color:var(--dim)}
 .vpill.act:hover, .cond.act:hover, .vpill.act[aria-expanded="true"], .cond.act[aria-expanded="true"]{border-color:var(--cyan)}
 .vpill.act:focus-visible, .cond.act:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 .popover{position:absolute; z-index:40; width:min(380px, calc(100vw - 16px)); box-sizing:border-box;
