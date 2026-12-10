@@ -841,6 +841,8 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .spell.own .sp-notes{font-style:italic; color:var(--dim)}
 .spell.own .sp-ctl{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-left:auto}
 .spell.own .sp-ctl .btn{white-space:nowrap}
+.spell.own .sp-prog{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:4px}
+.sp-improv{flex:1 1 100%; flex-direction:row; align-items:center; gap:6px; font-size:.84rem}
 .spell.own.open .sp-ctl{margin:6px 0 0; justify-content:flex-end}
 .sp-form{display:flex; flex-wrap:wrap; gap:8px}
 .sp-f{display:flex; flex-direction:column; gap:2px; flex:1 1 90px; min-width:0; font-size:.72rem; color:var(--dim)}

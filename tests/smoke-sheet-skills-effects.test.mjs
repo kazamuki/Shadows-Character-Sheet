@@ -857,3 +857,91 @@ test("Q5 5c: print's custom-weapon and archetype-weapon attack cells write the s
   assert.match(cell("Zip Gun"), new RegExp(`^1d10−${Math.abs(zip.attack)}`));
   assert.match(cell("Blunt"), new RegExp(`^1d10−${Math.abs(own.attack)}`));
 });
+
+// ── AE1: an Improvised own spell counts its way to Known (Decision 338) ──
+
+const improvised = (th = "2", casts = 0) => {
+  const ch = lockedCharacter(), [N, DI, TN, TH] = grimPanel(ch).columns;
+  ch.panelData.grimoire = [{ custom: true, [N]: "Ember Lash", [DI]: "Evocation", [TN]: "8", [TH]: th, stage: "improvised", casts }];
+  return ch;
+};
+const progText = app => { const el = ownLines(app)[0].querySelector(".sp-prog"); return el ? lineText(el) : null; };
+
+test("AE1: an Improvised own spell counts, sets back and formalizes from its line", () => {
+  const app = openSheet(improvised("2"), "character");
+  const rows = () => activeChar(app).panelData.grimoire[0];
+  assert.match(progText(app), /^Improvised · 0 of 20 casts to Known/);
+  assert.equal(app.$('[data-spellrupture="0"]').disabled, true, "A Rupture is live at 0");
+  assert.equal(app.$('[data-spellformal="0"]'), null, "Formalize drawn before the goal");
+  const log = activeChar(app).audit.length;
+  app.click('[data-spellcast="0"]');
+  assert.match(progText(app), /^Improvised · 1 of 20 casts to Known/);
+  assert.equal(rows().casts, 1);
+  assert.equal(activeChar(app).audit.length, log + 1, "a success wasn't one audit line");
+  assert.equal(activeChar(app).audit[log].label, "Ember Lash: a success (1 of 20)");
+  assert.equal(focused(app), app.$('[data-spellcast="0"]'), "focus left A success");
+  app.click('[data-spellrupture="0"]');
+  assert.match(progText(app), /^Improvised · 0 of 20 casts to Known/);
+  assert.equal(app.$('[data-spellrupture="0"]').disabled, true, "A Rupture is live at 0 after a setback");
+  assert.equal(focused(app), app.$('[data-spellcast="0"]'), "focus stayed on a disabled A Rupture");
+  const seed = n => { const c = activeChar(app); c.panelData.grimoire[0].casts = n; openStored(app, c, "character"); };
+  seed(19); app.click('[data-spellrupture="0"]');
+  assert.equal(rows().casts, 18);
+  seed(19);
+  app.click('[data-spellcast="0"]');
+  assert.equal(progText(app).startsWith("Ready: 20 of 20"), true, progText(app));
+  assert.equal(app.$('[data-spellcast="0"]').disabled, true);
+  assert.equal(focused(app), app.$('[data-spellformal="0"]'), "focus isn't on Formalize");
+  app.click('[data-spellformal="0"]');
+  assert.equal(progText(app), null, "a Known spell kept a progress line");
+  assert.equal("stage" in rows() || "casts" in rows(), false);
+  assert.equal(focused(app), app.$('[data-spelledit="0"]'), "focus isn't on Edit");
+  assert.match(lineText(app.$("[data-toastundo]").closest("[role=status], .toast") || app.$("[data-toastundo]").parentElement), /Ember Lash is Known\. Settle its Overflow with your GM\./);
+  app.click("[data-toastundo]");
+  assert.equal(progText(app).startsWith("Ready: 20 of 20"), true, "Undo didn't bring the count back");
+  assert.equal(rows().casts, 20);
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE1: a TH that isn't a whole number says why and draws no count buttons", () => {
+  const app = openSheet(improvised("2 (3 unwilling)"), "character");
+  assert.equal(progText(app), "Improvised · Give it a TH (a whole number) to count toward Known.");
+  for (const a of ["spellcast", "spellrupture", "spellformal"]) assert.equal(app.$(`[data-${a}]`), null, a);
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE1: a count past the goal is kept, reads Ready and offers Formalize", () => {
+  const app = openSheet(improvised("2", 24), "character");
+  assert.equal(progText(app).startsWith("Ready: 24 of 20"), true, progText(app));
+  assert.equal(app.$('[data-spellcast="0"]').disabled, true);
+  assert.ok(app.$('[data-spellformal="0"]'));
+});
+
+test("AE1: + Improvise a spell and the Edit tick set the stage", () => {
+  const { ch, cols } = ownSpells();
+  const app = openSheet(ch, "character");
+  app.click('[data-spellimprov-add="1"]');
+  const lines = ownLines(app);
+  assert.equal(lines.length, 4);
+  assert.ok(lines[3].classList.contains("open"), "the new spell isn't open");
+  assert.deepEqual([activeChar(app).panelData.grimoire[3].stage, activeChar(app).panelData.grimoire[3].casts], ["improvised", 0]);
+  assert.equal(focused(app), app.$(`[data-cell="grimoire|3|${cols[0]}"]`), "focus isn't in the name field");
+  assert.equal(app.$('[data-spellimprov="3"]').checked, true);
+  assert.equal(activeChar(app).audit.at(-1).label, "Grimoire: an improvised spell");
+  // On a Known row, the tick makes it Improvised at 0; unticking takes the count away; Undo brings it back.
+  app.click('[data-spelledit="1"]');
+  assert.equal(app.$('[data-spellimprov="1"]').checked, false);
+  app.click('[data-spellimprov="1"]');
+  const row = () => activeChar(app).panelData.grimoire[1];
+  assert.deepEqual([row().stage, row().casts], ["improvised", 0]);
+  assert.equal(focused(app), app.$('[data-spellimprov="1"]'), "focus left the tick");
+  app.click('[data-spelldone="1"]');
+  assert.match(progText2(app, 1), /^Improvised · 0 of 20 casts to Known/);
+  app.click('[data-spelledit="1"]');
+  app.click('[data-spellimprov="1"]');
+  assert.equal("stage" in row() || "casts" in row(), false, "unticking left the count");
+  app.click("[data-toastundo]");
+  assert.deepEqual([row().stage, row().casts], ["improvised", 0], "Undo didn't restore the stage");
+  assert.deepEqual(app.errors, []);
+});
+const progText2 = (app, i) => { const el = ownLines(app)[i].querySelector(".sp-prog"); return el ? lineText(el) : null; };

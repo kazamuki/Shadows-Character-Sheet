@@ -6330,6 +6330,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 269 in part (Stats beside Hurt), 270 in part (Setup holds Quick stats), 211 in part (the cast search makes a new NPC).
      - **Revisit if:** a GM needs armor the catalog lacks or HP between the list's steps, or damage is wanted on the row.
      - **Built:** app 0.91.0, no game-data or schema move, PR #447, Q8. Log 2026-12-07.
+338. **An own spell can be Improvised, and counts its successful casts to Known: 10 × its TH, a Rupture sets it back one, and Formalize makes it Known.**
+     *2026-12-10 · Ken + Claude · Touches: Grimoire, Your own spells, custom row, stage, casts, Improvised, Known, Formalize, formalizing, spellcraftRules.formalizing, Engine.grimoire, Engine.formalizing, Engine.countCast, Engine.setOwnStage, Engine.formalizeSpell, grimoireHtml, ownProgressHtml, data-spellown, data-spellimprov, data-spellimprov-add, data-spellcast, data-spellrupture, data-spellformal, migrate, schema 0.37, AE1*
+     - **Decided:** An own Grimoire row may be `stage: "improvised"` with `casts`, a whole number from 0. No stage means Known, so every row from before reads as it did. The goal is `spellcraftRules.formalizing.castsPerTH` × the row's own typed TH, read only when that TH is a whole number from 1. A success adds one up to the goal; a Rupture takes off `ruptureSetback`, never below 0; **Formalize** at the goal deletes both fields. Each is one commit. Book rows stay Known or Mastered.
+     - **Why:** the book's Stage 2 (`0480_Magic.md`, *Spell Progression*): 10 × TH successful casts, and "a Rupture during casting sets the progress back by 1 attempt". Ken made it the glow-up plan's first session (2026-12-10). The count is an input; the goal is derived (constraint 7).
+     - **Rejected:**
+       - Counting inside the cast panel only: AE3 isn't built, and a cast made at the table without it still has to count. The panel will call the same writer.
+       - Storing the goal: it moves with TH (constraint 7).
+       - Parsing a number out of "2 (3 unwilling)": a guess at which number counts. The row says why instead.
+       - A stage on book rows: the book's spells come taught or copied, so they start Known.
+       - The Origin's ±1 TH in the goal (AEQ12): the spell's own TH.
+     - **Replaces:** nothing. It extends Decision 108's own rows and Decision 286's own spell line.
+     - **Revisit if:** the book counts formalizing against a TH other than the spell's own, or the cast panel (AE3) needs a count of attempts as well as successes.
+     - **Built:** app 0.92.0, data 0.63, schema 0.37, PR #…, log 2026-12-10.
 
 ## 5. Open Flags
 

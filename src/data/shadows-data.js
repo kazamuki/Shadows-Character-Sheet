@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.62",
+    "gamedataVersion": "0.63",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -6182,7 +6182,7 @@ window.SHADOWS_DATA = {
      glyph + TN/TH/range/type/target/effect/duration/defending/overflow/tags);
      `spellTiers` documents the TN/TH per tier; `spellcraftRules` documents the roll, the five
      outcomes, Concentration, Sovereign Soul, Charging and the Known/Mastered
-     progression as reference text -- the same role `armorRules` plays, since
+     progression as reference text (`formalizing` holds its two numbers, which the sheet reads) -- the same role `armorRules` plays, since
      per Decision 11 the app never rolls dice and nothing here executes. Origins
      (Book/Blood/Bound) are deliberately NOT here: they're the Arcanist subtype
      question, still blocked on the archetype four-way comparison (STATE.md §3).
@@ -6259,6 +6259,7 @@ window.SHADOWS_DATA = {
       "known": "Formalizes after 10 x TH successful casts of the same Improvised spell, gaining a fixed TN, TH and defined Overflow. A Rupture during casting sets progress back by 1 successful cast. A spell learned from a teacher or copied from another grimoire starts Known.",
       "mastered": "Costs 30 IP x TH of the spell. Once Mastered, TH is reduced by 1. A Mastered TH 0 spell requires no roll at all -- it can't Rupture or Overflow, and it survives Exhaustion, since a roll was never required."
     },
+    "formalizing": { "castsPerTH": 10, "ruptureSetback": 1 },
     "teaching": {
       "taught": "The original Arcanist walks the student through their notation: 1 hour per Threshold, both present, no roll. The spell becomes Known.",
       "copiedCold": "From a library find or someone else's grimoire: 1 hour per Threshold working through the notation, then a Spellcraft roll (Evocation rank only) against the spell's own TN/TH. Manifest: the spell is Known. Fizzle: the hours are gone, try again. Rupture: the entry looks correct and isn't -- found out on the next cast. (Book Arcanists get a free second attempt on a Fizzle via Between the Lines -- archetype content, not encoded here.)"

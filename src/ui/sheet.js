@@ -2966,6 +2966,18 @@ function holdControlHtml(l){
   if (k.state==="over") return `<span class="hold"><span class="chip">${esc(k.why)}</span> ${letGoBtn(l)}</span>`;
   return `<span class="hold"><button class="btn sm" data-hold="${esc(l.id)}" aria-label="Hold ${esc(l.name)}" ${k.ok?'title="After the cast succeeds"':`disabled title="${esc(k.why)}"`}>Hold</button>${k.ok?"":`<span class="why">${esc(k.why)}</span>`}</span>`;
 }
+// AE1 (Decision 338): an Improvised own spell's count toward Known, under its line. The numbers are the
+// engine's (Engine.formalizing); a TH that isn't a whole number says why and offers no count buttons.
+function ownProgressHtml(l, name){
+  const f = l.stage==="improvised" ? l.formalizing : null;
+  if (!f) return "";
+  if (f.goal==null) return `<div class="sp-prog"><span class="sub">Improvised · ${esc(f.why)}</span></div>`;
+  const i = l.index, nm = name||"This spell";
+  return `<div class="sp-prog"><span class="sub">${f.ready ? `Ready: <b>${f.casts} of ${f.goal}</b>` : `Improvised · <b>${f.casts} of ${f.goal}</b> casts to Known`}</span>
+    <span class="sp-ctl"><button class="btn sm" data-spellcast="${i}" aria-label="${esc(nm)}: a success, +1" ${f.ready?"disabled":""}>A success</button>
+    <button class="btn sm" data-spellrupture="${i}" aria-label="${esc(nm)}: a Rupture, back 1" ${f.casts>0?"":"disabled"}>A Rupture</button>
+    ${f.ready?`<button class="btn sm primary" data-spellformal="${i}" aria-label="Formalize ${esc(nm)}">Formalize</button>`:""}</span></div>`;
+}
 function grimoireHtml(ch, p){
   const g = Engine.grimoire(ch), sp = g.spellPower, sa = g.spellAttack, ip = Engine.ipState(ch).available;
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
@@ -3016,21 +3028,24 @@ function grimoireHtml(ch, p){
       if (!loOpen(rows[l.index], name)){
         const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
-        return `<div class="spell own"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
+        return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
           <span class="sp-ctl">${link(l)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
           <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name)}">✕</button></span></div>
+          ${ownProgressHtml(l, name)}
           ${val(r, cEff)?`<div class="eff">${esc(val(r, cEff))}</div>`:""}
           ${val(r, cOv)?`<div class="sp-more"><span class="sub">${esc(cOv)}:</span> ${esc(val(r, cOv))}</div>`:""}
           ${val(r, cNotes)?`<div class="sp-more sp-notes">${esc(val(r, cNotes))}</div>`:""}</div>`;
       }
       return `<div class="spell own open"><div class="sp-form">
         ${[cName, cDisc, cTN, cTH].filter(Boolean).map(c=>field(l, c, false)).join("")}
+        <label class="check sp-improv"><input type="checkbox" data-spellimprov="${l.index}" ${l.stage==="improvised"?"checked":""} aria-label="${esc(name||"This spell")}: Improvised"> Improvised</label>
         ${[cEff, cOv, cNotes].filter(Boolean).map(c=>field(l, c, true)).join("")}</div>
         <div class="sp-ctl">${link(l)}<button class="btn sm" data-spelldone="${l.index}" ${name?"":"hidden"}>Done</button>
         <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name||"this spell")}">✕</button></div></div>`;
     }).join("");
   }
   h += `<button class="btn sm" data-spellown="1">+ Add your own</button>
+    <button class="btn sm" data-spellimprov-add="1">+ Improvise a spell</button>
     ${sheetLine("customSpells")}
     <p class="step-note">Their numbers are yours, not the book's.</p>`;
   return h;
@@ -4829,6 +4844,38 @@ function bindSheet(){
   main.querySelectorAll("[data-spellown]").forEach(b=>b.onclick=()=>{
     const p = Engine.archPanels(ch).find(x=>x.type==="grimoire"); if (!p) return;
     commit("grimoire", "Grimoire: your own spell", ()=>{ panelRows(ch, p.id).push({ custom:true }); });
+    takeFocus(document.querySelector("#main "+attrSel("data-cell", `${p.id}|${panelRows(ch, p.id).length-1}|${(p.columns||[])[0]}`)));
+  });
+  // AE1 (Decision 338): counting an Improvised own spell toward Known. Each press is one commit(); the engine
+  // refuses what doesn't fit, and focus goes back to the button the player was on, or the next one that matters.
+  const ownName = i => { const l = Engine.grimoire(ch).lines[i]; const c = ((l && Engine.grimoire(ch).panel.columns)||[])[0]; return String((l && l.row && c && l.row[c]) || "").trim() || "This spell"; };
+  const afterCast = (sel, alt) => { if (!takeFocus(document.querySelector("#main "+sel))) takeFocus(document.querySelector("#main "+alt)); };
+  const countBtn = (attr, kind) => b => b.onclick = ()=>{
+    const i = Number(b.getAttribute(attr)), dry = Engine.countCast(clone(ch), i, kind);
+    if (!dry.ok){ notice(dry.why); return; }
+    if (!dry.changed) return;
+    const nm = ownName(i), word = kind==="success" ? "a success" : "a Rupture";
+    commit("grimoire", `${nm}: ${word} (${dry.casts} of ${dry.goal})`, ()=>{ Engine.countCast(ch, i, kind); });
+    const f = Engine.formalizing(ch, i);
+    if (kind==="success") afterCast(f && f.ready ? attrSel("data-spellformal", i) : attrSel("data-spellcast", i), attrSel("data-spellrupture", i));
+    else afterCast(f && f.casts>0 ? attrSel("data-spellrupture", i) : attrSel("data-spellcast", i), attrSel("data-spellcast", i));
+  };
+  main.querySelectorAll("[data-spellcast]").forEach(countBtn("data-spellcast", "success"));
+  main.querySelectorAll("[data-spellrupture]").forEach(countBtn("data-spellrupture", "rupture"));
+  main.querySelectorAll("[data-spellformal]").forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.spellformal), nm = ownName(i), dry = Engine.formalizeSpell(clone(ch), i);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("grimoire", `${nm} is Known. Settle its Overflow with your GM.`, ()=>{ Engine.formalizeSpell(ch, i); });
+    takeFocus(document.querySelector("#main "+attrSel("data-spelledit", i)));
+  });
+  main.querySelectorAll("[data-spellimprov]").forEach(b=>b.onchange=()=>{
+    const i = Number(b.dataset.spellimprov), nm = ownName(i), to = b.checked ? "improvised" : "known";
+    commit("grimoire", `${nm}: ${b.checked ? "Improvised" : "Known"}`, ()=>{ Engine.setOwnStage(ch, i, to); });
+    takeFocus(document.querySelector("#main "+attrSel("data-spellimprov", i)));
+  });
+  main.querySelectorAll("[data-spellimprov-add]").forEach(b=>b.onclick=()=>{
+    const p = Engine.archPanels(ch).find(x=>x.type==="grimoire"); if (!p) return;
+    commit("grimoire", "Grimoire: an improvised spell", ()=>{ panelRows(ch, p.id).push({ custom:true, stage:"improvised", casts:0 }); });
     takeFocus(document.querySelector("#main "+attrSel("data-cell", `${p.id}|${panelRows(ch, p.id).length-1}|${(p.columns||[])[0]}`)));
   });
   // E3: Edit and Done change only what's drawn. Nothing is saved or logged.

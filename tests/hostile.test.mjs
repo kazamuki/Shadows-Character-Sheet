@@ -1159,7 +1159,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.36");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.37");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1178,7 +1178,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.36");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.37");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -1982,3 +1982,33 @@ test("Q8: a garbage block opens quick stats with every control blank, and Save w
   assert.deepEqual(app.errors, []);
 });
 function found(app) { return [...app.$("#main").querySelectorAll("[data-pwn]")].map(el => el.dataset.pwn); }
+
+test("AE1: a junk stage or count on an own spell opens clean", () => {
+  const ch = Engine.newCharacter();
+  ch.identity.archetype = "arcanist";
+  ch.panelData.grimoire = [
+    { custom: true, "Spell Name": "a", stage: "banana", casts: 5 },
+    { custom: true, "Spell Name": "b", stage: "improvised", casts: -4 },
+    { custom: true, "Spell Name": "c", stage: "improvised", casts: "7" },
+    { custom: true, "Spell Name": "d", stage: "improvised", casts: 2.9 },
+    { custom: true, "Spell Name": "e", casts: 3 },
+    { custom: true, "Spell Name": "f", stage: "mastered", casts: 3 },
+    { custom: true, "Spell Name": "g", stage: "improvised", casts: 1e999 },
+    { custom: true, "Spell Name": "h", stage: "improvised" },
+    { spellId: "firebolt", stage: "improvised", casts: 4, notes: "" },
+    { spellId: "firebolt2", stage: "mastered", notes: "" },
+  ];
+  const rows = Engine.migrate(JSON.parse(JSON.stringify(ch))).panelData.grimoire;
+  const pick = i => [rows[i].stage, rows[i].casts];
+  assert.deepEqual(pick(0), [undefined, undefined]);
+  assert.deepEqual(pick(1), ["improvised", 0]);
+  assert.deepEqual(pick(2), ["improvised", 0]);
+  assert.deepEqual(pick(3), ["improvised", 2]);
+  assert.deepEqual(pick(4), [undefined, undefined]);
+  assert.deepEqual(pick(5), [undefined, undefined]);
+  assert.deepEqual(pick(6), ["improvised", 0]);
+  assert.deepEqual(pick(7), ["improvised", 0]);
+  assert.equal(rows[8].stage, "known", "a book row took the own-spell stage");
+  assert.equal(rows[8].casts, undefined);
+  assert.equal(rows[9].stage, "mastered");
+});
