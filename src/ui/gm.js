@@ -4531,16 +4531,15 @@ function encPageHtml(e){
     : wrapping ? "" : `<h2 class="cast-h sec-h">Clocks</h2>${clocksHtml(clockOwner)}`;
   const plan = ended ? encPlanReadHtml(v) : encPlanEditHtml(e, v);
   return `${bar}
-    ${ended ? `<div class="enc-title-row"><h1 class="step-title tbl-title cast-title" data-enc-h tabindex="-1">${esc(title)}</h1>${printBtnHtml(title)}</div>`
-      : running ? `<div class="enc-title-row"><h1 class="step-title tbl-title cast-title" data-enc-h tabindex="-1">${esc(title)}</h1><button type="button" class="btn sm" data-enc-rename>Rename</button>${printBtnHtml(title)}</div>`
-      : `<div class="enc-title-row"><h1 class="step-title tbl-title print-only" data-print-title>${esc(title)}</h1><label class="field enc-name-field"><span>Name</span><input type="text" data-enc-title value="${esc(e.name)}" placeholder="${esc(title)}" autocomplete="off"></label>${printBtnHtml(title)}</div>`}
+    ${ended ? `<div class="enc-title-row"><h1 class="step-title tbl-title cast-title" data-enc-h tabindex="-1">${esc(title)}</h1>${printBtnHtml(title)}<button type="button" class="btn sm danger" data-enc-del aria-label="Delete ${esc(title)}">Delete</button></div>`
+      : running ? `<div class="enc-title-row"><h1 class="step-title tbl-title cast-title" data-enc-h tabindex="-1">${esc(title)}</h1><button type="button" class="btn sm" data-enc-rename>Rename</button>${printBtnHtml(title)}<button type="button" class="btn sm danger" data-enc-del aria-label="Delete ${esc(title)}">Delete</button></div>`
+      : `<div class="enc-title-row"><h1 class="step-title tbl-title print-only" data-print-title>${esc(title)}</h1><label class="field enc-name-field"><span>Name</span><input type="text" data-enc-title value="${esc(e.name)}" placeholder="${esc(title)}" autocomplete="off"></label>${printBtnHtml(title)}<button type="button" class="btn sm danger" data-enc-del aria-label="Delete ${esc(title)}">Delete</button></div>`}
     ${turns}
     ${canOpen ? encOpeningHtml(v) : ""}
     ${wrapping ? encWrapHtml(e, title) : v.atReset ? encResetHtml(e, v) : rows}
     ${ended || v.atReset || wrapping ? "" : encAddHtml(e)}
     ${clocks}
-    ${plan}
-    <p class="cast-delete"><button class="btn danger" data-enc-del>Delete</button></p>`;
+    ${plan}`;
 }
 function encountersTabHtml(t){
   const e=encOpenNow();
@@ -4628,7 +4627,7 @@ function bindEncounters(main){
         return;
       }
       const id=S.encOpen; S.encOpen=null; S.encWrap=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; scrollPageTop(); redraw(); focus(attrSel("data-enc-open", id)) || focus("[data-enc-new]"); },
-    "data-enc-start": () => { const r=Engine.startEncounter(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encReset=null; tableChange(()=>{}); focus("[data-enext]"); toActive(); },
+    "data-enc-start": () => { const r=Engine.startEncounter(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encReset=null; if (S.encPlan) delete S.encPlan[eid()]; tableChange(()=>{}); focus("[data-enext]"); toActive(); },
     "data-enc-end": () => { const e=encOpenNow(), t=Engine.encounterTitle(e);
       if (e.status==="running"){ S.encWrap={ enc:e.id, rows:{}, diff:"", err:"" }; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-ew-h]"); return; }
       askFirst({ title:`End ${t}?`, text:"It's kept, read-only, under Past encounters.", yes:"End it", danger:false, then(){
@@ -4887,7 +4886,11 @@ function bindEncounters(main){
   const here=encOpenNow();
   if (here && main.querySelector("[data-clkadd]")) bindClocks(main, { kind:"encounter", id:here.id });
   const planBox=main.querySelector("[data-eplan-d]");
-  if (planBox) planBox.ontoggle=()=>{ S.encPlan=Object.assign(S.encPlan||{}, { [planBox.dataset.eplanD]:planBox.open }); };
+  // A <details> drawn open fires one toggle a tick later with no click; only the GM's own toggle is recorded (Q12). One that matches what was drawn counts once a record exists: open then close with no redraw between.
+  if (planBox){ const drawn=planBox.open;
+    planBox.ontoggle=()=>{ const id=planBox.dataset.eplanD;
+      if (planBox.open===drawn && !(S.encPlan && id in S.encPlan)) return;
+      S.encPlan=Object.assign(S.encPlan||{}, { [id]:planBox.open }); }; }
   // A More that was opened stays open through a redraw.
   main.querySelectorAll("[data-emore]").forEach(d=>d.ontoggle=()=>{ S.encMore=Object.assign(S.encMore||{}, { [d.dataset.emore]:d.open }); });
 }

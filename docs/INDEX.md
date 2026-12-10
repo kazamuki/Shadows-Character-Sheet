@@ -184,7 +184,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT28` | Nothing says what opens: catalog rows, Main's tiles, spell cards, the TOL pill | **closed** | Q10 |
 | `PT29` | A grenade is never used up | open, after (first proposal) | Rule or shape |
 | `PT30` | A panel for casting, shaped like Take a hit | open, after (a plan of its own) | Rule or shape |
-| `PT31` | Delete an encounter is six screens down, and the plan opens in a running fight | open, before | Fix |
+| `PT31` | Delete an encounter is six screens down, and the plan opens in a running fight | **closed** | Q12 |
 | `PT32` | A Codex copy's source tag opens a stale entry after quick stats (Q8's review) | open, after | Fix |
 | `PT33` | The New NPC toast covers the quick stats form at 375px (Q8's review) | open, after, with PT19 | Fix |
 | `PT34` | GM words that mean two things: "CS —" and Combat Sense, two Add a player, the Blade default | open, after | Fix |
