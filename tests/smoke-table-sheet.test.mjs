@@ -479,7 +479,7 @@ test("AE1: the seat sheet shows an Improvised spell's progress and its controls 
   openSheet(app, AR_TAG); goTab(app, "character");
   const body = app.$("[data-rosheet]");
   const text = [...body.querySelectorAll(".sp-prog")].map(e => e.textContent.replace(/\s+/g, " ").trim());
-  assert.deepEqual(text.map(t => t.replace(/ (A success|A Rupture|Formalize)/g, "").trim()), ["Ready: 20 of 20", "Improvised · 3 of 10 casts to Known"], text.join("|"));
+  assert.deepEqual(text.map(t => t.replace(/ (Success \+1|Rupture −1|Formalize)/g, "").trim()), ["Ready: 20 of 20", "Improvised · 3 of 10 casts to Known"], text.join("|"));
   const readers = ev(app, "RO_READERS");
   for (const sel of ["[data-spellcast]", "[data-spellrupture]", "[data-spellformal]", "[data-spellimprov]", "[data-spellimprov-add]"]) {
     const els = body.querySelectorAll(sel);

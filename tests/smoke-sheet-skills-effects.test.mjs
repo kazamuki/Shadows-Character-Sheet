@@ -878,7 +878,11 @@ test("AE1: an Improvised own spell counts, sets back and formalizes from its lin
   assert.match(progText(app), /^Improvised · 1 of 20 casts to Known/);
   assert.equal(rows().casts, 1);
   assert.equal(activeChar(app).audit.length, log + 1, "a success wasn't one audit line");
-  assert.equal(activeChar(app).audit[log].label, "Ember Lash: a success (1 of 20)");
+  assert.equal(activeChar(app).audit[log].label, "Ember Lash: success (1 of 20)");
+  assert.equal(app.$('[data-spellcast="0"]').textContent.trim(), "Success +1");
+  assert.equal(app.$('[data-spellcast="0"]').getAttribute("aria-label"), "Ember Lash: success, +1");
+  assert.equal(app.$('[data-spellrupture="0"]').textContent.trim(), "Rupture \u22121");
+  assert.equal(app.$('[data-spellrupture="0"]').getAttribute("aria-label"), "Ember Lash: Rupture, \u22121");
   assert.equal(focused(app), app.$('[data-spellcast="0"]'), "focus left A success");
   app.click('[data-spellrupture="0"]');
   assert.match(progText(app), /^Improvised · 0 of 20 casts to Known/);
@@ -908,7 +912,7 @@ test("AE1: an Improvised own spell counts, sets back and formalizes from its lin
 
 test("AE1: a TH that isn't a whole number says why and draws no count buttons", () => {
   const app = openSheet(improvised("2 (3 unwilling)"), "character");
-  assert.equal(progText(app), "Improvised · Give it a TH (a whole number) to count toward Known.");
+  assert.equal(progText(app), "Improvised · Give it a whole-number TH to start the count.");
   for (const a of ["spellcast", "spellrupture", "spellformal"]) assert.equal(app.$(`[data-${a}]`), null, a);
   assert.deepEqual(app.errors, []);
 });

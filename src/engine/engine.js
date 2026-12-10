@@ -4707,7 +4707,7 @@ const Engine = (() => {
     const casts = Number.isFinite(o.row.casts) && o.row.casts>=0 ? Math.floor(o.row.casts) : 0;
     const goal = th!=null && per!=null ? per*th : null;
     return { casts, th: goal!=null ? th : null, goal, ready: goal!=null && casts>=goal,
-             why: !R ? "Formalizing isn't in this data." : goal==null ? "Give it a TH (a whole number) to count toward Known." : "" };
+             why: !R ? "Formalizing isn't in this data." : goal==null ? "Give it a whole-number TH to start the count." : "" };
   }
   function countCast(ch, index, kind){
     const f = formalizing(ch, index);

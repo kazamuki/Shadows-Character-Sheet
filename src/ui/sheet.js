@@ -2974,8 +2974,8 @@ function ownProgressHtml(l, name){
   if (f.goal==null) return `<div class="sp-prog"><span class="sub">Improvised · ${esc(f.why)}</span></div>`;
   const i = l.index, nm = name||"This spell";
   return `<div class="sp-prog"><span class="sub">${f.ready ? `Ready: <b>${f.casts} of ${f.goal}</b>` : `Improvised · <b>${f.casts} of ${f.goal}</b> casts to Known`}</span>
-    <span class="sp-ctl"><button class="btn sm" data-spellcast="${i}" aria-label="${esc(nm)}: a success, +1" ${f.ready?"disabled":""}>A success</button>
-    <button class="btn sm" data-spellrupture="${i}" aria-label="${esc(nm)}: a Rupture, back 1" ${f.casts>0?"":"disabled"}>A Rupture</button>
+    <span class="sp-ctl"><button class="btn sm" data-spellcast="${i}" aria-label="${esc(nm)}: success, +1" ${f.ready?"disabled":""}>Success +1</button>
+    <button class="btn sm" data-spellrupture="${i}" aria-label="${esc(nm)}: Rupture, −1" ${f.casts>0?"":"disabled"}>Rupture −1</button>
     ${f.ready?`<button class="btn sm primary" data-spellformal="${i}" aria-label="Formalize ${esc(nm)}">Formalize</button>`:""}</span></div>`;
 }
 function grimoireHtml(ch, p){
@@ -4854,7 +4854,7 @@ function bindSheet(){
     const i = Number(b.getAttribute(attr)), dry = Engine.countCast(clone(ch), i, kind);
     if (!dry.ok){ notice(dry.why); return; }
     if (!dry.changed) return;
-    const nm = ownName(i), word = kind==="success" ? "a success" : "a Rupture";
+    const nm = ownName(i), word = kind==="success" ? "success" : "Rupture";
     commit("grimoire", `${nm}: ${word} (${dry.casts} of ${dry.goal})`, ()=>{ Engine.countCast(ch, i, kind); });
     const f = Engine.formalizing(ch, i);
     if (kind==="success") afterCast(f && f.ready ? attrSel("data-spellformal", i) : attrSel("data-spellcast", i), attrSel("data-spellrupture", i));
