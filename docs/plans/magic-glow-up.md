@@ -164,7 +164,7 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 | AEQ12 | Which TH counts toward formalizing, 10 × TH? | The spell's own TH, before the Origin and modifiers. With the floors, no Improvised spell is below TH 1 |
 | AEQ13 | Superior's TN, the Charging cap, and defenders' TN against a lowered spell | The book's calls (the checklist's Part 1). AE7 takes whatever they land on, and the data carries all three |
 | AEQ14 | How does a row become Improvised? | Both ways: **+ Improvise a spell** beside **+ Add your own**, and an **Improvised** tick in a row's Edit form (at 0; unticking removes the count, Undo brings it back) |
-| AEQ15 | The two count buttons' words | **A success** and **A Rupture**, with `aria-label`s that name the spell. Marked for the voice pass |
+| AEQ15 | The two count buttons' words | **A success** and **A Rupture**, with `aria-label`s that name the spell. Marked for the voice pass. **Ken's voice pass, 2026-12-10:** **Success +1** and **Rupture −1** |
 | AEQ16 | After **Formalize** | The row stays folded and reads as Known. Focus goes to its **Edit** button, and the toast says "Ember Lash is Known. Settle its Overflow with your GM." |
-| AEQ17 | A count already past the goal | Kept as stored. The line reads "Ready: 24 of 20" and offers Formalize; A success is disabled |
+| AEQ17 | A count already past the goal | Kept as stored. The line reads "Ready: 24 of 20" and offers Formalize; Success +1 is disabled |
 | AEQ18 | Mastering an own spell once it is Known | Out of AE1. That is AE2's or later's, since Mastery's −1 moves into AE2's reader |
