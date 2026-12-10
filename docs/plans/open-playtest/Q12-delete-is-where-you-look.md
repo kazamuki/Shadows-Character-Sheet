@@ -5,8 +5,8 @@
 encounter is six screens down, and the plan worksheet opens in a running fight. It came from a GM at the 2026-12-07
 playtest ("delete an encounter instead of removing everyone").
 
-**Status:** drafted 2026-12-09 by Claude (Opus), as orchestrator (Q11's reviewer). **Not approved.** Ken answers QQ60
-and QQ61 (§4); a blank is **Default**.
+**Status:** drafted 2026-12-09 by Claude (Opus), as orchestrator (Q11's reviewer). Ken answered QQ60
+and QQ61 (§4) the same day: **both Default**. **Approved by Ken 2026-12-09**, in the conductor's session ("Approve").
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. Q10 and Q11 have merged. If another order merges first, Q12 takes the next patch (the plan's note).
 **Impeccable:** `harden` (the toggle), then `layout` (where Delete sits).
