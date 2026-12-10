@@ -395,10 +395,10 @@ test("Q12 (PT31): a planned encounter opened and then started opens its fight wi
   const flip = async () => { b.$("[data-eplan-d]").open = !b.$("[data-eplan-d]").open; await later(b); };
   await later(b);
   await flip(); await flip();
-  assert.match(planned(b), /true/, "the GM's own toggles are recorded");
+  assert.equal(b.window.eval("S.encPlan[S.encOpen]"), true, "the GM's own toggles are recorded, for this encounter");
   b.click("[data-enc-start]"); await later(b);
   assert.equal(b.$("[data-eplan-d]").open, false, "Start forgets the record");
-  assert.deepEqual(app.errors, []);
+  assert.deepEqual(app.errors, []); assert.deepEqual(b.errors, []);
 });
 
 test("Q12 (PT31): the GM's own open or close of the plan holds through a redraw", async () => {
