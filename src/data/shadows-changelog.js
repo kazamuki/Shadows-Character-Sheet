@@ -8,7 +8,7 @@ window.SHADOWS_CHANGELOG = [
     "items": [
       "**Take a hit remembers what you typed.** Close it to check your sheet, and it's still there when you come back. Cancel or Start over clears it. Each damage check also shows your score in the stat it rolls.",
       "**The catalogs are wider,** and they hide columns that are blank for everything you're looking at. On a tablet they're a card list, so Buy is never off the edge.",
-      "**What opens says so.** Catalog rows, spell cards and Main's tiles show a ▸, and a catalog row opens from the keyboard. TOL and SFR in the header no longer look like buttons."
+      "**What opens says so.** Catalog rows and spell cards show a ▸, Main's tiles a ›, and a catalog row opens from the keyboard. TOL and SFR in the header no longer look like buttons."
     ]
   },
   {

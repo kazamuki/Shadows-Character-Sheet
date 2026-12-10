@@ -392,6 +392,11 @@ test("Q10 (PT26): an untouched form isn't 'kept'", () => {
   app.click("[data-hitopen]"); esc(app);
   app.click("[data-hitopen]");
   assert.equal(app.$("[data-hitkept]"), null, "an empty form said it was still here");
+  // a Condition ticked and unticked again, and the damage cleared: the form is empty again
+  setHit(app, "damage", "12"); tick(app, "#modal [data-hitcond]", true); tick(app, "#modal [data-hitcond]", false); setHit(app, "damage", "");
+  esc(app);
+  app.click("[data-hitopen]");
+  assert.equal(app.$("[data-hitkept]"), null, "a box ticked and unticked again left the form 'kept'");
   assert.deepEqual(app.errors, []);
 });
 

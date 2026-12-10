@@ -1312,7 +1312,7 @@ function starterRunHtml(ch, o){
   return rows.map(row=>{ const r = runnable.get(row.id);
     return r ? `<div class="run-card" data-starterrun="${esc(r.id)}"><span class="sub">${esc(r.name)}</span>${runCardHtml(r)}</div>` : ""; }).join("");
 }
-// Q10 (PT26): the check's own words, then the score in the stat it rolls. `key` names a check in
+// Q10 (PT26): the check's own words, then the score in the stat it rolls. `rule` names a check in
 // damageRules and `statKey` the data key that says which stat; a missing or unknown id leaves the line as the data wrote it.
 function checkStatHtml(ch, rule, statKey){
   const R=D.damageRules[rule], id=R && R[statKey];
@@ -4167,7 +4167,7 @@ function openHitModal(returnTo){
 const freshHit = ch => Object.assign(newHitForm(), { owner: ch, nat: runningNatural(ch), pw: runningHitBoxes(ch) });
 // Has the form been touched? An untouched one isn't kept, so the next open isn't "still here from before".
 function hitDirty(ch, st){
-  const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }));
+  const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }), (k, v) => v===false ? undefined : v);   // a box ticked and unticked again is untouched
   return strip(st)!==strip(freshHit(ch));
 }
 function bindHitModal(body, foot){
