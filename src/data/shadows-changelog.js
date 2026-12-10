@@ -3,7 +3,7 @@
 window.SHADOWS_CHANGELOG = [
   {
     "version": "0.91.3",
-    "date": null,
+    "date": "2026-12-09",
     "intro": [],
     "items": [
       "**An encounter's Delete is at the top,** beside Print, planned, running or ended. A fight you start opens on the fight, with its plan folded until you open it.",
