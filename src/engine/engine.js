@@ -1276,8 +1276,10 @@ const Engine = (() => {
     if (k) out[k] = [m[k][0]];
     return out;
   };
-  // A gear row you wrote in (Decision 121): custom, or with no catalog id. setInUse, migrate and gearLine agree on it.
-  const writtenGear = e => isPlainObj(e) && (!!e.custom || typeof e.id!=="string");
+  // A gear row you wrote in (Decision 121): custom, or with no catalog id. gearLine draws a row by this, so wornGrants,
+  // setInUse and setGearSpellMod read the same rows it draws: an `id` of "" is written-in to all four, never "in use"
+  // on the sheet while the reader skips it. migrate() tags every row with a non-string id custom before any of them reads it.
+  const writtenGear = e => isPlainObj(e) && (!!e.custom || !e.id);
   const UNNAMED_GEAR = "Unnamed gear";
   const wornGrant = g => isPlainObj(g) && ((g.type==="checkMod" && Array.isArray(g.skills) && goodWhole(g.amount))
     || (g.type==="weaponBonus" && goodWhole(g.amount)) || spellModOk(g));
@@ -3085,7 +3087,7 @@ const Engine = (() => {
     const e = listOf(ch, "gear")[index];
     if (!e || typeof e!=="object") return null;
     const notes = typeof e.notes==="string" ? e.notes : "";
-    if (e.custom || !e.id){
+    if (writtenGear(e)){
       // Decision 341: a written-in row may carry one casting modifier, and be In use only with it.
       const mod = gearSpellModOk(e.spellMod) ? gearSpellModCopy(e.spellMod) : null;
       return { index, custom:true, name:String(e.name||""), type:String(e.type||""), notes, spellMod:mod,

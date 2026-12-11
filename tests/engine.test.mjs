@@ -16356,6 +16356,22 @@ test("AE4: a written-in focus reaches the reader and nothing else", () => {
   assert.ok(Engine.spellNumbers(withCharm, { index: 0 }).hits === 2, "but the reader did move");
 });
 
+// Review of PR #469: a row whose `id` is "" survives migrate() as a catalog row, and gearLine draws it as written-in.
+// The sheet and the reader must agree on it: what the row says it does while In use is what the reader applies, and
+// its box and picks work.
+test("AE4: a gear row with an empty id is written-in to the reader, the writers and the sheet alike", () => {
+  const ch = Engine.migrate(JSON.parse(JSON.stringify(ae4.ch(["firebolt"], [ae4.charm(ae4.fire, { custom: undefined, id: "" })]))));
+  assert.equal(ch.gear[0].id, "", "the fixture keeps its empty id through migrate()");
+  const l = Engine.gearLine(ch, 0);
+  assert.ok(l.custom && l.inUse, "drawn as a written-in row in use");
+  same(l.gives, ["TN −1 on Fire spells"]);
+  assert.equal(ae4.tn(ch).tn, ae4.one("firebolt").tn - 1, "the reader applies what the row says");
+  const off = JSON.parse(JSON.stringify(ch));
+  assert.equal(Engine.setInUse(off, 0, false).ok, true, "its In use box can be unticked");
+  assert.equal(ae4.tn(off).tn, ae4.one("firebolt").tn);
+  assert.equal(Engine.setGearSpellMod(JSON.parse(JSON.stringify(ch)), 0, { to: "tn", amount: 2, on: "" }).ok, true, "its picks write");
+});
+
 test("AE4: nothing a character without a casting modifier shows has moved", () => {
   const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae4-snapshot.fixture.json"), "utf8"));
   const now = JSON.parse(JSON.stringify(takeSnapshot(Engine, D, ROOT)));
