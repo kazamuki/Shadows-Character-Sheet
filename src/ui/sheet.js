@@ -2580,9 +2580,35 @@ function openImprovePower(ch, id){
     } });
 }
 
+// Decision 248 and 341: a gear row's In use box and, while it's ticked, the words of what it gives.
+const inUseBoxHtml = l => l.gives.length ? `<label class="check"><input type="checkbox" data-inuse="${l.index}" ${l.inUse?"checked":""}> In use</label>` : "";
+const givesLineHtml = l => l.gives.length && l.inUse ? `<div class="lo-sub" data-inuseline>${esc(l.gives.join(" · "))}</div>` : "";
+// Decision 341: what a written-in row's Spellcasting pick stores, as the `on` the engine takes ("glyph:Fire"), or "".
+const spellModOn = m => { const k = m && ["domain", "glyph", "discipline"].find(x=>m[x]); return k ? `${k}:${m[k][0]}` : ""; };
+// An open written-in gear row's Spellcasting picks (Decision 341): what it changes, by how much, for which spells. Each
+// is one audited commit through Engine.setGearSpellMod; By and For wait for a choice in Changes. The sign is the
+// engine's to store, so By shows a size with the sign beside it.
+// Ken's ruling on PR 469: the line shows only where there are spells to change (a Grimoire, which "Uses magic" turns on),
+// or on a row that already carries a modifier, so it can be cleared.
+function gearSpellRowHtml(l, casts){
+  if (!casts && !l.spellMod) return "";
+  
+  const i = l.index, m = l.spellMod, C = Engine.spellModChoices(), on = spellModOn(m);
+  const opt = (v, name, cur) => `<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(name)}</option>`;
+  const group = (label, kind) => C[kind].length ? `<optgroup label="${esc(label)}">${C[kind].map(c=>opt(`${kind}:${c.id}`, c.name, on)).join("")}</optgroup>` : "";
+  const known = !on || ["domain", "glyph", "discipline"].some(k=>on.startsWith(k+":") && C[k].some(c=>on===`${k}:${c.id}`));
+  return `<tr class="lo-picks" data-gearspell-row="${i}"><td colspan="${GEAR_COLS.length+1}"><div class="hitrow" role="group" aria-label="Spellcasting">` +
+    `<span class="hitnote">Spellcasting</span>` +
+    `<label class="field"><span>Changes</span><select data-gearspell="${i}|to">${opt("", "—", m ? m.to : "")}${[["tn", "TN"], ["th", "TH"], ["hits", "Hits"]].map(([v, n])=>opt(v, n, m ? m.to : "")).join("")}</select></label>` +
+    `<label class="field"><span>By</span><span class="lo-sign" aria-hidden="true">${m && m.to==="hits" ? "+" : "−"}</span><input type="number" min="1" step="1" class="lo-by" data-gearspell="${i}|amount" value="${m ? Math.abs(m.amount) : ""}" ${m ? "" : "disabled"}></label>` +
+    `<label class="field"><span>For</span><select data-gearspell="${i}|on" ${m ? "" : "disabled"}>${opt("", "Any spell", on)}${known ? "" : opt(on, on.slice(on.indexOf(":")+1), on)}${group("Domain", "domain")}${group("Glyph", "glyph")}${group("Discipline", "discipline")}</select></label>` +
+    (m ? inUseBoxHtml(l) : "") +
+    `</div><span class="hitnote" data-gearspellnote>${esc(copy("gearSpellNote"))}</span></td></tr>`;
+}
 function gearRowsHtml(ch){
   const lines = (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean);
   const cat = lines.filter(l=>!l.custom), mine = lines.filter(l=>l.custom);
+  const casts = !!(Engine.grimoire(ch).panel || Engine.tolLeft(ch));
   const own = mine.filter(l=>loOpen(ch.gear[l.index])), folded = mine.filter(l=>!own.includes(l));
   let h = "";
   if (cat.length || folded.length) h += `<div class="lo-gear">` + cat.map(l=>{
@@ -2601,23 +2627,22 @@ function gearRowsHtml(ch){
       ? `<span class="gear-count">×${l.qty}${l.unit?` <small>${esc(l.unit)}${l.qty===1?"":"s"}</small>`:""}</span>
          <button class="btn sm" data-gearuse="${l.index}">Use one</button><button class="btn sm" data-gearplus="${l.index}" aria-label="One more ${esc(l.name)}">+1</button>`
       : l.qty>1 ? `<span class="gear-count">×${l.qty}</span>` : "";
-    const inUse = l.gives.length ? `<label class="check"><input type="checkbox" data-inuse="${l.index}" ${l.inUse?"checked":""}> In use</label>` : "";
-    const gives = l.gives.length && l.inUse ? `<div class="lo-sub" data-inuseline>${esc(l.gives.join(" · "))}</div>` : "";
+    const inUse = inUseBoxHtml(l), gives = givesLineHtml(l);
     const spell = l.spell ? `<div class="lo-sub">Holds <b>${esc(l.spell.name)}</b> (${esc(tnth(l.spell))}): ${esc(l.spell.effect)}</div>${spellFlagHtml(Engine.spellById(l.spell.id))}`
                 : l.spellName ? `<div class="lo-sub">Holds ${esc(l.spellName)}</div>` : "";
     return `<div class="lo-gear-row"><div class="lo-gear-name"><b>${esc(l.name)}</b><div class="lo-sub">${esc(sub.join(" · "))}</div>${gives}${(l.tags||[]).length?`<div class="tags">${tagChipsHtml(l.tags)}</div>`:""}${spell}</div>
       <div class="lo-gear-ctl">${count}${inUse}</div>
       <input type="text" data-lonote="gear|${l.index}" value="${esc(l.notes)}" placeholder="notes" aria-label="${esc(l.name)} notes">
       <button class="x" data-lorm="gear|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></div>`;
-  }).join("") + folded.map(l=>`<div class="lo-gear-row"><div class="lo-gear-name"><b>${esc(l.name)}</b>${l.type?`<div class="lo-sub">${esc(l.type)}</div>`:""}</div>
-      <div class="lo-gear-ctl">${loEditHtml("gear", l.index, l.name)}</div>
+  }).join("") + folded.map(l=>`<div class="lo-gear-row"><div class="lo-gear-name"><b>${esc(l.name)}</b>${l.type?`<div class="lo-sub">${esc(l.type)}</div>`:""}${givesLineHtml(l)}</div>
+      <div class="lo-gear-ctl">${inUseBoxHtml(l)}${loEditHtml("gear", l.index, l.name)}</div>
       <input type="text" data-lonote="gear|${l.index}" value="${esc(l.notes)}" placeholder="notes" aria-label="${esc(l.name)} notes">
       <button class="x" data-rowdel="gear|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></div>`).join("") + `</div>`;
   if (own.length){
-    h += `<div class="lo-scroll"><table class="edit"><thead><tr>${GEAR_COLS.map(c=>`<th>${esc(c)}</th>`).join("")}<th></th></tr></thead><tbody>` +
+    h += `<div class="lo-scroll"><table class="edit"><thead><tr>${GEAR_COLS.map(c=>`<th>${esc(c)}</th>`).join("")}<th></th></tr></thead>` +
       own.map(l=>{ const r=ch.gear[l.index];
-        return `<tr>` + GEAR_COLS.map(c=>`<td><input type="text" data-cell="gear|${l.index}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
-          `<td class="rm lo-btns">${loDoneHtml("gear", l.index, r)}<button class="x" data-rowdel="gear|${l.index}" title="remove row">✕</button></td></tr>`; }).join("") + `</tbody></table></div>`;
+        return `<tbody data-gearrow="${l.index}"><tr>` + GEAR_COLS.map(c=>`<td><input type="text" data-cell="gear|${l.index}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
+          `<td class="rm lo-btns">${loDoneHtml("gear", l.index, r)}<button class="x" data-rowdel="gear|${l.index}" title="remove row">✕</button></td></tr>${gearSpellRowHtml(l, casts)}</tbody>`; }).join("") + `</table></div>`;
   }
   if (!lines.length) h += `<p class="step-note">Nothing carried yet.</p>`;
   return h + loadoutAddHtml("gear");
@@ -3537,7 +3562,7 @@ function pCarriedRows(ch){
 }
 // Gear on paper: a catalog row prints its count or charges as its type.
 function pGearRows(ch){
-  return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? ch.gear[l.index]
+  return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? Object.assign({}, ch.gear[l.index], l.inUse ? { type:[l.type, l.gives.join(" · "), "in use"].filter(Boolean).join(" · ") } : {})
     : { name:l.name, type:[l.categoryName, l.charges?`${l.charges.left}/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""].filter(Boolean).join(" · "),
         notes:[l.spellName?`Holds ${l.spellName}`:"", l.notes].filter(Boolean).join(" · ") });
 }
@@ -5149,7 +5174,7 @@ function bindSheet(){
   // Loadout: weapons and armor (Decision 100). Notes are keystrokes like the
   // table cells; everything that changes a number is one commit().
   const loName = (kind, i) => kind==="weapons" ? ((Engine.weaponLine(ch,i)||{}).name||"weapon")
-                            : kind==="gear" ? ((Engine.gearLine(ch,i)||{}).name||"gear")
+                            : kind==="gear" ? ((Engine.gearLine(ch,i)||{}).name||"Unnamed gear")
                                                : ((Engine.armorState(ch).pieces.find(p=>p.index===i)||{}).name||"armor");
   // Gear (Decision 121): Use one, +1, a charge, Recharged — each one commit().
   main.querySelectorAll("[data-gearuse]").forEach(b=>b.onclick=()=>{
@@ -5251,6 +5276,20 @@ function bindSheet(){
     const pre=Engine.setInUse(clone(ch), i, on);
     if (!pre.ok){ cb.checked=!on; notice(pre.why); return; }
     commit("loadout", `${on?"Started using":"Put away"} ${n}`, ()=>{ Engine.setInUse(ch, i, on); });
+  });
+  // A written-in gear row's Spellcasting (Decision 341): Changes, By and For each store the whole modifier through
+  // Engine.setGearSpellMod, one audited commit. Changes → — clears it. A refusal says why and puts back what's stored.
+  main.querySelectorAll("[data-gearspell]").forEach(el=>el.onchange=()=>{
+    const [i,f]=el.dataset.gearspell.split("|"), idx=Number(i), l=Engine.gearLine(ch, idx), cur=l&&l.spellMod, n=loName("gear", idx);
+    const back=()=>{ el.value = !cur ? "" : f==="to" ? cur.to : f==="amount" ? Math.abs(cur.amount) : spellModOn(cur); };
+    const clear = f==="to" && el.value==="";
+    // A number field reads junk ("1e") as "", which would be read as no number: NaN lets the engine refuse it.
+    const typed = f==="amount" ? (el.validity && el.validity.badInput ? NaN : el.value.trim()==="" ? NaN : Number(el.value)) : null;
+    const mod = clear ? null : { to: f==="to" ? el.value : cur ? cur.to : "", amount: f==="amount" ? typed : cur ? Math.abs(cur.amount) : 1, on: f==="on" ? el.value : spellModOn(cur) };
+    const after=clone(ch), pre=Engine.setGearSpellMod(after, idx, mod);
+    if (!pre.ok){ notice(pre.why); back(); return; }
+    const words = clear ? "Spellcasting cleared" : `Spellcasting → ${Engine.gearLine(after, idx).gives[0]}`;
+    commit("loadout", `${n}: ${words}`, ()=>{ Engine.setGearSpellMod(ch, idx, mod); });
   });
   main.querySelectorAll("[data-armorfield]").forEach(el=>el.onchange=()=>{
     const [i,k]=el.dataset.armorfield.split("|"), e=ch.armor[Number(i)];

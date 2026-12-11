@@ -648,6 +648,9 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 @media (max-width:639px){ .nat-more{display:inline-block} .nat-rules:not(.open){display:none} }
 .feed-row{flex-wrap:wrap; gap:8px; align-items:center}
 .lo-scroll{overflow-x:auto; max-width:100%}
+.lo-picks label.field span.lo-sign{display:inline-block; font-family:inherit; font-size:1rem; letter-spacing:0; text-transform:none; font-weight:700; color:var(--dim); margin:0 4px 0 0; vertical-align:middle}   /* beside By's box, not a caption over it */
+.lo-picks .lo-by{width:64px}
+.lo-picks .hitnote[data-gearspellnote]{display:block; margin-top:4px; white-space:normal}
 .lo-picks .hitrow{position:sticky; left:0; max-width:calc(100vw - 40px)}   /* L2: the picks stay on screen while the typed cells scroll */
 table.lo-weapons td{vertical-align:top}
 table.lo-weapons input[type=text]{padding:4px 6px; font-size:.78rem; min-width:90px}

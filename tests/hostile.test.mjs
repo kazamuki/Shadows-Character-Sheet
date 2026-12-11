@@ -91,7 +91,10 @@ function hostileCharacter({ locked = true, archetype = "arcanist" } = {}) {
     { id: D.armor[0].id, integrityLoss: P("a.loss2"), notes: P("a.notes2"), worn: false, scrapped: false, upgrades: [P("a.upg2")] },
     // L3: a piece that carries modifiers, worn, with a scrapped flag that isn't a boolean
     { id: "smartlink-gloves", integrityLoss: 0, notes: P("a.notes3"), worn: true, scrapped: P("a.scrap"), upgrades: [] }];
-  ch.gear = [{ custom: true, name: P("g.name"), type: P("g.type"), notes: P("g.notes"), inUse: P("g.inuse1") },
+  ch.gear = [{ custom: true, name: P("g.name"), type: P("g.type"), notes: P("g.notes"), inUse: P("g.inuse1"),
+      // AE4: a written-in row's casting modifier, every field of it a payload
+      spellMod: { to: P("g.smto"), amount: P("g.smamt"), glyph: [P("g.smglyph")], note: P("g.smnote") } },
+    { custom: true, name: P("g.name3"), type: "", notes: "", spellMod: P("g.spellmod"), inUse: true },
     { id: P("g.id"), qty: P("g.qty"), inUse: P("g.inuse2") }, { id: D.equipment[0].id, qty: P("g.qty2"), notes: P("g.notes2"), inUse: P("g.inuse3") },
     { id: "smart-deck-ii", qty: P("g.qty4"), notes: P("g.notes4"), inUse: P("g.inuse4") },   // L3: a row with modifiers, in use by a payload
     { id: "rifle-rounds", qty: P("g.qty3"), roundsLeft: P("g.rounds"), notes: P("g.notes3"), inUse: P("g.inuse5") }];   // P9b: a part-used magazine whose count is a payload
@@ -1159,7 +1162,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.37");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.38");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1178,7 +1181,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.37");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.38");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
