@@ -200,5 +200,5 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 | AEQ47 | An own spell's numbers line | **"TH 3: yours 2, Book +1"** in its card and its Cast (Default) |
 | AEQ48 | Does the Origin's ±1 reach Something else? | **Yes** (Default) |
 | AEQ49 | Changing the Origin after picking spells | **Nothing is removed**; too many is the existing error (Default) |
-| AEQ50 | Mastering own Known spells | **Not in AE5** (Default); W187 |
+| AEQ50 | Mastering own Known spells | **Not in AE5** (Default); W187. An own spell's top line showing its adjusted numbers is W188 (Ken, on #472) |
 | AEQ51 | The archetype line | **The Origin first** (Default) |
