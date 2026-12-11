@@ -2024,6 +2024,103 @@ test("AE3: a Cascade stays in the dialog on the GM's instruction", () => {
   assert.deepEqual(app.errors, []);
 });
 
+test("AE3: an Overflow shows the card's own Overflow lines", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "hits", "6"); setCast(app, "duds", "0");
+  assert.equal(app.$("[data-castout]").dataset.castout, "overflow", "6 Hits against TH 2 isn't an Overflow");
+  assert.match(app.$("#modal [data-castoverflow]").textContent, /Damage increases by ½ SP/);
+  setCast(app, "hits", "2");
+  assert.equal(app.$("#modal [data-castoverflow]"), null, "Overflow lines under a Manifest");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: a cast that leaves the caster Exhausted still hands focus to something live", () => {
+  // A book card: a Rupture to exactly 0 disables Cast, so focus goes to the card's summary.
+  const book = openSheet(castFixture(["firebolt"], 2), "character");
+  book.click('[data-castopen="0"]');
+  setCast(book, "hits", "0"); setCast(book, "duds", "2");
+  book.click("#modal [data-castapply]");
+  assert.equal(book.$('[data-castopen="0"]').disabled, true, "the fixture didn't leave the caster Exhausted");
+  assert.equal(book.window.document.activeElement, book.$('[data-spellcard="0"]'), "focus fell to <body> after an Exhausting cast on a book card");
+  // An own row: its Edit.
+  const own = openSheet(castFixture([ownSpell()], 2), "character");
+  own.click('[data-castopen="0"]');
+  setCast(own, "hits", "0"); setCast(own, "duds", "2");
+  own.click("#modal [data-castapply]");
+  assert.equal(own.window.document.activeElement, own.$('[data-spelledit="0"]'), "focus fell to <body> after an Exhausting cast on an own row");
+  // A Cascade's Done, and a pick in the Aberration picker, land on something live too.
+  const cas = openSheet(castFixture(["firebolt"], 1), "character");
+  cas.click('[data-castopen="0"]');
+  setCast(cas, "hits", "0"); setCast(cas, "duds", "3");
+  cas.click("#modal [data-castapply]");
+  cas.click("#modal [data-modalclose]");
+  assert.equal(cas.window.document.activeElement, cas.$('[data-spellcard="0"]'), "focus fell to <body> after a Cascade's Done");
+  const pick = openSheet(castFixture(["firebolt"], 1), "character");
+  pick.click('[data-castopen="0"]');
+  setCast(pick, "hits", "0"); setCast(pick, "duds", "3");
+  pick.click("#modal [data-castapply]");
+  pick.click("#modal [data-abpickopen]");
+  pick.click('#modal [data-abpick="night-eyes"]');
+  assert.equal(pick.window.document.activeElement, pick.$('[data-spellcard="0"]'), "focus fell to <body> after an Aberration pick");
+  assert.deepEqual([book.errors, own.errors, cas.errors, pick.errors].flat(), []);
+});
+
+test("AE3: a no-roll spell has a Cast that says so and writes nothing", () => {
+  const app = openSheet(castFixture([{ spellId: "dart", stage: "mastered", notes: "" }], 3), "character");
+  const audit = castOf(app).audit.length;
+  const btn = app.$('[data-castopen="0"]');
+  assert.ok(btn && !btn.disabled, "a Mastered TH 0 spell draws no live Cast");
+  app.click('[data-castopen="0"]');
+  assert.equal(app.$("#modal").open, true);
+  assert.match(app.$("[data-castnoroll]").textContent, /No roll: it simply works\./);
+  assert.equal(app.$('#modal [data-cast="hits"]'), null, "a no-roll spell asks for Hits");
+  assert.equal(app.$("#modal [data-castapply]").textContent, "Done");
+  assert.equal(app.$("#modal [data-castapply]").disabled, false);
+  app.click("#modal [data-castapply]");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(castOf(app).audit.length, audit, "a no-roll cast wrote a log line");
+  assert.equal(spentOf(app), 0);
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: a Target that raises a no-roll spell's TH makes it a normal roll", () => {
+  const app = openSheet(castFixture([{ spellId: "dart", stage: "mastered", notes: "" }], 3), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "soul", "unwilling");
+  assert.equal(app.$("[data-castnoroll]"), null, "the raised TH still says No roll");
+  assert.match(app.$("[data-castroll]").textContent, /need 5/);
+  setCast(app, "hits", "0"); setCast(app, "duds", "2");
+  assert.match(app.$("[data-castout]").textContent, /Rupture 2/);
+  app.click("#modal [data-castapply]");
+  assert.equal(spentOf(app), 2, "the raised-TH cast didn't spend TOL");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: Exhausted disables a no-roll Cast only once the TH needs a roll", () => {
+  const app = openSheet(castFixture([{ spellId: "dart", stage: "mastered", notes: "" }, "firebolt"], 0), "character");
+  assert.equal(app.$('[data-castopen="0"]').disabled, false, "Exhausted disabled a Cast that needs no roll");
+  assert.equal(app.$('[data-castopen="1"]').disabled, true, "Exhausted left a rolled Cast live");
+  app.click('[data-castopen="0"]');
+  assert.match(app.$("[data-castnoroll]").textContent, /No roll/);
+  assert.equal(app.$("#modal [data-castapply]").disabled, false);
+  setCast(app, "soul", "unwilling");
+  assert.equal(app.$("#modal [data-castapply]").disabled, true, "Exhausted let a rolled cast through");
+  assert.match(app.$("[data-castwhyfoot]").textContent, /Exhausted/);
+  setCast(app, "soul", "");
+  assert.match(app.$("[data-castnoroll]").textContent, /No roll/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: the TOL popover's Spell choice lists a no-roll spell", () => {
+  const app = openSheet(castFixture(["firebolt", { spellId: "dart", stage: "mastered", notes: "" }], 3), "main");
+  app.click('#main [data-vpop="tol"]'); app.click("[data-popcast]");
+  assert.deepEqual([...app.$$('#modal [data-cast="pick"] option')].map(o => o.textContent), ["Something else", "Firebolt", "Dart"]);
+  setCast(app, "pick", "1");
+  assert.match(app.$("[data-castnoroll]").textContent, /No roll: it simply works\./);
+  assert.deepEqual(app.errors, []);
+});
+
 test("AE3: a kept draft and Start over", () => {
   const app = openSheet(castFixture(["firebolt", "dart"], 3), "character");
   app.click('[data-castopen="0"]');

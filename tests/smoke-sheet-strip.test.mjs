@@ -54,6 +54,8 @@ test("Q6: the strip reads what the cards read", () => {
   const over = openSheet(ch, "main", { width: 390 });
   assert.equal(over.$(`${STRIP} .vpill.tol .vv`).textContent, "−" + (2 - tol.max));
   assert.ok(over.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  over.click('[data-sec="trackers"]');
+  assert.equal(over.$("[data-tolleft]").textContent, `−${2 - tol.max} of ${tol.max} TOL left`, "Trackers says 0 left where the strip, the card and the popover say below zero");
   // Down: HP reads the past-zero text and Pain DOWN.
   const down = lockedCharacter(); down.trackers.damage = hp.total + 7;
   const d = openSheet(down, "main", { width: 390 });

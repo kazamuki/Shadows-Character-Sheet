@@ -1102,13 +1102,13 @@ test("AE3: Main's TOL card and the strip's pill open the TOL popover, and Exhaus
   assert.match(app.$("#modal-title").textContent, /Cast a spell/);
   assert.equal(app.$('#modal [data-cast="pick"]').value, "");
   assert.ok(app.$('#modal [data-cast="tn"]') && app.$('#modal [data-cast="th"]'), "Something else has no TN and TH");
-  assert.deepEqual([...app.$$('#modal [data-cast="pick"] option')].map(o => o.textContent), ["Something else", "Firebolt"], "a no-roll spell is castable");
+  assert.deepEqual([...app.$$('#modal [data-cast="pick"] option')].map(o => o.textContent), ["Something else", "Firebolt", "Zap"], "a no-roll spell is castable");
   setCast(app, "tn", "9"); setCast(app, "th", "3"); setCast(app, "hits", "3"); setCast(app, "duds", "0");
   assert.match(app.$("[data-castout]").textContent, /Manifest/);
   app.click("#modal [data-castcancel]");
-  // A Mastered TH 0 spell has no Cast.
+  // A Mastered TH 0 spell has a Cast too (Ken, on #467): it opens the panel to "No roll".
   app.click('[data-sec="character"]');
-  assert.equal(app.$$("[data-castopen]").length, 1, "a spell that needs no roll has a Cast");
+  assert.equal(app.$$("[data-castopen]").length, 2, "a spell that needs no roll has a Cast");
   // Exhausted.
   const ex = openSheet(castFixture(["firebolt", ownSpell()], 0), "character");
   assert.ok(ex.$$("[data-castopen]").length === 2 && ex.$$("[data-castopen]").every(b => b.disabled), "Exhausted left a Cast live");

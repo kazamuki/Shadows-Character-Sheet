@@ -2013,7 +2013,7 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
       ${trkControlHtml(p.id, p.title, down)}
       ${manualMax!==null?`<label class="field" style="margin:0"><input type="number" min="0" data-trkmax="${p.id}" value="${manualMax}" placeholder="max" aria-label="${esc(p.title)} max" style="width:84px"></label>`:""}
       <span class="sub">${p.atMax&&effMax!=null&&cur>=effMax?esc(p.atMax):p.note?esc(p.note):p.max==="TOL"?"Capped by Tolerance (computed).":"Set the max when the rules land — the tracker won't block on un-modeled rules."}</span>
-      ${p.overMax==="cascade" && effMax!=null ? `<span class="sub" data-tolleft>${Math.max(0, effMax-val)} of ${effMax} TOL left</span>` : ""}
+      ${p.overMax==="cascade" && effMax!=null ? `<span class="sub" data-tolleft>${tolText(Engine.tolLeft(ch).left)} of ${effMax} TOL left</span>` : ""}
       ${byHand?`<span class="sub sfr-byhand" data-sfrbyhand>${esc(byHand)}</span>`:""}
       ${roundLine?`<span class="sub sfr-round${t.turn.at||t.turn.past?" bad":""}" data-sfrround>${esc(roundLine)}</span>`:""}
       ${t.need!=null?`<span class="sub trk-step">${t.need?`<b>Need:</b> ${esc(t.need)}. `:""}${t.step?`<b>Step ${val}:</b> ${esc(t.step)}`:"No withdrawal."}</span>`:""}</div>`;
@@ -3009,10 +3009,15 @@ function ownProgressHtml(l, name){
     ${f.ready?`<button class="btn sm primary" data-spellformal="${i}" aria-label="Formalize ${esc(nm)}">Formalize</button>`:""}</span></div>`;
 }
 // AE3 (Decision 340): Cast opens the cast panel for one Grimoire row. Exhausted disables it and says why beside it, on the page.
-function castBtnHtml(cs, index, name, cls){
+// A no-roll spell (TH 0) simply works, so its Cast stays live while the caster is Exhausted; the panel disables it again once
+// a Target raises the TH enough to need a roll (Decision 340).
+function castBtnHtml(cs, index, name, cls, noRoll){
   if (!cs) return "";
-  return `<button class="btn sm${cls?" "+cls:""}" data-castopen="${index}" aria-label="Cast ${esc(name)}"${cs.can?"":" disabled"}>Cast</button>${cs.can?"":`<span class="why" data-castwhy>${esc(cs.why)}</span>`}`;
+  const off = !cs.can && !noRoll;
+  return `<button class="btn sm${cls?" "+cls:""}" data-castopen="${index}" aria-label="Cast ${esc(name)}"${off?" disabled":""}>Cast</button>${off?`<span class="why" data-castwhy>${esc(cs.why)}</span>`:""}`;
 }
+// A spell's Overflow lines, one <li> each: the card draws them, and so does the cast panel under an Overflow outcome (Decision 340).
+const spellOverflowItems = l => l && l.overflow ? Object.entries(l.overflow).map(([k,v])=>`<li><b>${esc(k)}</b> ${spText(l.sp&&l.sp.overflow[k], v)}</li>`).join("") : "";
 function grimoireHtml(ch, p){
   const g = Engine.grimoire(ch), sp = g.spellPower, sa = g.spellAttack, ip = Engine.ipState(ch).available;
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
@@ -3025,8 +3030,8 @@ function grimoireHtml(ch, p){
   h += book.length ? book.map(l=>{
     if (l.missing) return `<div class="spell missing"><b>${esc(l.spellId)}.</b> ${esc(copyFill("orphanNote", { kind:"Spell" }))}
       <button class="x" data-spellrm="${l.index}" aria-label="Remove">✕</button></div>`;
-    const ov = l.overflow ? Object.entries(l.overflow).map(([k,v])=>`<li><b>${esc(k)}</b> ${spText(l.sp&&l.sp.overflow[k], v)}</li>`).join("") : "";
-    return `<details class="spell${l.mastered?" mastered":""}"${S.castCardOpen===l.index?" open":""}><summary class="opens">
+    const ov = spellOverflowItems(l);
+    return `<details class="spell${l.mastered?" mastered":""}"${S.castCardOpen===l.index?" open":""}><summary class="opens" data-spellcard="${l.index}">
         <b>${esc(l.name)}</b>${l.mastered?` <span class="chip">Mastered</span>`:""}
         <span class="sub">${esc(l.tier)} · ${esc(l.domain)} / ${esc(glyphText(l.glyph))}${formNote(l.form)}</span>
         <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
@@ -3041,7 +3046,7 @@ function grimoireHtml(ch, p){
         ${l.tags.length?`<div class="tags">${tagChipsHtml(l.tags, "spelltag")}</div>`:""}
         <input type="text" class="cond-note" data-spellnote="${l.index}" value="${esc(l.notes)}" placeholder="notes: who taught it, how it behaves for you" aria-label="${esc(l.name)} notes">
         <div class="trk-actions">
-          ${l.noRoll ? "" : castBtnHtml(cs, l.index, l.name, "primary")}
+          ${castBtnHtml(cs, l.index, l.name, "primary", l.noRoll)}
           ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""} title="${esc(g.masteryText)}">Master (${l.masteryCost} IP)</button>`:""}
           <button class="btn sm danger" data-spellrm="${l.index}">Remove</button></div></div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
@@ -3067,7 +3072,7 @@ function grimoireHtml(ch, p){
         const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
         return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
-          <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
+          <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name, "", l.noRoll)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
           <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name)}">✕</button></span></div>
           ${ownProgressHtml(l, name)}
           ${val(r, cEff)?`<div class="eff">${esc(val(r, cEff))}</div>`:""}
@@ -4352,7 +4357,7 @@ function castBodyHtml(ch, st){
   const num = (k, label) => field(label, `<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-cast="${k}" value="${esc(st[k])}">`);
   let h = st.kept ? `<p class="hitkept" data-castkept>${esc(copy("hitKept"))} <button class="btn" data-castreset="1">${esc(copy("hitStartOver"))}</button></p>` : "";
   if (st.menu){
-    const rows = g.lines.filter(l=>!l.missing && !l.noRoll && (!l.custom || castLineName(ch, l.index)!=="This spell"));
+    const rows = g.lines.filter(l=>!l.missing && (!l.custom || castLineName(ch, l.index)!=="This spell"));
     h += `<div class="hitrow">${field("Spell", `<select data-cast="pick">${opt("", "Something else", st.pick==null)}${rows.map(l=>opt(String(l.index), castLineName(ch, l.index), st.pick===l.index)).join("")}</select>`)}</div>`;
     if (st.pick==null) h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
   }
@@ -4361,6 +4366,8 @@ function castBodyHtml(ch, st){
   if (lines.length) h += `<p class="spell-nums sub" data-castnums>${lines.map(esc).join("<br>")}</p>`;
   h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
     ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
+  // A TH of 0 simply works: nothing to roll, nothing to write (Decision 340).
+  if (n && c.need===0) return h + `<p class="hitresult" data-castnoroll>No roll: it simply works.</p>`;
   h += `<div class="hitrow">${num("hits", "Hits")}${num("duds", "Duds")}${num("tens", "10s")}</div>`;
   // The outcome, once Hits and Duds hold numbers.
   if (!c.blank && sc.ok){
@@ -4373,6 +4380,8 @@ function castBodyHtml(ch, st){
     else out = `Net ${sc.net} against TH ${c.need}: <b>Manifest${sc.x ? `, ${sc.x}x` : ""}</b>${sc.x ? ` from the 10${sc.tens===1?"":"s"}` : ""}`;
     h += `<div class="hitresult" data-castout="${sc.outcome}" aria-live="polite"><p>${out}</p>`;
     if (sc.note) h += `<p class="hitnote" data-castnote>${esc(sc.note)}</p>`;
+    const ovl = sc.outcome==="overflow" ? spellOverflowItems(c.line) : "";
+    if (ovl) h += `<ul class="overflow" data-castoverflow>${ovl}</ul>`;
     const d = c.dry, f = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
     if (f && f.goal!=null && d){
       const nm = castLineName(ch, st.pick);
@@ -4389,6 +4398,7 @@ function castBodyHtml(ch, st){
 }
 function castFootHtml(ch, st){
   const c = castParts(ch, st), cs = Engine.casting(ch);
+  if (cs && c.numbers && c.need===0) return `<button class="btn" data-castcancel="1">Cancel</button><button class="btn primary" data-castapply="1">Done</button>`;
   const pending = !cs ? "This sheet keeps no Grimoire to cast from." : !cs.can ? cs.why
     : c.numbers && c.need==null ? "Give it a TH to cast it."
     : c.blank ? "Type the Hits and Duds you rolled." : c.sc.ok ? "" : c.sc.why;
@@ -4397,9 +4407,21 @@ function castFootHtml(ch, st){
     <button class="btn" data-castcancel="1">Cancel</button>
     <button class="btn primary" data-castapply="1"${pending?" disabled":""}>${done?"Done":"Apply"}</button>`;
 }
+// Where focus goes when a cast closes: the thing that opened it if it's still live, else the nearest thing that is. A cast
+// that leaves the caster Exhausted disables its own Cast button, so the first choice can be gone (Decision 340).
+function castLiveSel(st){
+  const l = st.pick!=null ? Engine.grimoire(S.ch).lines[st.pick] : null;
+  const c = [st.returnTo, st.pick!=null && !(l && l.custom) ? `[data-castopen="${st.pick}"]:not(:disabled)` : "",
+    st.pick!=null && l && l.custom ? `[data-castopen="${st.pick}"]:not(:disabled)` : "",
+    st.pick!=null && l && l.custom ? `[data-spelledit="${st.pick}"]` : "", st.pick!=null && !(l && l.custom) ? `[data-spellcard="${st.pick}"]` : "",
+    `[data-vpop="tol"]`, `[data-castopen]:not(:disabled)`].filter(Boolean);
+  return c.find(x=>document.querySelector(x)) || "";
+}
 function openCast(o){
   const ch = S.ch; if (!ch) return;
-  const cs = Engine.casting(ch); if (!cs || !cs.can) return;
+  const cs = Engine.casting(ch); if (!cs) return;
+  const nr = o.pick!=null && Engine.spellNumbers(ch, { index:o.pick });
+  if (!cs.can && !(nr && nr.th===0)) return;
   const reuse = S.cast && S.cast.owner===ch && S.cast.kept && S.cast.menu===!!o.menu && (o.menu || S.cast.pick===o.pick);
   if (!reuse) S.cast = freshCast(ch, o);
   const st = S.cast;
@@ -4433,14 +4455,16 @@ function bindSpellCast(body, foot){
   foot.querySelectorAll("[data-castapply]").forEach(b=>b.onclick=()=>{
     const st = S.cast; if (!st) return;
     const c = castParts(ch, st);
+    if (c.numbers && c.need===0){ S.cast = null; closeModal(); return; }      // No roll: it simply works, and nothing is written
     if (c.blank || !c.sc.ok || !c.dry) return;          // the footer already says why
     if (!c.dry.changed){ S.cast = null; closeModal(); return; }      // Done: the panel said the outcome, and nothing moves
     const label = castLabel(ch, st, c), cascade = c.dry.outcome==="cascade", pick = st.pick;
     S.cast = null; S.castCardOpen = pick;
     commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { wrap:true });
-    if (!cascade){ closeModal(); return; }
+    if (!cascade){ if (modalState) modalState.returnTo = castLiveSel(st) || modalState.returnTo; closeModal(); return; }
     // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
-    const back = st.returnTo || `[data-vpop="tol"]`;
+    const back = castLiveSel(st);
+    if (modalState) modalState.returnTo = back || modalState.returnTo;
     const title = document.getElementById("modal-title"); if (title) title.textContent = "Cascade";
     body.innerHTML = `<p class="hitnote">${esc(c.dry.name)}: Rupture ${c.dry.degree}. TOL is ${esc(tolText(Engine.tolLeft(ch).left))} now.</p>${cascadePanelHtml(ch, c.dry.degree)}`;
     foot.innerHTML = `<button class="btn primary" data-modalclose>Done</button>`;

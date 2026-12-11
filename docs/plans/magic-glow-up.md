@@ -184,4 +184,4 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 | AEQ32 | Charging | **A turns choice from 0 to the data's maximum** (Default) |
 | AEQ33 | What's typed when the panel closes | **Kept, as Take a hit's is**; Cancel drops it (Default) |
 | AEQ34 | Counts that can't come from the pool | **More 10s than Hits is refused; more dice than the pool is a note** (Default) |
-| AEQ35 | A spell that needs no roll | **No Cast on its card** (Default) |
+| AEQ35 | A spell that needs no roll | ~~No Cast on its card~~ (Default). **Ken took the alternative on #467:** Cast opens a panel that says "No roll: it simply works." with Done, and a Target that raises the TH makes it a normal roll |

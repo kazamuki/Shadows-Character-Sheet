@@ -508,6 +508,21 @@ test("AE2: the seat sheet shows a Mastered spell's numbers line", () => {
   assert.deepEqual(app.errors, []);
 });
 
+test("AE3: the seat sheet draws a no-roll spell's Cast disabled too", () => {
+  const ar = arcanist();
+  ar.panelData.grimoire = [{ spellId: "dart", stage: "mastered", notes: "" }];
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG);
+  goTab(app, "character");
+  const cast = app.$("[data-rosheet] [data-castopen]");
+  assert.ok(cast, "the seat sheet draws no Cast on a no-roll spell");
+  cast.closest("details").open = true;
+  assert.equal(cast.disabled, true, "a no-roll Cast is live on a seat");
+  clickIn(app, cast);
+  assert.ok(!app.$("#modal") || !app.$("#modal").open, "a seat's no-roll Cast opened the panel");
+  assert.deepEqual(app.errors, []);
+});
+
 test("AE3: the seat sheet draws Cast disabled, and the TOL card opens nothing", () => {
   const ar = arcanist();
   ar.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
