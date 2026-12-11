@@ -6129,7 +6129,8 @@
             "pools": [],
             "traits": [],
             "vulnerabilities": []
-          }
+          },
+          "origin": "bound"
         },
         "houseRules": {
           "keepDamagePastZero": false,

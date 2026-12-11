@@ -926,7 +926,7 @@ character("juno", {
   stats: { BOD: 4, REF: 5, MOB: 5, INT: 7, TECH: 4, COOL: 6, MAG: 8, EMP: 6 }, spec: ["resonant-whispers"], focus: [2, { MAG: 1, INT: 1 }],
   advs: [["medium", 1]], disads: [["hallucinations", 1, "Voices a half-beat late, since the Ports"]],
   skills: ["occult-lore", "persuasion", "intuition", "investigation", "awareness", "stealth", "deception", "dodge", "medical", "streetwise", "athletics", "seduction"],
-  creating: ch => { ch.archetypeChoices.rolls.startingSpells = 3; for (const sp of D.spells.filter(x => x.th === 1)) if (Engine.canAddStartingSpell(ch, sp.id)) Engine.addStartingSpell(ch, sp.id); },
+  creating: ch => { ch.archetypeChoices.origin = "bound"; ch.archetypeChoices.rolls.startingSpells = 3; for (const sp of D.spells.filter(x => x.th === 1)) if (Engine.canAddStartingSpell(ch, sp.id)) Engine.addStartingSpell(ch, sp.id); },
   playing: ch => { ch.trackers.san.loss = 6; },   // 19 IP and saving it: a Skill rank is 20
 });
 // The pilot's characters (a note says so): one benched, one dead. Ruth Adair, retired, was never exported.
