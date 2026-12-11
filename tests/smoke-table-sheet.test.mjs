@@ -494,6 +494,18 @@ test("AE1: the seat sheet shows an Improvised spell's progress and its controls 
   assert.deepEqual(app.errors, []);
 });
 
+test("AE5: the seat sheet draws Beyond your pool on an own spell past it", () => {
+  const ar = arcanist(), cols = Engine.archPanels(ar).find(x => x.type === "grimoire").columns;
+  ar.archetypeChoices.origin = "book"; ar.archetypeChoices.disciplines = { evocation: 2 };
+  ar.panelData.grimoire = [{ custom: true, [cols[0]]: "Ember Lash", [cols[3]]: "3", stage: "improvised", casts: 0 },
+                           { custom: true, [cols[0]]: "Spark", [cols[3]]: "2", stage: "improvised", casts: 0 }];
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG); goTab(app, "character");
+  const rows = [...app.$("[data-rosheet]").querySelectorAll(".spell.own")];
+  assert.deepEqual(rows.map(r => !!r.querySelector(".beyond")), [true, false]);
+  assert.deepEqual(app.errors, []);
+});
+
 test("AE2: the seat sheet shows a Mastered spell's numbers line", () => {
   const ar = arcanist();
   ar.panelData.grimoire = [{ spellId: "aero-scythe", stage: "mastered", notes: "" }, { spellId: "firebolt", stage: "known", notes: "" }];
@@ -559,5 +571,24 @@ test("AE4: the seat sheet draws a written-in focus's In use disabled, and its ca
   const d = [...app.$("[data-rosheet]").querySelectorAll("details.spell")].find(x => x.querySelector("summary b").textContent === "Firebolt");
   d.open = true;
   assert.equal(d.querySelector(".spell-nums").textContent.replace(/\s+/g, " ").trim(), "TN 7: book 8, Ember Charm −1");
+  assert.deepEqual(app.errors, []);
+});
+
+// ── AE5 (Decision 342): the seat sheet shows an Origin and never asks for one ──
+
+test("AE5: the seat sheet shows an Origin and never asks for one", () => {
+  const withOrigin = arcanist(), without = arcanist();
+  withOrigin.archetypeChoices.origin = "book";
+  without.meta.id = "TAG-EEEE-EEEE-EEEE"; without.identity.name = "Ash";
+  const app = open([cyborg(), withOrigin, without]);
+  openSheet(app, AR_TAG); goTab(app, "character");
+  assert.ok(app.$("[data-rosheet] [data-origin-head]"), "the seat's Origin block");
+  assert.ok(app.$("[data-rosheet]").textContent.includes("Between the Lines"));
+  assert.equal(app.$$("[data-rosheet] [data-origin-pick]").length, 0);
+  app.click("[data-seatback]");
+  openSheet(app, "TAG-EEEE-EEEE-EEEE"); goTab(app, "character");
+  assert.doesNotMatch(app.$("#main").textContent, /How did magic find you\?/, "the seat was asked");
+  assert.equal(app.$$("[data-origin-pick]").length, 0);
+  assert.equal(app.$("[data-rosheet] [data-origin-head]"), null, "nothing to show for no Origin");
   assert.deepEqual(app.errors, []);
 });

@@ -565,7 +565,7 @@ function renderShMain(){
   const id=ch.identity;
   // The specialization is derived (schema 0.5, Decision 79). This line read
   // the removed identity.specialization and never showed it.
-  const spec=Engine.specializationLabel(ch);
+  const spec=Engine.archetypeLine(ch);   // the Origin first, then the Aberrations (Decision 342)
   let h = sheetHeader(charName(ch, "Unnamed"), `${a?esc(Engine.archetypeContent(ch).name):"—"}${spec?" · "+esc(spec):""} · ${pl?esc(pl.name):"—"}`, intakeHtml(ch));
 
   // Condition strip — replaces the Vitals rail on this tab (full width)
@@ -780,12 +780,15 @@ function renderShCharacter(){
     const badge = showsStatus(a)?` <span class="chip ${a.status==="tbd"?"pain":"gold"}">${esc(statusLabel(a.status))}</span>`:"";
     // What the archetype is, from the data or the player's own words (Decision 153).
     const content = Engine.archetypeContent(ch), cls = content.classification;
-    const specLabel = Engine.specializationLabel(ch);
+    const specLabel = Engine.archetypeLine(ch);
     // The top band: what the archetype is beside its core mechanic, side by
     // side wherever the page has room for both (Decision 168).
     let who = secs.sect("Archetype", `${esc(content.name+(specLabel?" · "+specLabel:""))}`);
     // A write-in's description is the player's text, so it's escaped like the rest.
     if (content.description||a.gameplayStyle) who += `<p class="step-note">${esc(content.description||a.gameplayStyle)}</p>`;
+    // Decision 342: a locked character with no Origin is asked once, on their own sheet. A seat's copy is never asked.
+    const askOrigin = ch.creation.locked && S.screen!=="table" && Engine.originOptions(ch) && !Engine.originChosen(ch);
+    if (askOrigin) who += originAskHtml(ch, a);
     if (cls) who += `<p class="step-note arch-class"><b>${esc(cls.name)}</b>${cls.text?`: ${esc(cls.text)}`:""}${content.writeIn?` <span class="chip">${esc(statusLabel(a.status))}</span>`:""}</p>`;
 
     // Lineage (AQ4 2): the archetype's lore, collapsed.
@@ -836,6 +839,16 @@ function renderShCharacter(){
     if (vulns.length) parts.push(secs.sect("Vulnerabilities") + cardsOf(vulns.map(v=>
       `<div class="pick"><div class="head"><h2>${esc(v.name)}</h2></div>
         <div class="desc">${esc(v.description||"")}</div></div>`)));
+
+    // Decision 342: the chosen Origin, above the Aberrations.
+    const og = Engine.originChosen(ch);
+    if (og){
+      const oLabel = (a.origin && a.origin.label) || "Origin";
+      parts.push(secs.sect(oLabel, `<span data-origin-head>${esc(oLabel)}</span>`)
+        + cardsOf([`<div class="pick selected origin-pick"><div class="head"><h2>${esc(og.name)}${og.epithet?` <small>${esc(og.epithet)}</small>`:""}</h2>
+        ${og.missing?`<span class="cost">${esc(copy("orphanChip"))}</span>`:""}</div>
+        ${og.motto?`<p class="flavor origin-motto">“${esc(og.motto)}”</p>`:""}${originBodyHtml(og)}</div>`]));
+    }
 
     // Specialization — chosen options. A2 closed here: this read only
     // `aberrations`, so a Professional's subtype or a Werewolf's Origin showed
@@ -957,12 +970,14 @@ const rangeLabel = r => r.max==null ? `${r.min}+` : r.min===r.max ? `${r.min}` :
 // Prose tables (a label and a sentence) are not framed: they wrap to the column and never need a frame's sideways scroll (E7).
 const refFrame = (label, table) => `<div class="ref-frame" role="region" tabindex="0" aria-label="${esc(label)}">${table}</div>`;
 const REFERENCE_SECTIONS = {
-  spellcraftRules: R => {
+  spellcraftRules: (R, ch) => {
+    // The character's own Mastery price when they have a Grimoire (Decision 342), else the data's default.
+    const mastery = (ch && Engine.grimoire(ch).masteryText) || String((R.mastery||{}).text||"").replace("{n}", (R.mastery||{}).ipPerTH);
     const o = R.outcomes||{}, names = { overflow:"Overflow", manifest:"Manifest", fizzle:"Fizzle", rupture:"Rupture", cascade:"Cascade" };
     return [{ title:"The Spellcraft roll", html:
       `<p>${esc(R.rollNote||"")}</p>
       <table class="ref"><tbody>${Object.keys(names).filter(k=>o[k]).map(k=>`<tr><td><b>${names[k]}</b></td><td>${esc(o[k])}</td></tr>`).join("")}</tbody></table>
-      ${[R.exhaustion, (R.spellPower||{}).text, (R.spellAttack||{}).text, (R.mastery||{}).text, R.castingRequiresVoice].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}` }, spellcraftWorkings(R)];
+      ${[R.exhaustion, (R.spellPower||{}).text, (R.spellAttack||{}).text, mastery, R.castingRequiresVoice].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}` }, spellcraftWorkings(R)];
   },
   domains: list => ({ title:"Domains and Glyphs", html:
     refFrame("Domains and Glyphs", `<table class="ref"><thead><tr><th>Domain</th><th>Glyphs</th><th></th></tr></thead><tbody>${list.map(d=>
@@ -2473,6 +2488,23 @@ const loEditHtml = (kind, i, name) => `<button class="btn sm" data-loedit="${kin
 // (Decision 200): a Vampire saved before its Bloodlines were written has
 // none. The wizard's own blocks, each change one logged commit.
 function adminArchChoicesHtml(ch){
+  return adminOriginHtml(ch) + adminSpecHtml(ch);
+}
+// Decision 342: Admin sets or clears the Origin, for any archetype whose data has one.
+function adminOriginHtml(ch){
+  const opts = Engine.originOptions(ch);
+  if (!opts || !opts.length) return "";
+  const label = Engine.archetype(ch).origin.label || "Origin", cur = Engine.originChosen(ch), curId = cur ? cur.id : "";
+  return `<div class="trk"><h2>${esc(label)}</h2>
+    <select data-admin-origin aria-label="${esc(label)}"><option value="">— none —</option>${opts.map(o=>`<option value="${esc(o.id)}" ${curId===o.id?"selected":""}>${esc(o.name)}</option>`).join("")}${cur && cur.missing ? `<option value="${esc(cur.id)}" selected>${esc(cur.name)}</option>` : ""}</select></div>`;
+}
+// Decision 342: "How did magic find you?", the three Origins as buttons, for a locked character who hasn't chosen.
+function originAskHtml(ch, a){
+  const opts = Engine.originOptions(ch);
+  return `<div class="origin-ask" role="group" aria-labelledby="origin-ask-h"><p class="step-note" id="origin-ask-h"><b>${esc(copy("originAsk"))}</b></p>
+    <div class="origin-ask-row">${opts.map(o=>`<button class="btn origin-opt" data-origin-pick="${esc(o.id)}"><b>${esc(o.name)}</b>${o.motto?` <small>${esc(o.motto)}</small>`:""}</button>`).join("")}</div></div>`;
+}
+function adminSpecHtml(ch){
   const a = Engine.archetype(ch), spec = a && a.specialization;
   if (!a || !spec || !(spec.options||[]).length || Engine.specializationNeed(ch) > 1) return "";
   const cur = Engine.specializationIds(ch)[0] || "";
@@ -2909,19 +2941,19 @@ const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
 // and any floor that held it. One line a number that moved, TN first; nothing for a spell nothing touched. The engine's `numbers`.
 // The lines are in the order the reader works them out (sources, then "held at", then Mastered). `name` says a source in
 // words: the card says the reader's `from`; the cast panel (AE3) gives Charging and the Soul Ken's (Decision 340).
-function spellNumbersLines(n, name){
+function spellNumbersLines(n, name, printedBy){
   if (!n) return [];
   const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`, say = x => `${(name && name(x)) || x.from} ${signed(x.amount)}`;
   // Mastery comes after the floor (AEQ3), so the floor is said before it.
   const line = (on, label, now, printed) => {
     const src = n.sources.filter(x=>x.on===on), held = n.floors.filter(x=>x.on===on);
     if (now==null || (!src.length && !held.length)) return "";
-    return `${label} ${now}: ` + [`book ${printed}`, ...src.filter(x=>x.kind!=="mastery").map(say), ...held.map(x=>`held at ${x.at}`), ...src.filter(x=>x.kind==="mastery").map(say)].join(", ");
+    return `${label} ${now}: ` + [`${printedBy||"book"} ${printed}`, ...src.filter(x=>x.kind!=="mastery").map(say), ...held.map(x=>`held at ${x.at}`), ...src.filter(x=>x.kind==="mastery").map(say)].join(", ");
   };
   return [line("tn", "TN", n.tn, n.printedTN), line("th", "TH", n.th, n.printedTH)].filter(Boolean);
 }
 function spellNumbersHtml(l){
-  const text = spellNumbersLines(l.numbers);
+  const text = spellNumbersLines(l.numbers, null, l.custom ? "yours" : "book");
   return text.length ? `<p class="spell-nums sub">${text.map(esc).join("<br>")}</p>` : "";
 }
 // Q11 (PT22): in the wizard "What I can take" (on unless `all`) hides the spells over the TH cap, by the engine's `needs`
@@ -3096,9 +3128,10 @@ function grimoireHtml(ch, p){
       if (!loOpen(rows[l.index], name)){
         const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
-        return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
+        return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}${l.beyondPool?` <span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
           <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name, "", l.noRoll)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
           <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name)}">✕</button></span></div>
+          ${spellNumbersHtml(l)}
           ${ownProgressHtml(l, name)}
           ${val(r, cEff)?`<div class="eff">${esc(val(r, cEff))}</div>`:""}
           ${val(r, cOv)?`<div class="sp-more"><span class="sub">${esc(cOv)}:</span> ${esc(val(r, cOv))}</div>`:""}
@@ -3108,6 +3141,8 @@ function grimoireHtml(ch, p){
         ${[cName, cDisc, cTN, cTH].filter(Boolean).map(c=>field(l, c, false)).join("")}
         <label class="check sp-improv"><input type="checkbox" data-spellimprov="${l.index}" ${l.stage==="improvised"?"checked":""} aria-label="${esc(name||"This spell")}: Improvised"> Improvised</label>
         ${[cEff, cOv, cNotes].filter(Boolean).map(c=>field(l, c, true)).join("")}</div>
+        ${l.beyondPool?`<div><span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span></div>`:""}
+        ${spellNumbersHtml(l)}
         <div class="sp-ctl">${link(l)}<button class="btn sm" data-spelldone="${l.index}" ${name?"":"hidden"}>Done</button>
         <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name||"this spell")}">✕</button></div></div>`;
     }).join("");
@@ -3675,7 +3710,7 @@ function renderPrintView(ch){
 // page of its own. Blank, it's lines to write a Custom archetype by hand.
 function pArchetypePage(ch){
   const content = ch ? Engine.archetypeContent(ch) : null, cls = content && content.classification;
-  const spec = ch ? Engine.specializationLabel(ch) : "";
+  const spec = ch ? Engine.archetypeLine(ch) : "";
   const named = list => (list||[]).filter(x=>x && x.name);
   let h = pHead(ch, "Archetype");
   h += `<div class="p-fieldrow p-archfields">${pField("Archetype", content && content.name)}${pField("Classification", cls && (cls.name + (cls.text ? `: ${cls.text}` : "")))}${spec?pField("Specialization", spec):""}</div>`;
@@ -4387,7 +4422,7 @@ function castBodyHtml(ch, st){
     if (st.pick==null) h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
   }
   if (n && (c.tnNow!=null || c.need!=null)) h += `<p class="cast-roll" data-castroll>${esc([pool ? (pool.rolls>0 ? `Roll ${pool.rolls}d10` : "No dice left") : "", `TN ${c.tnNow==null?"—":c.tnNow}`, `need ${c.need==null?"—":c.need}`].filter(Boolean).join(" · "))}</p>`;
-  const lines = spellNumbersLines(n, castSourceName(st));
+  const lines = spellNumbersLines(n, castSourceName(st), st.pick==null || (c.line && c.line.custom) ? "yours" : "book");
   if (lines.length) h += `<p class="spell-nums sub" data-castnums>${lines.map(esc).join("<br>")}</p>`;
   h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
     ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
@@ -5432,6 +5467,22 @@ function bindSheet(){
         ch.identity.archetype=v;
         resetArchetypeChoices(ch);
       }) });
+  });
+  // Decision 342: an Origin on a locked sheet, set or cleared in Admin; one logged change.
+  main.querySelectorAll("[data-admin-origin]").forEach(sel=>sel.onchange=()=>{
+    const v=sel.value||null, cur=Engine.originChosen(ch);
+    if ((cur ? cur.id : null)===v) return;
+    const r = Engine.setOrigin(JSON.parse(JSON.stringify(ch)), v);
+    if (!r.ok){ notice(r.why); return; }
+    commit("admin", v ? `Admin: Origin → ${r.name}` : "Admin: Origin cleared", ()=>{ Engine.setOrigin(ch, v); });
+    const again=main.querySelector("[data-admin-origin]"); if (again) again.focus({ preventScroll:true });
+  });
+  // The one-time ask on the Character tab: one commit, with Undo. The buttons are gone after, so focus goes to the block.
+  main.querySelectorAll("[data-origin-pick]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.originPick, r=Engine.setOrigin(JSON.parse(JSON.stringify(ch)), id);
+    if (!r.ok){ notice(r.why); return; }
+    commit("archetype", `Origin: ${r.name}`, ()=>{ Engine.setOrigin(ch, id); });
+    const head=$("main").querySelector("[data-origin-head]"), sect=head && head.closest(".sect"); if (sect) takeFocus(sect, true);
   });
   // A specialization and its choices on a locked sheet (Decision 200).
   main.querySelectorAll("[data-admin-spec]").forEach(sel=>sel.onchange=()=>{

@@ -1437,3 +1437,50 @@ test("Q11 (Ken's change): the sort menu's options read \"Sort: Tier\" and \"Sort
   q11Open(app);
   assert.deepEqual([...app.$('#modal [data-spellf="sort"]').options].map(o => [o.value, o.textContent]), [["tier", "Sort: Tier"], ["name", "Sort: Name"]]);
 });
+
+// ── AE5 (Decision 342): the Arcanist's Origin ─────────────────────────────
+
+test("AE5: the Archetype step asks for an Origin above the Aberrations, and the lock waits on it", () => {
+  const app = onArchetypeStep("arcanist", "street");
+  const sects = [...app.$$("#main .sect")].map(s => s.textContent.trim());
+  const o = sects.findIndex(t => t === "Origin"), a = sects.findIndex(t => /^Aberration/.test(t));
+  assert.ok(o >= 0 && a > o, `the Origin section isn't above the Aberrations: ${sects}`);
+  assert.equal(app.$$("[data-origin]").length, 3, "three Origins to pick from");
+  assert.ok(app.window.document.body.textContent.includes("Choose an Origin."), "no to-do for the Origin");
+  assert.ok(Engine.validate("archetype", draft(app)).some(i => i.todo && i.msg === "Choose an Origin."));
+  app.click('[data-origin="book"]');
+  assert.equal(draft(app).archetypeChoices.origin, "book");
+  assert.ok(!app.window.document.body.textContent.includes("Choose an Origin."), "the to-do stayed after the pick");
+  const card = app.$('[data-origin="book"]').closest(".pick");
+  assert.ok(card.textContent.includes("Starting spells +3 · Improvised spells TH +1 · Mastery 25 IP × TH"), `what it changes: ${card.textContent}`);
+  assert.equal(app.window.document.activeElement.dataset.origin, "book", "focus stays on the card's button");
+  assert.equal(app.$('[data-origin="book"]').getAttribute("aria-pressed"), "true");
+  app.click('[data-origin="blood"]');
+  assert.equal(draft(app).archetypeChoices.origin, "blood", "choosing another replaces it");
+  app.click('[data-origin="blood"]');
+  assert.ok(!("origin" in draft(app).archetypeChoices), "the chosen one again clears it");
+  assert.ok(app.$("#main").textContent.includes("Magic is Debt"));
+  assert.equal(app.$$("#main .origin-table tbody tr").length, 5, "Bound's five interventions");
+  assert.deepEqual(app.errors, []);
+  // a Vampire's step has no Origin section, and nor does a Werewolf's, whose Origin is its specialization
+  for (const arch of ["vampire", "werewolf"]) {
+    const other = onArchetypeStep(arch);
+    assert.equal(other.$$("[data-origin]").length, 0, `${arch} drew an Origin`);
+    assert.equal(other.$$("#main .origin-sect").length, 0);
+  }
+});
+
+test("AE5: the starting-spells line says the Origin's part", () => {
+  const app = arcanistOnCP(ch => { ch.archetypeChoices.origin = "book"; ch.archetypeChoices.rolls.startingSpells = 2; });
+  const tol = Engine.derived(draft(app)).TOL;
+  assert.ok(app.$("#main").textContent.includes(`TOL ${tol} + roll 2 + Book 3 = ${tol + 5} spells`), app.$$("#main .pool").map(p => p.textContent).join("|"));
+  const blood = arcanistOnCP(ch => { ch.archetypeChoices.origin = "blood"; ch.archetypeChoices.rolls.startingSpells = 2; });
+  assert.ok(blood.$("#main").textContent.includes(`TOL ${tol} + roll 2 − Blood 2 = ${Math.max(0, tol)} spell${tol === 1 ? "" : "s"} ·`));
+  // Bound adds nothing, so its line is the one with no Origin: no "+ Bound 0"
+  const bound = arcanistOnCP(ch => { ch.archetypeChoices.origin = "bound"; ch.archetypeChoices.rolls.startingSpells = 2; });
+  assert.ok(bound.$("#main").textContent.includes(`TOL ${tol} + roll = ${tol + 2} spells`), bound.$$("#main .pool").map(p => p.textContent).join("|"));
+  assert.doesNotMatch(bound.$("#main").textContent, /Bound 0/);
+  // one spell is "1 spell"
+  const one = arcanistOnCP(ch => { ch.archetypeChoices.origin = "blood"; ch.archetypeChoices.rolls.startingSpells = 3 - tol; });
+  assert.ok(one.$("#main").textContent.includes("= 1 spell ·"), one.$$("#main .pool").map(p => p.textContent).join("|"));
+});

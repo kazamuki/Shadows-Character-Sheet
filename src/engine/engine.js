@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.38";
+  const SCHEMA_VERSION = "0.39";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -312,6 +312,8 @@ const Engine = (() => {
     }
     safe(() => [...new Set(majorTakenIds(ch))].forEach(id=>out.push({ def: majorById(ch, id), rank: 1 })));
     safe(() => specializationChosen(ch).forEach(o=>out.push({ def: o, rank: 1 })));
+    // The chosen Origin (Decision 342), once, at rank 1. An id the data no longer holds has no grants to give.
+    safe(() => { const o = originChosen(ch); if (o && !o.missing) out.push({ def: o, rank: 1 }); });
     safe(() => archetypePowers(ch).forEach(p=>out.push({ def: p, rank: Number(p.rank) })));
     if (wide){
       safe(() => { const a = archetype(ch); if (a && Array.isArray(a.baselineTraits)) a.baselineTraits.forEach(t=>out.push({ def: t, rank: 1 })); });
@@ -327,8 +329,9 @@ const Engine = (() => {
 
   // ── A trait's numbers on a build (Decision 235) ───────────────────────────
   // `derivedMod` (a cut or bonus to a derived stat), `statMax` (a cap on a Basic Stat) and `startingCredits` are
-  // computed `grants` rows. They are read from the five sources naturalArmor() scans (held Advantages and
-  // Disadvantages, taken Majors, the chosen specialization's options, held archetype powers), not grants()'s three:
+  // computed `grants` rows. They are read from grantSources()' six (held Advantages and Disadvantages, taken Majors,
+  // the chosen specialization's options, the chosen Origin, held archetype powers), not grants()'s three. An Origin
+  // carries only `spellMod`s today, so it gives these nothing:
   // Arcane Fortitude is a specialization option. One entry per trait however many rows hold it, with the ranks
   // summed, so an amount counts once and a `perRank` counts its rank. They do NOT read a baseline trait, a starter
   // power or an Aberration (Decision 237): those only reach a Skill's row.
@@ -4717,10 +4720,18 @@ const Engine = (() => {
       return { tn, th, hits: Math.max(0, sum("hits")), printedTN, printedTH, stage, form, sources, floors };
     } catch (e) { return null; }
   }
-  function spellMasteryCost(s, th){
+  // The price per TH: the chosen Origin's `masteryIpPerTH` when it's a whole number from 1 up, else the data's (Decision 342).
+  function masteryIpPerTH(ch){
     const M = (D().spellcraftRules||{}).mastery || {};
-    const t = th===undefined ? s && s.th : th;
-    return typeof t==="number" && t>=1 && M.ipPerTH ? M.ipPerTH * t : null;
+    try {
+      const o = originChosen(ch);
+      if (o && !o.missing && Number.isInteger(o.masteryIpPerTH) && o.masteryIpPerTH >= 1) return o.masteryIpPerTH;
+    } catch (e) { /* no Origin to read: the data's price */ }
+    return M.ipPerTH;
+  }
+  function spellMasteryCost(ch, s, th){
+    const t = th===undefined ? s && s.th : th, per = masteryIpPerTH(ch);
+    return typeof t==="number" && t>=1 && per ? per * t : null;
   }
   // The dice a live cast rolls: the named Discipline's rank (0480_Magic.md, Step 2).
   // A TH above it can still be cast, but only an exploding 10 reaches it
@@ -4734,6 +4745,8 @@ const Engine = (() => {
     const hs = heldSpells(ch);
     return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
   }
+  // Is this TH past the pool? The one comparison, for a book row and an own row alike (AE5): a live cast only, with dice left.
+  const beyondPool = (pool, th, live) => !!live && !!pool && typeof th==="number" && pool.rolls>0 && th > pool.rolls;
   // ── Holding a spell (Decision 224, W87) ──
   // `trackers.heldSpells` is the ids the player pressed Hold on. A reader keeps
   // the book spells in the Grimoire that carry the data's Concentration tag,
@@ -4816,7 +4829,12 @@ const Engine = (() => {
         const k = spellKey(nameCol ? r[nameCol] : "");
         const m = k ? (D().spells||[]).find(s=>s && spellKey(s.name)===k && !held.has(s.id)) : null;
         const stage = r.stage==="improvised" ? "improvised" : "known";
-        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null, stage, formalizing: stage==="improvised" ? formalizing(ch, index) : null };
+        const numbers = spellNumbers(ch, { index });
+        // An own row names its Discipline as free text: blank or the live one casts live; another one is an inscribed form, which has no pool to be past.
+        const dcol = (p.columns||[])[1], dtext = dcol && typeof r[dcol]==="string" ? r[dcol].trim().toLowerCase() : "";
+        const dl = disciplineRanks(ch).find(x=>x.id===liveDiscipline());
+        const live = !dtext || (!!dl && (dtext===String(dl.name).toLowerCase() || dtext===String(dl.id).toLowerCase()));
+        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null, stage, numbers, beyondPool: beyondPool(pool, numbers ? numbers.th : null, live), formalizing: stage==="improvised" ? formalizing(ch, index) : null };
       }
       const s = spellById(r.spellId), notes = typeof r.notes==="string" ? r.notes : "";
       if (!s) return { index, missing:true, spellId:r.spellId, notes };
@@ -4828,15 +4846,15 @@ const Engine = (() => {
         : holds.over.some(x=>x.id===s.id) ? { state:"over", why:`Not held: past your ${holds.capName} rank` }
         : Object.assign({ state:"free" }, holdCheck(ch, s.id));
       return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, numbers ? numbers.tn : null),
-               beyondPool: form.live && !!pool && th!=null && pool.rolls>0 && th > pool.rolls,
+               beyondPool: beyondPool(pool, th, form.live),
                tier: (tiers.find(t=>t.id===s.tier)||{name:s.tier}).name, tierId:s.tier,
                domain: (domains.find(d=>d.id===s.domain)||{name:s.domain}).name, domainId:s.domain,
                glyph:s.glyph, tn: numbers ? numbers.tn : null, printedTN: s.tn, numbers, range:s.range, spellType:s.spellType, damageType:s.damageType,
                target:s.target, effect:s.effect, duration:s.duration||null, defending:s.defending, overflow:s.overflow||null,
                tags:s.tags||[], flavorLine:s.flavorLine||"", spellNotes:s.notes||"", sp: spAmounts(ch, s, power),
-               masteryCost: mastered ? null : spellMasteryCost(s, form.th) };
+               masteryCost: mastered ? null : spellMasteryCost(ch, s, form.th) };
     });
-    return { panel:p, lines, held:[...held], spellPower: power, spellAttack: spellAttack(ch), pool, masteryText: M.text||"" };
+    return { panel:p, lines, held:[...held], spellPower: power, spellAttack: spellAttack(ch), pool, masteryText: String(M.text||"").replace("{n}", String(masteryIpPerTH(ch)||"")) };
   }
   function addSpell(ch, spellId){
     const rows = grimoireRows(ch), s = spellById(spellId);
@@ -5051,11 +5069,13 @@ const Engine = (() => {
     const base = derived(ch)[R.countFrom || "TOL"];
     const d = disciplineRanks(ch).find(x=>x.id===R.discipline);
     const cap = d ? d.rank : 0;
+    const og = originChosen(ch), adds = og && !og.missing && Number.isInteger(og.startingSpells) ? og.startingSpells : 0;
     const book = grimoire(ch).lines.filter(l=>!l.custom && !l.missing);
     // A starting spell is one you cast with the named Discipline (Decision 136).
     const castable = l => spellForms(spellById(l.id)).includes(R.discipline);
     return { rollDie: row.startingSpellsRoll, roll, base, countFrom: R.countFrom || "TOL",
-             count: roll==null || typeof base!=="number" ? null : base + roll,
+             count: roll==null || typeof base!=="number" ? null : Math.max(0, base + roll + adds),
+             origin: og && !og.missing ? { name: og.name, adds } : null,
              have: book.length, picked: book.map(l=>l.id), cap, discipline: d ? d.name : R.discipline,
              over: book.filter(l=>castable(l) && typeof l.printedTH==="number" && l.printedTH > cap).map(l=>({ id:l.id, name:l.name, th:l.printedTH })),
              notCast: book.filter(l=>!castable(l)).map(l=>({ id:l.id, name:l.name, form:l.form.name })),
@@ -6656,6 +6676,9 @@ const Engine = (() => {
     // Focused Skill picks are skill ids (Decision 134): anything else is junk.
     ac.focusedSkillPicks = (Array.isArray(ac.focusedSkillPicks) ? ac.focusedSkillPicks : []).filter(x=>typeof x==="string");
     if (c.identity && typeof c.identity==="object") delete c.identity.specialization;
+    // Schema 0.39 (Decision 342): an Origin is one id (text). Anything else is junk and goes; an id the data no longer
+    // holds is kept (constraint 6) and read as missing.
+    if (typeof ac.origin!=="string" || !ac.origin) delete ac.origin;
     // Schema 0.16 (Decision 153): a write-in archetype's own words. Every file
     // from before has none, which _fillDefaults seeded; a file's own is kept
     // field by field, as text, and anything else in it is dropped.
@@ -7015,6 +7038,55 @@ const Engine = (() => {
   // The display string that identity.specialization used to store.
   const specializationLabel = ch => specializationChosen(ch).map(o=>o.name).join(" · ");
 
+  // ── An archetype's Origin (Decision 342) ─────────────────────────────
+  // One choice beside the specialization, in the archetype's data under `origin`, stored as archetypeChoices.origin.
+  // Not a specialization: nothing here reads or writes archetypeChoices.specialization. originChosen() is the one
+  // answer to "has an Origin"; every other place asks it.
+  function originOptions(ch){
+    try {
+      const b = (archetype(ch)||{}).origin;
+      return isPlainObj(b) && Array.isArray(b.options) ? b.options.filter(o=>isPlainObj(o) && typeof o.id==="string" && o.id) : null;
+    } catch (e) { return null; }
+  }
+  function originChosen(ch){
+    const opts = originOptions(ch);
+    if (!opts) return null;
+    const ac = isPlainObj(ch.archetypeChoices) ? ch.archetypeChoices : {}, id = ac.origin;
+    if (typeof id!=="string" || !id) return null;
+    return opts.find(o=>o.id===id) || { id, name:id, missing:true };
+  }
+  function setOrigin(ch, id){
+    try {
+      const opts = originOptions(ch);
+      if (!opts) return { ok:false, why:"This archetype has no Origin." };
+      if (id!==null && !opts.some(o=>o.id===id)) return { ok:false, why:"Pick from the list." };
+      if (!isPlainObj(ch.archetypeChoices)) return { ok:false, why:"This archetype has no Origin." };
+      if (id===null) delete ch.archetypeChoices.origin; else ch.archetypeChoices.origin = id;
+      return { ok:true, origin:id, name: id===null ? "" : txt(opts.find(o=>o.id===id).name) };
+    } catch (e) { return { ok:false, why:"This archetype has no Origin." }; }
+  }
+  // What an Origin changes, in short phrases from its numbers: ["Starting spells +3", "Improvised spells TH +1",
+  // "Mastery 25 IP × TH"]. Total: anything unreadable says nothing.
+  function originChanges(o){
+    if (!isPlainObj(o) || o.missing) return [];
+    const signed = n => (n>0 ? "+" : "−") + Math.abs(n), out = [];
+    if (Number.isInteger(o.startingSpells) && o.startingSpells) out.push(`Starting spells ${signed(o.startingSpells)}`);
+    for (const g of Array.isArray(o.grants) ? o.grants : []){
+      if (!spellModOk(g) || !g.amount) continue;
+      const on = Array.isArray(g.stage) && g.stage.length ? `${g.stage.map(x=>x[0].toUpperCase()+x.slice(1)).join(" or ")} spells ` : "Spells ";
+      out.push(`${on}${g.to.toUpperCase()} ${signed(g.amount)}`);
+    }
+    if (Number.isInteger(o.masteryIpPerTH) && o.masteryIpPerTH >= 1) out.push(`Mastery ${o.masteryIpPerTH} IP × TH`);
+    return out;
+  }
+  // The Origin's name, then the specialization's, for the archetype line.
+  function archetypeLine(ch){
+    try {
+      const o = originChosen(ch), sp = specializationLabel(ch);
+      return [o ? txt(o.name) : "", sp].filter(Boolean).join(" · ");
+    } catch (e) { return ""; }
+  }
+
   // Decision 162: every creation point is spent before a character locks.
   // A pool with points left blocks the lock only while one of them can still
   // buy something, so a player whose last point fits nowhere (a stat's next
@@ -7136,6 +7208,10 @@ const Engine = (() => {
         if (have > need)
           E(need>1 ? `Too many ${label}s chosen (${have}/${need}).` : `Choose only one ${label}.`);
       }
+      // Decision 342: an Origin is asked for like a specialization, at creation only (a locked character is asked on the sheet).
+      const og = a.origin;
+      if (isPlainObj(og) && (originOptions(ch)||[]).length && og.required!==false && !originChosen(ch))
+        T(`Choose ${aOrAn(og.label || "Origin")} ${og.label || "Origin"}.`);
       // Player-facing: the engine writes copy as well as the UI. Pulled from
       // appCopy so the voice stays a data edit (Decision 71).
       if (a.status==="tbd"){
@@ -7378,6 +7454,7 @@ const Engine = (() => {
       if (l.missing) issues.push(orphanLine("Spell", l.spellId));
     for (const o of specializationChosen(c))
       if (o.missing) issues.push(orphanLine("Specialization", o.id));
+    { const o = originChosen(c); if (o && o.missing) issues.push(orphanLine("Origin", o.id)); }
     // Milestone ids, then the IP journal against IPE
     for (const t of ((c.progression||{}).milestones||{}).minor||[])
       if (!(D().milestones.minorShared||[]).some(m=>m.id===t.id))
@@ -11704,6 +11781,7 @@ const Engine = (() => {
     // Selections and constraints
     optionLock, requirementState, picksFor, setSelection, trimSelections, addPickInPlay, maneuverChecks, attackNotes, checkNotes,
     specializationNeed, specializationIds, specializationChosen, specializationLabel,
+    originOptions, originChosen, setOrigin, archetypeLine, originChanges,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,

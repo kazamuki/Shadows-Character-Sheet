@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.63",
+    "gamedataVersion": "0.64",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -2498,6 +2498,61 @@ window.SHADOWS_DATA = {
           "benefit": null
         }
       ],
+      "origin": {
+        "label": "Origin",
+        "required": true,
+        "intro": "Every Arcanist comes to magic in one of three ways. The Origin doesn't limit what you can learn -- any Arcanist can reach any Domain, use any Glyph, and learn any Discipline. What it shapes is the relationship between you and the Aether: how it answers when you call, what it costs, and what it exacts in return.",
+        "options": [
+          {
+            "id": "book",
+            "name": "Book",
+            "epithet": "Arcane Education",
+            "motto": "Magic is Knowledge",
+            "description": "You learned magic the hard way. Forbidden texts, obsessive research, and years spent unraveling patterns most people never realize even exist. Somewhere in all of that, you stopped being a person who studies the Aether, and became a person who speaks to it. You arrive prepared. You've read more, catalogued more, and written down more than anyone else at the table. Your grimoire is not a working journal -- it is a body of work. That discipline follows you into ritual work. Your tidy script and precise inscription mean every Enchantment is more efficient. You accomplish the same as your colleagues and spend less of your night doing it. What you haven't done is Improvise. The formula is where your power lives, and when the situation falls outside anything you've studied, you're working without the thing you rely on most.",
+            "startingSpells": 3,
+            "masteryIpPerTH": 25,
+            "grants": [ { "type": "spellMod", "to": "th", "amount": 1, "stage": ["improvised"] } ],
+            "features": [
+              { "name": "Ritual work", "text": "Enchantment rituals gain 1 free hour of extended time." },
+              { "name": "Between the Lines", "text": "When copying from another Arcanist's grimoire, make an immediate second attempt if the first Fizzles." }
+            ]
+          },
+          {
+            "id": "blood",
+            "name": "Blood",
+            "epithet": "Natural Talent",
+            "motto": "Magic is Instinct",
+            "description": "Magic has always been part of you, passed down from a distant relative and dormant until that first triggering event. The connection was there before you understood there was anything to understand. You did not learn the Aether, you noticed it. In chaos, under pressure, when preparation has already failed and everyone else is reaching for Plan B, you are the one still moving. What you do in that moment is not something other Arcanists can replicate, and they know it. The same instinct shows up in ritual work, though it takes longer to notice. You do not inscribe more carefully than anyone else. You resonate with what you are working -- the wood, the bone, the crystal -- and the Aether settles deeper into it than it has any business doing. Your Talismans hold more than they should. Your grimoire is lighter than your colleagues', but no matter -- your instinctual comprehension of the Aether is all you need in the moment.",
+            "startingSpells": -2,
+            "masteryIpPerTH": 35,
+            "grants": [ { "type": "spellMod", "to": "th", "amount": -1, "stage": ["improvised"] } ],
+            "features": [
+              { "name": "Ritual work", "text": "+1 charge on Once-Living and Inorganic Durable Talismans." },
+              { "name": "Feel the Flow", "text": "When an Improvised spell Overflows, you can choose the effect -- damage, targets, range, area, or duration." }
+            ]
+          },
+          {
+            "id": "bound",
+            "name": "Bound",
+            "epithet": "Cosmic Intervention",
+            "motto": "Magic is Debt",
+            "description": "Your power came from a bargain. You made it, someone made it for you, or some cosmic entity decided you were worthy of their attention. The details are up to you, but the arrangement is non-negotiable. You have a patron who grants you access to the Aether, and more. Establish with the GM who or what this entity is. They are not a spell and not a resource, they are a relationship. Like any relationship, they have opinions about how they are treated. You are never alone when you cast a spell. Something is always paying attention.",
+            "startingSpells": 0,
+            "masteryIpPerTH": 30,
+            "grants": [],
+            "features": [
+              { "name": "Cosmic Intervention", "text": "Spend TOL to ask your patron to intervene. This is a voluntary Rupture. Spending TOL to zero leaves you Exhausted like any other Arcanist. Spending past zero triggers a Cascade." }
+            ],
+            "interventions": [
+              { "id": "nudge", "name": "Nudge", "tolCost": 2, "effect": "+3 to the next Skill Check · Force a reroll · Recharge a Talisman fully" },
+              { "id": "aid", "name": "Aid", "tolCost": 4, "effect": "+3 automatic Hits on an Essence Check or Spellcraft roll for you or an ally" },
+              { "id": "act", "name": "Act", "tolCost": 6, "effect": "Remove an obstacle · create an opening · turn a success into something more." },
+              { "id": "command", "name": "Command", "tolCost": 8, "effect": "Invoke a major narrative shift in the situation. Something that should not have been possible suddenly happens." },
+              { "id": "save", "name": "Save", "tolCost": 10, "effect": "You or an ally is pulled back from Death. A Cascade immediately follows, regardless of your current TOL." }
+            ]
+          }
+        ]
+      },
       "specialization": {
         "label": "Aberration",
         "required": true,
@@ -4262,6 +4317,7 @@ window.SHADOWS_DATA = {
     "statMaxLock": "{stat} is {value}, over {by}'s max of {max}. Lower it on the {step} step.",
     "orphanLine": "{kind} \"{name}\" isn't in the current rules. The character keeps it, and your GM says what it does now.",
     "orphanChip": "not in the current rules",
+    "originAsk": "How did magic find you?",
     "orphanNote": "This {kind} isn't in the current rules.",
     "introSkills": "A trained Skill rolls 1d10 + its Rank, its Primary Stat and its Synergy Bonus. An untrained one rolls 1d10 + its Primary Stat, and nothing else.",
     "introProgression": "Log a session when it truly ends. It pays {perHour} IP an hour of play (your table can change the rate below), 1 Milestone Point, and refreshes your LUCK.",
@@ -6184,9 +6240,9 @@ window.SHADOWS_DATA = {
      `spellTiers` documents the TN/TH per tier; `spellcraftRules` documents the roll, the five
      outcomes, Concentration, Sovereign Soul, Charging and the Known/Mastered
      progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision 339; `overflowX` holds the X a cast generates, +`perHit` per net Hit past TH and +`perTen` per 10, a 10 counting when the spell `works` (Manifest or Overflow) or only `pastTH`, which `Engine.spellcraft` reads, Decision 340) -- the same role `armorRules` plays, since
-     per Decision 11 the app never rolls dice and nothing here executes. Origins
-     (Book/Blood/Bound) are deliberately NOT here: they're the Arcanist subtype
-     question, still blocked on the archetype four-way comparison (STATE.md §3).
+     per Decision 11 the app never rolls dice and nothing here executes. The Arcanist's Origins
+     (Book/Blood/Bound) are not here either: they sit on the Arcanist, under its `origin` block (Decision 342),
+     and reach a spell through a `spellMod` grant, Mastery's price and the starting count.
      The book's own dashes become `--` and `-` here. Counterspell and Silence
      are kept although the 2026-09-24 book dropped them: Magic still describes
      Counterspell, the Wardbreaker rod casts it, and a Grimoire may hold either
@@ -6250,18 +6306,18 @@ window.SHADOWS_DATA = {
     "spellAttack": { "discipline": "evocation", "stats": ["REF", "WILL"],
       "text": "Spell Attack is Evocation rank + REF + WILL, the scores themselves and not their bonuses. Offensive spells aimed at a target roll it against the target's defenses." },
     "startingSpells": { "countFrom": "TOL", "discipline": "evocation",
-      "text": "A new Arcanist starts with TOL + the power level's roll of Known spells from the book. At creation, a spell's TH can't be higher than your Evocation rank. After that, you can learn any spell." },
+      "text": "A new Arcanist starts with TOL + the power level's roll of Known spells from the book, plus or minus their Origin's. At creation, a spell's TH can't be higher than your Evocation rank. After that, you can learn any spell." },
     "castingPool": { "discipline": "evocation",
       "beyond": "Beyond your pool. Only an exploding 10 reaches this TH." },
     "mastery": { "ipPerTH": 30, "thReduction": 1,
-      "text": "Mastering a Known spell costs 30 IP × its TH, and takes 1 off its TH for good. A Mastered TH 1 spell needs no roll at all." },
+      "text": "Mastering a Known spell costs {n} IP × its TH, and takes 1 off its TH for good. A Mastered TH 1 spell needs no roll at all." },
     "forms": { "disciplines": ["evocation", "enchantment", "alchemy"],
       "text": "The same spell can exist as an Evocation, a Talisman or an Artifact: cast live, inscribed with Enchantment, or made permanent with Alchemy. A spell that lists its own disciplines exists only in those forms, at the Threshold and time the Enchantment table gives its tier." },
     "castingRequiresVoice": "Shaping Aether requires the caster's voice, not necessarily volume. Gagged, silenced, underwater, or in a vacuum, the Aether does not answer.",
     "progression": {
       "improvised": "No fixed formula. The Arcanist describes the intended effect in terms of available Glyphs; the GM sets TN and TH from complexity (roughly +1 TH per Glyph chained) and determines any Overflow. Cannot exceed the ceiling set by WILL.",
       "known": "Formalizes after 10 x TH successful casts of the same Improvised spell, gaining a fixed TN, TH and defined Overflow. A Rupture during casting sets progress back by 1 successful cast. A spell learned from a teacher or copied from another grimoire starts Known.",
-      "mastered": "Costs 30 IP x TH of the spell. Once Mastered, TH is reduced by 1. A Mastered TH 0 spell requires no roll at all -- it can't Rupture or Overflow, and it survives Exhaustion, since a roll was never required."
+      "mastered": "Costs 30 IP x TH of the spell, or what your Origin says. Once Mastered, TH is reduced by 1. A Mastered TH 0 spell requires no roll at all -- it can't Rupture or Overflow, and it survives Exhaustion, since a roll was never required."
     },
     "formalizing": { "castsPerTH": 10, "ruptureSetback": 1 },
     "teaching": {

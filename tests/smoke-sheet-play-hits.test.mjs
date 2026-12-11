@@ -41,7 +41,7 @@ test("Resume draft migrates the draft, like every other load path (review #3)", 
   const resumed = stored(app, { locked: false });
   assert.deepEqual([...resumed.archetypeChoices.specialization], ["arcane-fortitude"],
     "the resumed draft lost its specialization");
-  assert.equal(resumed.meta.schemaVersion, "0.38");
+  assert.equal(resumed.meta.schemaVersion, "0.39");
   // And the choice is visibly selected, not merely stored.
   assert.equal(app.$$('[data-spec].toggle').filter(b => /Chosen|Selected/.test(b.textContent)).length, 1);
 });
@@ -2185,4 +2185,53 @@ test("AE4: the cast panel reads a written-in focus", () => {
   setCast(h, "hits", "0"); setCast(h, "duds", "2");
   assert.equal(h.$("[data-castout]").dataset.castout, "fizzle", "the charm's Hits count as Hits");
   assert.deepEqual([bare.errors, h.errors], [[], []]);
+});
+
+// ── AE5 (Decision 342): an Origin's Improvised ±1 reaches the card, the Cast and Something else alike ──
+
+test("AE5: an own Improvised spell's card, its Cast and Something else agree on a Book TH", () => {
+  const ch = castFixture([ownSpell({ casts: 0 })], 3);
+  ch.archetypeChoices.origin = "book";
+  const app = openSheet(ch, "character");
+  const card = app.$("#main .spell.own");
+  assert.ok(card.textContent.includes("TH 3: yours 2, Book +1"), `the card's line: ${card.textContent}`);
+  assert.doesNotMatch(card.textContent, /TN \d+: /, "the TN wasn't moved, so it has no line");
+  app.click('[data-castopen="0"]');
+  assert.ok(app.$("[data-castroll]").textContent.includes("TN 8 · need 3"), app.$("[data-castroll]").textContent);
+  assert.ok(app.$("[data-castnums]").textContent.includes("TH 3: yours 2, Book +1"), "the cast panel says whose number it started from");
+  const c2 = castFixture([], 3); c2.archetypeChoices.origin = "book";
+  const other = openSheet(c2, "main");
+  other.click('#main [data-vpop="tol"]'); other.click("[data-popcast]");
+  setCast(other, "tn", "8"); setCast(other, "th", "2");
+  assert.ok(other.$("[data-castroll]").textContent.includes("TN 8 · need 3"), "Something else");
+  // no Origin: the numbers are the typed ones and the card draws no line
+  const none = openSheet(castFixture([ownSpell({ casts: 0 })], 3), "character");
+  assert.doesNotMatch(none.$("#main .spell.own").textContent, /yours 2/);
+  assert.deepEqual([...app.errors, ...other.errors, ...none.errors], []);
+});
+
+test("AE5: an own spell past the pool draws Beyond your pool, folded and open; one under it draws none", () => {
+  const thCol = Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns[3];
+  const mk = th => { const ch = castFixture([ownSpell({ casts: 0, [thCol]: th })], 3); ch.archetypeChoices.origin = "book"; return ch; };
+  const pool = Engine.castingPool(mk("1")).rolls;
+  const over = openSheet(mk(String(pool)), "character");
+  assert.equal(over.$$("#main .spell.own .beyond").length, 1, "folded line");
+  assert.match(over.$("#main .spell.own .beyond").textContent, /Beyond your pool/);
+  over.click('[data-spelledit="0"]');
+  assert.equal(over.$$("#main .spell.own .beyond").length, 1, "open form");
+  const under = openSheet(mk(String(pool - 1)), "character");
+  assert.equal(under.$$("#main .spell.own .beyond").length, 0, "an own row at the pool draws no chip");
+  under.click('[data-spelledit="0"]');
+  assert.equal(under.$$("#main .spell.own .beyond").length, 0);
+  assert.deepEqual([...over.errors, ...under.errors], []);
+});
+
+test("AE5: Mastery's price says the Origin's, on the button and in its title", () => {
+  const ch = castFixture(["firebolt"], 3);
+  ch.archetypeChoices.origin = "blood"; ch.progression.ip.earned = 400;
+  const app = openSheet(ch, "character");
+  const btn = app.$("[data-spellmaster]");
+  assert.match(btn.textContent, /Master \(70 IP\)/);
+  assert.match(btn.title, /costs 35 IP × its TH/);
+  assert.doesNotMatch(app.$("#main").textContent, /\{n\}/, "an unfilled price");
 });

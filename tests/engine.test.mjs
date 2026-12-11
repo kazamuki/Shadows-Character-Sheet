@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { takeSnapshot } from "./ae4-snapshot.mjs";
+import { takeSnapshot as takeSnapshot5 } from "./ae5-snapshot.mjs";
 import { expectedGazetteer, readPlaces, readPowers, readEnvironments } from "./gazetteer-book.mjs";
 
 const { Engine, D } = loadEngine();
@@ -37,7 +38,7 @@ test("engine loads without a DOM", () => {
 
 test("newCharacter matches the documented character schema", () => {
   const ch = Engine.newCharacter();
-  assert.equal(ch.meta.schemaVersion, "0.38");
+  assert.equal(ch.meta.schemaVersion, "0.39");
   assert.equal(ch.meta.gamedataVersion, D.meta.gamedataVersion);
   for (const k of ["identity", "creation", "archetypeChoices", "stats", "skills",
                    "advantages", "disadvantages", "trackers"]) {
@@ -159,7 +160,7 @@ test("migrate upgrades an older save in place", () => {
   old.meta.schemaVersion = "0.3";
   delete old.audit;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.38");
+  assert.equal(old.meta.schemaVersion, "0.39");
   assert.ok(Array.isArray(old.audit), "audit was not seeded");
 });
 
@@ -171,7 +172,7 @@ test("migrate drops the retired exhaustion tracker (schema 0.7, Decision 93)", (
   old.meta.schemaVersion = "0.6";
   old.trackers.exhaustion = 3;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.38");
+  assert.equal(old.meta.schemaVersion, "0.39");
   assert.equal(old.trackers.exhaustion, undefined);
 });
 
@@ -610,7 +611,7 @@ test("migrate tags a pre-0.6 weapons entry as custom and seeds armor (schema 0.6
   old.weapons = [{ name: "Old Reliable", type: "Pistol", damage: "2d6", notes: "" }];
   delete old.armor;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.38");
+  assert.equal(old.meta.schemaVersion, "0.39");
   assert.equal(old.weapons[0].custom, true, "a legacy free-typed weapon should be tagged custom, not silently reinterpreted");
   assert.equal(old.weapons[0].name, "Old Reliable", "migrate must not lose what the player already typed");
   assert.ok(Array.isArray(old.armor), "armor was not seeded");
@@ -730,7 +731,7 @@ test("migrate() returns every field newCharacter() has (B6)", () => {
   // version must still surface as an issue rather than silently matching.
   const bare = Engine.migrate({});
   assert.equal(bare.meta.gamedataVersion, undefined);
-  assert.equal(bare.meta.schemaVersion, "0.38");
+  assert.equal(bare.meta.schemaVersion, "0.39");
   assert.ok(Engine.versionCheck(bare).some(i => /older rules/.test(i)));
 });
 
@@ -752,7 +753,7 @@ test("no exported reader throws on any character migrate() can return", () => {
                    "statPool","statSpent","skillPool","skillSpent","advSpent","disGranted",
                    "luckSpent","boostSpent","disciplineSpent","cp","painState","conditionState","hlState","armorState","naturalArmor","naturalHealing","resolveReset","luckState",
                    "sanState","crankState","focusedSkillIds","focusedSkillSpec","focusedPicks","ipState","milestoneState","archPanels",
-                   "specializationNeed","specializationIds","specializationChosen","specializationLabel",
+                   "specializationNeed","specializationIds","specializationChosen","specializationLabel","originOptions","originChosen","archetypeLine",
                    "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","spellNumbers","spellModChoices","casting","tolLeft","spellcraft","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
   const failures = [];
   for (const [label, ch] of Object.entries(degenerates())){
@@ -978,7 +979,7 @@ test("migrate folds the three old specialization fields into one array (A3)", ()
     assert.equal(c.archetypeChoices.aberrations, undefined);
     assert.equal(c.archetypeChoices.subtype, undefined);
     assert.equal(c.identity.specialization, undefined);
-    assert.equal(c.meta.schemaVersion, "0.38");
+    assert.equal(c.meta.schemaVersion, "0.39");
   }
   // Idempotent: migrating twice must not empty what the first pass moved.
   assert.deepEqual([...Engine.migrate(arc).archetypeChoices.specialization],
@@ -1252,7 +1253,7 @@ test("migrate brings a 0.7 file to 0.8: conditions, damage inputs, armor fields"
   delete old.trackers.conditions; delete old.trackers.massiveLevels; delete old.trackers.witheringDamage;
   old.armor = [{ id: "kevlar-vest", integrityLoss: 3, notes: "" }, { custom: true, name: "Coat", integrityLoss: 0 }];
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.38");
+  assert.equal(old.meta.schemaVersion, "0.39");
   assert.ok(Array.isArray(old.trackers.conditions));
   assert.equal(old.trackers.massiveLevels, 0);
   assert.equal(old.trackers.witheringDamage, 0);
@@ -1332,7 +1333,7 @@ test("schema 0.13 moves the natural-advantage marker out of notes, undo history 
     { path: ["advantages"], type: "array", op: "set", before: [{ id: "favored-skill", rank: 2, notes: "natural" }] },
     { path: ["advantages"], type: "array", op: "removeAt", index: 0, item: { id: "favored-skill", rank: 1, notes: "natural" } }] }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.equal(m.advantages[0].source, "natural");
   assert.equal(m.advantages[0].notes, "", "the marker stayed in the player's notes");
   assert.equal(m.advantages[1].source, undefined);
@@ -2490,7 +2491,7 @@ test("P9b 8: roundsLeft survives migrate and a hostile file, in both passes", ()
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.gear.map(g => g.roundsLeft), [0, 0, 2, 0, 18]);
   same(Engine.migrate(JSON.parse(JSON.stringify(m))).gear, m.gear, "a round trip changed the rows");
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   // The second place: undo restores what a file's audit says, and holds it to the same numbers.
   m.audit.push({ seq: 1, date: "x", kind: "edit", label: "crafted", patch: [{ path: ["gear", 4, "roundsLeft"], type: "scalar", before: "<i>9</i>" }] });
   Engine.undoLastAction(m);
@@ -2549,7 +2550,7 @@ test("W16: migrate to 0.10 gives a catalog weapon no mods and a full magazine, k
   old.weapons = [{ id: "ads-lp9-viper", notes: "grip tape" }, { custom: true, name: "Zip gun", capacity: "4", mods: ["Scope"] },
                  { id: "ts7-bulldog", notes: "", mods: ["Laser Sight", 7], roundsSpent: "5" }];
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.deepEqual([[...m.weapons[0].mods], m.weapons[0].roundsSpent, m.weapons[0].notes], [[], 0, "grip tape"]);
   assert.equal(m.weapons[1].mods, undefined, "a custom weapon kept a mods list");
   assert.deepEqual([[...m.weapons[2].mods], m.weapons[2].roundsSpent], [["Laser Sight"], 5]);
@@ -2635,7 +2636,7 @@ test("B18: migrate() gives an older file a TAG, keeps a real one, and replaces a
   delete old.meta.id; old.meta.schemaVersion = "0.10";
   const m = Engine.migrate(old);
   assert.ok(Engine.isIntakeId(m.meta.id), "a file from before 0.11 got no TAG");
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   const kept = Engine.migrate(JSON.parse(JSON.stringify(m)));
   assert.equal(kept.meta.id, m.meta.id, "migrate() reissued a TAG a file already had");
   for (const junk of ["", "NCR-0000-0000-000O", "TAG-0000-0000-000O", "<i>x</i>", 42, null, "ncr-abcd-efgh-jkmn", "tag-abcd-efgh-jkmn"]) {
@@ -2652,7 +2653,7 @@ test("Decision 133: a 0.11 NCR- number becomes a TAG with the same twelve charac
   c.meta.id = "NCR-7K2M-Q9XD-4HNB"; c.meta.schemaVersion = "0.11";
   const m = Engine.migrate(c);
   assert.equal(m.meta.id, "TAG-7K2M-Q9XD-4HNB");
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.equal(Engine.migrate(JSON.parse(JSON.stringify(m))).meta.id, "TAG-7K2M-Q9XD-4HNB", "the carried-over TAG didn't hold");
 });
 
@@ -2769,7 +2770,7 @@ test("W41: migrate() makes every older file TAG'd, and only a real true makes on
   const old = subject();
   delete old.identity.tagless; old.meta.schemaVersion = "0.13";
   const m = Engine.migrate(old);
-  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.38"]);
+  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.39"]);
   for (const junk of ["true", 1, "yes", {}, null])
     assert.equal(Engine.migrate(Object.assign(subject(), { identity: { name: "x", tagless: junk } })).identity.tagless, false, `${JSON.stringify(junk)} made a TAGless character`);
   const t = subject(); t.identity.tagless = true;
@@ -2994,7 +2995,7 @@ test("schema 0.15: an older file keeps rolling if it rolled, and a locked one is
   const a = Engine.migrate(old(true, 15));
   assert.equal(a.creation.statMethod, "rolled");
   assert.equal(a.creation.earlierTable, true);
-  assert.equal(a.meta.schemaVersion, "0.38");
+  assert.equal(a.meta.schemaVersion, "0.39");
   const b = Engine.migrate(old(false, null));
   assert.equal(b.creation.statMethod, "flat");
   assert.equal("earlierTable" in b.creation, false, "a draft was marked as built under the earlier table");
@@ -3461,7 +3462,7 @@ test("CRANK: a schema-0.16 character with no tracker migrates to rep 0", () => {
   delete old.trackers.crank; old.meta.schemaVersion = "0.16";
   const m = Engine.migrate(old);
   assert.deepEqual(JSON.parse(JSON.stringify(m.trackers.crank)), { rep: 0, ledger: [] });
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
 });
 
 test("CRANK: crankState reads the tier at every boundary", () => {
@@ -5794,7 +5795,7 @@ test("schema 0.19: newCharacter has basePowers and optionPicks; migrate keeps wh
   delete old.archetypeChoices.basePowers; delete old.archetypeChoices.optionPicks;
   old.trackers.panel = { "blood-pool": { value: 3, max: 20 }, "sfr": { value: 1 } };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.38", {}, {}, ["sfr"]]);
+  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.39", {}, {}, ["sfr"]]);
   const junk = vampire("draugur");
   junk.archetypeChoices.basePowers = { "battleborn-instinct": "2", "hels-dread": -1, "odins-aegis": 1.7, "spectral-veil": "x", "blood-of-valhalla": 1e9, "x": null };
   junk.archetypeChoices.optionPicks = { "ancient-weapon": "blade", "code": { hunt: "the guilty", bond: 7, word: "<b>kept</b>" }, "n": 5, "a": ["blade"] };
@@ -6031,14 +6032,14 @@ test("Decision 215: migrate() 0.20 normalizes powerCp, gives a Vampire's Innate 
   old.archetypeChoices.basePowers = { "bestial-blessings": 2, "shadow-play": 1 };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.archetypeChoices.basePowers, { "shadow-play": 1 });
-  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.38", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
+  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.39", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
   // A saved Werewolf: untouched but for the stamp, its IP in an Origin power still on file.
   const w = werewolf("trueborn"); w.meta.schemaVersion = "0.19"; delete w.archetypeChoices.powerCp;
   assert.ok(Engine.placeBasePower(w, "apex-fury", 1).ok);
   assert.ok(Engine.spendIP(w, "power", "apex-fury").ok && Engine.spendIP(w, "power", "apex-fury").ok);
   w.archetypeChoices.basePowers = {};   // a 0.19 Werewolf held the kit with nothing placed
   const wm = Engine.migrate(JSON.parse(JSON.stringify(w)));
-  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.38", {}, {}, { "apex-fury": 2 }]);
+  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.39", {}, {}, { "apex-fury": 2 }]);
   // Decision 216 (PQ2): the IP is held again, at the ranks it bought, and versionCheck stops naming it.
   same(Engine.archetypePowers(wm).map(p => p.id), [...WWD().powers.filter(p => !p.origin).map(p => p.id), "apex-fury"]);
   assert.equal(Engine.archetypePowers(wm).find(p => p.id === "apex-fury").rank, 2, "the IP's two ranks");
@@ -8054,7 +8055,7 @@ test("schema 0.21: a 0.20 file's written power gets boughtWithCp false, and only
   old.meta.schemaVersion = "0.20";
   old.powers = [{ id: "pw-AAAAAAAA", custom: true, name: "Fade", uses: "", effect: "", notes: "" }, { id: "pw-BBBBBBBB", name: "Paid", boughtWithCp: true }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.38", [false, true]]);
+  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.39", [false, true]]);
   for (const v of ["yes", 1, {}, [], null, "true"]) {
     const c = Engine.migrate(Object.assign(JSON.parse(JSON.stringify(old)), { powers: [{ id: "pw-CCCCCCCC", name: "X", boughtWithCp: v }] }));
     assert.equal(c.powers[0].boughtWithCp, false, JSON.stringify(v));
@@ -8242,7 +8243,7 @@ test("Decision 217: a Major can be written in; it uses a slot, Admin needs none,
     assert.equal("custom" in e, false, JSON.stringify(v));
     assert.equal("name" in e, false);
   }
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
 });
 
 // ── P6 review fixes (Decision 217) ──────────────────────────────────────
@@ -8564,7 +8565,7 @@ test("P8b 12: house rules survive migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().houseRules.keepDamagePastZero, false);
   const old = Engine.newCharacter(); delete old.houseRules; old.meta.schemaVersion = "0.22";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   eq(m.houseRules, { keepDamagePastZero: false, training: false });
   for (const junk of ["yes", 1, [], null, "true", { keepDamagePastZero: "yes" }, { keepDamagePastZero: 1 }]) {
     const c = Engine.newCharacter(); c.houseRules = junk;
@@ -8774,13 +8775,13 @@ test("P17 8: a gained Bloodline doesn't count for a Bloodline's Majors", () => {
 
 test("P17 9: the Major's power and the gained Bloodlines survive migrate and a hostile file", () => {
   same(Engine.newCharacter().progression.specializationsGained, []);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.38");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.39");
   const ch = vMaj();
   Engine.takeMajorChoice(ch, "splice", { power: "iron-hide" });
   Engine.gainSpecialization(ch, "draugur");
   const round = Engine.migrate(clone17(ch));
   eq(round.progression, ch.progression);
-  assert.equal(round.meta.schemaVersion, "0.38");
+  assert.equal(round.meta.schemaVersion, "0.39");
   const junk = clone17(ch);
   junk.progression.milestones.major = [{ id: "splice", power: 7 }, { id: "x", power: { a: 1 } }, { id: "y", power: "" }, { id: "z", power: "<b>x</b>" }];
   junk.progression.specializationsGained = [1, {}, null, "upyr", "upyr", "strigoi", "no-such", "<img src=x>"];
@@ -9062,12 +9063,12 @@ test("P11 7: a Custom pool's max is read by the engine, and it has no Rate of Us
 
 test("P11 8: the round's count survives migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().trackers.sfr.turn, 0);
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.38");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.39");
   for (const [label, sfrVal] of [["a string", "x"], ["turn text", { spent: 2, turn: "x" }], ["negative", { turn: -3 }], ["null", null], ["fraction", { turn: 2.7 }], ["infinite", { turn: 1e999 }]]) {
     const m = Engine.migrate({ identity: { archetype: "vampire" }, trackers: { sfr: sfrVal } });
     assert.equal(typeof m.trackers.sfr.turn, "number", label);
     assert.ok(Number.isInteger(m.trackers.sfr.turn) && m.trackers.sfr.turn >= 0, `${label}: turn is ${m.trackers.sfr.turn}`);
-    same(m.meta.schemaVersion, "0.38");
+    same(m.meta.schemaVersion, "0.39");
   }
   same(Engine.migrate({ trackers: { sfr: { turn: -3 } } }).trackers.sfr.turn, 0);
   const ch = rou11(); Engine.adjustPanelTracker(ch, "sfr", 3);
@@ -10727,7 +10728,7 @@ test("L2 6 (engine): migrate to 0.30 keeps a saved type as text, shows it until 
   const old = zipGun({ type: "pistol", name: "Old iron" });
   old.meta.schemaVersion = "0.28";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.equal(m.weapons[0].type, "pistol");
   for (const k of ["category", "damageType", "range", "acc"]) assert.ok(!Object.hasOwn(m.weapons[0], k), `migrate added ${k}`);
   assert.equal(Engine.weaponLine(m, 0).typeText, "pistol");
@@ -10983,7 +10984,7 @@ test("L3 8 (engine): migrate to 0.30 keeps inUse only where it's true on a catal
   old.gear.push({ custom: true, name: "Rig", type: "tech", notes: "" }, { id: "smart-brace", qty: 1, notes: "" });
   old.meta.schemaVersion = "0.29";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.ok(m.gear.every(r => !Object.hasOwn(r, "inUse")), "migrate added inUse");
   old.gear[0].inUse = true;
   const k = Engine.migrate(JSON.parse(JSON.stringify(old)));
@@ -11146,7 +11147,7 @@ test("L2b 9 (engine): migrate to 0.31 keeps a typed rof, adds nothing, and keeps
     const old = l2bGun({ rof, loaded: "silver-rounds" });
     old.meta.schemaVersion = "0.30";
     const m = Engine.migrate(old);
-    assert.equal(m.meta.schemaVersion, "0.38");
+    assert.equal(m.meta.schemaVersion, "0.39");
     assert.equal(m.weapons[0].rof, rof);
     assert.ok(!Object.hasOwn(m.weapons[0], "rofModes"), "migrate added rofModes");
     assert.equal(m.weapons[0].loaded, "silver-rounds");
@@ -12521,7 +12522,7 @@ test("L5 6 (engine): migrate to 0.32 keeps a well-formed majors list and drops t
     return ch;
   };
   const clean = (w, a) => Engine.migrate(plain(mk(w, a)));
-  assert.equal(clean([]).meta.schemaVersion, "0.38");
+  assert.equal(clean([]).meta.schemaVersion, "0.39");
   const w = clean(["tuned-edge", ["tuned-edge", "tuned-edge"], [5, null, "nope", "custom-fit"], ["iconic-weapon"], ["tuned-edge", "weapon-expert"]]).weapons;
   assert.ok(!Object.hasOwn(w[0], "majors"), "a string");
   assert.deepEqual(w[1].majors, ["tuned-edge"], "once");
@@ -12967,7 +12968,7 @@ test("Decision 266: trackers.running round-trips through migrate(), and junk is 
   old.meta.schemaVersion = "0.32";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.trackers.running, []);
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   const junk = Engine.newCharacter();
   junk.trackers.running = ["x", { id: 3 }, { id: "iron-hide", used: 2 }, { id: "iron-hide" }, null, { id: "" }];
   same(Engine.migrate(JSON.parse(JSON.stringify(junk))).trackers.running, [{ id: "iron-hide", used: 2 }]);
@@ -13154,7 +13155,7 @@ test("Decision 267: a running entry keeps a whole used through migrate(), and ju
   ch.trackers.running = [{ id: "null-field", used: 3.7 }, { id: "a", used: -2 }, { id: "b", used: "x" }, { id: "c", used: 5000 }, { id: "d", used: NaN }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.trackers.running, [{ id: "null-field", used: 3 }, { id: "a", used: 0 }, { id: "b" }, { id: "c", used: 999 }, { id: "d" }]);
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
 });
 
 test("Decision 267: hitAnswers, resolveHit and applyHit are total on junk powers, react and silver", () => {
@@ -14630,7 +14631,7 @@ test("J2: migrate gives pools [] and keeps a file's own", () => {
   old.meta.schemaVersion = "0.34";
   delete old.archetypeChoices.writeIn.pools;
   const m = Engine.migrate(old);
-  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.38", []]);
+  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.39", []]);
   const two = writtenIn({ mechanics: ["pools"] });
   two.archetypeChoices.writeIn.pools = [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }];
   same(Engine.migrate(two).archetypeChoices.writeIn.pools, [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }]);
@@ -14975,7 +14976,7 @@ test("324: an older character opens with no listed notes, its free notes and ses
     { date: "2026-11-08", title: "The Listener", ipEarned: 6, milestonePoint: false, notes: "b" },
   ];
   const m = plain324(Engine.migrate(plain324(old)));
-  assert.equal(m.meta.schemaVersion, "0.38");
+  assert.equal(m.meta.schemaVersion, "0.39");
   assert.deepEqual(plain324(m.noteCards), []);
   assert.equal(m.notes, "Contacts");
   assert.equal(m.sessions.length, 2);
@@ -16236,7 +16237,7 @@ test("AE4: migrate keeps a well-formed modifier and In use on a written-in row, 
   };
   const good = ae4.charm(ae4.fire);
   same(run(good), good, "a well-formed row survives whole");
-  same(run(good, "0.38"), good);
+  same(run(good, "0.39"), good);
   for (const j of [{ to: "hits", amount: 2 }, { to: "th", amount: -1, domain: ["elements"] }, { to: "tn", amount: -3, discipline: ["evocation"] }, { to: "tn", amount: -1, glyph: ["Nope"] }]) {
     same(run(ae4.charm(j)), ae4.charm(j), JSON.stringify(j));
   }
@@ -16381,4 +16382,240 @@ test("AE4: nothing a character without a casting modifier shows has moved", () =
   fx.gear.forEach((l, i) => { if (JSON.stringify(l) !== JSON.stringify(now.gear[i])) diff.push(`gear.${i}`); });
   for (const k of Object.keys(fx.sample)) if (JSON.stringify(fx.sample[k]) !== JSON.stringify(now.sample[k])) diff.push(`sample.${k}`);
   assert.deepEqual(diff, [], "a number or a gear row a character shows today has moved");
+});
+
+// ── AE5 (Decision 342): the Arcanist's Origin, one choice beside its Aberrations ─────────────────────
+
+const ae5 = {
+  ch(origin, rows = [], over = {}) {
+    const ch = ae2.ch(rows);
+    if (origin !== undefined) ch.archetypeChoices.origin = origin;
+    return Object.assign(ch, over);
+  },
+  own(th = "2", over = {}) {
+    const cols = Engine.grimoire(ae2.ch()).panel.columns;
+    return Object.assign({ custom: true, [cols[0]]: "Ember Lash", [cols[2]]: "8", [cols[3]]: th, stage: "improvised", casts: 0 }, over);
+  },
+  opt: id => D.archetypes.find(a => a.id === "arcanist").origin.options.find(o => o.id === id),
+  num: (ch, ref = { index: 0 }, ctx) => Engine.spellNumbers(ch, ref, ctx),
+};
+
+test("AE5: the data holds 0411's three Origins, and their numbers match the book", () => {
+  const md = readFileSync(join(ROOT, "private/crb/0411_Arcanist.md"), "utf8");
+  const section = id => { const m = md.split(/^### /m).find(b => b.startsWith(id)); assert.ok(m, `0411 has ${id}`); return m; };
+  const book = {
+    book: { sec: section("Book"), starts: "Base + 3", ip: 25 },
+    blood: { sec: section("Blood"), starts: "Base – 2", ip: 35 },
+    bound: { sec: section("Bound"), starts: "Base Known", ip: 30 },
+  };
+  const arc = D.archetypes.find(a => a.id === "arcanist");
+  same(arc.origin.options.map(o => o.id), ["book", "blood", "bound"]);
+  for (const [id, b] of Object.entries(book)) {
+    const o = ae5.opt(id), sec = b.sec;
+    assert.ok(sec.includes(`**Starting spells:** ${b.starts}`), `${id}'s starting spells line`);
+    const adds = Number((b.starts.match(/([+–-])\s*(\d)/) || [0, "+", "0"]).slice(1).join("").replace("–", "-"));
+    assert.equal(o.startingSpells, adds, `${id}: starting spells`);
+    assert.ok(sec.includes(`**Spell Mastery:** ${b.ip} IP × TH`), `${id}'s Mastery line`);
+    assert.equal(o.masteryIpPerTH, b.ip, `${id}: Mastery IP`);
+    assert.ok(sec.includes(`“Magic is`) && sec.includes(o.motto) , `${id}: motto`);
+    assert.ok(sec.includes(o.epithet), `${id}: epithet`);
+  }
+  const bound = ae5.opt("bound"), rows = [...book.bound.sec.matchAll(/^\| (\d+) \| (\w+) \|/gm)].map(m => [Number(m[1]), m[2]]);
+  same(bound.interventions.map(i => [i.tolCost, i.name]), rows);
+  same(bound.interventions.map(i => i.tolCost), [2, 4, 6, 8, 10]);
+  assert.equal(ae5.opt("book").grants[0].amount, 1);
+  assert.equal(ae5.opt("blood").grants[0].amount, -1);
+  assert.ok(md.includes("**Improvised spells:** TH + 1") && md.includes("**Improvised spells:** TH - 1"));
+  for (const id of ["book", "blood", "bound"]) assert.ok(md.includes(ae5.opt(id).features[0].text.split(".")[0].slice(0, 30)), `${id}'s first feature is the book's`);
+});
+
+test("AE5: setOrigin stores one Origin and refuses the rest", () => {
+  const ch = ae5.ch();
+  same(Engine.setOrigin(ch, "book"), { ok: true, origin: "book", name: "Book" });
+  assert.equal(ch.archetypeChoices.origin, "book");
+  same(Engine.setOrigin(ch, null), { ok: true, origin: null, name: "" });
+  assert.ok(!("origin" in ch.archetypeChoices), "null clears it");
+  for (const bad of ["nope", 7, {}, undefined, ["book"], ""]) {
+    const before = JSON.stringify(ch);
+    same(Engine.setOrigin(ch, bad), { ok: false, why: "Pick from the list." });
+    assert.equal(JSON.stringify(ch), before, `a refusal writes nothing (${JSON.stringify(bad)})`);
+  }
+  const vamp = Engine.migrate({ identity: { archetype: "vampire" } });
+  assert.equal(Engine.originOptions(vamp), null);
+  same(Engine.setOrigin(vamp, "book"), { ok: false, why: "This archetype has no Origin." });
+  assert.ok(!("origin" in vamp.archetypeChoices));
+  const orphan = ae5.ch("retired", ["firebolt"]);
+  same(Engine.originChosen(orphan), { id: "retired", name: "retired", missing: true });
+  assert.match(Engine.archetypeLine(orphan), /^retired/, "an orphan shows its id, as a specialization's does");
+  assert.ok(Engine.versionCheck(orphan).some(m => /Origin/.test(typeof m === "string" ? m : m.msg || JSON.stringify(m))), "an orphan is reported on load");
+  const spy = JSON.parse(JSON.stringify(ae5.opt("book")));
+  spy.id = "spy"; spy.name = "Spy"; spy.grants = [{ type: "spellMod", to: "th", amount: 5, stage: ["improvised"] }];
+  const arc = D.archetypes.find(a => a.id === "arcanist");
+  arc.origin.options.push(spy);
+  try {
+    const o = ae5.ch("gone", [], {}); o.archetypeChoices.rolls.x = 1;
+    o.panelData.grimoire = [ae5.own("2")];
+    assert.equal(ae5.num(o).th, 2, "an orphan's id reads no grants");
+    const real = ae5.ch("spy", []); real.panelData.grimoire = [ae5.own("2")];
+    assert.equal(ae5.num(real).th, 7, "a held Origin's grants do count");
+  } finally { arc.origin.options.pop(); }
+});
+
+test("AE5: Book and Blood move an Improvised spell's TH, and nothing else's", () => {
+  const withRows = (origin, rows) => ae5.ch(origin, rows);
+  const read = (origin, th) => ae5.num(withRows(origin, [ae5.own(th)]));
+  const b = read("book", "2");
+  assert.equal(b.th, 3);
+  same(b.sources.find(s => s.on === "th"), { kind: "spellMod", on: "th", amount: 1, from: "Book" });
+  assert.equal(read("blood", "2").th, 1);
+  assert.equal(read("bound", "2").th, 2);
+  assert.equal(read(undefined, "2").th, 2);
+  const low = read("blood", "1");
+  assert.equal(low.th, 1);
+  same(low.floors, [{ on: "th", kind: "min", at: 1, by: 1 }]);
+  // Beyond the pool: Book on TH 3 with Evocation 3
+  const probe = withRows("book", []); probe.archetypeChoices.disciplines = { evocation: 3 };
+  const pool = Engine.castingPool(probe).rolls;
+  assert.ok(pool >= 1, "Evocation bought gives a pool");
+  const deep = withRows("book", [ae5.own(String(pool))]); deep.archetypeChoices.disciplines = { evocation: 3 };
+  assert.equal(Engine.grimoire(deep).lines[0].numbers.th, pool + 1);
+  assert.ok(Engine.grimoire(deep).lines[0].numbers.th > pool, "Book's +1 puts a spell at the pool's edge past it");
+  assert.equal(Engine.grimoire(deep).lines[0].beyondPool, true, "an own row past the pool is marked, as a book row is (Ken's answer, PR 472)");
+  const under = withRows("book", [ae5.own(String(pool - 1))]); under.archetypeChoices.disciplines = { evocation: 3 };
+  same([Engine.grimoire(under).lines[0].numbers.th, Engine.grimoire(under).lines[0].beyondPool], [pool, false]);
+  const noBook = withRows(undefined, [ae5.own(String(pool))]); noBook.archetypeChoices.disciplines = { evocation: 3 };
+  assert.equal(Engine.grimoire(noBook).lines[0].beyondPool, false, "without the Origin the typed TH is at the pool");
+  const inscribed = withRows("book", [ae5.own(String(pool), { [Engine.grimoire(deep).panel.columns[1]]: "Enchantment" })]); inscribed.archetypeChoices.disciplines = { evocation: 3 };
+  assert.equal(Engine.grimoire(inscribed).lines[0].beyondPool, false, "an inscribed form has no pool to be past (Decision 136)");
+  // a book spell and a Known own row never move
+  const fb = withRows("book", ["firebolt", ae5.own("2", { stage: "known" })]);
+  const plain = withRows(undefined, ["firebolt", ae5.own("2", { stage: "known" })]);
+  for (const i of [0, 1]) for (const o of ["book", "blood"]) {
+    const x = withRows(o, JSON.parse(JSON.stringify(plain.panelData.grimoire)));
+    same(ae5.num(x, { index: i }).th, ae5.num(plain, { index: i }).th, `row ${i} under ${o}`);
+  }
+  assert.equal(ae5.num(fb, { index: 0 }).sources.length, 0);
+  // Something else, and formalizing's goal
+  assert.equal(ae5.num(fb, { tn: 8, th: 2, stage: "improvised" }).th, 3);
+  assert.equal(ae5.num(plain, { tn: 8, th: 2, stage: "improvised" }).th, 2);
+  const book = withRows("book", [ae5.own("2")]);
+  const f = Engine.grimoire(book).lines[0].formalizing;
+  assert.equal(f.goal, D.spellcraftRules.formalizing.castsPerTH * 2, "the goal reads the typed TH (AEQ12)");
+});
+
+test("AE5: Mastery costs the Origin's IP × TH", () => {
+  const th = Engine.spellNumbers(ae5.ch(undefined, ["firebolt"]), { index: 0 }).printedTH;
+  assert.equal(th, 2, "Firebolt is TH 2");
+  const price = o => Engine.grimoire(ae5.ch(o, ["firebolt"])).lines[0].masteryCost;
+  assert.deepEqual([price("book"), price("blood"), price("bound"), price(undefined)], [50, 70, 60, 60]);
+  assert.equal(price("retired"), 60, "an orphan is the data's price");
+  for (const [o, n] of [["book", 50], ["blood", 70], ["bound", 60]]) {
+    const ch = ae5.ch(o, ["firebolt"]);
+    assert.equal(Engine.ipCost(ch, "spell", "firebolt").cost, n, `ipCost under ${o}`);
+  }
+  assert.match(Engine.grimoire(ae5.ch("book", ["firebolt"])).masteryText, /costs 25 IP × its TH/);
+  assert.match(Engine.grimoire(ae5.ch(undefined, ["firebolt"])).masteryText, /costs 30 IP × its TH/);
+  withData(ae5.opt("book"), "masteryIpPerTH", 0, () => assert.equal(price("book"), 60, "a price under 1 is the data's"));
+  withData(ae5.opt("book"), "masteryIpPerTH", "9", () => assert.equal(price("book"), 60, "a string is no price"));
+});
+
+test("AE5: the starting count adds the Origin's, never below 0", () => {
+  const street = (o, roll) => { const ch = ae5.ch(o, []); ch.archetypeChoices.rolls.startingSpells = roll; return ch; };
+  const st = Engine.startingSpells(street(undefined, 2));
+  assert.deepEqual([st.base, st.roll, st.count, st.origin], [1, 2, 3, null]);
+  const count = (o, r) => Engine.startingSpells(street(o, r)).count;
+  assert.deepEqual([count("book", 2), count("blood", 2), count("bound", 2)], [6, 1, 3]);
+  assert.equal(count("blood", 0), 0, "1 + 0 - 2 is held at 0");
+  same(Engine.startingSpells(street("book", 2)).origin, { name: "Book", adds: 3 });
+  const four = street("book", 2); four.panelData.grimoire = ["firebolt", "dart", "spark", "bolt"].map(x => ({ spellId: x, stage: "known", notes: "" }))
+    .filter(r => D.spells.some(s => s.id === r.spellId));
+  const n = four.panelData.grimoire.length;
+  assert.ok(n >= 2, "enough book spells to pick");
+  four.archetypeChoices.origin = "blood";
+  assert.equal(Engine.grimoire(four).lines.length, n, "choosing an Origin removes no spell (AEQ49)");
+  const errs = Engine.validate("character-points", four).filter(i => i.level === "error").map(i => i.msg);
+  assert.ok(errs.some(m => /^Too many starting spells \(\d+\/1\)\.$/.test(m)), `the count is the error: ${errs}`);
+  assert.equal(Engine.grimoire(four).lines.length, n, "validate removes none");
+});
+
+test("AE5: migrate keeps an Origin and drops junk", () => {
+  const file = origin => { const c = JSON.parse(JSON.stringify(ae5.ch(undefined, []))); c.meta.schemaVersion = "0.38"; if (origin !== undefined) c.archetypeChoices.origin = origin; return c; };
+  const out = o => Engine.migrate(file(o)).archetypeChoices;
+  assert.equal(out("book").origin, "book");
+  for (const junk of ["", 7, {}, ["book"], null, true]) assert.ok(!("origin" in out(junk)), `${JSON.stringify(junk)} goes`);
+  assert.ok(!("origin" in out(undefined)));
+  const orph = Engine.migrate(file("retired-origin"));
+  assert.equal(orph.archetypeChoices.origin, "retired-origin", "an id the data dropped is kept");
+  assert.equal(Engine.originChosen(orph).missing, true);
+  const once = Engine.migrate(file("blood"));
+  same(Engine.migrate(JSON.parse(JSON.stringify(once))).archetypeChoices, once.archetypeChoices, "idempotent");
+  assert.equal(once.meta.schemaVersion, "0.39");
+});
+
+test("AE5: the Origin readers and writers are total", () => {
+  const junkOrigins = [undefined, null, "", 7, {}, [], ["book"], true, "__proto__", "constructor", "x".repeat(500)];
+  const chars = [ae5.ch("book"), Engine.newCharacter(), Engine.migrate({}), {}, null, undefined, 5, "x", { archetypeChoices: 7 }, { archetypeChoices: null, identity: { archetype: "arcanist" } },
+    { identity: { archetype: "arcanist" }, archetypeChoices: [] }];
+  for (const origin of junkOrigins) { const c = ae5.ch(); c.archetypeChoices.origin = origin; chars.push(c); }
+  const mine = [c => Engine.originOptions(c), c => Engine.originChosen(c), c => Engine.archetypeLine(c), c => Engine.setOrigin(c, "book"), c => Engine.setOrigin(c, null), c => Engine.setOrigin(c, {}), c => Engine.originChanges(c)];
+  const fns = [...mine, c => Engine.startingSpells(c), c => Engine.grimoire(c), c => Engine.validate("archetype", c), c => Engine.versionCheck(c),
+    c => Engine.spellNumbers(c, { tn: 8, th: 2, stage: "improvised" })];
+  const copy = c => c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : c;
+  for (const c of chars) for (const fn of mine) assert.doesNotThrow(() => fn(copy(c)), `one of the Origin functions threw on ${JSON.stringify(c)}`);
+  for (const c of chars.filter(x => x && x.meta)) for (const fn of fns) assert.doesNotThrow(() => fn(copy(c)), `a reader threw on ${JSON.stringify(c.archetypeChoices.origin)}`);
+  for (const junk of [undefined, null, 7, "x", [], {}, { startingSpells: "3", masteryIpPerTH: "x", grants: 7, features: 7 }, { grants: [null, 7, { type: "spellMod" }] }]) assert.doesNotThrow(() => Engine.originChanges(junk));
+  // an archetype whose origin block holds junk options
+  const arc = D.archetypes.find(a => a.id === "arcanist"), real = arc.origin;
+  try {
+    for (const block of [null, 7, "x", [], {}, { options: 7 }, { options: [null, 7, "x", {}, { id: 7 }, { id: "" }, { id: "ok", name: 7, startingSpells: "x", masteryIpPerTH: -1, grants: "x" }] }]) {
+      arc.origin = block;
+      for (const o of ["ok", "book", 7]) {
+        const c = ae5.ch(o, ["firebolt"]);
+        for (const fn of fns) assert.doesNotThrow(() => fn(JSON.parse(JSON.stringify(c))), JSON.stringify(block));
+      }
+    }
+  } finally { arc.origin = real; }
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "arcanist" } })).length, 3);
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "professional" } })), null);
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "werewolf" } })), null, "the Werewolf's Origin is its specialization, with no block");
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "custom" } })), null);
+});
+
+test("AE5: an Origin reaches only the spell reader", () => {
+  const bare = ae5.ch(undefined, ["firebolt"]);
+  const withBook = ae5.ch("book", ["firebolt"]);
+  bare.archetypeChoices.specialization = withBook.archetypeChoices.specialization = ["arcane-fortitude"];
+  for (const k of Object.keys(Engine.derived(bare))) assert.equal(JSON.stringify(Engine.derived(withBook)[k]), JSON.stringify(Engine.derived(bare)[k]), `derived ${k}`);
+  same(Engine.movement(withBook), Engine.movement(bare));
+  for (const id of Object.keys(bare.skills)) same(Engine.skillLine(withBook, id), Engine.skillLine(bare, id), id);
+  for (let i = 0; i < bare.weapons.length; i++) same(Engine.weaponLine(withBook, i), Engine.weaponLine(bare, i));
+  same(Engine.naturalArmor(withBook, []), Engine.naturalArmor(bare, []));
+  assert.equal(Engine.spellNumbers(withBook, { index: 0 }).th, Engine.spellNumbers(bare, { index: 0 }).th, "a book spell is not Improvised");
+});
+
+test("AE5: nothing a character without an Origin shows has moved", () => {
+  const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae5-snapshot.fixture.json"), "utf8"));
+  const now = JSON.parse(JSON.stringify(takeSnapshot5(Engine, D)));
+  assert.ok(Object.keys(fx.derived).length >= 20 && Object.keys(fx.spells).length > 400);
+  const diff = [];
+  for (const part of ["derived", "starting", "spells"]) for (const k of Object.keys(fx[part])) if (JSON.stringify(fx[part][k]) !== JSON.stringify(now[part][k])) diff.push(`${part}.${k}`);
+  assert.deepEqual(diff, [], "a number a character without an Origin shows has moved");
+});
+
+test("AE5: no archetype or Origin id is named in the code (Decision 135)", () => {
+  for (const file of ["src/engine/engine.js", ...readdirSync(join(ROOT, "src/ui")).map(f => `src/ui/${f}`)]) {
+    const src = readFileSync(join(ROOT, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    for (const id of ["blood", "bound"]) assert.doesNotMatch(src, new RegExp(`["'\`]${id}["'\`]`), `${file} names the Origin "${id}"`);
+    assert.doesNotMatch(src, /(?:\bid|\borigin|\bOrigin)\W{0,6}["']book["']/, `${file} names the Origin "book"`);   // "book" is also what a numbers line calls the printed number
+  }
+});
+
+test("AE5: a Custom archetype that uses magic, and a Werewolf, are never asked for an Origin", () => {
+  const custom = Engine.migrate({ identity: { archetype: "custom" }, archetypeChoices: { writeIn: { mechanics: ["magic"] } } });
+  assert.equal(Engine.originOptions(custom), null);
+  const wolf = Engine.migrate({ identity: { archetype: "werewolf" }, archetypeChoices: { specialization: ["forge-fang"] } });   // its Origin is its specialization, and chosen
+  for (const c of [custom, wolf]) {
+    assert.ok(!Engine.validate("archetype", c).some(i => /Origin/.test(i.msg)));
+    same(Engine.setOrigin(c, "book"), { ok: false, why: "This archetype has no Origin." });
+  }
 });

@@ -1690,6 +1690,15 @@ function optionPowersHtml(o){
 // A specialization's named features (a Werewolf Origin's Shifting, Refuel
 // and Need), each "Name: text" on its own line, escaped for a .desc block.
 const optionFeatures = o => (o && Array.isArray(o.features) ? o.features : []).filter(f=>f && f.name && f.text);
+// Decision 342: an Origin's body for the wizard's pick and the Character tab's block: what it changes (computed from
+// its numbers), its features in the book's words, and Bound's interventions as a small table (cost, name, effect).
+function originBodyHtml(o){
+  const changes = Engine.originChanges(o), iv = Array.isArray(o && o.interventions) ? o.interventions.filter(i=>i && i.name) : [];
+  return (changes.length ? `<div class="desc"${mechAttr()}><b>What it changes:</b> ${esc(changes.join(" · "))}</div>` : "")
+    + optionFeatures(o).map(f=>`<div class="desc"${mechAttr()}><b>${esc(f.name)}:</b> ${esc(f.text)}</div>`).join("")
+    + (iv.length ? `<table class="ref origin-table"><thead><tr><th>TOL cost</th><th>Intervention</th><th>Effect</th></tr></thead><tbody>${
+        iv.map(i=>`<tr><td class="num">${esc(i.tolCost)}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.effect||"")}</td></tr>`).join("")}</tbody></table>` : "");
+}
 const optionFeaturesText = o => optionFeatures(o).map(f=>`\n${esc(f.name)}: ${esc(f.text)}`).join("");
 
 function issuesHtml(list){

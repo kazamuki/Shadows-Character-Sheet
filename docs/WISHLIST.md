@@ -1108,9 +1108,19 @@ A GM who wants to post jobs, see which the crew has taken and keep the ones nobo
 
 Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other sheet smoke files: one `boot()` parses the 2.7 MB page in under a second, so the time goes into drawing the sheet again and again. Find what each test redraws, fix the setup without dropping a check, and re-time with `npm run test:time`. Decision 321 split the six slowest files in two as a first cut and left this open.
 
+**W187 — Master your own Known spells.** *Ken + Claude, from AE5's order (AEQ50), 2026-12-11 · 💡 · Rule or shape*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md), after AE6
+
+A Known spell you typed in yourself has no Master button: the IP journal keys Mastery by `spellId`, and an own row has none. Mastery that survives reordering and removing rows needs an id minted on own rows, which is a shape of its own, and AE6's builder is giving own spells structured numbers anyway. Then Mastery's price reads the typed TH (and the Origin's IP, Decision 342), and the row's TH comes down by one as a book spell's does.
+
+**W188 — An own spell's top line shows its adjusted TN and TH.** *Ken, on AE5's review (PR #472, [his answer](https://github.com/kazamuki/Shadows-Character-Sheet/pull/472#issuecomment-7636933564)), 2026-12-11 · 💡 · Fix*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
+
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W187.** Everything above is open. What was built is in
+- **Next free number: W189.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

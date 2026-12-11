@@ -279,6 +279,15 @@ input[type="text"].trk-amt:focus-visible{outline:2px solid var(--cyan); outline-
 .pick{background:var(--panel); border:1px solid var(--frame); border-radius:5px; padding:12px 14px; margin-bottom:10px}
 .pick.selected{border-color:var(--green)}
 .pick.folded{padding:8px 14px; margin-bottom:6px}
+/* an archetype's Origin (Decision 342): the one-time ask, and a card's motto and table */
+.origin-ask{margin:10px 0 14px}
+.origin-ask-row{display:flex; flex-wrap:wrap; gap:8px}
+.origin-opt{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; max-width:100%}
+.origin-opt small{font-weight:400; color:var(--dim)}
+.origin-motto{margin:4px 0}
+.origin-table{margin-top:8px; width:100%}
+.origin-table th,.origin-table td{text-align:left; vertical-align:top}
+.origin-table td.num{text-align:left}
 .spec-fold{margin-bottom:10px}
 .cp-count{font-family:var(--mono); font-size:.74rem; color:var(--dim); margin:4px 0}
 .cp-fold{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:8px 0 10px}

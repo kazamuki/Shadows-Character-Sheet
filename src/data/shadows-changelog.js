@@ -2,10 +2,11 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.95.0",
+    "version": "0.96.0",
     "date": null,
     "intro": [],
     "items": [
+      "**How magic found you.** A new Arcanist chooses an Origin, Book, Blood or Bound, and the sheet counts what it changes: your starting spells, an Improvised spell's Threshold, and what Mastery costs. An Arcanist made before this can choose theirs once, on the Character tab. A spell of your own whose Threshold is past your pool now says **Beyond your pool**, as the book's spells do.",
       "**Your own gear can change your casting.** Write in a charm or a focus on Loadout, say what it lowers or adds and for which spells, and while it's in use your spells read it. The book has no casting gear yet, so what it does is your table's call.",
       "**An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known.",
       "**A Mastered spell says where its TH came from.** Open its card to see the book's number and what changed it.",
