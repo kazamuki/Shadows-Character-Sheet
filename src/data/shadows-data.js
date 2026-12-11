@@ -4209,6 +4209,7 @@ window.SHADOWS_DATA = {
       "packIn": "{name} imported: {n} entries.", "packIn1": "{name} imported: 1 entry." },
     "msPlate": { "lineIp": "+{n} IP", "lineMp": "+{n} MP", "untitled": "{date}", "minorTitle": "Minor Milestone", "majorTitle": "Major Milestone", "left": "{n} to pick", "choose": "Choose", "minorReady": "Minor Milestone ready", "majorReady": "Major Milestone ready" },
     "termLightPenalty": "Attacks against targets in {name} areas take {n}.",
+    "gearSpellNote": "The book prints no casting gear yet. What this does is your table's call.",
     "termLightNone": "Attacks against targets in {name} areas take no penalty.",
     "termPainPenalties": "{s} Skill checks · {e} Essence dice · {b}% Breaker",
     "termMilestoneSession": "Every session you play earns {n}.",
@@ -6182,7 +6183,7 @@ window.SHADOWS_DATA = {
      glyph + TN/TH/range/type/target/effect/duration/defending/overflow/tags);
      `spellTiers` documents the TN/TH per tier; `spellcraftRules` documents the roll, the five
      outcomes, Concentration, Sovereign Soul, Charging and the Known/Mastered
-     progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision N; `overflowX` holds the X a cast generates, +`perHit` per net Hit past TH and +`perTen` per 10, a 10 counting when the spell `works` (Manifest or Overflow) or only `pastTH`, which `Engine.spellcraft` reads, Decision 340) -- the same role `armorRules` plays, since
+     progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision 339; `overflowX` holds the X a cast generates, +`perHit` per net Hit past TH and +`perTen` per 10, a 10 counting when the spell `works` (Manifest or Overflow) or only `pastTH`, which `Engine.spellcraft` reads, Decision 340) -- the same role `armorRules` plays, since
      per Decision 11 the app never rolls dice and nothing here executes. Origins
      (Book/Blood/Bound) are deliberately NOT here: they're the Arcanist subtype
      question, still blocked on the archetype four-way comparison (STATE.md §3).

@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.37";
+  const SCHEMA_VERSION = "0.38";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -1250,7 +1250,7 @@ const Engine = (() => {
   // source with no `kind`, so a `skillsFromPick` on gear reads as none. traitGrants() and naturalArmor() read
   // grantSources() and never see these: gear reaches only a Skill's row and a weapon's line. Total.
   const goodWhole = n => typeof n==="number" && Number.isInteger(n) && n>=1;
-  // A well-formed `spellMod` (Decision N): `to` is tn, th or hits; `amount` is a whole number, not 0, negative allowed;
+  // A well-formed `spellMod` (Decision 339): `to` is tn, th or hits; `amount` is a whole number, not 0, negative allowed;
   // `domain`, `glyph`, `discipline` and `stage` are optional non-empty lists of non-empty strings; no other key.
   // spellNumbers() and wornGrant() share this, so gear can't carry one the reader would ignore.
   const SPELL_MOD_KEYS = ["type", "to", "amount", "domain", "glyph", "discipline", "stage"];
@@ -1259,8 +1259,30 @@ const Engine = (() => {
     && typeof g.amount==="number" && Number.isInteger(g.amount) && g.amount!==0
     && Object.keys(g).every(k=>SPELL_MOD_KEYS.includes(k))
     && SPELL_MOD_FILTERS.every(k=>g[k]===undefined || (Array.isArray(g[k]) && g[k].length>0 && g[k].every(v=>typeof v==="string" && v)));
+  // The one casting modifier a written-in gear row may carry (Decision 341): `{ to, amount }` and at most one of
+  // `domain`, `glyph` or `discipline`, a list of exactly one string. The sign is the writer's rule (Decision 341):
+  // negative for tn and th, positive for hits. Whether the filter's value is in the data is not checked: an unknown
+  // value matches no spell, and a filter that can't be read is a malformed modifier, never "every spell".
+  // gearSpellModOk() is what migrate(), wornGrants(), setInUse() and gearLine() all ask.
+  const GEAR_SPELL_FILTERS = ["domain", "glyph", "discipline"];
+  const gearSpellModOk = m => isPlainObj(m) && Object.keys(m).every(k=>k==="to" || k==="amount" || GEAR_SPELL_FILTERS.includes(k))
+    && spellModOk(Object.assign({ type:"spellMod" }, m))
+    && (m.to==="hits" ? m.amount>0 : m.amount<0)
+    && GEAR_SPELL_FILTERS.filter(k=>m[k]!==undefined).every(k=>m[k].length===1)
+    && GEAR_SPELL_FILTERS.filter(k=>m[k]!==undefined).length<=1;
+  // The same modifier, rebuilt from its parts, so nothing but those parts is ever kept or handed on.
+  const gearSpellModCopy = m => {
+    const out = { to:m.to, amount:m.amount }, k = GEAR_SPELL_FILTERS.find(x=>m[x]!==undefined);
+    if (k) out[k] = [m[k][0]];
+    return out;
+  };
+  // A gear row you wrote in (Decision 121): custom, or with no catalog id. setInUse, migrate and gearLine agree on it.
+  const writtenGear = e => isPlainObj(e) && (!!e.custom || typeof e.id!=="string");
+  const UNNAMED_GEAR = "Unnamed gear";
   const wornGrant = g => isPlainObj(g) && ((g.type==="checkMod" && Array.isArray(g.skills) && goodWhole(g.amount))
     || (g.type==="weaponBonus" && goodWhole(g.amount)) || spellModOk(g));
+  // A written-in gear row in use with a well-formed `spellMod` gives that and nothing else (Decision 341), so it
+  // reaches spellNumbers() and no Skill's check and no weapon's line.
   function wornGrants(ch){
     const out = [];
     const take = (def, from, index) => {
@@ -1272,12 +1294,24 @@ const Engine = (() => {
       if (isPlainObj(e) && !e.custom && e.worn===true && e.scrapped!==true) take(armorDefById(e.id), "armor", index);
     });
     listOf(ch, "gear").forEach((e, index)=>{
-      if (isPlainObj(e) && !e.custom && e.inUse===true) take(equipmentById(e.id), "gear", index);
+      if (!isPlainObj(e) || e.inUse!==true) return;
+      if (writtenGear(e)){
+        if (gearSpellModOk(e.spellMod)) out.push({ def: { name: txt(e.name) || UNNAMED_GEAR, grants: [Object.assign({ type:"spellMod" }, gearSpellModCopy(e.spellMod))] }, rank: 1, from: "gear", index });
+      } else take(equipmentById(e.id), "gear", index);
     });
     return out;
   }
   // What an entry's well-formed gear grants say, as the sheet words them (Decision 248): "+2 to Interface checks",
-  // "+2 ACC with SMART Link weapons", "+2 damage with energy weapons". Empty for an entry with none.
+  // "+2 ACC with SMART Link weapons", "+2 damage with energy weapons", and a spellMod's (Decision 341): "TN −1 on Fire
+  // spells", "+2 Hits on Evocation spells". Empty for an entry with none.
+  const signedNum = n => (n<0 ? "−" : "+") + Math.abs(n);
+  function spellModWords(g){
+    const ch = spellModChoices();
+    const named = (k, v) => { const c = (ch[k]||[]).find(x=>x.id===v); return c ? c.name : String(v); };
+    const on = ["stage", "domain", "glyph", "discipline"].filter(k=>g[k]!==undefined).map(k=>joinList(g[k].map(v=>k==="stage" ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : named(k, v)), "or"));
+    const what = g.to==="hits" ? `${signedNum(g.amount)} ${Math.abs(g.amount)===1 ? "Hit" : "Hits"}` : `${g.to==="tn" ? "TN" : "TH"} ${signedNum(g.amount)}`;
+    return `${what} on ${on.length ? on.join(" ") + " spells" : "every spell"}`;
+  }
   function givesOf(def){
     if (!isPlainObj(def) || !Array.isArray(def.grants)) return [];
     return def.grants.filter(wornGrant).map(g=>{
@@ -1285,6 +1319,7 @@ const Engine = (() => {
         const names = g.skills.map(id=>{ const sk = skillById(id); return sk ? txt(sk.name) : ""; }).filter(Boolean);
         return names.length ? `+${g.amount} to ${joinList(names, "and")} checks` : null;
       }
+      if (g.type==="spellMod") return spellModWords(g);
       if (g.to!=="acc" && g.to!=="damage") return null;
       const kinds = [g.class, g.feature].filter(v=>typeof v==="string" && v);
       if (!kinds.length || (g.class!==undefined && !BONUS_CLASSES.includes(g.class))) return null;
@@ -3050,7 +3085,12 @@ const Engine = (() => {
     const e = listOf(ch, "gear")[index];
     if (!e || typeof e!=="object") return null;
     const notes = typeof e.notes==="string" ? e.notes : "";
-    if (e.custom || !e.id) return { index, custom:true, name:String(e.name||""), type:String(e.type||""), notes };
+    if (e.custom || !e.id){
+      // Decision 341: a written-in row may carry one casting modifier, and be In use only with it.
+      const mod = gearSpellModOk(e.spellMod) ? gearSpellModCopy(e.spellMod) : null;
+      return { index, custom:true, name:String(e.name||""), type:String(e.type||""), notes, spellMod:mod,
+               gives: mod ? givesOf({ grants:[Object.assign({ type:"spellMod" }, mod)] }) : [], inUse: !!mod && e.inUse===true };
+    }
     const def = equipmentById(e.id);
     if (!def) return { index, missing:true, name:String(e.id), notes, qty: nonNegInt(e.qty) };
     const part = isPartMag(e);
@@ -3142,14 +3182,70 @@ const Engine = (() => {
     return { ok:true };
   }
   // Decision 248: a gear row whose entry carries `grants` is either in use or carried. On writes `inUse: true`, off
-  // deletes the key; a written-in row and an entry with nothing to switch on are refused, and a refusal writes nothing.
+  // deletes the key; an entry with nothing to switch on is refused, and a refusal writes nothing. A written-in row can
+  // be In use only while it carries a well-formed `spellMod` (Decision 341).
   function setInUse(ch, index, on){
     const e = listOf(ch, "gear")[index];
     if (!isPlainObj(e)) return { ok:false, why:"That isn't on the sheet." };
+    if (writtenGear(e)){
+      if (!gearSpellModOk(e.spellMod)) return { ok:false, why:"This has nothing to switch on." };
+      if (on) e.inUse = true; else delete e.inUse;
+      return { ok:true, name:txt(e.name) || UNNAMED_GEAR };
+    }
     const def = !e.custom && typeof e.id==="string" ? equipmentById(e.id) : null;
     if (!def || !Array.isArray(def.grants) || !def.grants.some(wornGrant)) return { ok:false, why:"This has nothing to switch on." };
     if (on) e.inUse = true; else delete e.inUse;
     return { ok:true, name:def.name };
+  }
+  // What a written-in row's Spellcasting picks can name (Decision 341), read from the data: the Domains, the Glyph
+  // words in Domain order, and the forms' Disciplines with the names the Arcanist's list gives them. Total.
+  function spellModChoices(){
+    const out = { domain:[], glyph:[], discipline:[] };
+    try {
+      for (const d of Array.isArray(D().domains) ? D().domains : []){
+        if (!isPlainObj(d) || typeof d.id!=="string" || !d.id) continue;
+        out.domain.push({ id:d.id, name:txt(d.name) || d.id });
+        for (const w of Array.isArray(d.glyphs) ? d.glyphs : []) if (typeof w==="string" && w) out.glyph.push({ id:w, name:w, domain:d.id });
+      }
+      const named = ((D().archetypes||[]).map(a=>a && a.coreMechanic && a.coreMechanic.disciplines).find(x=>x && Array.isArray(x.list))||{}).list || [];
+      const forms = ((D().spellcraftRules||{}).forms||{}).disciplines;
+      for (const id of Array.isArray(forms) ? forms : []){
+        if (typeof id!=="string" || !id) continue;
+        const n = named.find(x=>x && x.id===id);
+        out.discipline.push({ id, name: n && txt(n.name) ? n.name : id });
+      }
+    } catch (e) { /* total */ }
+    return out;
+  }
+  // Decision 341: set, change or clear the one casting modifier on a row you wrote in. `mod` is { to, amount, on }:
+  // `to` tn, th or hits; `amount` the size, a whole number from 1, typed positive (the sign is stored here: tn and th
+  // down, hits up); `on` "" for any spell, or "domain:<id>", "glyph:<word>" or "discipline:<id>". `null` clears it,
+  // and In use with it. A first modifier on a row ticks In use (you wrote it in to use it); later changes leave the
+  // box as it is. A refusal writes nothing.
+  function setGearSpellMod(ch, index, mod){
+    const e = listOf(ch, "gear")[index];
+    if (!isPlainObj(e)) return { ok:false, why:"That isn't on the sheet." };
+    if (!writtenGear(e)) return { ok:false, why:"Only gear you wrote in can be changed here." };
+    if (mod===null){ delete e.spellMod; delete e.inUse; return { ok:true, spellMod:null, inUse:false }; }
+    if (!isPlainObj(mod) || !["tn", "th", "hits"].includes(mod.to)) return { ok:false, why:"Pick TN, TH or Hits." };
+    const amount = typeof mod.amount==="string" ? (/^\s*\d+\s*$/.test(mod.amount) ? parseInt(mod.amount, 10) : NaN) : mod.amount;
+    if (typeof amount!=="number" || !Number.isSafeInteger(amount) || amount<1) return { ok:false, why:"How much is a whole number, 1 or more." };
+    const on = mod.on===undefined || mod.on===null ? "" : mod.on;
+    let filter = null;
+    if (typeof on!=="string") return { ok:false, why:"Pick from the list." };
+    if (on!==""){
+      const at = on.indexOf(":"), kind = at<0 ? "" : on.slice(0, at), value = at<0 ? "" : on.slice(at + 1);
+      const list = GEAR_SPELL_FILTERS.includes(kind) ? spellModChoices()[kind] : null;
+      if (!list || !list.some(c=>c.id===value)) return { ok:false, why:"Pick from the list." };
+      filter = [kind, [value]];
+    }
+    const had = gearSpellModOk(e.spellMod);
+    const next = { to:mod.to, amount: mod.to==="hits" ? amount : -amount };
+    if (filter) next[filter[0]] = filter[1];
+    e.spellMod = next;
+    if (!had) e.inUse = true;
+    if (e.inUse!==true) delete e.inUse;
+    return { ok:true, spellMod:gearSpellModCopy(next), inUse:e.inUse===true };
   }
 
   // Which upgrades a piece can take, and why not when it can't (Gear: one mod
@@ -4542,7 +4638,7 @@ const Engine = (() => {
     return { discipline:id, name: named ? named.name : String(id||""), live, only: spellForms(s).length===1,
              th: typeof th==="number" ? th : null, time: live ? null : ((row.minTime||{})[id] || null) };
   }
-  // ── A spell's numbers (Decision N) ──
+  // ── A spell's numbers (Decision 339) ──
   // The one place a spell's TN, TH and bonus Hits are worked out. TN: the printed TN, plus each matching `spellMod`,
   // less Charging's turns, then held to the data's `floors.tn`. TH: the form's TH, plus each matching `spellMod` and
   // the Sovereign Soul's, then held at `floors.th` (a form's own floor, by key, from the data), and only then
@@ -6451,7 +6547,14 @@ const Engine = (() => {
     // (custom:true). Every row from before is typed text, so it's tagged
     // custom, never matched to a catalog name, as the 0.6 step did weapons.
     c.gear = (Array.isArray(c.gear) ? c.gear : []).filter(g=>g && typeof g==="object").map(g=>{
-      if (g.custom || typeof g.id!=="string"){ g.custom = true; delete g.inUse; return g; }
+      if (g.custom || typeof g.id!=="string"){
+        g.custom = true;
+        // Schema 0.38 (Decision 341): a written-in row keeps a well-formed `spellMod` and, with it, `inUse: true`.
+        // Anything else of either goes, so a modifier that can't be read never widens to every spell.
+        if (gearSpellModOk(g.spellMod)) g.spellMod = gearSpellModCopy(g.spellMod); else delete g.spellMod;
+        if (g.inUse!==true || !g.spellMod) delete g.inUse;
+        return g;
+      }
       g.qty = g.qty==null ? 1 : nonNegInt(g.qty);
       if (g.chargesUsed!=null) g.chargesUsed = nonNegInt(g.chargesUsed);
       // Schema 0.24 (Decision 222): a part-used magazine's `roundsLeft`. No row from before has one.
@@ -11605,7 +11708,7 @@ const Engine = (() => {
     naturalHealing, heal, healStep, resolveReset, applyReset,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,
-    gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, weaponClass, majorRows, setMajorRow,
+    gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, setGearSpellMod, spellModChoices, weaponClass, majorRows, setMajorRow,
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
