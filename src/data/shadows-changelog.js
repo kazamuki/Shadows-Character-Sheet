@@ -2,10 +2,11 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.94.0",
+    "version": "0.95.0",
     "date": null,
     "intro": [],
     "items": [
+      "**Your own gear can change your casting.** Write in a charm or a focus on Loadout, say what it lowers or adds and for which spells, and while it's in use your spells read it. The book has no casting gear yet, so what it does is your table's call.",
       "**An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known.",
       "**A Mastered spell says where its TH came from.** Open its card to see the book's number and what changed it.",
       "**Cast a spell from the sheet.** Press Cast, type the Hits, Duds and 10s you rolled, and the sheet tells you what happened. Apply spends the TOL, moves an improvised spell's count and holds a Concentration spell, and one Undo takes it back.",

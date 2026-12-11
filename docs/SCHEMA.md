@@ -994,12 +994,15 @@ It renders on the Character tab (Decision 158).
   // (0.30, Decision 248) `inUse`: `true`, or absent (never false), on a catalog row whose entry carries `grants`
   // (a SMART Deck). While it is on, the entry's `grants` count: a Skill's check, a weapon's line. A row of two
   // is one row and counts once. migrate() keeps it only where it is exactly true, and drops it from a written-in row
-  // and from a part-used magazine; no row from before has one.
+  // (unless it carries a `spellMod`, 0.38) and from a part-used magazine; no row from before has one.
+  // (0.38, Decision 341) A written-in row may carry one `spellMod`: `{ to: "tn"|"th"|"hits", amount, domain|glyph|discipline: [one] }`,
+  // the sign stored (negative for tn and th, positive for hits), and `inUse: true` only with it. While In use, it
+  // reaches Engine.spellNumbers and nothing else. migrate() keeps it only when well-formed, else drops both.
   gear:    [ { id: "quickstitch", qty: 4, notes: "" },
              { id: "smart-deck-ii", qty: 1, inUse: true, notes: "" },
              { id: "shield-charm", qty: 1, chargesUsed: 1, notes: "" },
              { id: "rifle-rounds", qty: 1, roundsLeft: 18, notes: "" },
-             { custom: true, name, type, notes } ],
+             { custom: true, name, type, notes, spellMod?, inUse? } ],
   // (0.6) A weapon entry is EITHER a catalog reference (`id` into the new
   // `weapons` game-data array, `notes` only — stats read from the catalog)
   // OR freeform (`custom: true`, every field preserved as typed, same shape
@@ -5307,7 +5310,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Decided:** A catalog armor or equipment entry carries modifiers as `grants`, read only while its piece is worn and not scrapped, or its gear row is in use (`inUse`). A `checkMod` adds to the Skill's check, never its rank, so an untrained Skill gets the number without its Synergy, and prices, caps and prerequisites read the held rank. A `weaponBonus` adds to a weapon's ACC or damage, by class (`melee`, `ranged`, `kinetic`, `energy`) or by a catalog feature. A weapon's class is data: its Skill's `melee` (so a grenade is melee), and its damage type's `resClass` (a catalog word read as a damage type's name, or its style's when the word is "Normal"; a custom row's id). They stack, are never negative, and custom rows carry none.
      - **Why:** W69 (Ken, Deighton Q12–Q15): what a worn piece prints should land where it applies.
      - **Rejected:** worn ranks in `rank` (an untrained Skill would take its Synergy, and its price would move); "Normal" as a code word (its style names a damage type); the catalog's words as ids (L1 kept them); grenades as ranged (Ken, LQ19: a weapon follows its Skill); a class on each weapon (its Skill says it); typed modifiers on a custom row (LQ6); counting gear only carried (LQ3).
-     - **Replaces:** nothing; extends Decisions 237 (traitRows' sources) and 120 (a line's ACC and damage).
+     - **Replaces:** nothing; extends Decisions 237 (traitRows' sources) and 120 (a line's ACC and damage). → **Superseded in part by 341.**
      - **Revisit if:** Deighton rules F49; L5 or L7 needs a stat modifier or another source.
      - **Built:** app 0.56.0, game data 0.50, character schema 0.30, PR #257. Log 2026-10-28 (L3).
 
@@ -6375,6 +6378,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 115 (the degree), 224 (a hold on Apply), 335 (TOL's pill opens a popover), 338 (the count on Apply) and 339 (a context).
      - **Revisit if:** AE7 moves explosions past TH, or F56 is ruled.
      - **Built:** app 0.94.0, no game-data or schema move, PR #467, log 2026-12-10.
+
+341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
+     *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
+     - **Decided:** A written-in gear row may store one `spellMod` (`to`, `amount`, and at most one of `domain`, `glyph` or `discipline`, a one-value list), set by `Engine.setGearSpellMod`. While the row is In use, `wornGrants` gives it to `spellNumbers` under the row's name, so the floors, Mastery and the cast panel treat it as a book item's. `givesOf` words a `spellMod`, so a catalog entry carrying one shows In use too. The Spellcasting line says the numbers are the table's.
+     - **Why:** AEQ8: a GM's custom item can carry a modifier before the book prints any foci. AEQ11: balance is the table's, as a custom weapon's damage is.
+     - **Rejected:**
+       - Free-form tags on a custom row (W109): a tag that does nothing would look as if it did.
+       - Modifiers on written-in armor, weapons or powers: AEQ11 says gear rows.
+       - A `checkMod` or `weaponBonus` on a written-in row: LQ6 still holds for those.
+     - **Replaces:** Decision 248 in part: a written-in gear row carrying a `spellMod` can be In use. It extends 121 (the written-in row's shape) and 339 (a source for the reader).
+     - **Revisit if:** the book prints casting foci (a data edit), or a table wants a written-in row to carry more than one modifier.
+     - **Built:** app 0.95.0, character schema 0.38, no game-data move, PR #PR, log 2026-12-10.
 
 ## 5. Open Flags
 
