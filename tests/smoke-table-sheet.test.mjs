@@ -497,8 +497,8 @@ test("AE1: the seat sheet shows an Improvised spell's progress and its controls 
 test("AE5: the seat sheet draws Beyond your pool on an own spell past it", () => {
   const ar = arcanist(), cols = Engine.archPanels(ar).find(x => x.type === "grimoire").columns;
   ar.archetypeChoices.origin = "book"; ar.archetypeChoices.disciplines = { evocation: 2 };
-  ar.panelData.grimoire = [{ custom: true, [cols[0]]: "Ember Lash", [cols[3]]: "2", stage: "improvised", casts: 0 },
-                           { custom: true, [cols[0]]: "Spark", [cols[3]]: "1", stage: "improvised", casts: 0 }];
+  ar.panelData.grimoire = [{ custom: true, [cols[0]]: "Ember Lash", [cols[3]]: "3", stage: "improvised", casts: 0 },
+                           { custom: true, [cols[0]]: "Spark", [cols[3]]: "2", stage: "improvised", casts: 0 }];
   const app = open([cyborg(), ar]);
   openSheet(app, AR_TAG); goTab(app, "character");
   const rows = [...app.$("[data-rosheet]").querySelectorAll(".spell.own")];
