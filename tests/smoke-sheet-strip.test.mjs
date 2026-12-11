@@ -21,7 +21,7 @@ test("Q6: the strip is a header row on every sheet tab below 1280px", () => {
   const app = openSheet(lockedCharacter(), "main", { width: 390 });
   for (const sec of SECTIONS) {
     app.click(`[data-sec="${sec}"]`);
-    assert.deepEqual(keys(app), ["hp", "pain", "san", "luck"], `the ${sec} tab's strip`);
+    assert.deepEqual(keys(app), ["hp", "pain", "san", "luck", "tol"], `the ${sec} tab's strip`);
     assert.ok(app.$(`${STRIP} .vpill.tol`), `the Arcanist's TOL isn't in the ${sec} tab's strip`);
     assert.ok(app.$("header.top").classList.contains("has-strip"));
     assert.equal(app.$(STRIP).parentElement, app.$("header.top"), "the strip isn't a child of the sticky header");
@@ -48,6 +48,7 @@ test("Q6: the strip reads what the cards read", () => {
   assert.ok(pain.level > 0 || hp.total > 0);
   assert.equal(app.$(`${STRIP} .vpill.tol .vv`).textContent, String(tol.max - 1), "TOL reads max − spent");
   assert.ok(!app.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  assert.equal(app.$('#main .cond[data-vpop="tol"] .big').textContent, `${tol.max - 1}/${tol.max}`, "Main's TOL card reads what the strip reads (Decision 340)");
   // Spent past the max: TOL below zero, with the sheet's minus, in the danger colour (Decision 106).
   Engine.adjustPanelTracker(ch, "tol-spent", 1);
   const over = openSheet(ch, "main", { width: 390 });
@@ -216,11 +217,12 @@ test("Q6: the bar is drawn again wherever the strip comes or goes without a rend
   assert.deepEqual([a, b, c].flatMap(x => x.errors), []);
 });
 
-test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like one", () => {
+test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like one; AE3: TOL opens its popover", () => {
   const app = openSheet(lockedCharacter(), "trackers", { width: 390 });
   const tol = app.$(`${STRIP} .vpill.tol`);
-  assert.equal(tol.tagName, "DIV", "TOL is a button");
-  assert.ok(tol.classList.contains("ro") && !tol.classList.contains("act"), "TOL isn't marked a readout");
-  for (const k of ["hp", "pain", "san", "luck"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
+  assert.equal(tol.tagName, "BUTTON", "TOL is no button");
+  assert.ok(tol.classList.contains("act") && tol.getAttribute("data-vpop") === "tol", "TOL doesn't open its popover (Decision 340)");
+  for (const k of ["hp", "pain", "san", "luck", "tol"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
+  for (const p of app.$$(`${STRIP} .vpill`)) assert.equal(p.tagName === "DIV", p.classList.contains("ro") && !p.classList.contains("act"), "a pill is a readout only if it's a div");
   assert.deepEqual(app.errors, []);
 });

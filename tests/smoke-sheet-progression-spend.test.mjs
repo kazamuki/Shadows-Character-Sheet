@@ -176,7 +176,7 @@ test("Decision 214: rep and ledger survive an export and an import, and show on 
 
 test("Decision 214: whichever card is left alone on Main's last row takes it, with or without SFR (CRANK on, Decision 239)", () => {
   const rows = [
-    { sfr: false, alone: null },
+    { sfr: false, alone: "crank" },   // the Arcanist's TOL joins Çredits and CRANK (AE3, Decision 340): three cards after Luck
     { sfr: true,  alone: "crank" },
   ];
   for (const r of rows) {

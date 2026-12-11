@@ -752,7 +752,7 @@ test("no exported reader throws on any character migrate() can return", () => {
                    "luckSpent","boostSpent","disciplineSpent","cp","painState","conditionState","hlState","armorState","naturalArmor","naturalHealing","resolveReset","luckState",
                    "sanState","crankState","focusedSkillIds","focusedSkillSpec","focusedPicks","ipState","milestoneState","archPanels",
                    "specializationNeed","specializationIds","specializationChosen","specializationLabel",
-                   "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","spellNumbers","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
+                   "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","spellNumbers","casting","tolLeft","spellcraft","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
   const failures = [];
   for (const [label, ch] of Object.entries(degenerates())){
     for (const fn of readers){
@@ -15949,6 +15949,7 @@ test("AE2: a spell's TN and TH are read in one place", () => {
   }
   const allowed = {
     "engine/engine.js: spellNumbers": "the reader",
+    "engine/engine.js: spellcraft": "the reader's result: the TH a roll is measured against (AE3)",
     "engine/engine.js: spellForm": "the form's TH, the reader's input",
     "engine/engine.js: grimoire": "the reader's result, and the printed numbers beside it",
     "engine/engine.js: spellMasteryCost": "Mastery's price reads the printed TH (AEQ21)",
@@ -15957,7 +15958,9 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "engine/engine.js: gearDefLine": "a catalog copy of a Talisman's spell",
     "ui/sheet.js: spellRollHtml": "the line's fields",
     "ui/sheet.js: tnth": "the line's fields",
-    "ui/sheet.js: spellNumbersHtml": "the open card's numbers line: the reader's result",
+    "ui/sheet.js: spellNumbersLines": "the numbers lines, for the open card and the cast panel: the reader's result",
+    "ui/sheet.js: castParts": "the cast panel's one builder: it reads the reader's TN and TH once, and every other part of the panel says them from here (AE3)",
+    "ui/sheet.js: castSoulWords": "the Sovereign Soul's own `th` amounts in the data (+1, +5), not a spell's TH (AE3)",
     "ui/sheet.js: spellcraftWorkings": "the reference's Charging line says the floor the data holds",
     "ui/sheet.js: spellResultsHtml": "the picker shows the catalog's printed numbers (AEQ21)",
     "ui/sheet.js: refFrame": "the Magic reference's tier and time tables are the book's",
@@ -15983,4 +15986,167 @@ test("AE2: spellNumbers is total, and the data's floors are all read", () => {
   });
   assert.ok(!("floorTN" in D.spellcraftRules.charging), "Charging's own floor is gone: floors.tn.min is the one");
   assert.equal(JSON.stringify(Object.keys(D.spellcraftRules.floors.th.byForm).sort()), JSON.stringify([...D.spellcraftRules.forms.disciplines].filter(d => d !== "evocation").sort()));
+});
+
+// ── AE3 (Decision 340): a cast is recorded, never rolled ─────────────────
+// An Arcanist with TOL `left` of 3, the rows given, and Evocation 2 (a pool of 2d10 and two held spells).
+const ae3 = {
+  ch(rows = [], left = 3) {
+    const ch = ae2.ch(rows);
+    ch.archetypeChoices.disciplines = { evocation: 2 };
+    const base = Engine.derived(ch).TOL;
+    ch.trackers.adjustments = [{ target: "TOL", amount: 3 - base, note: "fixture" }];
+    ch.trackers.panel["tol-spent"] = { value: 3 - left };
+    return ch;
+  },
+  own(over = {}) {
+    const cols = Engine.grimoire(ae2.ch()).panel.columns;
+    return Object.assign({ custom: true, [cols[0]]: "Ember Lash", [cols[2]]: "8", [cols[3]]: "2", stage: "improvised", casts: 3 }, over);
+  },
+  spent: ch => ch.trackers.panel["tol-spent"].value,
+  sc: (ch, ref, roll, ctx) => Engine.spellcraft(ch, Engine.spellNumbers(ch, ref, ctx), roll),
+};
+const tn82 = { tn: 8, th: 2, stage: "known" };
+
+test("AE3: every outcome, from a Rupture to an Overflow", () => {
+  const ch = ae3.ch([], 3), r = (hits, duds, tens) => ae3.sc(ch, tn82, { hits, duds, tens });
+  same([r(1, 2, 0).outcome, r(1, 2, 0).degree, r(1, 2, 0).tol], ["rupture", 1, { before: 3, after: 2 }]);
+  assert.equal(r(0, 0, 0).outcome, "fizzle");
+  same([r(2, 0, 0).outcome, r(2, 0, 0).x], ["manifest", 0]);
+  same([r(2, 0, 1).outcome, r(2, 0, 1).x], ["manifest", 1]);
+  withData(D.spellcraftRules.overflowX, "tensWhen", "pastTH", () => assert.equal(r(2, 0, 1).x, 0, "a 10 on a Manifest adds nothing when only past TH counts"));
+  same([r(4, 1, 1).outcome, r(4, 1, 1).net, r(4, 1, 1).x], ["overflow", 3, 2]);
+  same([r(1, 1, 0).outcome, r(1, 1, 0).degree], ["fizzle", 0], "Duds that only equal Hits are not a Rupture");
+  assert.equal(r(3, 0, 0).x, 1, "each net Hit past TH is 1x");
+});
+
+test("AE3: a Rupture past TOL is a Cascade", () => {
+  const roll = { hits: 0, duds: 3, tens: 0 };
+  const one = ae3.sc(ae3.ch([], 1), tn82, roll);
+  same([one.outcome, one.degree, one.tol.after], ["cascade", 3, -2]);
+  const three = ae3.sc(ae3.ch([], 3), tn82, roll);
+  same([three.outcome, three.tol.after], ["rupture", 0], "TOL reaching zero is Exhausted, not a Cascade");
+  const ch = ae3.ch([], 3);
+  assert.equal(Engine.applyCast(ch, tn82, {}, roll).ok, true);
+  same([Engine.casting(ch).exhausted, Engine.casting(ch).can], [true, false]);
+});
+
+test("AE3: Exhausted can't cast, and says why", () => {
+  const ch = ae3.ch([], 0), cs = Engine.casting(ch);
+  assert.equal(cs.can, false);
+  assert.equal(cs.why, D.archetypes.find(a => a.id === "arcanist").coreMechanic.panels.find(p => p.id === "tol-spent").atMax);
+  const before = JSON.stringify(ch), r = Engine.applyCast(ch, tn82, {}, { hits: 2, duds: 0, tens: 0 });
+  same([r.ok, r.why], [false, cs.why]);
+  assert.equal(JSON.stringify(ch), before, "a refused cast wrote something");
+});
+
+test("AE3: bonus Hits count as Hits (AEQ28)", () => {
+  ae2.withMods([{ type: "spellMod", to: "hits", amount: 3 }], [], () => {
+    const ch = ae2.hold(ae3.ch([], 3));
+    const a = ae3.sc(ch, tn82, { hits: 0, duds: 2, tens: 0 }), b = ae3.sc(ch, tn82, { hits: 0, duds: 4, tens: 0 });
+    // The mod needs a numbers reader that sees it: typed numbers carry no Domain, so the mod has no filter and applies.
+    same([a.net, a.outcome], [1, "fizzle"], "bonus Hits stop a Rupture");
+    same([b.outcome, b.degree], ["rupture", 1]);
+  });
+});
+
+test("AE3: Apply is one write of TOL, the count and the hold", () => {
+  const rows = [ae3.own(), "fog-shroud", "firebolt"];
+  const ch = ae3.ch(rows, 3), win = { hits: 2, duds: 0, tens: 0 };
+  let r = Engine.applyCast(ch, { index: 0 }, {}, win);
+  same([r.ok, r.name, r.count, r.changed], [true, "Ember Lash", { casts: 4, goal: 20 }, true]);
+  r = Engine.applyCast(ch, { index: 0 }, {}, { hits: 1, duds: 3, tens: 0 });
+  same([r.outcome, r.degree, r.count.casts, ae3.spent(ch)], ["rupture", 2, 3, 2]);
+  const before = JSON.stringify(ch);
+  r = Engine.applyCast(ch, { index: 0 }, {}, { hits: 1, duds: 0, tens: 0 });
+  same([r.outcome, r.changed, r.count.casts], ["fizzle", false, 3]);
+  assert.equal(JSON.stringify(ch), before, "a Fizzle wrote something");
+  // A full count is a note, not a refusal.
+  ch.panelData.grimoire[0].casts = 20;
+  r = Engine.applyCast(ch, { index: 0 }, {}, win);
+  same([r.ok, r.countNote, r.count.casts, r.changed], [true, "The count is full. Formalize it.", 20, false]);
+  // The hold rides the same cast.
+  const h = ae3.ch(["fog-shroud"], 3);
+  r = Engine.applyCast(h, { index: 0 }, {}, win, { hold: true });
+  same([r.held, Engine.heldSpells(h).held.map(x => x.id)], [true, ["fog-shroud"]]);
+  const conc = D.spells.filter(x => (x.tags || []).includes("Concentration") && x.id !== "fog-shroud").slice(0, 3).map(x => x.id);
+  const full = ae3.ch([...conc, "fog-shroud"], 3); full.trackers.heldSpells = conc;
+  assert.equal(Engine.heldSpells(full).held.length, Engine.heldSpells(full).cap, "the fixture holds as many as its Evocation rank");
+  r = Engine.applyCast(full, { index: 3 }, {}, win, { hold: true });
+  same([r.ok, r.held, r.changed, Engine.heldSpells(full).held.length], [true, false, false, 3], "past the Evocation cap it casts but isn't held");
+  const miss = ae3.ch(["fog-shroud"], 3);
+  r = Engine.applyCast(miss, { index: 0 }, {}, { hits: 0, duds: 0, tens: 0 }, { hold: true });
+  assert.equal(r.held, false, "a spell that didn't work is not held");
+});
+
+test("AE3: Charging and the Soul reach the outcome", () => {
+  const ch = ae3.ch(["firebolt"], 3), cx = { charged: 2, soul: "unwilling" };
+  const n = Engine.spellNumbers(ch, { index: 0 }, cx);
+  same([n.tn, n.th], [6, 7]);
+  assert.equal(ae3.sc(ch, { index: 0 }, { hits: 7, duds: 0, tens: 0 }, cx).outcome, "manifest");
+  assert.equal(ae3.sc(ch, { index: 0 }, { hits: 6, duds: 0, tens: 0 }, cx).outcome, "fizzle");
+  const r = Engine.applyCast(ch, { index: 0 }, cx, { hits: 1, duds: 3, tens: 0 });
+  same([r.outcome, r.degree], ["rupture", 2]);
+});
+
+test("AE3: Something else casts typed numbers", () => {
+  const ch = ae3.ch([], 3), typed = { tn: 9, th: 3, stage: "improvised" };
+  const r = Engine.applyCast(ch, typed, {}, { hits: 3, duds: 0, tens: 0 });
+  same([r.ok, r.name, r.outcome, r.count, r.changed], [true, "Something else", "manifest", null, false]);
+  const mastered = ae3.ch([{ spellId: "dart", stage: "mastered", notes: "" }], 3);
+  assert.equal(Engine.spellNumbers(mastered, { index: 0 }).th, 0);
+  assert.equal(ae3.sc(mastered, { index: 0 }, { hits: 1, duds: 0, tens: 0 }).why, "No roll: it simply works.");
+  assert.equal(ae3.sc(ch, { tn: "x" }, { hits: 1, duds: 0, tens: 0 }).why, "Give it a TH to cast it.");
+});
+
+test("AE3: the roll's counts are checked", () => {
+  const ch = ae3.ch([], 3), at = roll => ae3.sc(ch, tn82, roll);
+  for (const bad of [{ hits: -1, duds: 0 }, { hits: 1.5, duds: 0 }, { hits: "x", duds: 0 }, { duds: 0 }, { hits: 1 }, {}, null, "x"])
+    assert.equal(at(bad).ok, false, JSON.stringify(bad));
+  assert.equal(at({ hits: "2", duds: "0", tens: "" }).outcome, "manifest", "digit strings read as numbers, and a blank 10s is none");
+  assert.match(at({ hits: 1, duds: 0, tens: 3 }).why, /A 10 is a Hit/);
+});
+
+test("AE3: more dice than the pool is a note, never a block (AEQ34)", () => {
+  const ch = ae3.ch([], 3), pool = Engine.castingPool(ch).rolls;
+  const ok = ae3.sc(ch, tn82, { hits: pool, duds: 0, tens: 0 }), over = ae3.sc(ch, tn82, { hits: pool + 1, duds: 0, tens: 0 });
+  assert.equal(ok.note, "");
+  assert.equal(over.note, `That's more dice than your pool of ${pool} and its 10s.`);
+  assert.equal(over.ok, true);
+  assert.equal(ae3.sc(ch, tn82, { hits: pool + 1, duds: 0, tens: 1 }).note, "", "a 10 explodes into one more die");
+});
+
+test("AE3: only a character with a Grimoire casts, and Custom's TOL has no Cast", () => {
+  const custom = Engine.newCharacter();
+  custom.identity.archetype = "custom"; custom.archetypeChoices.writeIn = { mechanics: ["magic"] }; custom.creation.powerLevel = D.powerLevels[0].id; custom.creation.locked = true;
+  const hasTol = D.archetypes.find(a => a.id === "custom").coreMechanic.panels.some(p => p.overMax === "cascade");
+  assert.ok(hasTol, "the Custom archetype's Uses magic tracker moved: this test reads it");
+  assert.equal(Engine.casting(custom), null);
+  assert.ok(Engine.tolLeft(custom), "Custom keeps a TOL left for the strip's pill");
+  assert.equal(Engine.applyCast(custom, tn82, {}, { hits: 2, duds: 0, tens: 0 }).ok, false);
+  assert.equal(Engine.casting(ae3.ch([], 3)).tol.left, Engine.tolLeft(ae3.ch([], 3)).left, "one reader for TOL left");
+});
+
+test("AE3: casting, spellcraft and applyCast are total", () => {
+  const chars = [ae3.ch(["firebolt", ae3.own()], 3), subject(), Engine.newCharacter(), Engine.migrate({}), {}, null, undefined, 5, "x"];
+  const refs = [undefined, null, {}, { index: 0 }, { index: 1 }, { index: 99 }, { index: -1 }, { index: 0.5 }, { spellId: "nope" }, { tn: "x" }, tn82, "x", 5];
+  const rolls = [undefined, null, {}, { hits: -1 }, { hits: 1.5 }, { hits: "2", duds: "0" }, { hits: 1, duds: 0, tens: 3 }, { hits: 2, duds: 0 }, { hits: 1e9, duds: 1e9, tens: 1e9 }, "x", 5, [], { hits: {}, duds: [] }];
+  const ctxs = [undefined, null, { charged: 2, soul: "unwilling" }, { charged: "x" }, { soul: "__proto__" }, "x"];
+  for (const c of chars) {
+    assert.doesNotThrow(() => { Engine.casting(c); Engine.tolLeft(c); });
+    for (const r of refs) for (const x of ctxs) for (const roll of rolls) {
+      assert.doesNotThrow(() => { Engine.spellcraft(c, Engine.spellNumbers(c, r, x), roll); Engine.spellcraft(c, r, roll); Engine.applyCast(clone(c), r, x, roll, { hold: true }); });
+    }
+  }
+  function clone(c) { return c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : c; }
+});
+
+test("AE3: overflowX is read, and a tensWhen it doesn't know reads as works", () => {
+  const ch = ae3.ch([], 3), roll = { hits: 2, duds: 0, tens: 1 };
+  const x = () => ae3.sc(ch, tn82, roll).x;
+  assert.equal(x(), 1);
+  withData(D.spellcraftRules.overflowX, "tensWhen", "banana", () => assert.equal(x(), 1));
+  withData(D.spellcraftRules.overflowX, "perTen", 3, () => assert.equal(x(), 3));
+  withData(D.spellcraftRules.overflowX, "perHit", 2, () => assert.equal(ae3.sc(ch, tn82, { hits: 3, duds: 0, tens: 0 }).x, 2));
+  withData(D.spellcraftRules, "overflowX", undefined, () => assert.equal(x(), 1, "no data reads as the book: 1x each, a 10 counting when it works"));
 });

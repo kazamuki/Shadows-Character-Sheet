@@ -4063,3 +4063,17 @@ test("AE2: a Mastered TH 1 spell reads TH 0 and needs no roll (0480's TH 0 callo
   assert.equal(line.noRoll, true);
   assert.equal(JSON.stringify(r.sources.filter(x => x.kind === "mastery")), JSON.stringify([{ kind: "mastery", on: "th", amount: -1, from: "Mastered" }]));
 });
+
+// ── AE3 (Decision 340): 0480's two worked casts ─────────────────────────────
+test("AE3: 0480's two worked casts read as the book says", () => {
+  const md = crb("0480_Magic.md").replace(/\r/g, "");
+  assert.match(md, /Net Hits now 4 − 1 = 3, one above TH: \*\*Overflow 1\*\*, plus \+1x from the explosion\. \*\*Total\*\* 2x/, "the book's Example 1 moved");
+  assert.match(md, /One Hit\. Two Duds\. Duds exceed Hits: \*\*Rupture 1\*\*\. TOL decreases by 1\./, "the book's Example 2 moved");
+  const ch = arcanistAt(3, 3), numbers = { tn: 8, th: 2, hits: 0 };
+  const one = Engine.spellcraft(ch, numbers, { hits: 4, duds: 1, tens: 1 });
+  assert.deepEqual([one.net, one.outcome, one.x], [3, "overflow", 2]);
+  const two = Engine.spellcraft(ch, numbers, { hits: 1, duds: 2, tens: 0 });
+  assert.deepEqual([two.outcome, two.degree, two.tol.after], ["rupture", 1, 2]);
+  // The book's first pass of Example 1, before the explosion: 3 Hits and one Dud meets TH exactly.
+  assert.equal(Engine.spellcraft(ch, numbers, { hits: 3, duds: 1, tens: 1 }).outcome, "manifest");
+});

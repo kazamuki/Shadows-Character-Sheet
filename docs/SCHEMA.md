@@ -6363,6 +6363,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the book prints its own floors or foci, or AE7's revision moves TN by tier.
      - **Built:** app 0.93.0, no game-data or schema move, PR #465, log 2026-12-10.
 
+340. **A cast is recorded, never rolled: the cast panel takes the counts a player read, `Engine.spellcraft` says the outcome, and Apply spends the TOL, moves the count and holds the spell in one commit.**
+     *2026-12-10 · Ken + Claude · Touches: Engine.spellcraft, Engine.casting, Engine.tolLeft, Engine.applyCast, spellcraftRules.overflowX, outcomes, X, tens, bonus Hits, Exhausted, tol-spent, adjustPanelTracker, countCast, holdSpell, Cast, Something else, the cast panel, Main's TOL card, the TOL popover, the strip's TOL pill, cardsAfterLuck, cascadePanelHtml, PT30, PT16, PT17, AEQ25–AEQ35, AE3*
+     - **Decided:** Cast on a spell that needs a roll, or Cast a spell from the TOL popover (Main's new card and the strip's pill), opens one dialog: turns Charged, the target's Soul, Hits, Duds and 10s. `Engine.spellcraft` reads AE2's numbers: bonus Hits count as Hits; Duds past them are a Rupture of that degree; X is each net Hit past TH plus each 10 while the spell works (`overflowX`). Apply is one commit: TOL Spent by the degree, an Improvised count, a ticked Hold. A Cascade stays in the dialog on 115's instruction. Exhausted (TOL 0 or less) disables Cast and says why. Only a character with a Grimoire casts; TOL left is one reader (`Engine.tolLeft`) for every caster's card and pill.
+     - **Why:** PT30: the playtest had nowhere to put a cast. The player rolls (11) and the GM runs the Cascade (115), so the panel only records. One commit is how a hit undoes (99).
+     - **Rejected:**
+       - Rolling in the app: Decision 11.
+       - A stored cast log: nothing would read it.
+       - Spells on Main: Decision 158; Main gets a way in.
+       - Casting for Custom's Uses magic: F56 is open.
+     - **Replaces:** nothing. Extends 115 (the degree), 224 (a hold on Apply), 335 (TOL's pill opens a popover), 338 (the count on Apply) and 339 (a context).
+     - **Revisit if:** AE7 moves explosions past TH, or F56 is ruled.
+     - **Built:** app 0.94.0, no game-data or schema move, PR #467, log 2026-12-10.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data

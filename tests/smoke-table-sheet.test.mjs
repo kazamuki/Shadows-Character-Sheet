@@ -507,3 +507,23 @@ test("AE2: the seat sheet shows a Mastered spell's numbers line", () => {
   assert.equal(card("Firebolt").querySelector(".spell-nums"), null);
   assert.deepEqual(app.errors, []);
 });
+
+test("AE3: the seat sheet draws Cast disabled, and the TOL card opens nothing", () => {
+  const ar = arcanist();
+  ar.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG);
+  const tol = app.$('[data-rosheet] [data-vpop="tol"]');
+  assert.ok(tol && tol.disabled, "Main's TOL card isn't drawn disabled on a seat");
+  clickIn(app, tol);
+  assert.ok(!app.$("#vpop") || app.$("#vpop").hidden, "a seat's TOL card opened the popover");
+  goTab(app, "character");
+  const cast = app.$("[data-rosheet] [data-castopen]");
+  assert.ok(cast, "the seat sheet draws no Cast");
+  cast.closest("details").open = true;
+  assert.equal(cast.disabled, true, "Cast is live on a seat");
+  clickIn(app, cast);
+  assert.ok(!app.$("#modal") || !app.$("#modal").open, "a seat's Cast opened the panel");
+  assert.equal(ev(app, "typeof S.cast === 'undefined' || S.cast === null"), true, "a seat's Cast started a draft");
+  assert.deepEqual(app.errors, []);
+});

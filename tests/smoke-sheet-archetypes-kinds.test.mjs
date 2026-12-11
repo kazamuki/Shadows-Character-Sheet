@@ -282,7 +282,12 @@ test("W45: the vitals bar and the sheet's jump bars are one row each, with what 
 test("W45: CRANK alone takes its row (Decision 169), and Pin is reachable from Main", () => {
   const app = openSheet(lockedCharacter(), "main", { width: 1400, storage: CRANK_ON });   // Pin shows from 1280px
   assert.ok(!app.$("#main .cond.sfr"), "the fixture grew an SFR card");
-  assert.ok(app.$("#main .cond.cred") && app.$("#main .cond.crank") && !app.$("#main .cond.alone"), "without SFR, Çredits and CRANK share a row");
+  // The Arcanist's TOL card (Decision 340) comes first, so Çredits shares its row and CRANK is the odd one.
+  assert.ok(app.$("#main .cond.tol") && app.$("#main .cond.cred") && app.$("#main .cond.crank.alone") && !app.$("#main .cond.cred.alone"), "TOL and Çredits share a row, and CRANK takes the next");
+  const cyb = lockedCharacter(); cyb.identity.archetype = "cyborg";
+  const plain = openSheet(cyb, "main", { width: 1400, storage: CRANK_ON });
+  assert.ok(!plain.$("#main .cond.sfr") && !plain.$("#main .cond.tol"), "the Cyborg fixture grew an SFR or TOL card");
+  assert.ok(plain.$("#main .cond.cred") && plain.$("#main .cond.crank") && !plain.$("#main .cond.alone"), "without SFR or TOL, Çredits and CRANK share a row");
   // With SFR the row above is full, so CRANK takes the next one alone.
   const sfr = lockedCharacter(); sfr.identity.archetype = "werewolf";
   const withSfr = openSheet(sfr, "main", { width: 1400, storage: CRANK_ON });

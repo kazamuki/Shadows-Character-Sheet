@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast } from "./smokekit.mjs";
 
 // ── Adversarial review of PR #7 — the UI half ─────────────────────────
 
@@ -1931,4 +1931,137 @@ test("Q11 (PT23): Mend Flesh says its amount isn't settled, everywhere it's draw
   assert.match(lo.$("#main").textContent, noteRx, "Loadout's held-spell line has no note");
   assert.equal(lo.$$("#main .lo-sub abbr").length, 0, "SP is glossed on gear");
   assert.deepEqual([...app.errors, ...wiz.errors, ...lo.errors], []);
+});
+
+// ── AE3 (Decision 340): the cast panel ──────────────────────────────────
+
+const castOf = app => activeChar(app);
+const spentOf = app => castOf(app).trackers.panel["tol-spent"].value;
+
+test("AE3: Cast records a Rupture: TOL, the log and one Undo", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "character");
+  app.click('[data-castopen="0"]');
+  assert.equal(app.$("#modal").open, true, "Cast didn't open the panel");
+  assert.match(app.$("#modal-title").textContent, /Cast Firebolt/);
+  assert.match(app.$("[data-castroll]").textContent, /Roll 3d10 · TN 8 · need 2/);
+  assert.equal(app.$("#modal [data-castapply]").disabled, true, "Apply waited for nothing");
+  assert.match(app.$("[data-castwhyfoot]").textContent, /Type the Hits and Duds you rolled/);
+  setCast(app, "hits", "1"); setCast(app, "duds", "3");
+  assert.match(app.$("[data-castout]").textContent, /Rupture 2: TOL 3 → 1/);
+  app.click("#modal [data-castapply]");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(spentOf(app), 2, "the Rupture didn't spend TOL");
+  assert.equal(castOf(app).audit.at(-1).label, "Firebolt: Rupture 2 · TOL −2");
+  assert.match(app.$("#undotoast").textContent, /Firebolt: Rupture 2 · TOL −2/);
+  assert.equal(app.window.document.activeElement, app.$('[data-castopen="0"]'), "focus didn't go back to Cast");
+  app.click("[data-toastundo]");
+  assert.equal(spentOf(app), 0, "one Undo left TOL spent");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: one Undo takes back the TOL, the count and the hold together", () => {
+  const app = openSheet(castFixture([ownSpell(), "fog-shroud"], 3), "character");
+  const snap = () => JSON.stringify(Object.assign({}, castOf(app), { meta: null, audit: null }));
+  const before = snap();
+  app.click('[data-castopen="1"]');
+  setCast(app, "hits", "2"); setCast(app, "duds", "0");
+  assert.equal(app.$('#modal [data-cast="hold"]').checked, true, "Hold it isn't ticked when it can be held");
+  app.click("#modal [data-castapply]");
+  assert.equal(castOf(app).trackers.heldSpells.join(), "fog-shroud");
+  assert.equal(castOf(app).audit.at(-1).label, "Fog Shroud: Manifest · held");
+  app.click("[data-toastundo]");
+  assert.equal(snap(), before);
+  // An own row's count rides the same commit, and a Rupture sets it back, with the TOL, in one Undo.
+  app.click('[data-castopen="0"]');
+  setCast(app, "hits", "2"); setCast(app, "duds", "0");
+  assert.match(app.$("[data-castcount]").textContent, /Ember Lash: 4 of 20 after this/);
+  app.click("#modal [data-castapply]");
+  assert.equal(castOf(app).panelData.grimoire[0].casts, 4);
+  assert.equal(castOf(app).audit.at(-1).label, "Ember Lash: Manifest · 4 of 20");
+  app.click('[data-castopen="0"]');
+  setCast(app, "hits", "0"); setCast(app, "duds", "2");
+  app.click("#modal [data-castapply]");
+  assert.deepEqual([castOf(app).panelData.grimoire[0].casts, spentOf(app)], [3, 2]);
+  assert.equal(castOf(app).audit.at(-1).label, "Ember Lash: Rupture 2 · TOL −2 · 3 of 20");
+  app.click("[data-toastundo]");
+  assert.deepEqual([castOf(app).panelData.grimoire[0].casts, spentOf(app)], [4, 0], "one Undo left the TOL or the count behind");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: a cast that moves nothing says Done and writes nothing", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "character");
+  const audit = castOf(app).audit.length;
+  app.click('[data-castopen="0"]');
+  setCast(app, "hits", "2"); setCast(app, "duds", "0");
+  assert.match(app.$("[data-castout]").textContent, /Manifest/);
+  assert.equal(app.$("#modal [data-castapply]").textContent, "Done");
+  app.click("#modal [data-castapply]");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(castOf(app).audit.length, audit, "a cast that moved nothing wrote a log line");
+  assert.ok(!app.$("#undotoast") || app.$("#undotoast").hidden, "a toast for nothing");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: a Cascade stays in the dialog on the GM's instruction", () => {
+  const app = openSheet(castFixture(["firebolt"], 1), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "hits", "0"); setCast(app, "duds", "3");
+  assert.match(app.$("[data-castout]").textContent, /Rupture 3: TOL 1 → −2\. A Cascade follows\./);
+  app.click("#modal [data-castapply]");
+  assert.equal(app.$("#modal").open, true, "the dialog closed on a Cascade");
+  assert.equal(spentOf(app), 5, "TOL 1 left, and a Rupture of 3 spends it all and two past");
+  assert.equal(castOf(app).audit.at(-1).label, "Firebolt: Cascade (Rupture 3) · TOL −3");
+  assert.match(app.$("#modal").textContent, /Roll a d10, add 3 \(your Rupture\), and tell your GM the total/);
+  assert.equal(app.window.document.activeElement, app.$("#modal [data-abpickopen]"), "Record what your GM tells you isn't focused");
+  app.click("#modal [data-abpickopen]");
+  assert.match(app.$("#modal-title").textContent, /Cascade/);
+  app.click('#modal [data-abpick="night-eyes"]');
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(castOf(app).trackers.aberrations.length, 1, "a pick is its own commit");
+  assert.equal(castOf(app).audit.at(-1).kind, "aberration");
+  app.click('[data-sec="trackers"]');
+  assert.ok(app.$("[data-cascadepanel]"), "Trackers shows no Cascade panel");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: a kept draft and Start over", () => {
+  const app = openSheet(castFixture(["firebolt", "dart"], 3), "character");
+  app.click('[data-castopen="0"]');
+  assert.equal(app.$("[data-castkept]"), null);
+  setCast(app, "hits", "2");
+  app.click("#modal .modal-x");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(spentOf(app), 0, "a kept draft reached the character");
+  app.click('[data-castopen="0"]');
+  assert.match(app.$("[data-castkept]").textContent, /Still here from before\./);
+  assert.equal(app.$('#modal [data-cast="hits"]').value, "2");
+  app.click("#modal [data-castreset]");
+  assert.equal(app.$('#modal [data-cast="hits"]').value, "");
+  assert.equal(app.$("[data-castkept]"), null);
+  setCast(app, "duds", "1");
+  app.click("#modal [data-castcancel]");
+  app.click('[data-castopen="0"]');
+  assert.equal(app.$("[data-castkept]"), null, "Cancel kept the draft");
+  setCast(app, "hits", "1");
+  app.click("#modal .modal-x");
+  app.click('[data-castopen="1"]');
+  assert.equal(app.$("[data-castkept]"), null, "another spell inherited the draft");
+  assert.equal(app.$('#modal [data-cast="hits"]').value, "");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: the panel takes Charged and the target in Ken's words", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "charged", "2"); setCast(app, "soul", "unwilling");
+  assert.match(app.$("[data-castnums]").textContent, /TN 6: book 8, Charged 2 turns −2/);
+  assert.match(app.$("[data-castnums]").textContent, /TH 7: book 2, Unwilling \+5/);
+  assert.match(app.$("[data-castroll]").textContent, /TN 6 · need 7/);
+  assert.deepEqual([...app.$$('#modal [data-cast="soul"] option')].map(o => o.textContent), ["Not into anyone", "Willing and conscious", "Unconscious ally +1", "Unwilling +5"]);
+  setCast(app, "charged", "1"); setCast(app, "soul", "");
+  assert.match(app.$("[data-castnums]").textContent, /TN 7: book 8, Charged 1 turn −1/);
+  setCast(app, "hits", "1"); setCast(app, "duds", "0"); setCast(app, "tens", "2");
+  assert.match(app.$("[data-castwhyfoot]").textContent, /A 10 is a Hit/);
+  assert.equal(app.$("#modal [data-castapply]").disabled, true);
+  assert.deepEqual(app.errors, []);
 });

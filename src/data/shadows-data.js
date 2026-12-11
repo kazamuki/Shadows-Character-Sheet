@@ -6182,7 +6182,7 @@ window.SHADOWS_DATA = {
      glyph + TN/TH/range/type/target/effect/duration/defending/overflow/tags);
      `spellTiers` documents the TN/TH per tier; `spellcraftRules` documents the roll, the five
      outcomes, Concentration, Sovereign Soul, Charging and the Known/Mastered
-     progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision N) -- the same role `armorRules` plays, since
+     progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision N; `overflowX` holds the X a cast generates, +`perHit` per net Hit past TH and +`perTen` per 10, a 10 counting when the spell `works` (Manifest or Overflow) or only `pastTH`, which `Engine.spellcraft` reads, Decision 340) -- the same role `armorRules` plays, since
      per Decision 11 the app never rolls dice and nothing here executes. Origins
      (Book/Blood/Bound) are deliberately NOT here: they're the Arcanist subtype
      question, still blocked on the archetype four-way comparison (STATE.md §3).
@@ -6233,6 +6233,7 @@ window.SHADOWS_DATA = {
     },
     "exhaustion": "TOL reaching zero is the Exhausted condition, not a separate tracked resource. An Exhausted Arcanist cannot make Spellcraft rolls until TOL is above zero again. One hour of rest restores 1 TOL; full restoration takes as many hours as maximum TOL.",
     "floors": { "tn": { "min": 5, "max": 10 }, "th": { "min": 1, "byForm": { "enchantment": 2, "alchemy": 5 } } },
+    "overflowX": { "perHit": 1, "perTen": 1, "tensWhen": "works" },
     "charging": { "standardAction": true, "tnReductionPerTurn": 1, "maxTurns": 3,
       "breakCheck": "Damage that lands forces a WILL Essence check (TN 8, TH 2); fail and the gathered Aether disperses, along with everything spent on it. Defending (Dodge/Parry/Scramble) leaves the charge intact. A successful Counterspell disperses it as well." },
     "concentration": { "tag": "Concentration", "diceEach": 1, "capDiscipline": "evocation",

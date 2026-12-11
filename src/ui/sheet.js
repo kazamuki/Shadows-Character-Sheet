@@ -349,14 +349,9 @@ function vpillHtml(cls, ui, k, v, pop, label){
   const inner=`${ui?`<span class="vico">${uiIcon(ui)}</span>`:""}<span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span>`;
   return pop ? `<button class="vpill act ${cls}" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false"${label?` aria-label="${esc(label)}"`:""}>${inner}</button>` : `<div class="vpill ro ${cls}">${inner}</div>`;
 }
-// TOL left for a caster (Decision 335): the tracker panel that declares `overMax: "cascade"` (the Arcanist's TOL Spent, the
-// custom archetype's Uses magic), as max minus what's spent. Not every `max: "TOL"` tracker: the Cyborg's Tolerance Load is a load.
-function tolLeft(ch){
-  const p=Engine.archPanels(ch).find(x=>x.type==="tracker" && x.overMax==="cascade");
-  if (!p) return null;
-  const t=Engine.panelTracker(ch, p);
-  return t && t.max!=null ? t.max - (Number(t.count)||0) : null;
-}
+// TOL left for a caster (Decisions 335, 340) is `Engine.tolLeft`, the one reader the strip, Main's card, the popover and the
+// cast panel all draw from. A negative count is written with the sheet's minus.
+const tolText = n => n<0 ? "−"+(-n) : String(n);
 // The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row. `vmax`
 // is the part a phone drops first (QQ35); the popover has it.
 function sheetStripHtml(ch){
@@ -369,8 +364,8 @@ function sheetStripHtml(ch){
   if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?`Cond ${cs.active.length}, Helpless`:"");   // Helpless is the danger colour and part of the accessible name, which starts with what the pill shows; the count is what fits
   h+=vpillHtml(san.band?"san danger":"san","","SAN",`${countHtml("san", san.current)}${mx("/"+san.max+"%")}`,"san");
   h+=vpillHtml(luck.current===0?"luck danger":"luck","","LUCK",`${countHtml("luck", luck.current)}${mx("/"+luck.max)}`,"luck");
-  const tol=tolLeft(ch);
-  if (tol!=null) h+=vpillHtml("tol"+(tol<0?" danger":""),"","TOL",tol<0?"−"+(-tol):String(tol));
+  const tol=Engine.tolLeft(ch);
+  if (tol) h+=vpillHtml("tol"+(tol.left<0?" danger":""),"","TOL",tolText(tol.left),"tol");
   if (sf && sf.value!=null){ const left=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     h+=vpillHtml("sfr","","SFR",`${countHtml("sfr", left)}${mx("/"+sf.value)}`); }
   return h+`</div>`;
@@ -598,7 +593,11 @@ function renderShMain(){
   const hasSfr = sf && sf.value!=null, crk = Engine.crankState(ch);
   // A named pool with a max is a card too (Decision 313), after SFR and before Çredits: its count is what's left of its max.
   const poolCards = poolCardsOf(ch);
-  const cardsAfterLuck = (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
+  const tolNow = Engine.tolLeft(ch);
+  const cardsAfterLuck = (tolNow?1:0) + (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
+  // AE3 (Decision 340): TOL is a card for every caster, between Luck and SFR. Its count is what's left; it opens the TOL popover.
+  if (tolNow) h += cond(`tol${tolNow.left<0?" danger":""}`,"TOL","tab_archetype", `${tolText(tolNow.left)}<small>/${tolNow.max}</small>`,
+    tolNow.left<=0 ? "Exhausted" : "", pct(Math.max(0,tolNow.left), tolNow.max), "", "tol");
   if (hasSfr){
     const sfLeft=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     const turn = sfrTurn(ch);
@@ -608,7 +607,7 @@ function renderShMain(){
   // The pool's name is the player's text: escaped here, since cond() puts its name in unescaped.
   for (const c of poolCards) h += cond("pool", esc(c.panel.title), "tab_trackers", `${countHtml("pool:"+c.panel.id, c.t.shown)}<small>/${c.t.max}</small>`, "", pct(c.t.shown, c.t.max), "", `pool:${c.panel.id}`);
   // W45: whichever card is alone on its row in two columns takes the whole row.
-  // Decision 214: that is the last of [SFR, Çredits, CRANK] actually shown, when their count is odd.
+  // Decision 214: that is the last of [TOL, SFR, Çredits, CRANK, the pools] actually shown, when their count is odd.
   const aloneLast = cardsAfterLuck%2===1;
   h += cond(aloneLast && !crankOn() ? "cred alone" : "cred","Çredits","credits", `${CR}${countHtml("cred", numText(ch.trackers.credits.current))}`, "", null, "", "cred");
   // Decision 169, 214: CRANK shows only with its switch on.
@@ -1035,9 +1034,11 @@ function referencePanelHtml(ch, p, sect){
 // Rupture's degree and says the total, and the GM says what it left. So the
 // panel gives the instruction and opens the Aberration picker for whatever
 // the GM names. The tables stay in the Magic reference for anyone to read.
-function cascadePanelHtml(ch){
+function cascadePanelHtml(ch, degree){
+  // From the cast panel (Decision 340) the degree is known, so the instruction names it; Trackers' panel says it generally.
+  const add = Number.isInteger(degree) && degree>0 ? `add ${degree} (your Rupture)` : "add your Rupture's degree";
   return `<div class="hitpanel" data-cascadepanel><h3>Cascade</h3>
-    <p>The Aether broke through. Roll a d10, add your Rupture's degree, and tell your GM the total. What it left behind is their call.</p>
+    <p>The Aether broke through. Roll a d10, ${add}, and tell your GM the total. What it left behind is their call.</p>
     <div class="hitrow"><button class="btn primary sm" data-abpickopen="cascade">Record what your GM tells you</button></div>
     <p class="hitnote">Backlash, a Cosmetic Mutation and Burned Out aren't Aberrations. Your GM runs those, and anything that lasts goes in your Notes.</p></div>`;
 }
@@ -1887,6 +1888,15 @@ function vitalPopover(ch, key){
         `<div class="trk-row">${trkControlHtml(p.id, p.title, p.counts==="down")}</div>` +
         (line ? `<p class="sub sfr-round" data-sfrround>${esc(line)}</p>` : "") + runHtml +
         (turn && turn.spent ? `<div class="trk-actions"><button class="btn sm" data-popreset>Turn Reset</button></div>` : "") }; }
+  // AE3 (Decision 340): TOL's popover, from Main's card or the strip's pill. Cast a spell is for a character who keeps a Grimoire;
+  // while Exhausted the reason stands in its place, on the page.
+  if (key==="tol"){ const t=Engine.tolLeft(ch), cs=Engine.casting(ch), p=t && Engine.archPanels(ch).find(x=>x.id===t.panelId);
+    if (!t || !p) return null;
+    return { title:"TOL",
+      html: now(`${tolText(t.left)} / ${t.max}`, t.left<=0 ? "bad" : "", t.left<=0 ? "Exhausted" : "") +
+        `<div class="trk-row">${trkControlHtml(p.id, p.title, false)}</div>` +
+        (cs ? (cs.can ? `<div class="trk-actions"><button class="btn sm primary" data-popcast>Cast a spell</button></div>` : `<p class="sub why" data-castwhy>${esc(cs.why)}</p>`) : "") +
+        `<div class="trk-actions"><button class="btn sm" data-popgo="trackers">${esc(p.title)} on Trackers</button></div>` }; }
   if (key==="cred") return { title:"Çredits",
     html: now(`${CR} ${countHtml("cred", numText(ch.trackers.credits.current))}`, "gold", "", "cred") + `<div class="trk-row pop-cred">${creditControlsHtml()}</div>
       <button class="btn sm" data-popgo="trackers">Ledger on Trackers</button>` };
@@ -2003,6 +2013,7 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
       ${trkControlHtml(p.id, p.title, down)}
       ${manualMax!==null?`<label class="field" style="margin:0"><input type="number" min="0" data-trkmax="${p.id}" value="${manualMax}" placeholder="max" aria-label="${esc(p.title)} max" style="width:84px"></label>`:""}
       <span class="sub">${p.atMax&&effMax!=null&&cur>=effMax?esc(p.atMax):p.note?esc(p.note):p.max==="TOL"?"Capped by Tolerance (computed).":"Set the max when the rules land — the tracker won't block on un-modeled rules."}</span>
+      ${p.overMax==="cascade" && effMax!=null ? `<span class="sub" data-tolleft>${Math.max(0, effMax-val)} of ${effMax} TOL left</span>` : ""}
       ${byHand?`<span class="sub sfr-byhand" data-sfrbyhand>${esc(byHand)}</span>`:""}
       ${roundLine?`<span class="sub sfr-round${t.turn.at||t.turn.past?" bad":""}" data-sfrround>${esc(roundLine)}</span>`:""}
       ${t.need!=null?`<span class="sub trk-step">${t.need?`<b>Need:</b> ${esc(t.need)}. `:""}${t.step?`<b>Step ${val}:</b> ${esc(t.step)}`:"No withdrawal."}</span>`:""}</div>`;
@@ -2871,17 +2882,21 @@ function spellRollHtml(l){
 const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
 // AE2 (Decision 339): where a book spell's TN and TH came from, in the open card: the book's number, each source that moved it
 // and any floor that held it. One line a number that moved, TN first; nothing for a spell nothing touched. The engine's `numbers`.
-function spellNumbersHtml(l){
-  const n = l.numbers;
-  if (!n) return "";
-  const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`, say = x => `${x.from} ${signed(x.amount)}`;
+// The lines are in the order the reader works them out (sources, then "held at", then Mastered). `name` says a source in
+// words: the card says the reader's `from`; the cast panel (AE3) gives Charging and the Soul Ken's (Decision 340).
+function spellNumbersLines(n, name){
+  if (!n) return [];
+  const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`, say = x => `${(name && name(x)) || x.from} ${signed(x.amount)}`;
   // Mastery comes after the floor (AEQ3), so the floor is said before it.
   const line = (on, label, now, printed) => {
     const src = n.sources.filter(x=>x.on===on), held = n.floors.filter(x=>x.on===on);
     if (now==null || (!src.length && !held.length)) return "";
     return `${label} ${now}: ` + [`book ${printed}`, ...src.filter(x=>x.kind!=="mastery").map(say), ...held.map(x=>`held at ${x.at}`), ...src.filter(x=>x.kind==="mastery").map(say)].join(", ");
   };
-  const text = [line("tn", "TN", n.tn, n.printedTN), line("th", "TH", n.th, n.printedTH)].filter(Boolean);
+  return [line("tn", "TN", n.tn, n.printedTN), line("th", "TH", n.th, n.printedTH)].filter(Boolean);
+}
+function spellNumbersHtml(l){
+  const text = spellNumbersLines(l.numbers);
   return text.length ? `<p class="spell-nums sub">${text.map(esc).join("<br>")}</p>` : "";
 }
 // Q11 (PT22): in the wizard "What I can take" (on unless `all`) hides the spells over the TH cap, by the engine's `needs`
@@ -2993,9 +3008,15 @@ function ownProgressHtml(l, name){
     <button class="btn sm" data-spellrupture="${i}" aria-label="${esc(nm)}: Rupture, −1" ${f.casts>0?"":"disabled"}>Rupture −1</button>
     ${f.ready?`<button class="btn sm primary" data-spellformal="${i}" aria-label="Formalize ${esc(nm)}">Formalize</button>`:""}</span></div>`;
 }
+// AE3 (Decision 340): Cast opens the cast panel for one Grimoire row. Exhausted disables it and says why beside it, on the page.
+function castBtnHtml(cs, index, name, cls){
+  if (!cs) return "";
+  return `<button class="btn sm${cls?" "+cls:""}" data-castopen="${index}" aria-label="Cast ${esc(name)}"${cs.can?"":" disabled"}>Cast</button>${cs.can?"":`<span class="why" data-castwhy>${esc(cs.why)}</span>`}`;
+}
 function grimoireHtml(ch, p){
   const g = Engine.grimoire(ch), sp = g.spellPower, sa = g.spellAttack, ip = Engine.ipState(ch).available;
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
+  const cs = Engine.casting(ch);
   let h = sp ? `<p class="grim-sp" title="${esc(sp.text)}">Spell Power <b>${sp.value}</b> <span class="sub">${esc(sp.discipline)} ${sp.rank} + ${esc(sp.stat)} ${sp.statValue}</span></p>` : "";
   if (g.pool && g.pool.held) h += `<p class="grim-sp"${g.pool.rolls?` title="${esc(g.pool.text)}"`:""}>Casting pool <b>${g.pool.rolls}</b> <span class="sub">${esc(g.pool.discipline)} ${g.pool.rank} · holding ${g.pool.held}: ${g.pool.rolls?`roll ${g.pool.rolls}`:"no dice left"}</span></p>`;
   if (sa) h += `<p class="grim-sp" title="${esc(sa.text)}">Spell Attack <span class="atk">1d10 ${signOf(sa.value)} <b>${Math.abs(sa.value)}</b></span> <span class="sub">${esc(sa.discipline)} ${sa.rank}${sa.parts.map(x=>` + ${esc(x.stat)} ${x.value}`).join("")}</span></p>`;
@@ -3005,7 +3026,7 @@ function grimoireHtml(ch, p){
     if (l.missing) return `<div class="spell missing"><b>${esc(l.spellId)}.</b> ${esc(copyFill("orphanNote", { kind:"Spell" }))}
       <button class="x" data-spellrm="${l.index}" aria-label="Remove">✕</button></div>`;
     const ov = l.overflow ? Object.entries(l.overflow).map(([k,v])=>`<li><b>${esc(k)}</b> ${spText(l.sp&&l.sp.overflow[k], v)}</li>`).join("") : "";
-    return `<details class="spell${l.mastered?" mastered":""}"><summary class="opens">
+    return `<details class="spell${l.mastered?" mastered":""}"${S.castCardOpen===l.index?" open":""}><summary class="opens">
         <b>${esc(l.name)}</b>${l.mastered?` <span class="chip">Mastered</span>`:""}
         <span class="sub">${esc(l.tier)} · ${esc(l.domain)} / ${esc(glyphText(l.glyph))}${formNote(l.form)}</span>
         <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
@@ -3020,6 +3041,7 @@ function grimoireHtml(ch, p){
         ${l.tags.length?`<div class="tags">${tagChipsHtml(l.tags, "spelltag")}</div>`:""}
         <input type="text" class="cond-note" data-spellnote="${l.index}" value="${esc(l.notes)}" placeholder="notes: who taught it, how it behaves for you" aria-label="${esc(l.name)} notes">
         <div class="trk-actions">
+          ${l.noRoll ? "" : castBtnHtml(cs, l.index, l.name, "primary")}
           ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""} title="${esc(g.masteryText)}">Master (${l.masteryCost} IP)</button>`:""}
           <button class="btn sm danger" data-spellrm="${l.index}">Remove</button></div></div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
@@ -3045,7 +3067,7 @@ function grimoireHtml(ch, p){
         const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
         return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
-          <span class="sp-ctl">${link(l)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
+          <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
           <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name)}">✕</button></span></div>
           ${ownProgressHtml(l, name)}
           ${val(r, cEff)?`<div class="eff">${esc(val(r, cEff))}</div>`:""}
@@ -4084,13 +4106,13 @@ function buyIP(ch, type, id){
 // ── The Aberration picker (Decision 115) ─────────────────────────────
 // One pick, then it closes: the pick is one commit() with its undo toast. From
 // a Cascade the entry's note says so, which the player can rewrite.
-function openAberrationPicker(mode){
+function openAberrationPicker(mode, returnTo){
   const ch = S.ch; if (!ch) return;
   const fromCascade = mode==="cascade";
   S.abPick = { q:"", permanence:"temporary" };
   openModal({ title: fromCascade ? "What the Cascade left" : "Add an Aberration", html: aberrationPickerHtml(ch),
     foot: `<span class="modal-note">${fromCascade?"Pick the one your GM names.":"Pick one your GM ruled you have."}</span><button class="btn" data-modalclose>Cancel</button>`,
-    returnTo: `[data-abpickopen="${mode}"]`, onClose: ()=>{ S.abPick=null; },
+    returnTo: returnTo || `[data-abpickopen="${mode}"]`, onClose: ()=>{ S.abPick=null; },
     bind: body => {
       const results = body.querySelector("[data-abresults]");
       const refresh = () => { results.innerHTML = aberrationResultsHtml(S.ch); };
@@ -4274,6 +4296,157 @@ function bindHitModal(body, foot){
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
     commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : ""), ()=>{ Engine.applyHit(ch, input, choices); }, { wrap:true });
     closeModal();
+  });
+}
+
+// ── Cast a spell (Decision 340) ──────────────────────────────────────
+// The player rolls (Decision 11): this panel takes the counts they read, `Engine.spellcraft` says what they came to, and
+// Apply is one commit() that spends the TOL, moves an Improvised count and holds a Concentration spell, so one Undo takes
+// it all back. The draft lives in S.cast like Take a hit's in S.hit: ×, Esc and the backdrop keep a touched one, Cancel drops it.
+// `pick` is a Grimoire row's index, or null for Something else (typed TN and TH); `menu` is a panel opened from the TOL
+// popover, which lets the player choose the spell.
+const freshCast = (ch, o) => ({ owner: ch, pick: o.pick==null ? null : o.pick, menu: !!o.menu, returnTo: o.returnTo || "", charged:"0", soul:"",
+  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", kept:false });
+const castDirty = (ch, st) => { const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }));
+  return strip(st)!==strip(freshCast(ch, { pick:st.pick, menu:st.menu, returnTo:st.returnTo })); };
+const castLineName = (ch, i) => { const g = Engine.grimoire(ch), l = g.lines[i], col = (g.panel.columns||[])[0];
+  return l ? (l.name || String((l.row && col && l.row[col]) || "").trim() || "This spell") : "This spell"; };
+const SOUL_ROWS = [["unconsciousAlly", "Unconscious ally"], ["unwilling", "Unwilling"]];
+const castSoulWords = key => { const th = ((D.spellcraftRules||{}).sovereignSoul||{}).th||{}, row = SOUL_ROWS.find(r=>r[0]===key);
+  return row && th[key] ? `${row[1]} ${th[key]<0?"−":"+"}${Math.abs(th[key])}` : row ? row[1] : ""; };
+// Ken's words for a source: "Charged 2 turns −2", "Unwilling +5" (Decision 340); anything else says what the reader says.
+function castSourceName(st){
+  return x => {
+    if (x.kind==="charging"){ const per = ((D.spellcraftRules||{}).charging||{}).tnReductionPerTurn || 1, n = Math.round(-x.amount/per); return `Charged ${n} turn${n===1?"":"s"}`; }
+    if (x.kind==="soul") return (SOUL_ROWS.find(r=>r[0]===st.soul)||[])[1] || x.from;
+    return x.from;
+  };
+}
+// What the panel works from, for the draft as it stands: the ref and the context are the reader's.
+function castParts(ch, st){
+  const ctx = { charged: Number(st.charged)||0, soul: st.soul };
+  const ref = st.pick!=null ? { index: st.pick } : { tn: st.tn, th: st.th, stage: "improvised" };
+  const numbers = Engine.spellNumbers(ch, ref, ctx), blank = st.hits==="" || st.duds==="";
+  const roll = { hits: st.hits, duds: st.duds, tens: st.tens };
+  const sc = numbers ? Engine.spellcraft(ch, numbers, roll) : { ok:false, why:"That isn't a spell you can cast." };
+  const line = st.pick!=null ? Engine.grimoire(ch).lines[st.pick] : null;
+  const holdOn = st.hold!==false;
+  const tried = !blank && sc.ok ? Engine.applyCast(clone(ch), ref, ctx, roll, { hold: holdOn }) : null, dry = tried && tried.ok ? tried : null;
+  return { ctx, ref, numbers, roll, sc, blank, line, holdOn, dry, tnNow: numbers ? numbers.tn : null, need: numbers ? numbers.th : null };
+}
+// The Activity Log's line and the toast's: the outcome and what it moved, in the order it was written.
+function castLabel(ch, st, c){
+  const d = c.dry, sc = c.sc, parts = [];
+  parts.push(d.outcome==="cascade" ? `Cascade (Rupture ${d.degree})` : d.outcome==="rupture" ? `Rupture ${d.degree}`
+    : d.outcome==="overflow" ? `Overflow ${d.x}x` : `Manifest${d.x ? ` ${d.x}x` : ""}`);
+  if (d.degree) parts.push(`TOL −${d.degree}`);
+  const was = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
+  if (d.count && was && d.count.casts!==was.casts) parts.push(`${d.count.casts} of ${d.count.goal}`);
+  if (d.held) parts.push("held");
+  return `${d.name}: ${parts.join(" · ")}`;
+}
+function castBodyHtml(ch, st){
+  const c = castParts(ch, st), n = c.numbers, sc = c.sc, pool = Engine.castingPool(ch), g = Engine.grimoire(ch);
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${sel?" selected":""}>${esc(l)}</option>`;
+  const field = (label, inner) => `<label class="field"><span>${label}</span>${inner}</label>`;
+  const num = (k, label) => field(label, `<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-cast="${k}" value="${esc(st[k])}">`);
+  let h = st.kept ? `<p class="hitkept" data-castkept>${esc(copy("hitKept"))} <button class="btn" data-castreset="1">${esc(copy("hitStartOver"))}</button></p>` : "";
+  if (st.menu){
+    const rows = g.lines.filter(l=>!l.missing && !l.noRoll && (!l.custom || castLineName(ch, l.index)!=="This spell"));
+    h += `<div class="hitrow">${field("Spell", `<select data-cast="pick">${opt("", "Something else", st.pick==null)}${rows.map(l=>opt(String(l.index), castLineName(ch, l.index), st.pick===l.index)).join("")}</select>`)}</div>`;
+    if (st.pick==null) h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
+  }
+  if (n && (c.tnNow!=null || c.need!=null)) h += `<p class="cast-roll" data-castroll>${esc([pool ? (pool.rolls>0 ? `Roll ${pool.rolls}d10` : "No dice left") : "", `TN ${c.tnNow==null?"—":c.tnNow}`, `need ${c.need==null?"—":c.need}`].filter(Boolean).join(" · "))}</p>`;
+  const lines = spellNumbersLines(n, castSourceName(st));
+  if (lines.length) h += `<p class="spell-nums sub" data-castnums>${lines.map(esc).join("<br>")}</p>`;
+  h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
+    ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
+  h += `<div class="hitrow">${num("hits", "Hits")}${num("duds", "Duds")}${num("tens", "10s")}</div>`;
+  // The outcome, once Hits and Duds hold numbers.
+  if (!c.blank && sc.ok){
+    const tol = sc.tol, worked = sc.outcome==="overflow" || sc.outcome==="manifest";
+    let out;
+    if (sc.outcome==="cascade") out = `<b>Rupture ${sc.degree}</b>: TOL ${tolText(tol.before)} → ${tolText(tol.after)}. <b>A Cascade follows.</b>`;
+    else if (sc.outcome==="rupture") out = `<b>Rupture ${sc.degree}</b>: TOL ${tol ? `${tolText(tol.before)} → ${tolText(tol.after)}` : "spent"}.`;
+    else if (sc.outcome==="fizzle") out = `Net ${sc.net} against TH ${c.need}: <b>Fizzle</b>. Nothing happens, and nothing is owed.`;
+    else if (sc.outcome==="overflow") out = `Net ${sc.net} against TH ${c.need}: <b>Overflow, ${sc.x}x</b>`;
+    else out = `Net ${sc.net} against TH ${c.need}: <b>Manifest${sc.x ? `, ${sc.x}x` : ""}</b>${sc.x ? ` from the 10${sc.tens===1?"":"s"}` : ""}`;
+    h += `<div class="hitresult" data-castout="${sc.outcome}" aria-live="polite"><p>${out}</p>`;
+    if (sc.note) h += `<p class="hitnote" data-castnote>${esc(sc.note)}</p>`;
+    const d = c.dry, f = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
+    if (f && f.goal!=null && d){
+      const nm = castLineName(ch, st.pick);
+      h += `<p data-castcount>${d.countNote ? esc(d.countNote) : d.count.casts===f.casts ? `${esc(nm)}: stays at ${f.casts} of ${f.goal}` : `${esc(nm)}: ${d.count.casts} of ${f.goal} after this`}</p>`;
+    }
+    h += `</div>`;
+    if (worked && c.line && c.line.hold){
+      const k = c.line.hold;
+      if (k.state==="free") h += `<label class="check"><input type="checkbox" data-cast="hold"${k.ok && c.holdOn ? " checked" : ""}${k.ok ? "" : " disabled"}> Hold it</label>${k.ok ? "" : `<span class="why" data-holdwhy>${esc(k.why)}</span>`}`;
+      else h += `<p class="sub" data-holdwhy>${esc(k.state==="held" ? "You're holding it already." : k.why)}</p>`;
+    }
+  } else if (!c.blank && !sc.ok) h += `<p class="hitnote" data-castnote>${esc(sc.why)}</p>`;
+  return h;
+}
+function castFootHtml(ch, st){
+  const c = castParts(ch, st), cs = Engine.casting(ch);
+  const pending = !cs ? "This sheet keeps no Grimoire to cast from." : !cs.can ? cs.why
+    : c.numbers && c.need==null ? "Give it a TH to cast it."
+    : c.blank ? "Type the Hits and Duds you rolled." : c.sc.ok ? "" : c.sc.why;
+  const done = !pending && c.dry && !c.dry.changed;
+  return `${pending?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
+    <button class="btn" data-castcancel="1">Cancel</button>
+    <button class="btn primary" data-castapply="1"${pending?" disabled":""}>${done?"Done":"Apply"}</button>`;
+}
+function openCast(o){
+  const ch = S.ch; if (!ch) return;
+  const cs = Engine.casting(ch); if (!cs || !cs.can) return;
+  const reuse = S.cast && S.cast.owner===ch && S.cast.kept && S.cast.menu===!!o.menu && (o.menu || S.cast.pick===o.pick);
+  if (!reuse) S.cast = freshCast(ch, o);
+  const st = S.cast;
+  openModal({ title: st.menu ? "Cast a spell" : `Cast ${castLineName(ch, st.pick)}`, html: castBodyHtml(ch, st), foot: castFootHtml(ch, st),
+    returnTo: st.returnTo || `[data-castopen="${st.pick}"]`,
+    onClose: ()=>{ S.castCardOpen = null; if (S.cast && !castDirty(ch, S.cast)) S.cast = null; else if (S.cast) S.cast.kept = true; },
+    bind: bindSpellCast });
+}
+function bindSpellCast(body, foot){
+  const ch = S.ch;
+  const redraw = key => {
+    if (!S.cast) return;
+    body.innerHTML = castBodyHtml(ch, S.cast); foot.innerHTML = castFootHtml(ch, S.cast);
+    bindSpellCast(body, foot);
+    const again = key && body.querySelector(`[${key}]`);
+    if (again){ again.focus(); try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){} }
+  };
+  body.querySelectorAll("[data-cast]").forEach(el=>{
+    const k = el.dataset.cast, numeric = el.getAttribute("inputmode")==="numeric";
+    el[numeric ? "oninput" : "onchange"] = ()=>{
+      if (!S.cast) return;
+      if (numeric) el.value = el.value.replace(/[^0-9]/g, "");
+      if (k==="hold") S.cast.hold = el.checked;
+      else if (k==="pick"){ S.cast.pick = el.value==="" ? null : Number(el.value); S.cast.hold = null; }
+      else S.cast[k] = el.value;
+      redraw(`data-cast="${k}"`);
+    };
+  });
+  body.querySelectorAll("[data-castreset]").forEach(b=>b.onclick=()=>{ const o = S.cast; S.cast = freshCast(ch, o); redraw('data-cast="hits"'); });
+  foot.querySelectorAll("[data-castcancel]").forEach(b=>b.onclick=()=>{ S.cast = null; closeModal(); });
+  foot.querySelectorAll("[data-castapply]").forEach(b=>b.onclick=()=>{
+    const st = S.cast; if (!st) return;
+    const c = castParts(ch, st);
+    if (c.blank || !c.sc.ok || !c.dry) return;          // the footer already says why
+    if (!c.dry.changed){ S.cast = null; closeModal(); return; }      // Done: the panel said the outcome, and nothing moves
+    const label = castLabel(ch, st, c), cascade = c.dry.outcome==="cascade", pick = st.pick;
+    S.cast = null; S.castCardOpen = pick;
+    commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { wrap:true });
+    if (!cascade){ closeModal(); return; }
+    // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
+    const back = st.returnTo || `[data-vpop="tol"]`;
+    const title = document.getElementById("modal-title"); if (title) title.textContent = "Cascade";
+    body.innerHTML = `<p class="hitnote">${esc(c.dry.name)}: Rupture ${c.dry.degree}. TOL is ${esc(tolText(Engine.tolLeft(ch).left))} now.</p>${cascadePanelHtml(ch, c.dry.degree)}`;
+    foot.innerHTML = `<button class="btn primary" data-modalclose>Done</button>`;
+    foot.querySelectorAll("[data-modalclose]").forEach(b=>b.onclick=closeModal);
+    body.querySelectorAll("[data-abpickopen]").forEach(b=>b.onclick=()=>{ S.castCardOpen = null; openAberrationPicker("cascade", back); });
+    const rec = body.querySelector("[data-abpickopen]"); if (rec) rec.focus();
   });
 }
 
@@ -4468,6 +4641,9 @@ function openVitalPopover(key, scope="#main"){
     bindVitalControls(body);
     body.querySelectorAll("[data-pophit]").forEach(b=>b.onclick=()=>{
       closePopover(true); openHitModal(`${scope} [data-vpop="${key}"]`);
+    });
+    body.querySelectorAll("[data-popcast]").forEach(b=>b.onclick=()=>{
+      closePopover(false); openCast({ pick:null, menu:true, returnTo:`${scope} [data-vpop="${key}"]` });
     });
     // Decision 225: a new round starts from Main, the same Turn Reset panel and the same one writer.
     body.querySelectorAll("[data-popreset]").forEach(b=>b.onclick=()=>{
@@ -4841,6 +5017,7 @@ function bindSheet(){
   // Grimoire (Decision 108). Adding, linking, removing and Mastering are each
   // one commit(); notes are keystrokes, like the table cells.
   main.querySelectorAll("[data-spelllink]").forEach(b=>b.onclick=()=>linkSpellRow(ch, Number(b.dataset.spelllink)));
+  main.querySelectorAll("[data-castopen]").forEach(b=>b.onclick=()=>{ if (!b.disabled) openCast({ pick:Number(b.dataset.castopen) }); });
   main.querySelectorAll("[data-hold]").forEach(b=>b.onclick=()=>{
     const id = b.dataset.hold, c = Engine.holdSpell(clone(ch), id);
     if (!c.ok){ notice(c.why); return; }

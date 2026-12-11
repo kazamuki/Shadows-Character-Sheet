@@ -382,3 +382,27 @@ export const SG = () => D.sheetGuide;
 export const SECTIONS = ["main", "skills", "character", "trackers", "progression", "loadout", "notes"];
 
 export const PIN = "shadows.ui.vitalsPinned", SGUIDE = "shadows.ui.sheetGuide", GMGUIDE = "shadows.ui.gmGuide", GMHELP = "shadows.ui.gmHelp", KEYS = "shadows.ui.keys";
+
+/**
+ * AE3: an Arcanist whose maximum TOL is 3 with `left` of it, Evocation 2 (a pool of 3d10 and three holds), and the Grimoire rows
+ * given: a string is a Known book spell, an object is a row as written. `own()` is an Improvised own spell, Ember Lash at 3 of 20.
+ */
+export function castFixture(rows = ["firebolt"], left = 3) {
+  const ch = lockedCharacter();
+  ch.archetypeChoices.disciplines = { evocation: 2 };
+  ch.trackers.adjustments = [{ target: "TOL", amount: 3 - Engine.derived(ch).TOL, note: "fixture" }];
+  ch.trackers.panel["tol-spent"] = { value: 3 - left };
+  ch.panelData.grimoire = rows.map(r => typeof r === "string" ? { spellId: r, stage: "known", notes: "" } : r);
+  return ch;
+}
+export const ownSpell = (over = {}) => {
+  const cols = Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns;
+  return Object.assign({ custom: true, [cols[0]]: "Ember Lash", [cols[2]]: "8", [cols[3]]: "2", stage: "improvised", casts: 3 }, over);
+};
+/** Type into the cast panel's field (a count redraws as it's typed; a choice on change). */
+export function setCast(app, key, value) {
+  const el = app.$(`#modal [data-cast="${key}"]`);
+  assert.ok(el, `the cast panel has no ${key} control`);
+  if (el.type === "checkbox") el.checked = value; else el.value = value;
+  el.dispatchEvent(new app.window.Event(el.getAttribute("inputmode") === "numeric" ? "input" : "change", { bubbles: true }));
+}
