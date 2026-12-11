@@ -6361,7 +6361,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Context controls on the card (AEQ20): AE3's panel asks for a cast's context.
      - **Replaces:** Decision 108 in part: Mastery's −1 is applied by the reader, after the floors. It extends Decision 136 (a form's TH) and Decision 248 (what worn gear carries).
      - **Revisit if:** the book prints its own floors or foci, or AE7's revision moves TN by tier.
-     - **Built:** app 0.93.0, no game-data or schema move, PR #…, log 2026-12-10.
+     - **Built:** app 0.93.0, no game-data or schema move, PR #465, log 2026-12-10.
 
 ## 5. Open Flags
 
