@@ -15930,8 +15930,10 @@ test("AE2: no number a character shows today moves", () => {
 
 test("AE2: a spell's TN and TH are read in one place", () => {
   // Every property read `.tn` or `.th` in engine and UI source, by enclosing top-level function. `dataset.tn` and
-  // `.tn-bar` aren't reads. The set must equal this list, so a new read has to be argued for here.
+  // `.tn-bar` aren't reads. A bracket read (`s["th"]`) counts as `.th`, and so does a destructured one
+  // (`const { tn } = s`, `({ th }) =>`). The set must equal this list, so a new read has to be argued for here.
   const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
+    .replace(/\[\s*(["'`])(tn|th)\1\s*\]/g, ".$2")
     .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, m => '"' + " ".repeat(m.length - 2) + '"');
   const found = new Set();
   for (const file of CODE_FILES) {
@@ -15941,7 +15943,8 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     for (const line of strip(readFileSync(join(ROOT, file), "utf8")).split("\n")) {
       const d = decl.map(r => r.exec(line)).find(Boolean);
       if (d) fn = d[1];
-      if (/(?<=[\w)\]])(?<!\bdataset)\.(tn|th)\b(?![-\w])/.test(line)) found.add(`${file.replace(/^src\//, "")}: ${fn}`);
+      const destructured = /(?:\b(?:const|let|var)\s*|\(\s*)\{[^{}]*\b(?:tn|th)\b[^{}]*\}\s*(?:=(?![=>])|\)\s*=>|\)\s*\{|\bof\b)/.test(line);
+      if (destructured || /(?<=[\w)\]])(?<!\bdataset)\.(tn|th)\b(?![-\w])/.test(line)) found.add(`${file.replace(/^src\//, "")}: ${fn}`);
     }
   }
   const allowed = {

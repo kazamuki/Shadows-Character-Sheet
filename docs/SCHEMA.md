@@ -6349,16 +6349,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.92.0, data 0.63, schema 0.37, PR #463, log 2026-12-10.
 
 339. **A spell's TN and TH come from one reader: printed numbers, then every matching `spellMod`, Charging and the Sovereign Soul, then the floors, then Mastery.**
-     *2026-12-10 · Ken + Claude · Touches: Engine.spellNumbers, spellMod, wornGrant, spellcraftRules.floors, spellcraftRules.charging, spellcraftRules.sovereignSoul, Mastery, thReduction, Charging, Sovereign Soul, floors, grimoire line tn th, printedTN, the spell card's numbers line, the read-once guard, AEQ2, AEQ3, AEQ8, AEQ19–AEQ24, AE2*
+     *2026-12-10 · Ken + Claude · Touches: Engine.spellNumbers, spellMod, wornGrant, wornGrants, grantSources, spellRoll, spellcraftWorkings, spellcraftRules.floors, spellcraftRules.charging, spellcraftRules.sovereignSoul, Mastery, thReduction, Charging, Sovereign Soul, floors, TN 5, TN 10, TH 1, grimoire line tn th, printedTN, the spell card's numbers line, the read-once guard, AEQ2, AEQ3, AEQ8, AEQ19–AEQ24, AE2*
      - **Decided:** `Engine.spellNumbers(ch, ref, context)` is the only place a spell's TN and TH are worked out. TN: the printed TN, plus each matching `spellMod`, minus Charging's turns, held to 5–10. TH: the form's TH, plus each matching `spellMod` and the Sovereign Soul's, held at 1 (or the form's own floor, from the data), and only then Mastery's −1. A `spellMod` (`to`, `amount`, and optional `domain`, `glyph`, `discipline` and `stage` lists that must all match) is read from held traits and worn or in-use gear. The card lists each source.
      - **Why:** Ken's floors (AEQ2) and Mastery's place (AEQ3): without them a −1 reaches TH 0, which is free magic (0480's TH 0 callout). AEQ8 asks for modifiers as data. Three readers each doing a piece is the plan's §4 risk.
      - **Rejected:**
-       - Each reader keeping its own arithmetic: the cast panel and the builder would be a fourth and fifth.
+       - Each reader keeping its own arithmetic: AE3 and AE6 would add more.
        - Mastery before the floor: a Mastered TH 2 spell with a −1 focus would land on 1, not 0 (AEQ3).
        - A per-rank `spellMod` amount: no source the plan names is ranked.
        - Charging's own TN floor beside the general one (`charging.floorTN` goes).
        - The Sovereign Soul's strings as numbers in place: 0480's table pins the words.
-       - Context controls on the card (AEQ20): AE3's panel asks for a cast's context.
+       - Context controls on the card: AE3's panel asks (AEQ20).
      - **Replaces:** Decision 108 in part: Mastery's −1 is applied by the reader, after the floors. It extends Decision 136 (a form's TH) and Decision 248 (what worn gear carries).
      - **Revisit if:** the book prints its own floors or foci, or AE7's revision moves TN by tier.
      - **Built:** app 0.93.0, no game-data or schema move, PR #465, log 2026-12-10.
