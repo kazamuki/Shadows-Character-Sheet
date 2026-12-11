@@ -4,9 +4,10 @@
 runs the Cascade", "a modifier is data, never code"), its AE5b row and AE5's features table (Bound's last row), and
 Ken's AEQ7, AEQ22 and AEQ43.
 
-**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE5's reviewer). **Not yet approved.** Ken answered
+**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE5's reviewer). Ken answered
 AEQ52–AEQ59 on 2026-12-11, in the conductor session: all Default except **AEQ57, "Apply effects"**. The order was
-reworked for that and re-pre-flighted (§4). AEQ60–AEQ62, which the rework raised, are open.
+reworked for that and re-pre-flighted (§4). Ken answered AEQ60–AEQ62, which the rework raised, the same day: "Refused (Default)",
+"Skills + Trackers (Default)" and "Only Used (Default)". **Approved by Ken 2026-12-11**, in the conductor session.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** PR #470 (the flaky `tagbars` Z1 4 fix), still open. It touches `docs/log/2026.md` and
 `docs/log/shipped.md` only. If it merges first, this order's log row and shipped row need a trivial rebase, with no
@@ -207,7 +208,8 @@ voluntary, Rupture, Cascade, `cascadePanelHtml`, `tolLeft`, `adjustPanelTracker`
 
 **Ken, 2026-12-11** (in the conductor session): AEQ54 "Refuse, with reason (Default)"; AEQ52 "TOL panel + Aid tick
 (Default)"; AEQ53, AEQ55, AEQ56, AEQ58 and AEQ59 "All Default"; **AEQ57 "Apply effects"**, not the default.
-AEQ60–AEQ62 came out of AEQ57's rework and are open.
+AEQ60–AEQ62 came out of AEQ57's rework: AEQ60 "Refused (Default)", AEQ61 "Skills + Trackers (Default)", AEQ62
+"Only Used (Default)".
 
 | # | Question | Answer |
 |---|---|---|
