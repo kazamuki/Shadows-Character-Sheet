@@ -2162,3 +2162,27 @@ test("AE3: the panel takes Charged and the target in Ken's words", () => {
   assert.equal(app.$("#modal [data-castapply]").disabled, true);
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE4 (Decision 341): the cast panel reads a written-in focus ─────────
+
+test("AE4: the cast panel reads a written-in focus", () => {
+  const charm = mod => ({ custom: true, name: "Ember Charm", type: "focus", notes: "", spellMod: mod, inUse: true });
+  const tn = castFixture(["firebolt"], 3);
+  tn.gear = [charm({ to: "tn", amount: -1, glyph: ["Fire"] })];
+  const a = openSheet(tn, "character");
+  a.click('[data-castopen="0"]');
+  assert.match(a.$("[data-castroll]").textContent, /Roll 3d10 · TN 7 · need 2/, "the panel reads the charm's TN");
+  assert.deepEqual(a.errors, []);
+  // +2 Hits: 0 Hits and 2 Duds is a Rupture without the charm, and not with it (AEQ28).
+  const bare = openSheet(castFixture(["firebolt"], 3), "character");
+  bare.click('[data-castopen="0"]');
+  setCast(bare, "hits", "0"); setCast(bare, "duds", "2");
+  assert.equal(bare.$("[data-castout]").dataset.castout, "rupture", "no charm: a Rupture");
+  const hits = castFixture(["firebolt"], 3);
+  hits.gear = [charm({ to: "hits", amount: 2 })];
+  const h = openSheet(hits, "character");
+  h.click('[data-castopen="0"]');
+  setCast(h, "hits", "0"); setCast(h, "duds", "2");
+  assert.equal(h.$("[data-castout]").dataset.castout, "fizzle", "the charm's Hits count as Hits");
+  assert.deepEqual([bare.errors, h.errors], [[], []]);
+});

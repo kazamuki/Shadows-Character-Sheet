@@ -1538,3 +1538,106 @@ test("Q10 (PT28): what opens shows the cue, and what doesn't open doesn't", () =
   assert.ok(app.$("#main details.spell > summary.opens"), "a spell card has no cue");
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE4 (Decision 341): a written-in gear row that changes casting ───────
+
+const ae4Pick = (app, sel, value) => {
+  const el = app.$(sel);
+  assert.ok(el, `no ${sel}`);
+  el.focus(); el.value = value;
+  el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+};
+const ae4Nums = (app, name) => {
+  const d = app.$$("#main details.spell").find(x => x.querySelector("summary b").textContent === name);
+  d.open = true;
+  const p = d.querySelector(".spell-nums");
+  return p ? p.textContent.replace(/\s+/g, " ").trim() : null;
+};
+const ae4Char = (gear = []) => {
+  const ch = lockedCharacter();
+  ch.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
+  ch.gear = gear;
+  return ch;
+};
+
+test("AE4: write in a focus, give it Spellcasting, and the spell card says so", () => {
+  const app = openSheet(ae4Char(), "loadout");
+  press(app, '[data-rowadd="gear"]');
+  type(app, '#main [data-cell="gear|0|name"]', "Ember Charm");
+  type(app, '#main [data-cell="gear|0|type"]', "focus");
+  assert.ok(app.$('#main [data-gearspell-row="0"]'), "an open written-in row has no Spellcasting row");
+  assert.equal(app.$('#main [data-gearspell="0|amount"]').disabled, true, "By waits for Changes");
+  assert.equal(app.$('#main [data-gearspell="0|on"]').disabled, true, "For waits for Changes");
+  assert.equal(app.$("#main [data-gearspellnote]").textContent, D.appCopy.gearSpellNote);
+  assert.equal(app.$('#main [data-gearspell-row="0"] [data-inuse]'), null, "In use waits for a modifier");
+  ae4Pick(app, '#main [data-gearspell="0|to"]', "tn");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting → TN −1 on every spell");
+  assert.deepEqual(activeChar(app).gear[0].spellMod, { to: "tn", amount: -1 });
+  assert.equal(activeChar(app).gear[0].inUse, true, "a first modifier ticks In use");
+  assert.equal(app.$('#main [data-gearspell-row="0"] [data-inuse]').checked, true);
+  assert.equal(focused(app).dataset.gearspell, "0|to", "focus stays on Changes");
+  ae4Pick(app, '#main [data-gearspell="0|amount"]', "2");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting → TN −2 on every spell");
+  assert.equal(focused(app).dataset.gearspell, "0|amount", "focus stays on By");
+  ae4Pick(app, '#main [data-gearspell="0|amount"]', "1");
+  ae4Pick(app, '#main [data-gearspell="0|on"]', "glyph:Fire");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting → TN −1 on Fire spells");
+  assert.equal(focused(app).dataset.gearspell, "0|on");
+  assert.deepEqual(activeChar(app).gear[0].spellMod, { to: "tn", amount: -1, glyph: ["Fire"] });
+  assert.equal(app.$('#main [data-gearspell="0|on"]').value, "glyph:Fire");
+  // Done folds it: the name, the type and the words, with the box beside Edit.
+  press(app, '[data-lodone="gear|0"]');
+  const row = gearRowOf(app, "Ember Charm");
+  assert.ok(row, "the folded row is gone");
+  assert.match(row.textContent, /focus/);
+  assert.equal(row.querySelector("[data-inuseline]").textContent, "TN −1 on Fire spells");
+  assert.equal(row.querySelector("[data-inuse]").checked, true);
+  // The spell card says so.
+  app.click('[data-sec="character"]');
+  assert.equal(ae4Nums(app, "Firebolt"), "TN 7: book 8, Ember Charm −1");
+  // Put away: the line goes, and so does the number.
+  app.click('[data-sec="loadout"]');
+  flip(app, gearRowOf(app, "Ember Charm").querySelector("[data-inuse]"), false);
+  assert.equal(activeChar(app).audit.at(-1).label, "Put away Ember Charm");
+  assert.equal(gearRowOf(app, "Ember Charm").querySelector("[data-inuseline]"), null);
+  app.click('[data-sec="character"]');
+  assert.equal(ae4Nums(app, "Firebolt"), null);
+  // One Undo of the For pick puts back "on every spell".
+  app.click('[data-sec="loadout"]');
+  app.click('[data-loedit="gear|0"]');
+  ae4Pick(app, '#main [data-gearspell="0|on"]', "");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting → TN −1 on every spell");
+  ae4Pick(app, '#main [data-gearspell="0|on"]', "domain:elements");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting → TN −1 on Elements spells");
+  app.click("[data-toastundo]");
+  assert.deepEqual(activeChar(app).gear[0].spellMod, { to: "tn", amount: -1 }, "one Undo put back the pick before");
+  // Changes → — clears it and In use with it. The Undo folded the row, as any Undo does, so Edit opens it again.
+  assert.equal(app.$('#main [data-gearspell="0|to"]'), null, "an Undo folds the open row");
+  app.click('[data-loedit="gear|0"]');
+  ae4Pick(app, '#main [data-gearspell="0|to"]', "");
+  assert.equal(activeChar(app).audit.at(-1).label, "Ember Charm: Spellcasting cleared");
+  assert.ok(!("spellMod" in activeChar(app).gear[0]) && !("inUse" in activeChar(app).gear[0]));
+  assert.equal(app.$('#main [data-gearspell="0|amount"]').disabled, true);
+  // A refusal writes nothing and says why.
+  ae4Pick(app, '#main [data-gearspell="0|to"]', "th");
+  const n = activeChar(app).audit.length;
+  ae4Pick(app, '#main [data-gearspell="0|amount"]', "0");
+  assert.equal(activeChar(app).audit.length, n, "a refused value was recorded");
+  assert.equal(app.$('#main [data-gearspell="0|amount"]').value, "1", "the field shows what's stored");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE4: print names a written-in focus and that it's in use", () => {
+  const ch = ae4Char([{ custom: true, name: "Ember Charm", type: "focus", notes: "warm", spellMod: { to: "tn", amount: -1, glyph: ["Fire"] }, inUse: true }]);
+  const app = openSheet(ch, "loadout");
+  const typeCell = c => {
+    const page = app.window.renderPrintView(c);
+    const tr = page.split("<tr>").find(r => /Ember Charm/.test(r));
+    assert.ok(tr, "the row isn't printed");
+    return [...tr.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(m => m[1].replace(/<[^>]+>/g, ""));
+  };
+  assert.deepEqual(typeCell(ch).slice(0, 3), ["Ember Charm", "focus · TN −1 on Fire spells · in use", "warm"]);
+  delete ch.gear[0].inUse;
+  assert.deepEqual(typeCell(ch).slice(0, 3), ["Ember Charm", "focus", "warm"], "put away, only the typed type");
+  assert.deepEqual(app.errors, []);
+});

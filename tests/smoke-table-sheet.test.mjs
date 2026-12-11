@@ -542,3 +542,22 @@ test("AE3: the seat sheet draws Cast disabled, and the TOL card opens nothing", 
   assert.equal(ev(app, "typeof S.cast === 'undefined' || S.cast === null"), true, "a seat's Cast started a draft");
   assert.deepEqual(app.errors, []);
 });
+
+test("AE4: the seat sheet draws a written-in focus's In use disabled, and its card reads the charm", () => {
+  const ar = arcanist();
+  ar.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
+  ar.gear = [{ custom: true, name: "Ember Charm", type: "focus", notes: "", spellMod: { to: "tn", amount: -1, glyph: ["Fire"] }, inUse: true }];
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG);
+  goTab(app, "loadout");
+  const box = app.$("[data-rosheet] [data-inuse]");
+  assert.ok(box, "the seat sheet draws no In use box on the written-in focus");
+  assert.equal(box.checked, true);
+  assert.equal(box.disabled, true, "a seat's In use is live");
+  assert.equal(app.$("[data-rosheet] [data-inuseline]").textContent, "TN −1 on Fire spells");
+  goTab(app, "character");
+  const d = [...app.$("[data-rosheet]").querySelectorAll("details.spell")].find(x => x.querySelector("summary b").textContent === "Firebolt");
+  d.open = true;
+  assert.equal(d.querySelector(".spell-nums").textContent.replace(/\s+/g, " ").trim(), "TN 7: book 8, Ember Charm −1");
+  assert.deepEqual(app.errors, []);
+});

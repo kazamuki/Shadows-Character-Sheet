@@ -91,7 +91,10 @@ function hostileCharacter({ locked = true, archetype = "arcanist" } = {}) {
     { id: D.armor[0].id, integrityLoss: P("a.loss2"), notes: P("a.notes2"), worn: false, scrapped: false, upgrades: [P("a.upg2")] },
     // L3: a piece that carries modifiers, worn, with a scrapped flag that isn't a boolean
     { id: "smartlink-gloves", integrityLoss: 0, notes: P("a.notes3"), worn: true, scrapped: P("a.scrap"), upgrades: [] }];
-  ch.gear = [{ custom: true, name: P("g.name"), type: P("g.type"), notes: P("g.notes"), inUse: P("g.inuse1") },
+  ch.gear = [{ custom: true, name: P("g.name"), type: P("g.type"), notes: P("g.notes"), inUse: P("g.inuse1"),
+      // AE4: a written-in row's casting modifier, every field of it a payload
+      spellMod: { to: P("g.smto"), amount: P("g.smamt"), glyph: [P("g.smglyph")], note: P("g.smnote") } },
+    { custom: true, name: P("g.name3"), type: "", notes: "", spellMod: P("g.spellmod"), inUse: true },
     { id: P("g.id"), qty: P("g.qty"), inUse: P("g.inuse2") }, { id: D.equipment[0].id, qty: P("g.qty2"), notes: P("g.notes2"), inUse: P("g.inuse3") },
     { id: "smart-deck-ii", qty: P("g.qty4"), notes: P("g.notes4"), inUse: P("g.inuse4") },   // L3: a row with modifiers, in use by a payload
     { id: "rifle-rounds", qty: P("g.qty3"), roundsLeft: P("g.rounds"), notes: P("g.notes3"), inUse: P("g.inuse5") }];   // P9b: a part-used magazine whose count is a payload

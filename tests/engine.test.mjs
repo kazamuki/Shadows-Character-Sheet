@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
+import { takeSnapshot } from "./ae4-snapshot.mjs";
 import { expectedGazetteer, readPlaces, readPowers, readEnvironments } from "./gazetteer-book.mjs";
 
 const { Engine, D } = loadEngine();
@@ -16321,4 +16322,47 @@ test("AE4: two foci in use stack, and the floors hold", () => {
   const t = ae4.tn(ae4.ch([th2], [ae4.charm({ to: "th", amount: -1 }), ae4.charm({ to: "th", amount: -1 }, { name: "Second Charm" })]));
   assert.equal(t.th, D.spellcraftRules.floors.th.min, "TH holds at its floor");
   assert.ok(t.floors.some(f => f.on === "th" && f.kind === "min"));
+});
+
+test("AE4: the gear writers and readers are total", () => {
+  const chars = [ae4.ch(["firebolt"], [ae4.charm(ae4.fire), null, 7, "x", { custom: true }, { id: 5 }]), subject(), Engine.newCharacter(), Engine.migrate({}),
+    { gear: 4 }, { gear: [null, 7, { custom: true, spellMod: { to: "tn", amount: -1, glyph: [{}] }, inUse: true }] }, {}, null, undefined, 5, "x"];
+  const mods = [undefined, null, {}, [], "x", 5, { to: "tn" }, { to: "tn", amount: 1, on: {} }, { to: "tn", amount: 1, on: "glyph" }, { to: "tn", amount: 1, on: "__proto__:x" },
+    { to: "tn", amount: 1e308, on: "" }, { to: "__proto__", amount: 1 }, { to: "tn", amount: [1], on: "" }, { to: "tn", amount: 2, on: "glyph:Fire" }];
+  for (const c of chars) for (const i of [0, 1, 2, 3, 4, 5, -1, 99, 0.5, "0", null, undefined]) {
+    assert.doesNotThrow(() => {
+      Engine.gearLine(c, i); Engine.setInUse(c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : c, i, true);
+      for (const m of mods) Engine.setGearSpellMod(c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : c, i, m);
+    }, `${JSON.stringify(c)} ${i}`);
+  }
+  for (const c of chars) assert.doesNotThrow(() => { Engine.spellNumbers(c, { index: 0 }); Engine.spellModChoices(c); });
+  const C = Engine.spellModChoices();
+  assert.deepEqual(C.domain.map(d => d.id), D.domains.map(d => d.id));
+  assert.equal(C.glyph.length, 25);
+  same(C.discipline, [{ id: "evocation", name: "Evocation" }, { id: "enchantment", name: "Enchantment" }, { id: "alchemy", name: "Alchemy" }]);
+  assert.ok(C.glyph.every(g => g.id === g.name && D.domains.find(d => d.id === g.domain).glyphs.includes(g.id)));
+});
+
+test("AE4: a written-in focus reaches the reader and nothing else", () => {
+  const bare = ae2.ch(["firebolt"]), withCharm = ae2.ch(["firebolt"]);
+  bare.gear = [{ custom: true, name: "Ember Charm", type: "focus", notes: "" }];
+  withCharm.gear = [ae4.charm({ to: "hits", amount: 2 }), ae4.charm({ to: "th", amount: -1, glyph: ["Fire"] }, { name: "Second" })];
+  for (const id of Object.keys(D.skills ? Object.fromEntries(D.skills.map(s => [s.id, 1])) : {})) {
+    same(Engine.skillLine(withCharm, id), Engine.skillLine(bare, id), `${id} moved`);
+  }
+  Engine.addLoadout(bare, "weapons", D.weapons ? D.weapons[0].id : undefined);
+  Engine.addLoadout(withCharm, "weapons", D.weapons ? D.weapons[0].id : undefined);
+  for (let i = 0; i < bare.weapons.length; i++) same(Engine.weaponLine(withCharm, i), Engine.weaponLine(bare, i), "a weapon moved");
+  assert.ok(Engine.spellNumbers(withCharm, { index: 0 }).hits === 2, "but the reader did move");
+});
+
+test("AE4: nothing a character without a casting modifier shows has moved", () => {
+  const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae4-snapshot.fixture.json"), "utf8"));
+  const now = JSON.parse(JSON.stringify(takeSnapshot(Engine, D, ROOT)));
+  assert.ok(Object.keys(fx.spells).length > 400 && fx.gear.length > 200 && Object.keys(fx.sample).length > 20);
+  const diff = [];
+  for (const k of Object.keys(fx.spells)) if (JSON.stringify(fx.spells[k]) !== JSON.stringify(now.spells[k])) diff.push(`spells.${k}`);
+  fx.gear.forEach((l, i) => { if (JSON.stringify(l) !== JSON.stringify(now.gear[i])) diff.push(`gear.${i}`); });
+  for (const k of Object.keys(fx.sample)) if (JSON.stringify(fx.sample[k]) !== JSON.stringify(now.sample[k])) diff.push(`sample.${k}`);
+  assert.deepEqual(diff, [], "a number or a gear row a character shows today has moved");
 });
