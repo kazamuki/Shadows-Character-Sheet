@@ -4,8 +4,7 @@
 row and features table (from 0411, pulled 2026-11-04), §4 ("Origins on existing Arcanists"), and Ken's AEQ5, AEQ6,
 AEQ12, AEQ22–AEQ24.
 
-**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE4's reviewer). **Not approved.** Questions
-AEQ43–AEQ51 are open (§4).
+**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE4's reviewer). Ken answered AEQ43–AEQ51 on 2026-12-11: **all Default**. **Approved by Ken 2026-12-11**, in the conductor session (AEQ43 "Its own AE5b (Default)" and AEQ44 "Separate choice (Default)" put on their own; AEQ45–AEQ51 as "All Default").
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. AE6 waits on Ken's potency table, and AE5b (Cosmic Intervention, if AEQ43 splits it) waits on
 this order.
@@ -152,6 +151,8 @@ N. **An archetype may offer an Origin, one choice beside its specialization; the
 - **135:** no archetype id in code. The Origin is read from whatever archetype's data carries the block.
 
 ## 4. Questions for Ken
+
+Ken, 2026-12-11: **all Default.**
 
 | # | Question | Default |
 |---|---|---|
