@@ -6408,7 +6408,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Cosmic Intervention's TOL spend (AEQ43): AE5b.
      - **Replaces:** Decision 108 in part: Mastery's 30 IP × TH is the data's default, and an Origin can set its own. It extends 79 (one specialization model; the Origin sits beside it), 111 (the starting count) and 339 (a stage `spellMod`'s first source).
      - **Revisit if:** Deighton writes an Origin that changes something no key here carries, or an archetype other than the Arcanist gets an Origin.
-     - **Built:** app 0.96.0, game data 0.64, character schema 0.39, PR #PRNUM, log 2026-12-11.
+     - **Built:** app 0.96.0, game data 0.64, character schema 0.39, PR #472, log 2026-12-11.
 
 ## 5. Open Flags
 
