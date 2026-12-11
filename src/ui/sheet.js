@@ -3128,7 +3128,7 @@ function grimoireHtml(ch, p){
       if (!loOpen(rows[l.index], name)){
         const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
-        return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}
+        return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}${l.beyondPool?` <span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
           <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name, "", l.noRoll)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
           <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name)}">✕</button></span></div>
           ${spellNumbersHtml(l)}
@@ -3141,6 +3141,7 @@ function grimoireHtml(ch, p){
         ${[cName, cDisc, cTN, cTH].filter(Boolean).map(c=>field(l, c, false)).join("")}
         <label class="check sp-improv"><input type="checkbox" data-spellimprov="${l.index}" ${l.stage==="improvised"?"checked":""} aria-label="${esc(name||"This spell")}: Improvised"> Improvised</label>
         ${[cEff, cOv, cNotes].filter(Boolean).map(c=>field(l, c, true)).join("")}</div>
+        ${l.beyondPool?`<div><span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span></div>`:""}
         ${spellNumbersHtml(l)}
         <div class="sp-ctl">${link(l)}<button class="btn sm" data-spelldone="${l.index}" ${name?"":"hidden"}>Done</button>
         <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name||"this spell")}">✕</button></div></div>`;

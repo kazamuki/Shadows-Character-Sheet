@@ -2210,6 +2210,22 @@ test("AE5: an own Improvised spell's card, its Cast and Something else agree on 
   assert.deepEqual([...app.errors, ...other.errors, ...none.errors], []);
 });
 
+test("AE5: an own spell past the pool draws Beyond your pool, folded and open; one under it draws none", () => {
+  const thCol = Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns[3];
+  const mk = th => { const ch = castFixture([ownSpell({ casts: 0, [thCol]: th })], 3); ch.archetypeChoices.origin = "book"; return ch; };
+  const pool = Engine.castingPool(mk("1")).rolls;
+  const over = openSheet(mk(String(pool)), "character");
+  assert.equal(over.$$("#main .spell.own .beyond").length, 1, "folded line");
+  assert.match(over.$("#main .spell.own .beyond").textContent, /Beyond your pool/);
+  over.click('[data-spelledit="0"]');
+  assert.equal(over.$$("#main .spell.own .beyond").length, 1, "open form");
+  const under = openSheet(mk(String(pool - 1)), "character");
+  assert.equal(under.$$("#main .spell.own .beyond").length, 0, "an own row at the pool draws no chip");
+  under.click('[data-spelledit="0"]');
+  assert.equal(under.$$("#main .spell.own .beyond").length, 0);
+  assert.deepEqual([...over.errors, ...under.errors], []);
+});
+
 test("AE5: Mastery's price says the Origin's, on the button and in its title", () => {
   const ch = castFixture(["firebolt"], 3);
   ch.archetypeChoices.origin = "blood"; ch.progression.ip.earned = 400;

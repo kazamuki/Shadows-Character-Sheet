@@ -4745,6 +4745,8 @@ const Engine = (() => {
     const hs = heldSpells(ch);
     return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
   }
+  // Is this TH past the pool? The one comparison, for a book row and an own row alike (AE5): a live cast only, with dice left.
+  const beyondPool = (pool, th, live) => !!live && !!pool && typeof th==="number" && pool.rolls>0 && th > pool.rolls;
   // ── Holding a spell (Decision 224, W87) ──
   // `trackers.heldSpells` is the ids the player pressed Hold on. A reader keeps
   // the book spells in the Grimoire that carry the data's Concentration tag,
@@ -4827,7 +4829,12 @@ const Engine = (() => {
         const k = spellKey(nameCol ? r[nameCol] : "");
         const m = k ? (D().spells||[]).find(s=>s && spellKey(s.name)===k && !held.has(s.id)) : null;
         const stage = r.stage==="improvised" ? "improvised" : "known";
-        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null, stage, numbers: spellNumbers(ch, { index }), formalizing: stage==="improvised" ? formalizing(ch, index) : null };
+        const numbers = spellNumbers(ch, { index });
+        // An own row names its Discipline as free text: blank or the live one casts live; another one is an inscribed form, which has no pool to be past.
+        const dcol = (p.columns||[])[1], dtext = dcol && typeof r[dcol]==="string" ? r[dcol].trim().toLowerCase() : "";
+        const dl = disciplineRanks(ch).find(x=>x.id===liveDiscipline());
+        const live = !dtext || (!!dl && (dtext===String(dl.name).toLowerCase() || dtext===String(dl.id).toLowerCase()));
+        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null, stage, numbers, beyondPool: beyondPool(pool, numbers ? numbers.th : null, live), formalizing: stage==="improvised" ? formalizing(ch, index) : null };
       }
       const s = spellById(r.spellId), notes = typeof r.notes==="string" ? r.notes : "";
       if (!s) return { index, missing:true, spellId:r.spellId, notes };
@@ -4839,7 +4846,7 @@ const Engine = (() => {
         : holds.over.some(x=>x.id===s.id) ? { state:"over", why:`Not held: past your ${holds.capName} rank` }
         : Object.assign({ state:"free" }, holdCheck(ch, s.id));
       return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, numbers ? numbers.tn : null),
-               beyondPool: form.live && !!pool && th!=null && pool.rolls>0 && th > pool.rolls,
+               beyondPool: beyondPool(pool, th, form.live),
                tier: (tiers.find(t=>t.id===s.tier)||{name:s.tier}).name, tierId:s.tier,
                domain: (domains.find(d=>d.id===s.domain)||{name:s.domain}).name, domainId:s.domain,
                glyph:s.glyph, tn: numbers ? numbers.tn : null, printedTN: s.tn, numbers, range:s.range, spellType:s.spellType, damageType:s.damageType,

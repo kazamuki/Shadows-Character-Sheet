@@ -16480,6 +16480,13 @@ test("AE5: Book and Blood move an Improvised spell's TH, and nothing else's", ()
   const deep = withRows("book", [ae5.own(String(pool))]); deep.archetypeChoices.disciplines = { evocation: 3 };
   assert.equal(Engine.grimoire(deep).lines[0].numbers.th, pool + 1);
   assert.ok(Engine.grimoire(deep).lines[0].numbers.th > pool, "Book's +1 puts a spell at the pool's edge past it");
+  assert.equal(Engine.grimoire(deep).lines[0].beyondPool, true, "an own row past the pool is marked, as a book row is (Ken's answer, PR 472)");
+  const under = withRows("book", [ae5.own(String(pool - 1))]); under.archetypeChoices.disciplines = { evocation: 3 };
+  same([Engine.grimoire(under).lines[0].numbers.th, Engine.grimoire(under).lines[0].beyondPool], [pool, false]);
+  const noBook = withRows(undefined, [ae5.own(String(pool))]); noBook.archetypeChoices.disciplines = { evocation: 3 };
+  assert.equal(Engine.grimoire(noBook).lines[0].beyondPool, false, "without the Origin the typed TH is at the pool");
+  const inscribed = withRows("book", [ae5.own(String(pool), { [Engine.grimoire(deep).panel.columns[1]]: "Enchantment" })]); inscribed.archetypeChoices.disciplines = { evocation: 3 };
+  assert.equal(Engine.grimoire(inscribed).lines[0].beyondPool, false, "an inscribed form has no pool to be past (Decision 136)");
   // a book spell and a Known own row never move
   const fb = withRows("book", ["firebolt", ae5.own("2", { stage: "known" })]);
   const plain = withRows(undefined, ["firebolt", ae5.own("2", { stage: "known" })]);
