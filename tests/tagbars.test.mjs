@@ -29,11 +29,13 @@ function raster(runs, { unit = 3, h = 40, quiet = 10, invert = false } = {}) {
   if (invert) for (let i = 0; i < px.length; i++) px[i] = 255 - px[i];
   return { px, w, h };
 }
+// Read as a Code 128 and nothing else. The hints go into decode() itself: decode(bitmap) alone calls
+// setHints(undefined), which drops them, so every 1D reader ran and EAN-8 read about 1 TAG in 6,700
+// (TAG-YTSV-GT2A-WZWQ as "47997240"). The bars were right; the decoder was asked the wrong question.
+const CODE_128_ONLY = new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_128]], [Z.DecodeHintType.TRY_HARDER, true]]);
 function decode({ px, w, h }) {
   const src = new Z.RGBLuminanceSource(px, w, h);
-  const reader = new Z.MultiFormatReader();
-  reader.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_128]], [Z.DecodeHintType.TRY_HARDER, true]]));
-  return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText();
+  return new Z.MultiFormatReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)), CODE_128_ONLY).getText();
 }
 
 test("Z1 1: the pattern table is Code 128's", () => {
@@ -86,7 +88,8 @@ test("Z1 3: the sample TAG", () => {
 });
 
 test("Z1 4: a decoder reads it back, and not the other way round", () => {
-  const ids = [SAMPLE];
+  // The fixed ids are TAGs an every-format reader takes for an EAN-8; a Code 128 reader must still read them.
+  const ids = [SAMPLE, "TAG-YTSV-GT2A-WZWQ", "TAG-TWF5-X2CX-ZYVJ", "TAG-SN9N-02BD-WNQ0", "TAG-WRSC-33HM-M6W8"];
   for (let i = 0; i < 50; i++) ids.push(Engine.newCharacter().meta.id);
   for (const id of ids) {
     const b = Engine.tagBars(id);
