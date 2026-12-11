@@ -857,6 +857,10 @@ It renders on the Character tab (Decision 158).
     // otherwise). Replaces identity.specialization + subtype + aberrations,
     // which were three fields for one idea and the root of A1/A2.
     specialization: [],
+    // (0.39, Decision 342) An archetype's Origin (the Arcanist's Book, Blood or Bound): one option id, or absent.
+    // Not a specialization. migrate() keeps a non-empty string and deletes anything else; an id the data no longer
+    // holds is kept and read as missing.
+    // origin: "book",
     focusedSkillPicks: [],           // skill ids for the specialization's focusedSkills.choose
                                      // (Decision 134); migrate() keeps only strings
     naturalAdvantages: [],           // Professional: [{ id, rank }] — also mirrored into
@@ -3119,11 +3123,12 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
       it like any spend (Decision 49). Only a Known book spell with a TH can
       be Mastered.
     - **The picker shows a spell before you add it** (W4's lesson): search
-      (→ **Superseded in part by Decisions 111, 136 and 339**: the picker is a modal the
+      (→ **Superseded in part by Decisions 111, 136, 339 and 342**: the picker is a modal the
       sheet and the wizard share, not an inline section of the Grimoire (111);
       Mastery of a spell not cast live prices its own form's TH (136); Mastery's
       TH − 1 is applied by `Engine.spellNumbers`, after the floors, and a book
-      line's `tn` and `th` are that reader's (339))
+      line's `tn` and `th` are that reader's (339); Mastery's price is the chosen
+      Origin's `masteryIpPerTH` when it has one, else `mastery.ipPerTH` (342))
       over name, Glyph, effect and tags, plus filters for tier and Domain. A
       spell you hold reads Known. One you typed as your own reads **Link
       yours** and links that row instead of adding a copy. That one was
@@ -6391,6 +6396,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 248 in part: a written-in gear row carrying a `spellMod` can be In use. It extends 121 (the written-in row's shape) and 339 (a source for the reader).
      - **Revisit if:** the book prints casting foci (a data edit), or a table wants a written-in row to carry more than one modifier.
      - **Built:** app 0.95.0, character schema 0.38, no game-data move, PR #469, log 2026-12-10.
+
+342. **An archetype may offer an Origin, one choice beside its specialization; the Arcanist's Book, Blood and Bound change its starting spells, its Improvised spells' TH and Mastery's price.**
+     *2026-12-11 · Ken + Claude · Touches: archetype origin, archetypeChoices.origin, originOptions, originChosen, setOrigin, originChanges, archetypeLine, grantSources, spellMod stage, spellNumbers, spellMasteryCost, masteryCost, ipCost spell, startingSpells, startingSpells.text, mastery.text, progression.mastered, validate, specializationLabel, the archetype line, the wizard's Archetype step, the Character tab's Origin card, Admin's Origin, appCopy.originAsk, the own spell's numbers line, Something else, Cosmic Intervention table, character schema 0.39, game data 0.64, AEQ5, AEQ6, AEQ12, AEQ22–AEQ24, AEQ43–AEQ51, AE5*
+     - **Decided:** An archetype's data may hold an `origin` block (`label`, `required`, `intro`, `options`). The choice is stored as `archetypeChoices.origin`, one id, read only through `Engine.originChosen`. A chosen Origin's `grants` join `grantSources`: Book's TH +1 and Blood's TH −1 are `spellMod`s on the Improvised stage. Its `startingSpells` adds to the count (never below 0), and its `masteryIpPerTH` sets Mastery's price. The wizard asks and the lock waits. A locked character without one is asked once on the Character tab, never on a seat's copy. Admin changes it.
+     - **Why:** AEQ5: how you came to magic is its own choice. Data, so the next Origins need no code.
+     - **Rejected:**
+       - The Origin as the specialization, the Aberrations moved: every saved Arcanist would move.
+       - Recomputing a locked character's starting spells (AEQ6).
+       - Mastering own spells (AEQ50): an own row has no id for the IP journal.
+       - Cosmic Intervention's TOL spend (AEQ43): AE5b.
+     - **Replaces:** Decision 108 in part: Mastery's 30 IP × TH is the data's default, and an Origin can set its own. It extends 79 (one specialization model; the Origin sits beside it), 111 (the starting count) and 339 (a stage `spellMod`'s first source).
+     - **Revisit if:** Deighton writes an Origin that changes something no key here carries, or an archetype other than the Arcanist gets an Origin.
+     - **Built:** app 0.96.0, game data 0.64, character schema 0.39, PR #PRNUM, log 2026-12-11.
 
 ## 5. Open Flags
 

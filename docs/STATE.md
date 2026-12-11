@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-10
-**Versions:** app `0.95.0` · game data `0.64` · character schema `0.39` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.96.0` · game data `0.64` · character schema `0.39` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -83,7 +83,7 @@ is the authority on a flag's full text.
 | **Advantages/Disadvantages fine print** | 🔶 mostly settled · two `excludes` pairs (235, 296) | Deighton. The CRB names no other pair, so none is invented |
 | **Cyborg** — F6 | ⏸ **cut and retired from the picker** (277): a saved one opens and plays as before; cybernetics become a list and a mini-game, Professionals only | **W90** holds the six questions before a plan. Then W61 folds saved Cyborgs into Custom and F6 and F5 close (F19 closed 2026-12-03: the book prices a part in Maximum SAN) |
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
-| **Arcanist / Magic** — `plans/magic-glow-up.md` | 🔶 built · 📋 **the glow-up approved** (AE1–AE8): formalizing, a spell's numbers with modifiers and floors, the cast panel (PT30), custom casting gear, the Origins, an improvised builder, the CRB revision as data | AE1 (formalizing), AE2 (a spell's numbers), AE3 (the cast panel) and AE4 (custom casting gear) are built, and AE5 is next. Ken: AE6's potency table, for the team. Deighton + Bill: the revision checklist's Part 1, which AE7 waits on. Deighton: **F43** (the held spell's check) |
+| **Arcanist / Magic** — `plans/magic-glow-up.md` | 🔶 built · 📋 **the glow-up approved** (AE1–AE8): formalizing, a spell's numbers with modifiers and floors, the cast panel (PT30), custom casting gear, the Origins, an improvised builder, the CRB revision as data | AE1 (formalizing), AE2 (a spell's numbers), AE3 (the cast panel), AE4 (custom casting gear) and AE5 (the Origins) are built. AE5b (Cosmic Intervention's TOL spend) is next, and waits on nothing; AE6 waits on Ken's potency table. Ken: AE6's potency table, for the team. Deighton + Bill: the revision checklist's Part 1, which AE7 waits on. Deighton: **F43** (the held spell's check) |
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
@@ -108,7 +108,7 @@ economics) are in `plans/archive/`.
 **The live site is v0.91.3** (data 0.62, schema 0.36), released 2026-12-09: the open-playtest plan's Q10, Q11 and Q12, the sheet's, the wizard's and GM mode's fixes from the 2026-12-07 playtest. v0.91.0 (2026-12-07) had the playtest-usability plan's Q7 and Q8.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
-- **Magic's glow-up** (`plans/magic-glow-up.md`, approved 2026-12-10): AE1 formalizing, AE2 a spell's numbers, AE3 the cast panel (PT30, PT16, PT17) and AE4 custom casting gear are built; AE5 is next.
+- **Magic's glow-up** (`plans/magic-glow-up.md`, approved 2026-12-10): AE1 formalizing, AE2 a spell's numbers, AE3 the cast panel (PT30, PT16, PT17), AE4 custom casting gear and AE5 the Origins are built; AE5b (Cosmic Intervention's spend) is next.
 - **The `/impeccable audit`** of the whole app is its own read-only session; Ken triages its report.
 - **Sanity on the sheet** (`plans/archive/sanity-on-the-sheet.md`, O1, W134) is built (0.85.0, Decision 331, the PR open for review): the floor of 10, a SAN Breaker Check by severity, the low-SAN bands and Recover by days of rest. Maximum SAN from chrome is W90's.
 - **GM mode's loose ends** (`plans/archive/gm-loose-ends.md`, S32) are built (0.84.0, Decisions 328–330, the PR open for review): an unnamed seat reads as its player's character, the browser's own Print works on every page, Find reads gear, Exposure takes seats as buttons, a downed piece's RES is struck, and "slot in" is "import". What waits on Scott is W183–W185.
