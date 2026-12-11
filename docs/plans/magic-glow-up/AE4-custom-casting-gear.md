@@ -4,7 +4,7 @@
 playing a rule the book doesn't print), §5 (there are no casting foci in 0480 or 0460), and Ken's AEQ8 and AEQ11. It takes up
 W109's first piece (`WISHLIST.md`): a written-in row that switches on what a book row's data switches on.
 
-**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE3's reviewer). **Awaiting Ken:** AEQ36–AEQ42.
+**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE3's reviewer). Ken answered AEQ36–AEQ42 the same day: **all Default**. **Approved by Ken 2026-12-10**, in the conductor session (AEQ40 and AEQ36 put on their own, "They stack" and "Helps only"; the other five as "All Default").
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** AE5 can run at the same time. AE4 touches gear rows, Loadout and print, and AE5 touches the wizard and the
 Origins, so their only shared files are `engine.js` (different functions), the ledger, the versions and the changelog. If
@@ -157,6 +157,8 @@ row (LQ6)", and its `setInUse` refuses a written-in row.
 - **135:** no archetype id. The Domain, Glyph and Discipline lists are read from the data.
 
 ## 4. Questions for Ken
+
+Ken, 2026-12-10: **all Default.**
 
 | # | Question | Default |
 |---|---|---|
