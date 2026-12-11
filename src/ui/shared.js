@@ -432,7 +432,7 @@ function commit(kind, label, fn, opts){
   S.landed=landedFrom(before, ch);
   S.beats=beatsFrom(before, ch);      // Decision 316: the render after this takes it once (renderMain), playBeats plays it (update)
   update();
-  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], label, false, !!(opts && opts.wrap));
+  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label, false, !!(opts && opts.wrap));
 }
 
 // Q4 (PT7): what a hit will leave, read from the character after the hit. applyHit runs on a copy

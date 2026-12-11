@@ -2,6 +2,14 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.92.0",
+    "date": null,
+    "intro": [],
+    "items": [
+      "**An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known."
+    ]
+  },
+  {
     "version": "0.91.3",
     "date": "2026-12-09",
     "intro": [],

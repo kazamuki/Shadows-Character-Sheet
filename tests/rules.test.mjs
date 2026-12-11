@@ -4008,3 +4008,11 @@ test("O1 8b: Maximum SAN cut reads the floor in the breakdown", () => {
   assert.equal(Engine.sanState(ch).max, 10);
   assert.deepEqual([...Engine.derivedParts(ch, "SAN")].map(p => p.amount), [-5], "the cut is still listed; the floor is why it does nothing");
 });
+
+// ── AE1: formalizing (0480_Magic.md, Spell Progression, Stage 2) ──
+test("AE1: the book's formalizing example, TH 2 takes 20 successful casts", () => {
+  const ch = Engine.newCharacter();
+  ch.identity.archetype = "arcanist";
+  ch.panelData.grimoire = [{ custom: true, "Spell Name": "Ember Lash", "TN": "8", "TH": "2", stage: "improvised", casts: 0 }];
+  assert.equal(Engine.formalizing(ch, 0).goal, 20, "TN 8 TH 2 would require 20");
+});

@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.36";
+  const SCHEMA_VERSION = "0.37";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -4631,7 +4631,8 @@ const Engine = (() => {
         // "Link to the book": a typed name that is a book spell not already held.
         const k = spellKey(nameCol ? r[nameCol] : "");
         const m = k ? (D().spells||[]).find(s=>s && spellKey(s.name)===k && !held.has(s.id)) : null;
-        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null };
+        const stage = r.stage==="improvised" ? "improvised" : "known";
+        return { index, custom:true, row:r, match: m ? { id:m.id, name:m.name } : null, stage, formalizing: stage==="improvised" ? formalizing(ch, index) : null };
       }
       const s = spellById(r.spellId), notes = typeof r.notes==="string" ? r.notes : "";
       if (!s) return { index, missing:true, spellId:r.spellId, notes };
@@ -4680,6 +4681,76 @@ const Engine = (() => {
     if (typeof gone==="string" && t && Array.isArray(t.heldSpells) && !rows.some(r=>r && r.spellId===gone))
       t.heldSpells = t.heldSpells.filter(x=>x!==gone);
     return { ok:true };
+  }
+
+  // ── Formalizing an own spell (Decision 338) ──
+  // An own row may be Improvised: `stage:"improvised"` with `casts`, the successful
+  // casts so far. The goal is derived, never stored: the book's 10 x the row's own
+  // TH, read only when the typed TH is a whole number from 1 (it is free text, so
+  // "2 (3 unwilling)" gives no goal rather than a guess). Book rows are never touched.
+  function ownImprovised(ch, index){
+    const p = ch && typeof ch==="object" && ch.identity && typeof ch.identity==="object" ? grimoirePanel(ch) : null;
+    const pd = ch && typeof ch==="object" && ch.panelData && typeof ch.panelData==="object" ? ch.panelData : null;
+    const rows = p && pd && Array.isArray(pd[p.id]) ? pd[p.id] : null;
+    if (!rows || !Number.isInteger(index) || index<0 || index>=rows.length) return null;
+    const r = rows[index];
+    if (!r || typeof r!=="object" || typeof r.spellId==="string" || r.stage!=="improvised") return null;
+    return { panel:p, row:r };
+  }
+  function formalizing(ch, index){
+    const o = ownImprovised(ch, index);
+    if (!o) return null;
+    const R = (D().spellcraftRules||{}).formalizing;
+    const thCol = (o.panel.columns||[])[3], raw = thCol ? o.row[thCol] : "";
+    const th = typeof raw==="string" && /^\s*\d+\s*$/.test(raw) && parseInt(raw, 10)>=1 ? parseInt(raw, 10) : null;
+    const per = R && Number.isFinite(R.castsPerTH) && R.castsPerTH>=1 ? R.castsPerTH : null;
+    const casts = Number.isFinite(o.row.casts) && o.row.casts>=0 ? Math.floor(o.row.casts) : 0;
+    const goal = th!=null && per!=null ? per*th : null;
+    return { casts, th: goal!=null ? th : null, goal, ready: goal!=null && casts>=goal,
+             why: !R ? "Formalizing isn't in this data." : goal==null ? "Give it a whole-number TH to start the count." : "" };
+  }
+  function countCast(ch, index, kind){
+    const f = formalizing(ch, index);
+    if (!f) return { ok:false, why:"That spell isn't being counted toward Known." };
+    const row = ownImprovised(ch, index).row, R = (D().spellcraftRules||{}).formalizing;
+    if (kind==="success"){
+      if (f.goal==null) return { ok:false, why:f.why };
+      if (f.casts>=f.goal) return { ok:false, why:"The count is full. Formalize it." };
+      row.casts = f.casts + 1;
+      return { ok:true, casts:row.casts, goal:f.goal, changed:true };
+    }
+    if (kind==="rupture"){
+      const back = R && Number.isFinite(R.ruptureSetback) ? R.ruptureSetback : 1;
+      const next = Math.max(0, f.casts - back);
+      if (next===f.casts) return { ok:true, casts:f.casts, goal:f.goal, changed:false };
+      row.casts = next;
+      return { ok:true, casts:next, goal:f.goal, changed:true };
+    }
+    return { ok:false, why:"Count a success or a Rupture." };
+  }
+  function ownRow(ch, index){
+    const p = ch && typeof ch==="object" && ch.identity && typeof ch.identity==="object" ? grimoirePanel(ch) : null;
+    const pd = ch && typeof ch==="object" && ch.panelData && typeof ch.panelData==="object" ? ch.panelData : null;
+    const rows = p && pd && Array.isArray(pd[p.id]) ? pd[p.id] : null;
+    const r = rows && Number.isInteger(index) && index>=0 ? rows[index] : null;
+    return r && typeof r==="object" && typeof r.spellId!=="string" ? { panel:p, row:r } : null;
+  }
+  function setOwnStage(ch, index, stage){
+    const o = ownRow(ch, index);
+    if (!o) return { ok:false, why:"That isn't one of your own spells." };
+    if (stage!=="improvised" && stage!=="known") return { ok:false, why:"Improvised or Known." };
+    const now = o.row.stage==="improvised" ? "improvised" : "known";
+    if (now===stage) return { ok:true, changed:false };
+    if (stage==="improvised"){ o.row.stage = "improvised"; o.row.casts = 0; }
+    else { delete o.row.stage; delete o.row.casts; }
+    return { ok:true, changed:true };
+  }
+  function formalizeSpell(ch, index){
+    const f = formalizing(ch, index);
+    if (!f || !f.ready) return { ok:false, why: f ? (f.goal==null ? f.why : "Not enough casts yet.") : "That spell isn't being counted toward Known." };
+    const o = ownImprovised(ch, index), nameCol = (o.panel.columns||[])[0];
+    delete o.row.stage; delete o.row.casts;
+    return { ok:true, name: String((nameCol && o.row[nameCol]) || "").trim() };
   }
 
   // ── Starting spells (Decision 111) ──
@@ -6261,9 +6332,15 @@ const Engine = (() => {
       const rows = c.panelData[id];
       if (rows===undefined) continue;
       c.panelData[id] = (Array.isArray(rows) ? rows : []).filter(r=>r && typeof r==="object").map(r=>{
-        if (typeof r.spellId!=="string"){ r.custom = true; return r; }
+        if (typeof r.spellId!=="string"){
+          // Schema 0.37 (Decision 338): an own row is Improvised or it has no stage. The count only rides with the stage.
+          r.custom = true;
+          if (r.stage==="improvised") r.casts = Number.isFinite(r.casts) && r.casts>0 ? Math.floor(r.casts) : 0;
+          else { delete r.stage; delete r.casts; }
+          return r;
+        }
         const b = Object.assign({ notes:"" }, r, { stage: r.stage==="mastered" ? "mastered" : "known" });
-        delete b.custom;
+        delete b.custom; delete b.casts;
         return b;
       });
     }
@@ -11346,7 +11423,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

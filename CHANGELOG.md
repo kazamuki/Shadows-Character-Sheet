@@ -24,6 +24,10 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.92.0
+
+- **An improvised spell counts its way into your Grimoire.** Mark one of your own spells Improvised and its line keeps count of your successful casts, ten for every point of its TH. A Rupture sets it back one. When the count is full, Formalize makes it Known.
+
 ## v0.91.3 — 2026-12-09
 
 - **An encounter's Delete is at the top,** beside Print, planned, running or ended. A fight you start opens on the fight, with its plan folded until you open it.
