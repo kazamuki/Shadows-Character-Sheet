@@ -4814,6 +4814,106 @@ const Engine = (() => {
     }
     return { ok:false, why:"Count a success or a Rupture." };
   }
+  // ── Casting a spell (Decision 340) ──
+  // The app never rolls (Decision 11): the player reads their dice and gives the counts. `tolLeft` is the one reader of
+  // TOL left, the tracker that declares `overMax: "cascade"` (the Arcanist's TOL Spent, Custom's Uses magic): the strip,
+  // Main's card, the popover and the panel all read it. `casting` adds who may cast, which is a character with a Grimoire
+  // panel (read by its `type`, never an archetype id, Decision 135). `spellcraft` says what a roll came to, and `applyCast`
+  // writes it, in one function, so one commit can undo it whole (Decision 99).
+  function tolLeft(ch){
+    try {
+      if (!isPlainObj(ch)) return null;
+      const p = archPanels(ch).find(x=>isPlainObj(x) && x.type==="tracker" && x.overMax==="cascade");
+      if (!p) return null;
+      const t = panelTracker(ch, p);
+      if (!t || t.max==null) return null;
+      const spent = Number(t.count) || 0;
+      return { panelId:p.id, max:t.max, spent, left:t.max - spent, atMax: typeof p.atMax==="string" ? p.atMax : "" };
+    } catch (e) { return null; }
+  }
+  function casting(ch){
+    try {
+      if (!isPlainObj(ch) || !grimoirePanel(ch)) return null;
+      const t = tolLeft(ch);
+      if (!t) return null;
+      const exhausted = t.left <= 0;
+      return { panelId:t.panelId, tol:{ max:t.max, spent:t.spent, left:t.left }, exhausted, can:!exhausted,
+               why: exhausted ? (t.atMax || "Exhausted. No Spellcraft until TOL is back above zero.") : "" };
+    } catch (e) { return null; }
+  }
+  // The roll's counts: a whole number from 0, or a string of digits. 10s may be left blank (none).
+  function spellcraft(ch, numbers, roll){
+    try {
+      if (!isPlainObj(numbers) || !isPlainObj(roll)) return { ok:false, why:"Hits, Duds and 10s are whole numbers." };
+      const count = (v, blank) => (blank && (v===undefined || v===null || v==="")) ? 0 : wholeNum(v);
+      const hits = count(roll.hits), duds = count(roll.duds), tens = count(roll.tens, true);
+      if ([hits, duds, tens].some(n=>n==null || n<0)) return { ok:false, why:"Hits, Duds and 10s are whole numbers." };
+      if (tens > hits) return { ok:false, why:"A 10 is a Hit, so there can't be more 10s than Hits." };
+      const th = wholeNum(numbers.th);
+      if (th==null) return { ok:false, why:"Give it a TH to cast it." };
+      if (th===0) return { ok:false, why:"No roll: it simply works." };
+      const bonus = Math.max(0, wholeNum(numbers.hits) || 0), net = hits + bonus - duds;
+      const R = D().spellcraftRules || {}, ox = isPlainObj(R.overflowX) ? R.overflowX : {};
+      const perHit = Number.isFinite(ox.perHit) ? ox.perHit : 1, perTen = Number.isFinite(ox.perTen) ? ox.perTen : 1;
+      const tensWhen = ox.tensWhen==="pastTH" ? "pastTH" : "works";
+      const tl = tolLeft(ch);
+      let outcome, degree = 0;
+      if (duds > hits + bonus){ outcome = "rupture"; degree = duds - hits - bonus; }
+      else if (net > th) outcome = "overflow";
+      else if (net === th) outcome = "manifest";
+      else outcome = "fizzle";
+      const tol = tl ? { before:tl.left, after:tl.left - degree } : null;
+      if (outcome==="rupture" && tol && tol.after < 0) outcome = "cascade";
+      const works = outcome==="overflow" || outcome==="manifest";
+      const x = outcome==="overflow" ? (net - th)*perHit + tens*perTen : outcome==="manifest" && tensWhen==="works" ? tens*perTen : 0;
+      const pool = castingPool(ch);
+      const note = pool && hits + duds > pool.rolls + tens ? `That's more dice than your pool of ${pool.rolls} and its 10s.` : "";
+      return { ok:true, hits, bonus, duds, tens, net, th, outcome, works, x, degree, tol, note };
+    } catch (e) { return { ok:false, why:"Hits, Duds and 10s are whole numbers." }; }
+  }
+  // The name a cast goes under: the book spell's, the own row's, or "Something else".
+  function castName(ch, ref){
+    try {
+      if (isPlainObj(ref) && Number.isInteger(ref.index)){
+        const l = grimoire(ch).lines[ref.index];
+        if (l && l.name) return l.name;
+        const col = (grimoirePanel(ch).columns||[])[0], n = l && l.row && col ? String(l.row[col]||"").trim() : "";
+        if (n) return n;
+      }
+    } catch (e) {}
+    return "Something else";
+  }
+  // Records one cast. It writes, in this order: TOL Spent (a Rupture's degree, through the one tracker writer), an own
+  // Improvised row's count (a success +1, a Rupture -1; a full count is a note, not a refusal), and a Hold on a book
+  // Concentration spell that worked and can be held. `changed` is whether anything was written.
+  function applyCast(ch, ref, context, roll, opts){
+    try {
+      const cs = casting(ch);
+      if (!cs) return { ok:false, why:"This sheet keeps no Grimoire to cast from." };
+      if (!cs.can) return { ok:false, why:cs.why };
+      const numbers = spellNumbers(ch, ref, context);
+      if (!numbers) return { ok:false, why:"That isn't a spell you can cast." };
+      const sc = spellcraft(ch, numbers, roll);
+      if (!sc.ok) return sc;
+      const name = castName(ch, ref), out = { ok:true, name, outcome:sc.outcome, degree:sc.degree, x:sc.x, changed:false, count:null, countNote:"", held:false };
+      if (sc.degree > 0){ adjustPanelTracker(ch, cs.panelId, sc.degree); out.changed = true; }
+      const i = isPlainObj(ref) ? ref.index : null;
+      if (Number.isInteger(i) && ownImprovised(ch, i)){
+        if (sc.works || sc.degree > 0){
+          const c = countCast(ch, i, sc.works ? "success" : "rupture");
+          if (c.ok){ if (c.changed) out.changed = true; } else out.countNote = c.why;
+        }
+        const f = formalizing(ch, i);
+        out.count = f ? { casts:f.casts, goal:f.goal } : null;
+      }
+      if (isPlainObj(opts) && opts.hold && sc.works && Number.isInteger(i)){
+        const rows = grimoireRows(ch), r = rows && rows[i];
+        if (r && typeof r.spellId==="string" && holdSpell(ch, r.spellId).ok){ out.held = true; out.changed = true; }
+      }
+      return out;
+    } catch (e) { return { ok:false, why:"That cast couldn't be recorded." }; }
+  }
+
   function ownRow(ch, index){
     const p = ch && typeof ch==="object" && ch.identity && typeof ch.identity==="object" ? grimoirePanel(ch) : null;
     const pd = ch && typeof ch==="object" && ch.panelData && typeof ch.panelData==="object" ? ch.panelData : null;
@@ -11509,7 +11609,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, spellNumbers, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

@@ -21,7 +21,7 @@ test("Q6: the strip is a header row on every sheet tab below 1280px", () => {
   const app = openSheet(lockedCharacter(), "main", { width: 390 });
   for (const sec of SECTIONS) {
     app.click(`[data-sec="${sec}"]`);
-    assert.deepEqual(keys(app), ["hp", "pain", "san", "luck"], `the ${sec} tab's strip`);
+    assert.deepEqual(keys(app), ["hp", "pain", "san", "luck", "tol"], `the ${sec} tab's strip`);
     assert.ok(app.$(`${STRIP} .vpill.tol`), `the Arcanist's TOL isn't in the ${sec} tab's strip`);
     assert.ok(app.$("header.top").classList.contains("has-strip"));
     assert.equal(app.$(STRIP).parentElement, app.$("header.top"), "the strip isn't a child of the sticky header");
@@ -48,11 +48,14 @@ test("Q6: the strip reads what the cards read", () => {
   assert.ok(pain.level > 0 || hp.total > 0);
   assert.equal(app.$(`${STRIP} .vpill.tol .vv`).textContent, String(tol.max - 1), "TOL reads max − spent");
   assert.ok(!app.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  assert.equal(app.$('#main .cond[data-vpop="tol"] .big').textContent, `${tol.max - 1}/${tol.max}`, "Main's TOL card reads what the strip reads (Decision 340)");
   // Spent past the max: TOL below zero, with the sheet's minus, in the danger colour (Decision 106).
   Engine.adjustPanelTracker(ch, "tol-spent", 1);
   const over = openSheet(ch, "main", { width: 390 });
   assert.equal(over.$(`${STRIP} .vpill.tol .vv`).textContent, "−" + (2 - tol.max));
   assert.ok(over.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
+  over.click('[data-sec="trackers"]');
+  assert.equal(over.$("[data-tolleft]").textContent, `−${2 - tol.max} of ${tol.max} TOL left`, "Trackers says 0 left where the strip, the card and the popover say below zero");
   // Down: HP reads the past-zero text and Pain DOWN.
   const down = lockedCharacter(); down.trackers.damage = hp.total + 7;
   const d = openSheet(down, "main", { width: 390 });
@@ -216,11 +219,18 @@ test("Q6: the bar is drawn again wherever the strip comes or goes without a rend
   assert.deepEqual([a, b, c].flatMap(x => x.errors), []);
 });
 
-test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like one", () => {
+test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like one; AE3: TOL opens its popover", () => {
   const app = openSheet(lockedCharacter(), "trackers", { width: 390 });
   const tol = app.$(`${STRIP} .vpill.tol`);
-  assert.equal(tol.tagName, "DIV", "TOL is a button");
-  assert.ok(tol.classList.contains("ro") && !tol.classList.contains("act"), "TOL isn't marked a readout");
-  for (const k of ["hp", "pain", "san", "luck"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
-  assert.deepEqual(app.errors, []);
+  assert.equal(tol.tagName, "BUTTON", "TOL is no button");
+  assert.ok(tol.classList.contains("act") && tol.getAttribute("data-vpop") === "tol", "TOL doesn't open its popover (Decision 340)");
+  for (const k of ["hp", "pain", "san", "luck", "tol"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
+  for (const p of app.$$(`${STRIP} .vpill`)) assert.equal(p.tagName === "DIV", p.classList.contains("ro") && !p.classList.contains("act"), "a pill is a readout only if it's a div");
+  // The readout pin moves to SFR (AE3's order, section 5), which still opens nothing: the Arcanist above has no readout pill left to check.
+  const wolf = lockedCharacter(); wolf.identity.archetype = "werewolf";
+  const w = openSheet(wolf, "trackers", { width: 390 }), sfr = w.$(`${STRIP} .vpill.sfr`);
+  assert.ok(sfr, "a werewolf's SFR isn't in the strip");
+  assert.equal(sfr.tagName, "DIV", "SFR, which opens nothing, is a button");
+  assert.ok(sfr.classList.contains("ro") && !sfr.classList.contains("act") && !sfr.hasAttribute("data-vpop"), "SFR isn't marked a readout");
+  assert.deepEqual([...app.errors, ...w.errors], []);
 });

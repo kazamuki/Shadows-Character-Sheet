@@ -844,6 +844,8 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .spell.own .sp-prog{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:4px}
 .sp-improv{flex:1 1 100%; flex-direction:row; align-items:center; gap:6px; font-size:.84rem}
 .spell.own.open .sp-ctl{margin:6px 0 0; justify-content:flex-end}
+/* AE3 (Decision 340): why Cast is disabled sits on its own line under the buttons, in the note's colour, not inline between Cast and Edit */
+.spell .why[data-castwhy]{order:9; flex-basis:100%; font-size:.74rem; color:var(--gold); text-align:right}
 .sp-form{display:flex; flex-wrap:wrap; gap:8px}
 .sp-f{display:flex; flex-direction:column; gap:2px; flex:1 1 90px; min-width:0; font-size:.72rem; color:var(--dim)}
 .sp-f:first-child{flex:3 1 160px}

@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, D, lockedCharacter, onArchetypeStep, openSheet, activeChar, pickFromCatalog, search, clickIn, arcanistOnCP, card, tipShown, pick, tip, strigoi } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, onArchetypeStep, openSheet, activeChar, pickFromCatalog, search, clickIn, arcanistOnCP, card, tipShown, pick, tip, strigoi, castFixture, ownSpell, setCast } from "./smokekit.mjs";
 
 // ── Grimoire from the book (Decision 108) ─────────────────────────────
 
@@ -1074,5 +1074,60 @@ test("AE2: a Mastered spell's open card says where its TH came from", () => {
   app.window.SHADOWS_DATA.equipment.find(e => e.id === "smart-deck-ii").grants.push({ type: "spellMod", to: "th", amount: -1 });
   app.click('[data-sec="character"]');
   assert.equal(numsLine(app, "Dart"), "TH 0: book 1, SMART Deck II −1, held at 1, Mastered −1");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE3: Main's TOL card and the strip's pill open the TOL popover, and Exhausted disables Cast with words", () => {
+  const ch = castFixture(["firebolt", { spellId: "zap", stage: "mastered", notes: "" }], 3);
+  const app = openSheet(ch, "main");
+  const card = app.$('#main .cond[data-vpop="tol"]');
+  assert.ok(card, "Main has no TOL card");
+  assert.match(card.querySelector(".big").textContent, /^3\/3$/);
+  assert.ok(app.$('#hdrstrip button.vpill[data-vpop="tol"]'), "the strip's TOL pill isn't a button");
+  const seen = [];
+  for (const sel of ['#main [data-vpop="tol"]', '#hdrstrip [data-vpop="tol"]']) {
+    app.click(sel);
+    const pop = app.$("#vpop");
+    assert.equal(pop.hidden, false, `${sel} opened nothing`);
+    seen.push(pop.querySelector("[data-popcast]") ? "cast" : "none");
+    assert.match(pop.textContent, /3 \/ 3/);
+    assert.ok(pop.querySelector('[data-trk="tol-spent|1"]'), "the popover has no TOL Spent control");
+    app.window.document.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.equal(pop.hidden, true, "Esc left the popover open");
+  }
+  assert.deepEqual(seen, ["cast", "cast"]);
+  // Cast a spell from the popover opens the panel on Something else.
+  app.click('#main [data-vpop="tol"]'); app.click("[data-popcast]");
+  assert.equal(app.$("#modal").open, true);
+  assert.match(app.$("#modal-title").textContent, /Cast a spell/);
+  assert.equal(app.$('#modal [data-cast="pick"]').value, "");
+  assert.ok(app.$('#modal [data-cast="tn"]') && app.$('#modal [data-cast="th"]'), "Something else has no TN and TH");
+  assert.deepEqual([...app.$$('#modal [data-cast="pick"] option')].map(o => o.textContent), ["Something else", "Firebolt", "Zap"], "a no-roll spell is castable");
+  setCast(app, "tn", "9"); setCast(app, "th", "3"); setCast(app, "hits", "3"); setCast(app, "duds", "0");
+  assert.match(app.$("[data-castout]").textContent, /Manifest/);
+  app.click("#modal [data-castcancel]");
+  // A Mastered TH 0 spell has a Cast too (Ken, on #467): it opens the panel to "No roll".
+  app.click('[data-sec="character"]');
+  assert.equal(app.$$("[data-castopen]").length, 2, "a spell that needs no roll has a Cast");
+  // Exhausted.
+  const ex = openSheet(castFixture(["firebolt", ownSpell()], 0), "character");
+  assert.ok(ex.$$("[data-castopen]").length === 2 && ex.$$("[data-castopen]").every(b => b.disabled), "Exhausted left a Cast live");
+  const why = ex.$$("[data-castwhy]");
+  assert.equal(why.length, 2, "each disabled Cast says why beside it");
+  assert.match(why[0].textContent, /Exhausted\. No Spellcraft until TOL is back above zero/);
+  ex.click('[data-sec="main"]');
+  assert.match(ex.$('#main .cond[data-vpop="tol"]').textContent, /Exhausted/);
+  ex.click('#main [data-vpop="tol"]');
+  assert.equal(ex.$("[data-popcast]"), null);
+  assert.match(ex.$("#vpop [data-castwhy]").textContent, /No Spellcraft until TOL is back above zero/);
+  assert.deepEqual([app.errors, ex.errors], [[], []]);
+});
+
+test("AE3 (Decision 214): the TOL card counts toward which card stands alone", () => {
+  const aloneIn = app => app.$$("#main .cond-grid > .cond.alone").map(c => c.querySelector(".lab").textContent);
+  // After Luck an Arcanist has TOL, Çredits and CRANK: an odd count, so the last card takes the row. Without TOL in the count it was two, and nobody did.
+  const app = openSheet(castFixture(["firebolt"], 3), "main");
+  assert.deepEqual(app.$$("#main .cond-grid > .cond").map(c => c.querySelector(".lab").textContent).slice(-3), ["TOL", "Çredits", "CRANK"]);
+  assert.deepEqual(aloneIn(app), ["CRANK"]);
   assert.deepEqual(app.errors, []);
 });
