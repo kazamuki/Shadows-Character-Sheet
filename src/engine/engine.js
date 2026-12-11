@@ -7203,7 +7203,7 @@ const Engine = (() => {
       }
       // Decision 342: an Origin is asked for like a specialization, at creation only (a locked character is asked on the sheet).
       const og = a.origin;
-      if (isPlainObj(og) && originOptions(ch).length && og.required!==false && !originChosen(ch))
+      if (isPlainObj(og) && (originOptions(ch)||[]).length && og.required!==false && !originChosen(ch))
         T(`Choose ${aOrAn(og.label || "Origin")} ${og.label || "Origin"}.`);
       // Player-facing: the engine writes copy as well as the UI. Pulled from
       // appCopy so the voice stays a data edit (Decision 71).

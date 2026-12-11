@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { takeSnapshot } from "./ae4-snapshot.mjs";
+import { takeSnapshot as takeSnapshot5 } from "./ae5-snapshot.mjs";
 import { expectedGazetteer, readPlaces, readPowers, readEnvironments } from "./gazetteer-book.mjs";
 
 const { Engine, D } = loadEngine();
@@ -752,7 +753,7 @@ test("no exported reader throws on any character migrate() can return", () => {
                    "statPool","statSpent","skillPool","skillSpent","advSpent","disGranted",
                    "luckSpent","boostSpent","disciplineSpent","cp","painState","conditionState","hlState","armorState","naturalArmor","naturalHealing","resolveReset","luckState",
                    "sanState","crankState","focusedSkillIds","focusedSkillSpec","focusedPicks","ipState","milestoneState","archPanels",
-                   "specializationNeed","specializationIds","specializationChosen","specializationLabel",
+                   "specializationNeed","specializationIds","specializationChosen","specializationLabel","originOptions","originChosen","archetypeLine",
                    "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","spellNumbers","spellModChoices","casting","tolLeft","spellcraft","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
   const failures = [];
   for (const [label, ch] of Object.entries(degenerates())){
@@ -16542,4 +16543,72 @@ test("AE5: migrate keeps an Origin and drops junk", () => {
   const once = Engine.migrate(file("blood"));
   same(Engine.migrate(JSON.parse(JSON.stringify(once))).archetypeChoices, once.archetypeChoices, "idempotent");
   assert.equal(once.meta.schemaVersion, "0.39");
+});
+
+test("AE5: the Origin readers and writers are total", () => {
+  const junkOrigins = [undefined, null, "", 7, {}, [], ["book"], true, "__proto__", "constructor", "x".repeat(500)];
+  const chars = [ae5.ch("book"), Engine.newCharacter(), Engine.migrate({}), {}, null, undefined, 5, "x", { archetypeChoices: 7 }, { archetypeChoices: null, identity: { archetype: "arcanist" } },
+    { identity: { archetype: "arcanist" }, archetypeChoices: [] }];
+  for (const origin of junkOrigins) { const c = ae5.ch(); c.archetypeChoices.origin = origin; chars.push(c); }
+  const mine = [c => Engine.originOptions(c), c => Engine.originChosen(c), c => Engine.archetypeLine(c), c => Engine.setOrigin(c, "book"), c => Engine.setOrigin(c, null), c => Engine.setOrigin(c, {}), c => Engine.originChanges(c)];
+  const fns = [...mine, c => Engine.startingSpells(c), c => Engine.grimoire(c), c => Engine.validate("archetype", c), c => Engine.versionCheck(c),
+    c => Engine.spellNumbers(c, { tn: 8, th: 2, stage: "improvised" })];
+  const copy = c => c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : c;
+  for (const c of chars) for (const fn of mine) assert.doesNotThrow(() => fn(copy(c)), `one of the Origin functions threw on ${JSON.stringify(c)}`);
+  for (const c of chars.filter(x => x && x.meta)) for (const fn of fns) assert.doesNotThrow(() => fn(copy(c)), `a reader threw on ${JSON.stringify(c.archetypeChoices.origin)}`);
+  for (const junk of [undefined, null, 7, "x", [], {}, { startingSpells: "3", masteryIpPerTH: "x", grants: 7, features: 7 }, { grants: [null, 7, { type: "spellMod" }] }]) assert.doesNotThrow(() => Engine.originChanges(junk));
+  // an archetype whose origin block holds junk options
+  const arc = D.archetypes.find(a => a.id === "arcanist"), real = arc.origin;
+  try {
+    for (const block of [null, 7, "x", [], {}, { options: 7 }, { options: [null, 7, "x", {}, { id: 7 }, { id: "" }, { id: "ok", name: 7, startingSpells: "x", masteryIpPerTH: -1, grants: "x" }] }]) {
+      arc.origin = block;
+      for (const o of ["ok", "book", 7]) {
+        const c = ae5.ch(o, ["firebolt"]);
+        for (const fn of fns) assert.doesNotThrow(() => fn(JSON.parse(JSON.stringify(c))), JSON.stringify(block));
+      }
+    }
+  } finally { arc.origin = real; }
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "arcanist" } })).length, 3);
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "professional" } })), null);
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "werewolf" } })), null, "the Werewolf's Origin is its specialization, with no block");
+  assert.equal(Engine.originOptions(Engine.migrate({ identity: { archetype: "custom" } })), null);
+});
+
+test("AE5: an Origin reaches only the spell reader", () => {
+  const bare = ae5.ch(undefined, ["firebolt"]);
+  const withBook = ae5.ch("book", ["firebolt"]);
+  bare.archetypeChoices.specialization = withBook.archetypeChoices.specialization = ["arcane-fortitude"];
+  for (const k of Object.keys(Engine.derived(bare))) assert.equal(JSON.stringify(Engine.derived(withBook)[k]), JSON.stringify(Engine.derived(bare)[k]), `derived ${k}`);
+  same(Engine.movement(withBook), Engine.movement(bare));
+  for (const id of Object.keys(bare.skills)) same(Engine.skillLine(withBook, id), Engine.skillLine(bare, id), id);
+  for (let i = 0; i < bare.weapons.length; i++) same(Engine.weaponLine(withBook, i), Engine.weaponLine(bare, i));
+  same(Engine.naturalArmor(withBook, []), Engine.naturalArmor(bare, []));
+  assert.equal(Engine.spellNumbers(withBook, { index: 0 }).th, Engine.spellNumbers(bare, { index: 0 }).th, "a book spell is not Improvised");
+});
+
+test("AE5: nothing a character without an Origin shows has moved", () => {
+  const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae5-snapshot.fixture.json"), "utf8"));
+  const now = JSON.parse(JSON.stringify(takeSnapshot5(Engine, D)));
+  assert.ok(Object.keys(fx.derived).length >= 20 && Object.keys(fx.spells).length > 400);
+  const diff = [];
+  for (const part of ["derived", "starting", "spells"]) for (const k of Object.keys(fx[part])) if (JSON.stringify(fx[part][k]) !== JSON.stringify(now[part][k])) diff.push(`${part}.${k}`);
+  assert.deepEqual(diff, [], "a number a character without an Origin shows has moved");
+});
+
+test("AE5: no archetype or Origin id is named in the code (Decision 135)", () => {
+  for (const file of ["src/engine/engine.js", ...readdirSync(join(ROOT, "src/ui")).map(f => `src/ui/${f}`)]) {
+    const src = readFileSync(join(ROOT, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    for (const id of ["blood", "bound"]) assert.doesNotMatch(src, new RegExp(`["'\`]${id}["'\`]`), `${file} names the Origin "${id}"`);
+    assert.doesNotMatch(src, /(?:\bid|\borigin|\bOrigin)\W{0,6}["']book["']/, `${file} names the Origin "book"`);   // "book" is also what a numbers line calls the printed number
+  }
+});
+
+test("AE5: a Custom archetype that uses magic, and a Werewolf, are never asked for an Origin", () => {
+  const custom = Engine.migrate({ identity: { archetype: "custom" }, archetypeChoices: { writeIn: { mechanics: ["magic"] } } });
+  assert.equal(Engine.originOptions(custom), null);
+  const wolf = Engine.migrate({ identity: { archetype: "werewolf" }, archetypeChoices: { specialization: ["forge-fang"] } });   // its Origin is its specialization, and chosen
+  for (const c of [custom, wolf]) {
+    assert.ok(!Engine.validate("archetype", c).some(i => /Origin/.test(i.msg)));
+    same(Engine.setOrigin(c, "book"), { ok: false, why: "This archetype has no Origin." });
+  }
 });

@@ -47,6 +47,7 @@ function hostileCharacter({ locked = true, archetype = "arcanist" } = {}) {
   ch.stats.BOD.base = P("stat.base"); ch.stats.REF.ipe = P("stat.ipe");
   ch.archetypeChoices = { rolls: { focusStatBonus: P("roll.focus"), startingSpells: P("roll.spells"), statBonus: P("roll.sb") },
     focusAllocation: { INT: P("focus") }, statBonusAllocation: archetype === "werewolf" ? { BOD: P("sb"), [P("sb.key")]: 1 } : {},
+    origin: P("arch.origin"),   // Decision 342: an Origin id from a file is text, kept and read as missing
     specialization: [P("spec.id"), archetype === "werewolf" ? "forge-fang" : archetype === "vampire" ? "draugur" : "aethereal-link"],
     basePowers: { [P("bp.key")]: 1, "battleborn-instinct": P("bp"), "bestial-blessings": "2", "deathless-resilience": 1 },
     powerCp: { [P("pcp.key")]: 1, "battleborn-instinct": P("pcp"), "bestial-blessings": "2", "shadow-play": -3 },
