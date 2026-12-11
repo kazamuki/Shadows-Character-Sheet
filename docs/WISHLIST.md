@@ -480,7 +480,7 @@ A custom archetype has no Major Milestones of its own; the general Majors are
 open to it. The Adjustments ledger covers a GM's custom reward meanwhile.
 
 **W109 — A custom row can opt into what a book row does.** *Ken · 🔎 · Rule or shape · raised 2026-10-15 with P10's PQ7*\
-**Plan:** a written-in weapon's part in loadout-and-gear (archived) L2b (`plans/archive/loadout-and-gear/L2b-custom-weapon-fire-and-reload.md`): its fire modes and its reload from carried ammo. The rest is set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): wider than gear; L2 gave a custom weapon the catalog's fields, and L3's LQ6 kept custom modifiers out · **Goes with:** W48
+**Plan:** [magic-glow-up AE4](plans/magic-glow-up.md) (order: [`AE4-custom-casting-gear.md`](plans/magic-glow-up/AE4-custom-casting-gear.md), drafted 2026-12-10): a written-in gear row carries one spellcasting modifier and can be In use, reopening L3's LQ6 for `spellMod` only (AEQ8, AEQ11). Earlier, a written-in weapon's part in loadout-and-gear (archived) L2b (`plans/archive/loadout-and-gear/L2b-custom-weapon-fire-and-reload.md`): its fire modes and its reload from carried ammo. Tags on written-in spells and ammunition are still set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md) · **Goes with:** W48
 
 A written-in spell, piece of gear, weapon or power is text to the engine: the sheet can't
 hold a custom Concentration spell (P10's PQ7), and no other custom row can switch on
