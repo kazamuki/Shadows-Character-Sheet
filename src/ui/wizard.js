@@ -366,6 +366,23 @@ function renderArchetype(){
   // comes from the data (`countBy`, or 1); the app does not know or care
   // which archetype it is rendering. This replaces the generic single-select
   // block AND the Arcanist-only aberration block that used to run beside it.
+  // Decision 342: an archetype's Origin, one choice above its specialization. Nothing here names an archetype.
+  const origins = Engine.originOptions(ch);
+  if (origins && origins.length){
+    const chosen = Engine.originChosen(ch), cid = chosen && !chosen.missing ? chosen.id : null;
+    h += `<div class="sect origin-sect">${esc(sel.origin.label||"Origin")}</div>`;
+    if (sel.origin.intro) h += `<p class="step-note">${esc(sel.origin.intro)}</p>`;
+    h += origins.map(o=>{
+      const seld = o.id===cid;
+      return `<div class="pick origin-pick ${seld?"selected":""}">
+        <div class="head"><h2>${esc(o.name)}${o.epithet?` <small>${esc(o.epithet)}</small>`:""}</h2>${o.description?foldBtn("origin|"+o.id, o.name):""}
+          <div class="controls"><button class="toggle" data-origin="${esc(o.id)}" aria-label="${seld?"Selected: ":"Select "}${esc(o.name)}" aria-pressed="${seld}">${seld?"Selected":"Select"}</button></div></div>
+        ${o.motto?`<p class="flavor origin-motto">“${esc(o.motto)}”</p>`:""}
+        <div class="desc"${foldAttr("origin|"+o.id)}>${esc(o.description||"")}</div>
+        ${originBodyHtml(o)}
+      </div>`;
+    }).join("");
+  }
   if (sel.specialization && (sel.specialization.options||[]).length){
     const need = Engine.specializationNeed(ch);
     const picked = Engine.specializationIds(ch);
@@ -801,7 +818,7 @@ function renderCP(){
     h += secs.sect("Starting spells", `Starting spells — ${esc(ss.countFrom)} + ${esc(ss.rollDie)}`) + `
       <div class="roll-entry"><span class="die">${esc(ss.rollDie)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="startingSpells" value="${ss.roll==null?"":ss.roll}" aria-label="starting spells roll">
-      <span class="pool">${esc(ss.countFrom)} ${ss.base} + roll = <b>${ss.count==null?"—":ss.count}</b> spells · chosen <b>${ss.have}</b> · TH up to ${ss.cap} (${esc(ss.discipline)} ${ss.cap})</span></div>
+      <span class="pool">${esc(ss.countFrom)} ${ss.base} + roll${ss.origin&&ss.roll!=null?` ${ss.roll}`:""}${ss.origin?` ${ss.origin.adds<0?"−":"+"} ${esc(ss.origin.name)} ${Math.abs(ss.origin.adds)}`:""} = <b>${ss.count==null?"—":ss.count}</b> spells · chosen <b>${ss.have}</b> · TH up to ${ss.cap} (${esc(ss.discipline)} ${ss.cap})</span></div>
       <p class="step-note">${esc(ss.text)}</p>`;
     h += book.map(l=>{
       const over = ss.over.some(o=>o.id===l.id);
@@ -865,7 +882,7 @@ function renderReview(){
     <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="credits" value="${ch.creation.rolls.credits==null?"":ch.creation.rolls.credits}" aria-label="credits roll">
     <span class="pool">${startingCreditsLine(ch)}</span></div>`;
   h += `<div class="review-block"><h2>${esc(charName(ch, "Unnamed"))}</h2>${intakeHtml(ch)}<div class="kv">
-    <span class="k">Archetype</span><span class="v">${a?esc(Engine.archetypeContent(ch).name):"—"}${Engine.specializationLabel(ch)?" · "+esc(Engine.specializationLabel(ch)):""}${showsStatus(a)?" · "+esc(statusLabel(a.status)):""}</span>
+    <span class="k">Archetype</span><span class="v">${a?esc(Engine.archetypeContent(ch).name):"—"}${Engine.archetypeLine(ch)?" · "+esc(Engine.archetypeLine(ch)):""}${showsStatus(a)?" · "+esc(statusLabel(a.status)):""}</span>
     <span class="k">Power Level</span><span class="v">${esc(pl.name)}</span>
     <span class="k">Stats</span><span class="v">${D.stats.map(s=>s.id+" "+t[s.id].value).join(" · ")}</span>
     <span class="k">Derived</span><span class="v">TOL ${der.TOL} · WILL ${der.WILL} · SAN ${der.SAN}% · ${hp.levels} HL / ${hp.total} HP · LUCK ${D.resources.luck.startingValue+ch.trackers.luck.bonus}</span>
@@ -1085,6 +1102,14 @@ function bindMain(){
     const again=main.querySelector(`[data-cp-all="${k}"]`); if (again) again.focus({ preventScroll:true });
   });
   main.querySelectorAll("[data-demands]").forEach(d=>d.ontoggle=()=>{ S.demandsOpen=d.open; });
+  // Decision 342: the Origin. One choice; the chosen one again clears it. The Origin isn't a specialization, so nothing
+  // of its pools changes with it, and no spell already chosen is removed (AEQ49).
+  main.querySelectorAll("[data-origin]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.origin, chosen=Engine.originChosen(ch);
+    Engine.setOrigin(ch, chosen && chosen.id===id ? null : id);
+    update();
+    const again=main.querySelector(`[data-origin="${id}"]`); if (again) again.focus({ preventScroll:true });
+  });
   main.querySelectorAll("[data-spec]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.spec, ac=ch.archetypeChoices;
     if (!Array.isArray(ac.specialization)) ac.specialization=[];

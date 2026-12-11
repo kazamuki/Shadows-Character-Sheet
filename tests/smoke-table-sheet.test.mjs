@@ -561,3 +561,22 @@ test("AE4: the seat sheet draws a written-in focus's In use disabled, and its ca
   assert.equal(d.querySelector(".spell-nums").textContent.replace(/\s+/g, " ").trim(), "TN 7: book 8, Ember Charm −1");
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE5 (Decision 342): the seat sheet shows an Origin and never asks for one ──
+
+test("AE5: the seat sheet shows an Origin and never asks for one", () => {
+  const withOrigin = arcanist(), without = arcanist();
+  withOrigin.archetypeChoices.origin = "book";
+  without.meta.id = "TAG-EEEE-EEEE-EEEE"; without.identity.name = "Ash";
+  const app = open([cyborg(), withOrigin, without]);
+  openSheet(app, AR_TAG); goTab(app, "character");
+  assert.ok(app.$("[data-rosheet] [data-origin-head]"), "the seat's Origin block");
+  assert.ok(app.$("[data-rosheet]").textContent.includes("Between the Lines"));
+  assert.equal(app.$$("[data-rosheet] [data-origin-pick]").length, 0);
+  app.click("[data-seatback]");
+  openSheet(app, "TAG-EEEE-EEEE-EEEE"); goTab(app, "character");
+  assert.doesNotMatch(app.$("#main").textContent, /How did magic find you\?/, "the seat was asked");
+  assert.equal(app.$$("[data-origin-pick]").length, 0);
+  assert.equal(app.$("[data-rosheet] [data-origin-head]"), null, "nothing to show for no Origin");
+  assert.deepEqual(app.errors, []);
+});

@@ -4317,6 +4317,7 @@ window.SHADOWS_DATA = {
     "statMaxLock": "{stat} is {value}, over {by}'s max of {max}. Lower it on the {step} step.",
     "orphanLine": "{kind} \"{name}\" isn't in the current rules. The character keeps it, and your GM says what it does now.",
     "orphanChip": "not in the current rules",
+    "originAsk": "How did magic find you?",
     "orphanNote": "This {kind} isn't in the current rules.",
     "introSkills": "A trained Skill rolls 1d10 + its Rank, its Primary Stat and its Synergy Bonus. An untrained one rolls 1d10 + its Primary Stat, and nothing else.",
     "introProgression": "Log a session when it truly ends. It pays {perHour} IP an hour of play (your table can change the rate below), 1 Milestone Point, and refreshes your LUCK.",

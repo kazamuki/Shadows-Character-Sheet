@@ -868,3 +868,57 @@ test("Decision 215: A day without rest on Main takes half RoU and 2 more, Undo p
   assert.ok(app.$("#main .trk-feed [data-unrested]"), "Trackers lacks the button");
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE5 (Decision 342): the Arcanist's Origin on the sheet ─────────────────
+
+test("AE5: a locked Arcanist with no Origin is asked once, and Undo asks again", () => {
+  const app = openSheet(lockedCharacter(), "character");
+  assert.match(app.$("#main").textContent, /How did magic find you\?/);
+  const names = () => app.$$("[data-origin-pick]").map(b => b.querySelector("b").textContent);
+  assert.deepEqual(names(), ["Book", "Blood", "Bound"]);
+  assert.ok(app.$("[data-origin-pick]").textContent.includes("Magic is Knowledge"), "each button says its motto");
+  app.click('[data-origin-pick="blood"]');
+  const ch = activeChar(app), last = ch.audit[ch.audit.length - 1];
+  assert.equal(ch.archetypeChoices.origin, "blood");
+  assert.equal(last.label, "Origin: Blood");
+  assert.equal(app.$$("[data-origin-pick]").length, 0, "the buttons are gone once chosen");
+  assert.doesNotMatch(app.$("#main").textContent, /How did magic find you\?/);
+  const head = app.$("[data-origin-head]");
+  assert.ok(head, "the Origin block");
+  assert.equal(app.window.document.activeElement, head.closest(".sect"), "focus is on the block's heading");
+  assert.ok(app.$("#main").textContent.includes("Feel the Flow"), "its features in the book's words");
+  assert.match(app.$("#main .sect").textContent + app.$("#main").textContent, /Arcanist · Blood/, "the card's archetype line");
+  app.click('[data-sec="main"]');
+  assert.match(app.$("#main").textContent, /Arcanist · Blood · /, "the header's archetype line");
+  app.click('[data-sec="character"]');
+  assert.ok(app.$("#main .origin-pick").textContent.includes("Starting spells −2 · Improvised spells TH −1 · Mastery 35 IP × TH"));
+  app.click("[data-toastundo]");
+  assert.ok(!("origin" in activeChar(app).archetypeChoices), "Undo took it back");
+  assert.deepEqual(names(), ["Book", "Blood", "Bound"], "the picker is back");
+  // a locked Vampire has no such block, and neither has a Werewolf
+  for (const arch of ["vampire", "werewolf"]) {
+    const ch2 = lockedCharacter(); ch2.identity.archetype = arch;
+    const other = openSheet(ch2, "character");
+    assert.equal(other.$$("[data-origin-pick], [data-origin-head]").length, 0, arch);
+    assert.doesNotMatch(other.$("#main").textContent, /How did magic find you\?/);
+  }
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE5: Admin sets and clears an Origin", () => {
+  const app = openSheet(lockedCharacter(), "main");
+  app.click("[data-menu-toggle]"); app.click("[data-admin]");
+  const set = v => { const sel = app.$("[data-admin-origin]"); sel.value = v; sel.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+  set("bound");
+  assert.equal(activeChar(app).archetypeChoices.origin, "bound");
+  assert.equal(activeChar(app).audit.at(-1).label, "Admin: Origin → Bound");
+  assert.equal(app.$("[data-admin-origin]").value, "bound");
+  set("");
+  assert.ok(!("origin" in activeChar(app).archetypeChoices));
+  assert.equal(activeChar(app).audit.at(-1).label, "Admin: Origin cleared");
+  // a Vampire's Admin has no select
+  const v = lockedCharacter(); v.identity.archetype = "vampire";
+  const other = openSheet(v, "main"); other.click("[data-menu-toggle]"); other.click("[data-admin]");
+  assert.equal(other.$("[data-admin-origin]"), null);
+  assert.deepEqual(app.errors, []);
+});

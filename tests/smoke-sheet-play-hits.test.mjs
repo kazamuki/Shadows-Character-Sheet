@@ -2186,3 +2186,36 @@ test("AE4: the cast panel reads a written-in focus", () => {
   assert.equal(h.$("[data-castout]").dataset.castout, "fizzle", "the charm's Hits count as Hits");
   assert.deepEqual([bare.errors, h.errors], [[], []]);
 });
+
+// ── AE5 (Decision 342): an Origin's Improvised ±1 reaches the card, the Cast and Something else alike ──
+
+test("AE5: an own Improvised spell's card, its Cast and Something else agree on a Book TH", () => {
+  const ch = castFixture([ownSpell({ casts: 0 })], 3);
+  ch.archetypeChoices.origin = "book";
+  const app = openSheet(ch, "character");
+  const card = app.$("#main .spell.own");
+  assert.ok(card.textContent.includes("TH 3: yours 2, Book +1"), `the card's line: ${card.textContent}`);
+  assert.doesNotMatch(card.textContent, /TN \d+: /, "the TN wasn't moved, so it has no line");
+  app.click('[data-castopen="0"]');
+  assert.ok(app.$("[data-castroll]").textContent.includes("TN 8 · need 3"), app.$("[data-castroll]").textContent);
+  assert.ok(app.$("[data-castnums]").textContent.includes("TH 3: yours 2, Book +1"), "the cast panel says whose number it started from");
+  const c2 = castFixture([], 3); c2.archetypeChoices.origin = "book";
+  const other = openSheet(c2, "main");
+  other.click('#main [data-vpop="tol"]'); other.click("[data-popcast]");
+  setCast(other, "tn", "8"); setCast(other, "th", "2");
+  assert.ok(other.$("[data-castroll]").textContent.includes("TN 8 · need 3"), "Something else");
+  // no Origin: the numbers are the typed ones and the card draws no line
+  const none = openSheet(castFixture([ownSpell({ casts: 0 })], 3), "character");
+  assert.doesNotMatch(none.$("#main .spell.own").textContent, /yours 2/);
+  assert.deepEqual([...app.errors, ...other.errors, ...none.errors], []);
+});
+
+test("AE5: Mastery's price says the Origin's, on the button and in its title", () => {
+  const ch = castFixture(["firebolt"], 3);
+  ch.archetypeChoices.origin = "blood"; ch.progression.ip.earned = 400;
+  const app = openSheet(ch, "character");
+  const btn = app.$("[data-spellmaster]");
+  assert.match(btn.textContent, /Master \(70 IP\)/);
+  assert.match(btn.title, /costs 35 IP × its TH/);
+  assert.doesNotMatch(app.$("#main").textContent, /\{n\}/, "an unfilled price");
+});

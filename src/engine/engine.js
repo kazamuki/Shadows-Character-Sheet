@@ -7058,6 +7058,20 @@ const Engine = (() => {
       return { ok:true, origin:id, name: id===null ? "" : txt(opts.find(o=>o.id===id).name) };
     } catch (e) { return { ok:false, why:"This archetype has no Origin." }; }
   }
+  // What an Origin changes, in short phrases from its numbers: ["Starting spells +3", "Improvised spells TH +1",
+  // "Mastery 25 IP × TH"]. Total: anything unreadable says nothing.
+  function originChanges(o){
+    if (!isPlainObj(o) || o.missing) return [];
+    const signed = n => (n>0 ? "+" : "−") + Math.abs(n), out = [];
+    if (Number.isInteger(o.startingSpells) && o.startingSpells) out.push(`Starting spells ${signed(o.startingSpells)}`);
+    for (const g of Array.isArray(o.grants) ? o.grants : []){
+      if (!spellModOk(g) || !g.amount) continue;
+      const on = Array.isArray(g.stage) && g.stage.length ? `${g.stage.map(x=>x[0].toUpperCase()+x.slice(1)).join(" or ")} spells ` : "Spells ";
+      out.push(`${on}${g.to.toUpperCase()} ${signed(g.amount)}`);
+    }
+    if (Number.isInteger(o.masteryIpPerTH) && o.masteryIpPerTH >= 1) out.push(`Mastery ${o.masteryIpPerTH} IP × TH`);
+    return out;
+  }
   // The Origin's name, then the specialization's, for the archetype line.
   function archetypeLine(ch){
     try {
@@ -11760,7 +11774,7 @@ const Engine = (() => {
     // Selections and constraints
     optionLock, requirementState, picksFor, setSelection, trimSelections, addPickInPlay, maneuverChecks, attackNotes, checkNotes,
     specializationNeed, specializationIds, specializationChosen, specializationLabel,
-    originOptions, originChosen, setOrigin, archetypeLine,
+    originOptions, originChosen, setOrigin, archetypeLine, originChanges,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
