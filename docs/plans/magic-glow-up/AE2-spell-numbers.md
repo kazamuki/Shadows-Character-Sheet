@@ -4,7 +4,7 @@
 AEQ3), the modifier as data (AEQ8), and its §4 risks: a modifier that escapes the floors, and two places computing
 TN and TH.
 
-**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE1's reviewer). **Waiting on Ken:** AEQ19–AEQ24.
+**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE1's reviewer). Ken answered AEQ19–AEQ24 the same day: **all Default**. **Approved by Ken 2026-12-10**, in the conductor session ("Approve, defaults").
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. AE3, AE4 and AE5 all read what this builds.
 **Tier:** Rule or shape. A new engine reader, a new grant type and new data keys. No saved-file field moves.
@@ -127,6 +127,8 @@ Charging, Sovereign, `spellRoll`, `spellForm`, `wornGrants`, `grants()`, TN and 
 - **135**: no discipline id in code. Respected: the form floors are data.
 
 ## 4. Questions for Ken
+
+Ken, 2026-12-10: **all Default.**
 
 | # | Question | Default |
 |---|---|---|
