@@ -650,9 +650,10 @@ window.SHADOWS_DATA = {
   // reference text — the same role `armorRules` plays. No engine code
   // executes any of it (Decision 11: the app never rolls dice).
   spellcraftRules: { rollNote: "...", outcomes: { overflow: "...", manifest: "...", fizzle: "...", rupture: "...", cascade: "..." },
-    exhaustion: "...", charging: { standardAction: true, tnReductionPerTurn: 1, maxTurns: 3, floorTN: 5, breakCheck: "..." },
+    exhaustion: "...", charging: { standardAction: true, tnReductionPerTurn: 1, maxTurns: 3, breakCheck: "..." },
+    floors: { tn: { min: 5, max: 10 }, th: { min: 1, byForm: { enchantment: 2, alchemy: 5 } } }, // (Decision 339) read by Engine.spellNumbers; byForm is keyed by Discipline id
     concentration: { tag: "Concentration", diceEach: 1, capDiscipline: "evocation", text: "...", checkText: "...", flagged: true, flagNote: "F43" }, // (Decision 224) read by heldSpells and castingPool
-    sovereignSoul: { willingConscious: "No modifier", unconsciousAlly: "+1 TH", unwilling: "+3 TH" },
+    sovereignSoul: { willingConscious: "No modifier", unconsciousAlly: "+1 TH", unwilling: "+5 TH", th: { willingConscious: 0, unconsciousAlly: 1, unwilling: 5 } },
     castingRequiresVoice: "...", progression: { improvised: "...", known: "...", mastered: "..." },
     teaching: { taught: "...", copiedCold: "..." } },
   enchantmentMaterialCategories: [ { id: "once-living", examples: ["Wood", "Bone", "Leather"], charges: 3,
@@ -3115,9 +3116,11 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
       it like any spend (Decision 49). Only a Known book spell with a TH can
       be Mastered.
     - **The picker shows a spell before you add it** (W4's lesson): search
-      (→ **Superseded in part by Decisions 111 and 136**: the picker is a modal the
+      (→ **Superseded in part by Decisions 111, 136 and 339**: the picker is a modal the
       sheet and the wizard share, not an inline section of the Grimoire (111);
-      Mastery of a spell not cast live prices its own form's TH (136))
+      Mastery of a spell not cast live prices its own form's TH (136); Mastery's
+      TH − 1 is applied by `Engine.spellNumbers`, after the floors, and a book
+      line's `tn` and `th` are that reader's (339))
       over name, Glyph, effect and tags, plus filters for tier and Domain. A
       spell you hold reads Known. One you typed as your own reads **Link
       yours** and links that row instead of adding a copy. That one was
@@ -6344,6 +6347,21 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. It extends Decision 108's own rows and Decision 286's own spell line.
      - **Revisit if:** the book counts formalizing against a TH other than the spell's own, or the cast panel (AE3) needs a count of attempts as well as successes.
      - **Built:** app 0.92.0, data 0.63, schema 0.37, PR #463, log 2026-12-10.
+
+339. **A spell's TN and TH come from one reader: printed numbers, then every matching `spellMod`, Charging and the Sovereign Soul, then the floors, then Mastery.**
+     *2026-12-10 · Ken + Claude · Touches: Engine.spellNumbers, spellMod, wornGrant, spellcraftRules.floors, spellcraftRules.charging, spellcraftRules.sovereignSoul, Mastery, thReduction, Charging, Sovereign Soul, floors, grimoire line tn th, printedTN, the spell card's numbers line, the read-once guard, AEQ2, AEQ3, AEQ8, AEQ19–AEQ24, AE2*
+     - **Decided:** `Engine.spellNumbers(ch, ref, context)` is the only place a spell's TN and TH are worked out. TN: the printed TN, plus each matching `spellMod`, minus Charging's turns, held to 5–10. TH: the form's TH, plus each matching `spellMod` and the Sovereign Soul's, held at 1 (or the form's own floor, from the data), and only then Mastery's −1. A `spellMod` (`to`, `amount`, and optional `domain`, `glyph`, `discipline` and `stage` lists that must all match) is read from held traits and worn or in-use gear. The card lists each source.
+     - **Why:** Ken's floors (AEQ2) and Mastery's place (AEQ3): without them a −1 reaches TH 0, which is free magic (0480's TH 0 callout). AEQ8 asks for modifiers as data. Three readers each doing a piece is the plan's §4 risk.
+     - **Rejected:**
+       - Each reader keeping its own arithmetic: the cast panel and the builder would be a fourth and fifth.
+       - Mastery before the floor: a Mastered TH 2 spell with a −1 focus would land on 1, not 0 (AEQ3).
+       - A per-rank `spellMod` amount: no source the plan names is ranked.
+       - Charging's own TN floor beside the general one (`charging.floorTN` goes).
+       - The Sovereign Soul's strings as numbers in place: 0480's table pins the words.
+       - Context controls on the card (AEQ20): AE3's panel asks for a cast's context.
+     - **Replaces:** Decision 108 in part: Mastery's −1 is applied by the reader, after the floors. It extends Decision 136 (a form's TH) and Decision 248 (what worn gear carries).
+     - **Revisit if:** the book prints its own floors or foci, or AE7's revision moves TN by tier.
+     - **Built:** app 0.93.0, no game-data or schema move, PR #…, log 2026-12-10.
 
 ## 5. Open Flags
 
