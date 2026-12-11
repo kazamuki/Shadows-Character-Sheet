@@ -4,8 +4,7 @@
 rolls, the GM runs the Cascade, spells stay on Character), AEQ10's earlier answers, and the playtest's PT30, PT16 and
 PT17 (`audits/2026-12-07_playtest-feedback-audit.md` §4).
 
-**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE2's reviewer). **Waiting on Ken:** AEQ25–AEQ35
-(§4), and approval.
+**Status:** drafted 2026-12-10 by Claude (Opus), as orchestrator (AE2's reviewer). Ken answered AEQ25–AEQ35 the same day: **all Default**. **Approved by Ken 2026-12-10**, in the conductor session (each question put with its default; he picked the default for every one).
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. AE4 and AE5 can start once AE2 is in, but AE3 and AE5 both touch the Grimoire's card and
 `sheet.js`'s magic, so build them one after the other.
@@ -169,6 +168,8 @@ Rupture, Overflow, Manifest, `countCast`, Hold, `heldSpells`, the strip, `vpill`
 - **339:** `spellNumbers`. Extended: the first caller with a context.
 
 ## 4. Questions for Ken
+
+Ken, 2026-12-10: **all Default.**
 
 | # | Question | Default |
 |---|---|---|
