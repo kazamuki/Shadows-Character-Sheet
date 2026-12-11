@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-10
-**Versions:** app `0.95.0` · game data `0.63` · character schema `0.38` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.95.0` · game data `0.64` · character schema `0.39` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
