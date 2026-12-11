@@ -1250,8 +1250,17 @@ const Engine = (() => {
   // source with no `kind`, so a `skillsFromPick` on gear reads as none. traitGrants() and naturalArmor() read
   // grantSources() and never see these: gear reaches only a Skill's row and a weapon's line. Total.
   const goodWhole = n => typeof n==="number" && Number.isInteger(n) && n>=1;
+  // A well-formed `spellMod` (Decision N): `to` is tn, th or hits; `amount` is a whole number, not 0, negative allowed;
+  // `domain`, `glyph`, `discipline` and `stage` are optional non-empty lists of non-empty strings; no other key.
+  // spellNumbers() and wornGrant() share this, so gear can't carry one the reader would ignore.
+  const SPELL_MOD_KEYS = ["type", "to", "amount", "domain", "glyph", "discipline", "stage"];
+  const SPELL_MOD_FILTERS = ["domain", "glyph", "discipline", "stage"];
+  const spellModOk = g => isPlainObj(g) && g.type==="spellMod" && ["tn", "th", "hits"].includes(g.to)
+    && typeof g.amount==="number" && Number.isInteger(g.amount) && g.amount!==0
+    && Object.keys(g).every(k=>SPELL_MOD_KEYS.includes(k))
+    && SPELL_MOD_FILTERS.every(k=>g[k]===undefined || (Array.isArray(g[k]) && g[k].length>0 && g[k].every(v=>typeof v==="string" && v)));
   const wornGrant = g => isPlainObj(g) && ((g.type==="checkMod" && Array.isArray(g.skills) && goodWhole(g.amount))
-    || (g.type==="weaponBonus" && goodWhole(g.amount)));
+    || (g.type==="weaponBonus" && goodWhole(g.amount)) || spellModOk(g));
   function wornGrants(ch){
     const out = [];
     const take = (def, from, index) => {
@@ -4533,6 +4542,83 @@ const Engine = (() => {
     return { discipline:id, name: named ? named.name : String(id||""), live, only: spellForms(s).length===1,
              th: typeof th==="number" ? th : null, time: live ? null : ((row.minTime||{})[id] || null) };
   }
+  // ── A spell's numbers (Decision N) ──
+  // The one place a spell's TN, TH and bonus Hits are worked out. TN: the printed TN, plus each matching `spellMod`,
+  // less Charging's turns, then held to the data's `floors.tn`. TH: the form's TH, plus each matching `spellMod` and
+  // the Sovereign Soul's, then held at `floors.th` (a form's own floor, by key, from the data), and only then
+  // Mastery's reduction, on a Mastered book row alone. `charged` and `soul` are context for one cast, never stored
+  // (constraint 7). `ref` is { index } (a Grimoire row, book or own), { spellId } (a book spell, read as Known) or
+  // { tn, th, stage } (typed numbers). A spellMod's grant comes from held traits and from worn or in-use gear
+  // (grantSources, wornGrants), once each whatever its rank. Total: null where `ref` names nothing.
+  const wholeNum = v => typeof v==="number" && Number.isInteger(v) ? v : (typeof v==="string" && /^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : null);
+  function spellNumbers(ch, ref, context){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(ref)) return null;
+      const R = D().spellcraftRules || {}, F = isPlainObj(R.floors) ? R.floors : {}, cx = isPlainObj(context) ? context : {};
+      let s = null, stage = "known", printedTN = null, printedTH = null, form = null, mastered = false;
+      if (Number.isInteger(ref.index)){
+        const p = grimoirePanel(ch), pd = isPlainObj(ch.panelData) ? ch.panelData : {};
+        const rows = p && Array.isArray(pd[p.id]) ? pd[p.id] : null, r = rows ? rows[ref.index] : null;
+        if (!isPlainObj(r)) return null;
+        if (typeof r.spellId==="string"){
+          s = spellById(r.spellId);
+          if (!s) return null;
+          mastered = r.stage==="mastered"; stage = mastered ? "mastered" : "known";
+        } else {
+          stage = r.stage==="improvised" ? "improvised" : "known";
+          const cols = p.columns || [];
+          printedTN = wholeNum(cols[2] ? r[cols[2]] : null); printedTH = wholeNum(cols[3] ? r[cols[3]] : null);
+        }
+      } else if (typeof ref.spellId==="string"){
+        s = spellById(ref.spellId);
+        if (!s) return null;
+      } else if ("tn" in ref || "th" in ref || "stage" in ref){
+        printedTN = wholeNum(ref.tn); printedTH = wholeNum(ref.th);
+        stage = ["improvised", "known", "mastered"].includes(ref.stage) ? ref.stage : "known";
+      } else return null;
+      if (s){
+        const f = spellForms(s).includes(cx.form) ? spellForm(ch, s, cx.form) : spellForm(ch, s);
+        form = f.discipline; printedTN = typeof s.tn==="number" ? s.tn : null; printedTH = f.th;
+      } else if (((R.forms||{}).disciplines||[]).includes(cx.form)) form = cx.form;
+      const match = g => {
+        const has = (k, v) => g[k]===undefined || (v!=null && (Array.isArray(v) ? v : [v]).some(x=>g[k].includes(x)));
+        return has("domain", s && s.domain) && has("glyph", s && s.glyph) && has("discipline", form) && has("stage", stage);
+      };
+      const mods = [];
+      for (const { def, rank } of [...grantSources(ch, true), ...wornGrants(ch)]){
+        if (!isPlainObj(def) || !Array.isArray(def.grants) || !(rank >= 1)) continue;
+        for (const g of def.grants) if (spellModOk(g) && match(g)) mods.push({ kind:"spellMod", on:g.to, amount:g.amount, from:txt(def.name) });
+      }
+      const sum = on => mods.filter(m=>m.on===on).reduce((n, m)=>n+m.amount, 0);
+      const C = isPlainObj(R.charging) ? R.charging : {}, per = wholeNum(C.tnReductionPerTurn) || 0, maxT = wholeNum(C.maxTurns) || 0;
+      const turns = typeof cx.charged==="number" && isFinite(cx.charged) ? Math.min(maxT, Math.max(0, Math.floor(cx.charged))) : 0;
+      const SS = isPlainObj(R.sovereignSoul) && isPlainObj(R.sovereignSoul.th) ? R.sovereignSoul.th : {};
+      const soul = typeof cx.soul==="string" && Object.prototype.hasOwnProperty.call(SS, cx.soul) ? wholeNum(SS[cx.soul]) || 0 : 0;
+      const sources = [], floors = [];
+      sources.push(...mods.filter(m=>m.on==="tn"));
+      if (turns*per) sources.push({ kind:"charging", on:"tn", amount:-turns*per, from:"Charging" });
+      sources.push(...mods.filter(m=>m.on==="th"));
+      if (soul) sources.push({ kind:"soul", on:"th", amount:soul, from:"Sovereign Soul" });
+      const bound = (on, raw, lo, hi) => {
+        let v = raw;
+        if (lo!=null && v<lo){ floors.push({ on, kind:"min", at:lo, by:lo-v }); v = lo; }
+        if (hi!=null && v>hi){ floors.push({ on, kind:"max", at:hi, by:v-hi }); v = hi; }
+        return v;
+      };
+      const T = isPlainObj(F.tn) ? F.tn : {}, H = isPlainObj(F.th) ? F.th : {}, byForm = isPlainObj(H.byForm) ? H.byForm : {};
+      const tn = printedTN==null ? null : bound("tn", printedTN + sum("tn") - turns*per, wholeNum(T.min), wholeNum(T.max));
+      const formMin = form!=null && Object.prototype.hasOwnProperty.call(byForm, form) ? wholeNum(byForm[form]) : null;
+      const thMin = Math.max(wholeNum(H.min) || 0, formMin || 0) || null;
+      let th = printedTH==null ? null : bound("th", printedTH + sum("th") + soul, thMin, null);
+      const red = wholeNum((R.mastery||{}).thReduction) || 0;
+      if (mastered && red){
+        sources.push({ kind:"mastery", on:"th", amount:-red, from:"Mastered" });
+        if (th!=null) th = Math.max(0, th - red);
+      }
+      sources.push(...mods.filter(m=>m.on==="hits"));
+      return { tn, th, hits: Math.max(0, sum("hits")), printedTN, printedTH, stage, form, sources, floors };
+    } catch (e) { return null; }
+  }
   function spellMasteryCost(s, th){
     const M = (D().spellcraftRules||{}).mastery || {};
     const t = th===undefined ? s && s.th : th;
@@ -4637,17 +4723,17 @@ const Engine = (() => {
       const s = spellById(r.spellId), notes = typeof r.notes==="string" ? r.notes : "";
       if (!s) return { index, missing:true, spellId:r.spellId, notes };
       const mastered = r.stage==="mastered", form = spellForm(ch, s);
-      const th = typeof form.th!=="number" ? null : mastered ? Math.max(0, form.th - (M.thReduction||0)) : form.th;
+      const numbers = spellNumbers(ch, { index }), th = numbers ? numbers.th : null;
       // Decision 224: a Concentration spell is held, held past the cap (kept, not counted), or free to hold.
       const hold = !(s.tags||[]).includes((concentrationRules()||{}).tag) ? null
         : holds.held.some(x=>x.id===s.id) ? { state:"held" }
         : holds.over.some(x=>x.id===s.id) ? { state:"over", why:`Not held: past your ${holds.capName} rank` }
         : Object.assign({ state:"free" }, holdCheck(ch, s.id));
-      return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, s.tn),
+      return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, numbers ? numbers.tn : null),
                beyondPool: form.live && !!pool && th!=null && pool.rolls>0 && th > pool.rolls,
                tier: (tiers.find(t=>t.id===s.tier)||{name:s.tier}).name, tierId:s.tier,
                domain: (domains.find(d=>d.id===s.domain)||{name:s.domain}).name, domainId:s.domain,
-               glyph:s.glyph, tn:s.tn, range:s.range, spellType:s.spellType, damageType:s.damageType,
+               glyph:s.glyph, tn: numbers ? numbers.tn : null, printedTN: s.tn, numbers, range:s.range, spellType:s.spellType, damageType:s.damageType,
                target:s.target, effect:s.effect, duration:s.duration||null, defending:s.defending, overflow:s.overflow||null,
                tags:s.tags||[], flavorLine:s.flavorLine||"", spellNotes:s.notes||"", sp: spAmounts(ch, s, power),
                masteryCost: mastered ? null : spellMasteryCost(s, form.th) };
@@ -11423,7 +11509,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

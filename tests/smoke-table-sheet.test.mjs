@@ -493,3 +493,17 @@ test("AE1: the seat sheet shows an Improvised spell's progress and its controls 
   assert.equal(tableJson(app), before, "a dead control wrote to the table");
   assert.deepEqual(app.errors, []);
 });
+
+test("AE2: the seat sheet shows a Mastered spell's numbers line", () => {
+  const ar = arcanist();
+  ar.panelData.grimoire = [{ spellId: "aero-scythe", stage: "mastered", notes: "" }, { spellId: "firebolt", stage: "known", notes: "" }];
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG); goTab(app, "character");
+  const body = app.$("[data-rosheet]");
+  const card = name => [...body.querySelectorAll("details.spell")].find(d => d.querySelector("summary b").textContent === name);
+  const aero = card("Aero Scythe");
+  aero.open = true;   // the line is only drawn in the open card
+  assert.equal(aero.querySelector(".spell-nums").textContent.replace(/\s+/g, " ").trim(), "TH 1: book 2, Mastered −1");
+  assert.equal(card("Firebolt").querySelector(".spell-nums"), null);
+  assert.deepEqual(app.errors, []);
+});

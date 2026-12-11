@@ -1032,3 +1032,47 @@ test("Q5 10: Spell Attack reads as a check", () => {
   assert.match(sa.textContent, /^Spell Attack 1d10 \+ 7/);
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE2 (Decision 339): where a spell's numbers came from ────────────────────────────────────────
+
+const numsLine = (app, name) => {
+  const d = app.$$("#main details.spell").find(x => x.querySelector("summary b").textContent === name);
+  d.open = true;
+  const p = d.querySelector(".spell-nums");
+  return p ? p.textContent.replace(/\s+/g, " ").trim() : null;
+};
+
+test("AE2: a Mastered spell's open card says where its TH came from", () => {
+  const ch = addBook(lockedCharacter(), ["aero-scythe"], "mastered");
+  ch.panelData.grimoire.push({ spellId: "firebolt", stage: "known", notes: "" }, { spellId: "dart", stage: "mastered", notes: "" });
+  let app = openSheet(ch, "character");
+  assert.equal(numsLine(app, "Aero Scythe"), "TH 1: book 2, Mastered −1");
+  assert.equal(numsLine(app, "Dart"), "TH 0: book 1, Mastered −1");
+  assert.equal(numsLine(app, "Firebolt"), null, "a spell nothing touched has no line");
+  // The folded summaries read what Q5 pinned.
+  assert.equal(cardNum(app, "Firebolt"), "Roll 1d10 · TN 8 · need 2");
+  assert.equal(cardNum(app, "Dart"), "No roll");
+  assert.equal(cardNum(app, "Aero Scythe"), "Roll 1d10 · TN 8 · need 1");
+  assert.deepEqual(app.errors, []);
+
+  // Gear in use that carries a spellMod: the TN line names it. (Test-only: no book entry carries one yet.)
+  const gear = lockedCharacter();
+  addBook(gear, ["firebolt"]);
+  gear.gear = [{ id: "smart-deck-ii", qty: 1, notes: "", inUse: true }];
+  app = openSheet(gear, "character");
+  app.window.SHADOWS_DATA.equipment.find(e => e.id === "smart-deck-ii").grants.push({ type: "spellMod", to: "tn", amount: -1 });
+  app.click('[data-sec="character"]');
+  assert.equal(numsLine(app, "Firebolt"), "TN 7: book 8, SMART Deck II −1");
+  assert.equal(cardNum(app, "Firebolt"), "Roll 1d10 · TN 7 · need 2");
+  assert.deepEqual(app.errors, []);
+
+  // The floor is said before Mastery, because it is applied before it (AEQ3).
+  const m = lockedCharacter();
+  addBook(m, ["dart"], "mastered");
+  m.gear = [{ id: "smart-deck-ii", qty: 1, notes: "", inUse: true }];
+  app = openSheet(m, "character");
+  app.window.SHADOWS_DATA.equipment.find(e => e.id === "smart-deck-ii").grants.push({ type: "spellMod", to: "th", amount: -1 });
+  app.click('[data-sec="character"]');
+  assert.equal(numsLine(app, "Dart"), "TH 0: book 1, SMART Deck II −1, held at 1, Mastered −1");
+  assert.deepEqual(app.errors, []);
+});

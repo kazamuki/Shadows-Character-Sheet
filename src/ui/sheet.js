@@ -1009,9 +1009,9 @@ const REFERENCE_SECTIONS = {
 // The Spellcraft sub-rules (AQ4 6): charging, holding a spell, the Sovereign
 // Soul, how a spell is learned, and teaching one.
 function spellcraftWorkings(R){
-  const c = R.charging||{}, ss = R.sovereignSoul||{}, pr = R.progression||{}, te = R.teaching||{};
+  const c = R.charging||{}, ss = R.sovereignSoul||{}, pr = R.progression||{}, te = R.teaching||{}, floorTN = ((R.floors||{}).tn||{}).min;
   const row = (k, v) => v ? `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>` : "";
-  const charge = c.maxTurns ? `${c.standardAction?"A Standard Action each turn":"Each turn"} takes ${c.tnReductionPerTurn} off the spell's TN, for up to ${c.maxTurns} turns, never below TN ${c.floorTN}.` : "";
+  const charge = c.maxTurns ? `${c.standardAction?"A Standard Action each turn":"Each turn"} takes ${c.tnReductionPerTurn} off the spell's TN, for up to ${c.maxTurns} turns${floorTN!=null?`, never below TN ${floorTN}`:""}.` : "";
   return { title:"Charging, holding and learning", html:
     `<table class="ref"><tbody>${row("Charging", [charge, c.breakCheck].filter(Boolean).join(" "))}${row("Concentration", (R.concentration||{}).text)}</tbody></table>
     ${ss.note?`<div class="subsect">The Sovereign Soul</div><p>${esc(ss.note)}</p><table class="ref"><tbody>${
@@ -2869,6 +2869,21 @@ function spellRollHtml(l){
   return `<span class="atk" title="${esc(title)}">${esc(what)}</span>`;
 }
 const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
+// AE2 (Decision 339): where a book spell's TN and TH came from, in the open card: the book's number, each source that moved it
+// and any floor that held it. One line a number that moved, TN first; nothing for a spell nothing touched. The engine's `numbers`.
+function spellNumbersHtml(l){
+  const n = l.numbers;
+  if (!n) return "";
+  const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`, say = x => `${x.from} ${signed(x.amount)}`;
+  // Mastery comes after the floor (AEQ3), so the floor is said before it.
+  const line = (on, label, now, printed) => {
+    const src = n.sources.filter(x=>x.on===on), held = n.floors.filter(x=>x.on===on);
+    if (now==null || (!src.length && !held.length)) return "";
+    return `${label} ${now}: ` + [`book ${printed}`, ...src.filter(x=>x.kind!=="mastery").map(say), ...held.map(x=>`held at ${x.at}`), ...src.filter(x=>x.kind==="mastery").map(say)].join(", ");
+  };
+  const text = [line("tn", "TN", n.tn, n.printedTN), line("th", "TH", n.th, n.printedTH)].filter(Boolean);
+  return text.length ? `<p class="spell-nums sub">${text.map(esc).join("<br>")}</p>` : "";
+}
 // Q11 (PT22): in the wizard "What I can take" (on unless `all`) hides the spells over the TH cap, by the engine's `needs`
 // and never its words. A spell greyed only because the count is full, or a duplicate, stays listed. `sort` is "tier"
 // (the default: tier order, then the book's) or "name"; anything else reads as the default.
@@ -2996,6 +3011,7 @@ function grimoireHtml(ch, p){
         <span class="num">${spellRollHtml(l)}</span>${l.beyondPool?`<span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
         <span class="eff">${spText(l.sp&&l.sp.effect, l.effect||"", sp&&sp.value)}</span>${holdControlHtml(l)}</summary>
       <div class="spell-body">
+        ${spellNumbersHtml(l)}
         ${l.flavorLine?`<p class="flavor">${esc(l.flavorLine)}</p>`:""}
         <p>${[l.range&&`Range ${l.range}`, l.spellType, l.target&&`Target: ${l.target}`, l.duration&&`Duration: ${l.duration}`].filter(Boolean).map(esc).concat(l.defending?[`Defending: ${spText(l.sp&&l.sp.defending, l.defending)}`]:[]).join(" · ")}</p>
         ${l.spellNotes?`<p>${esc(l.spellNotes)}</p>`:""}
