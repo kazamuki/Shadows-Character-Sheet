@@ -328,6 +328,7 @@ const MAPS = [/\.byPowerLevel$/, /^statRules\.(modifiers|raiseCost)$/, /^spells\
   /^appCopy\.statusLabel$/, // keyed by an archetype's `status`, read by statusLabel()
   /^skillRowText$/, // keyed by what a Skill's row says (a Take X, a die face, a light level), read by skillLine and attackNotes (Decision 233)
   /\.grants\[\]\.(shift|mod)$/, // a `visibility` row's maps, keyed by a light level's id, read by visShifts and visModText (Decision 237)
+  /^spellcraftRules\.floors\.th\.byForm$/, // a form's own TH floor, keyed by Discipline id, read by key in spellNumbers (Decision 339)
   /^weaponModGlossary\[\]\.refusalText$/]; // keyed by a weapon category id, read by weaponModOptions (Decision 221)
 // Display and maintainer text by name. A key named like this has to hold text,
 // so a number can't hide behind a *Note name.
@@ -751,7 +752,7 @@ test("no exported reader throws on any character migrate() can return", () => {
                    "luckSpent","boostSpent","disciplineSpent","cp","painState","conditionState","hlState","armorState","naturalArmor","naturalHealing","resolveReset","luckState",
                    "sanState","crankState","focusedSkillIds","focusedSkillSpec","focusedPicks","ipState","milestoneState","archPanels",
                    "specializationNeed","specializationIds","specializationChosen","specializationLabel",
-                   "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
+                   "disciplineRanks","naturalAttacks","buildExport","versionCheck","nextMilestoneAt","aberrationState","spellAttack","spellPower","grimoire","spellNumbers","heldSpells","castingPool","movement","startingCredits","statOverCaps"];
   const failures = [];
   for (const [label, ch] of Object.entries(degenerates())){
     for (const fn of readers){
@@ -15752,4 +15753,231 @@ test("AE1: spellcraftRules.formalizing agrees with progression's words", () => {
   assert.equal(F.ruptureSetback, 1);
   assert.match(P.known, /10 x TH successful casts/);
   assert.match(P.known, /back by 1 successful cast/);
+});
+
+// ── AE2 (Decision 339): a spell's numbers come from one reader ────────────────────────────────────────
+
+const ae2 = {
+  ch(rows = []) {
+    const ch = subject();
+    ch.panelData.grimoire = rows.map(r => typeof r === "string" ? { spellId: r, stage: "known", notes: "" } : r);
+    return ch;
+  },
+  // A held Advantage and a piece of gear, each carrying the grants given, for the length of `fn`.
+  withMods(advGrants, gearGrants, fn) {
+    const adv = { id: "__ae2-adv", name: "AE2 Trait", cost: 1, maxRank: 1, description: "", grants: advGrants };
+    const gear = { id: "__ae2-gear", name: "AE2 Focus", category: D.equipment[0].category, grants: gearGrants };
+    D.advantages.push(adv); D.equipment.push(gear);
+    try { return fn(); } finally { D.advantages.pop(); D.equipment.pop(); }
+  },
+  hold(ch, adv = true, gear) {
+    if (adv) ch.advantages = [{ id: "__ae2-adv", rank: 1, notes: "" }];
+    if (gear) ch.gear = [{ id: "__ae2-gear", qty: 1, notes: "", inUse: gear === "inUse" }];
+    return ch;
+  },
+};
+const ae2ByTH = th => D.spells.find(s => s.th === th && Engine.spellForms(s).includes(D.spellcraftRules.castingPool.discipline)).id;
+
+test("AE2: Mastery's −1 comes after the floor (AEQ3)", () => {
+  const mod = [{ type: "spellMod", to: "th", amount: -1 }];
+  ae2.withMods(mod, [], () => {
+    const th = (id, stage) => { const ch = ae2.hold(ae2.ch([{ spellId: id, stage, notes: "" }])); return Engine.spellNumbers(ch, { index: 0 }).th; };
+    assert.equal(th(ae2ByTH(2), "mastered"), 0, "TH 2, −1 to 1, Mastered −1 to 0");
+    assert.equal(th(ae2ByTH(3), "mastered"), 1, "TH 3, −1 to 2, Mastered −1 to 1");
+    assert.equal(th(ae2ByTH(1), "known"), 1, "a Known TH 1 spell with −1 is held at 1");
+    assert.equal(th(ae2ByTH(1), "mastered"), 0, "held at 1, then Mastery takes it to 0");
+    const held = Engine.spellNumbers(ae2.hold(ae2.ch([ae2ByTH(1)])), { index: 0 });
+    same(held.floors, [{ on: "th", kind: "min", at: 1, by: 1 }]);
+  });
+});
+
+test("AE2: no modifier takes TN below 5 or above 10, or TH below its floor", () => {
+  const F = D.spellcraftRules.floors, forms = Object.keys(F.th.byForm);
+  const live = [ae2ByTH(1), ae2ByTH(2), ae2ByTH(3), ae2ByTH(4)], trapE = onlyIn("enchantment").id, trapA = onlyIn("alchemy").id;
+  const types = []; for (const to of ["tn", "th"]) for (const amount of [-3, -1, 1, 3]) types.push({ type: "spellMod", to, amount });
+  const cases = [];
+  for (const id of live) cases.push([id, undefined]);
+  cases.push([live[1], forms[0]], [live[1], forms[1]], [trapE, undefined], [trapA, undefined]);
+  let checked = 0;
+  const seen = new Map();
+  ae2.withMods([], [], () => {
+    const adv = D.advantages[D.advantages.length - 1];
+    for (const a of types) for (const b of types) for (const c of types) {
+      adv.grants = [a, b, c];
+      for (const [id, form] of cases) for (const stage of ["known", "mastered"]) {
+        const ch = ae2.hold(ae2.ch([{ spellId: id, stage, notes: "" }]));
+        for (const charged of [0, 3]) for (const soul of [undefined, "unwilling"]) {
+          const r = Engine.spellNumbers(ch, { index: 0 }, { form, charged, soul });
+          const floor = Math.max(F.th.min, F.th.byForm[r.form] || 0), at = (stage === "mastered" ? floor - 1 : floor);
+          assert.ok(r.tn >= F.tn.min && r.tn <= F.tn.max, `TN ${r.tn} (${JSON.stringify([a, b, c])})`);
+          assert.ok(r.th >= at, `TH ${r.th} < ${at} for ${id} as ${r.form} ${stage} (${JSON.stringify([a, b, c])})`);
+          // The same three in any order read the same.
+          const key = JSON.stringify([id, form, stage, charged, soul, [a, b, c].map(x => x.to + x.amount).sort()]);
+          const val = r.tn + "/" + r.th;
+          if (seen.has(key)) assert.equal(val, seen.get(key), `order changed ${key}`); else seen.set(key, val);
+          checked++;
+        }
+      }
+    }
+  });
+  assert.ok(checked > 10000, `only ${checked} combinations ran`);
+});
+
+test("AE2: a spellMod matches every filter it names", () => {
+  const fb = D.spells.find(s => s.id === "firebolt"), hs = D.spells.find(s => Array.isArray(s.glyph) && s.glyph.includes("Air"));
+  assert.ok(hs, "no spell with a Glyph array in the book");
+  const read = (grants, id = "firebolt", stage = "known", ctx) => ae2.withMods(grants, [], () =>
+    Engine.spellNumbers(ae2.hold(ae2.ch([{ spellId: id, stage, notes: "" }])), { index: 0 }, ctx).tn);
+  const tn = f => [{ type: "spellMod", to: "tn", amount: -1, ...f }];
+  const glyphOf = Array.isArray(fb.glyph) ? fb.glyph[0] : fb.glyph;
+  assert.equal(read(tn({})), fb.tn - 1, "no filter: every spell");
+  assert.equal(read(tn({ domain: [fb.domain] })), fb.tn - 1);
+  assert.equal(read(tn({ domain: ["no-such-domain"] })), fb.tn);
+  assert.equal(read(tn({ glyph: [glyphOf, "Nope"] })), fb.tn - 1, "any one Glyph in the list");
+  assert.equal(read(tn({ glyph: ["Nope"] })), fb.tn);
+  assert.equal(read(tn({ discipline: [D.spellcraftRules.castingPool.discipline] })), fb.tn - 1, "the live form");
+  assert.equal(read(tn({ discipline: ["alchemy"] })), fb.tn);
+  assert.equal(read(tn({ discipline: ["alchemy"] }), "firebolt", "known", { form: "alchemy" }), fb.tn - 1, "a context form");
+  assert.equal(read(tn({ stage: ["mastered"] }), "firebolt", "mastered"), fb.tn - 1);
+  assert.equal(read(tn({ stage: ["mastered"] })), fb.tn);
+  assert.equal(read(tn({ domain: [fb.domain], glyph: [glyphOf], discipline: [D.spellcraftRules.castingPool.discipline], stage: ["known"] })), fb.tn - 1, "all four");
+  for (const miss of [{ domain: ["x"] }, { glyph: ["x"] }, { discipline: ["alchemy"] }, { stage: ["mastered"] }]) {
+    const all = { domain: [fb.domain], glyph: [glyphOf], discipline: [D.spellcraftRules.castingPool.discipline], stage: ["known"] };
+    assert.equal(read(tn({ ...all, ...miss })), fb.tn, `all four must match: ${JSON.stringify(miss)}`);
+  }
+  assert.equal(read(tn({ glyph: ["Air"] }), hs.id), hs.tn - 1, "a Glyph array matches any of its Glyphs");
+  assert.equal(read(tn({ glyph: ["Air"] }), "firebolt"), fb.tn - (glyphOf === "Air" ? 1 : 0));
+  for (const bad of [{ to: "xp" }, { amount: 0 }, { amount: 1.5 }, { amount: "1" }, { glyph: [] }, { glyph: "Fire" }, { stage: [""] }, { domain: [1] }, { note: "x" }, { amount: -1, extra: true }])
+    assert.equal(read([{ type: "spellMod", to: "tn", amount: -1, ...bad }]), fb.tn, `a malformed grant is ignored: ${JSON.stringify(bad)}`);
+  assert.equal(read([{ type: "spellMod", to: "tn" }]), fb.tn, "no amount");
+  assert.equal(read([null, "x", { type: "spellMod", to: "tn", amount: -1 }]), fb.tn - 1, "a junk entry doesn't stop a good one");
+});
+
+test("AE2: a spellMod reaches the reader from a held trait and from gear in use, not from gear carried", () => {
+  const fb = D.spells.find(s => s.id === "firebolt"), g = [{ type: "spellMod", to: "tn", amount: -1 }];
+  ae2.withMods(g, g, () => {
+    const n = (adv, gear) => Engine.spellNumbers(ae2.hold(ae2.ch(["firebolt"]), adv, gear), { index: 0 });
+    assert.equal(n(false, "carried").tn, fb.tn, "gear carried gives nothing");
+    const inUse = n(false, "inUse");
+    assert.equal(inUse.tn, fb.tn - 1);
+    same(inUse.sources[0], { kind: "spellMod", on: "tn", amount: -1, from: "AE2 Focus" });
+    assert.equal(n(true).tn, fb.tn - 1, "a held trait");
+    assert.equal(n(true, "inUse").tn, fb.tn - 2, "both together");
+    assert.equal(n(true, "carried").tn, fb.tn - 1);
+    same(Engine.givesOf ? Engine.givesOf(D.equipment[D.equipment.length - 1]) : [], [], "gear doesn't word a spellMod yet");
+    // A trait carries it once whatever its rank.
+    const ch = ae2.hold(ae2.ch(["firebolt"])); ch.advantages[0].rank = 3;
+    assert.equal(Engine.spellNumbers(ch, { index: 0 }).tn, fb.tn - 1);
+  });
+  // A grant the reader would ignore never reaches it from gear either: it isn't offered as something to switch on.
+  ae2.withMods([], [{ type: "spellMod", to: "tn", amount: 0 }], () => {
+    const ch = ae2.hold(ae2.ch(["firebolt"]), false, "inUse"), idx = ch.gear.length - 1;
+    assert.equal(Engine.setInUse(ch, idx, true).ok, false);
+  });
+});
+
+test("AE2: typed numbers and own rows go through the reader", () => {
+  const imp = [{ type: "spellMod", to: "th", amount: -1, stage: ["improvised"] }];
+  ae2.withMods(imp, [], () => {
+    const ch = ae2.hold(ae2.ch());
+    const r = Engine.spellNumbers(ch, { tn: 8, th: 2, stage: "improvised" });
+    assert.deepEqual([r.tn, r.th, r.stage], [8, 1, "improvised"]);
+    assert.equal(Engine.spellNumbers(ch, { tn: 8, th: 2, stage: "known" }).th, 2);
+    assert.equal(Engine.spellNumbers(ch, { tn: 8, th: 1, stage: "improvised" }).th, 1, "typed numbers are floored too");
+    const cols = Engine.grimoire(ch).panel.columns;
+    const own = (stage, tn, th) => ({ custom: true, [cols[0]]: "Mine", [cols[2]]: tn, [cols[3]]: th, ...(stage ? { stage } : {}) });
+    ch.panelData.grimoire = [own("improvised", "8", "3"), own(undefined, "8", "2 (3 unwilling)"), own("improvised", "x", "")];
+    const a = Engine.spellNumbers(ch, { index: 0 }), b = Engine.spellNumbers(ch, { index: 1 }), c = Engine.spellNumbers(ch, { index: 2 });
+    assert.deepEqual([a.tn, a.th], [8, 2], "an own Improvised row matches stage");
+    assert.deepEqual([b.tn, b.th], [8, null], "free text gives no TH");
+    assert.deepEqual([c.tn, c.th], [null, null]);
+    assert.equal(b.stage, "known");
+  });
+  ae2.withMods([{ type: "spellMod", to: "tn", amount: -1, domain: ["elements"] }, { type: "spellMod", to: "tn", amount: -1, glyph: ["Fire"] }], [], () => {
+    const ch = ae2.hold(ae2.ch());
+    const cols = Engine.grimoire(ch).panel.columns;
+    ch.panelData.grimoire = [{ custom: true, [cols[0]]: "Mine", [cols[2]]: "8", [cols[3]]: "2", stage: "improvised" }];
+    assert.equal(Engine.spellNumbers(ch, { index: 0 }).tn, 8, "an own row has no Domain or Glyph to match");
+  });
+});
+
+test("AE2: no number a character shows today moves", () => {
+  const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae2-numbers.fixture.json"), "utf8"));
+  const arc = (rows, tweak = () => {}) => { const ch = ae2.ch(rows); tweak(ch); return ch; };
+  const pick = l => ({ tn: l.tn, th: l.th, printedTH: l.printedTH, noRoll: l.noRoll, beyondPool: l.beyondPool, roll: l.roll, masteryCost: l.masteryCost });
+  const now = { lines: {}, forms: {}, held: {} };
+  for (const s of D.spells) for (const stage of ["known", "mastered"]) for (const ev of [1, 3]) {
+    const ch = arc([{ spellId: s.id, stage, notes: "" }], c => { c.archetypeChoices.disciplines = { evocation: ev, enchantment: 1, alchemy: 1 }; });
+    now.lines[`${s.id}|${stage}|ev${ev}`] = pick(Engine.grimoire(ch).lines[0]);
+  }
+  { const ch = arc([]); for (const s of D.spells) for (const d of Engine.spellForms(s)) { const f = Engine.spellForm(ch, s, d); now.forms[`${s.id}|${d}`] = { th: f.th, live: f.live }; } }
+  const conc = D.spells.filter(s => (s.tags || []).includes(D.spellcraftRules.concentration.tag)).map(s => s.id);
+  for (const stage of ["known", "mastered"]) {
+    const ch = arc([...conc, "dart", "firebolt", "lightning-trap"].map(id => ({ spellId: id, stage, notes: "" })), c => { c.archetypeChoices.disciplines = { evocation: 3, enchantment: 1 }; c.trackers.heldSpells = conc.slice(0, 2); });
+    now.held[stage] = Engine.grimoire(ch).lines.map(l => [l.id, pick(l)]);
+  }
+  assert.ok(Object.keys(fx.lines).length > 400);
+  const diff = [];
+  for (const part of ["lines", "forms", "held"]) for (const k of Object.keys(fx[part])) if (JSON.stringify(fx[part][k]) !== JSON.stringify(now[part][k])) diff.push(`${part}.${k}`);
+  assert.deepEqual(diff, [], "a number a character shows has moved");
+  // And the reader agrees with spellForm in every other form.
+  const ch = ae2.ch([]);
+  for (const s of D.spells) for (const d of Engine.spellForms(s)) {
+    const r = Engine.spellNumbers(ch, { spellId: s.id }, { form: d });
+    assert.equal(r.th, Engine.spellForm(ch, s, d).th, `${s.id} as ${d}`);
+  }
+});
+
+test("AE2: a spell's TN and TH are read in one place", () => {
+  // Every property read `.tn` or `.th` in engine and UI source, by enclosing top-level function. `dataset.tn` and
+  // `.tn-bar` aren't reads. The set must equal this list, so a new read has to be argued for here.
+  const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
+    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, m => '"' + " ".repeat(m.length - 2) + '"');
+  const found = new Set();
+  for (const file of CODE_FILES) {
+    const ind = file.includes("engine") ? "  " : "";
+    const decl = [new RegExp(`^${ind}(?:async\\s+)?function\\s+(\\w+)`), new RegExp(`^${ind}(?:const|let)\\s+(\\w+)\\s*=\\s*(?:async\\s*)?(?:\\([^)]*\\)|\\w+)\\s*=>`)];
+    let fn = "(top)";
+    for (const line of strip(readFileSync(join(ROOT, file), "utf8")).split("\n")) {
+      const d = decl.map(r => r.exec(line)).find(Boolean);
+      if (d) fn = d[1];
+      if (/(?<=[\w)\]])(?<!\bdataset)\.(tn|th)\b(?![-\w])/.test(line)) found.add(`${file.replace(/^src\//, "")}: ${fn}`);
+    }
+  }
+  const allowed = {
+    "engine/engine.js: spellNumbers": "the reader",
+    "engine/engine.js: spellForm": "the form's TH, the reader's input",
+    "engine/engine.js: grimoire": "the reader's result, and the printed numbers beside it",
+    "engine/engine.js: spellMasteryCost": "Mastery's price reads the printed TH (AEQ21)",
+    "engine/engine.js: canAddStartingSpell": "the creation cap reads the printed TH (AEQ21)",
+    "engine/engine.js: validate": "the creation cap's result",
+    "engine/engine.js: gearDefLine": "a catalog copy of a Talisman's spell",
+    "ui/sheet.js: spellRollHtml": "the line's fields",
+    "ui/sheet.js: tnth": "the line's fields",
+    "ui/sheet.js: spellNumbersHtml": "the open card's numbers line: the reader's result",
+    "ui/sheet.js: spellcraftWorkings": "the reference's Charging line says the floor the data holds",
+    "ui/sheet.js: spellResultsHtml": "the picker shows the catalog's printed numbers (AEQ21)",
+    "ui/sheet.js: refFrame": "the Magic reference's tier and time tables are the book's",
+    "ui/wizard.js: renderCP": "the starting-spell row reads the line's fields",
+  };
+  assert.deepEqual([...found].sort(), Object.keys(allowed).sort(), "a read of a spell's tn or th appeared or went: argue it into the list, or take it out");
+});
+
+test("AE2: spellNumbers is total, and the data's floors are all read", () => {
+  const ch = ae2.ch(["firebolt"]);
+  const refs = [undefined, null, {}, { index: 99 }, { index: -1 }, { index: 0.5 }, { spellId: "nope" }, { tn: "x" }, { tn: 8, th: 2 }, { index: 0 }, { spellId: "dart" }, "x", 5];
+  const ctxs = [undefined, null, {}, { charged: -1 }, { charged: "3" }, { charged: NaN }, { charged: 1e9 }, { soul: "banana" }, { soul: "__proto__" }, { form: "nope" }, { form: "constructor" }, "x"];
+  const chars = [ch, subject(), Engine.newCharacter(), Engine.migrate({}), {}, null, undefined, 5];
+  for (const c of chars) for (const r of refs) for (const x of ctxs) assert.doesNotThrow(() => Engine.spellNumbers(c, r, x));
+  const r = Engine.spellNumbers(ch, { index: 0 }, { charged: "3" });
+  assert.equal(r.tn, 8, "a string is no number of turns");
+  assert.equal(Engine.spellNumbers(ch, { index: 0 }, { charged: 1e9 }).tn, 5, "turns are clamped to the data's maximum");
+  assert.equal(Engine.spellNumbers(ch, { index: 0 }, { soul: "__proto__" }).th, 2);
+  for (const bad of [{ index: 99 }, { spellId: "nope" }, {}]) assert.equal(Engine.spellNumbers(ch, bad), null);
+  withData(D.spellcraftRules, "floors", undefined, () => {
+    const free = Engine.spellNumbers(ae2.hold(ae2.ch(["dart"]), false), { index: 0 });
+    assert.deepEqual([free.tn, free.th, free.floors.length], [7, 1, 0], "no floors in the data means no bounds, and no throw");
+  });
+  assert.ok(!("floorTN" in D.spellcraftRules.charging), "Charging's own floor is gone: floors.tn.min is the one");
+  assert.equal(JSON.stringify(Object.keys(D.spellcraftRules.floors.th.byForm).sort()), JSON.stringify([...D.spellcraftRules.forms.disciplines].filter(d => d !== "evocation").sort()));
 });

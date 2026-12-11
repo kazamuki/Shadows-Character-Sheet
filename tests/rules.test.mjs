@@ -4016,3 +4016,50 @@ test("AE1: the book's formalizing example, TH 2 takes 20 successful casts", () =
   ch.panelData.grimoire = [{ custom: true, "Spell Name": "Ember Lash", "TN": "8", "TH": "2", stage: "improvised", casts: 0 }];
   assert.equal(Engine.formalizing(ch, 0).goal, 20, "TN 8 TH 2 would require 20");
 });
+
+// ── AE2 (Decision 339): a spell's numbers, from 0480 ──────────────────────────
+const ae2Arcanist = (rows) => {
+  const ch = Engine.newCharacter();
+  ch.identity.archetype = "arcanist"; ch.creation.powerLevel = D.powerLevels[0].id; ch.creation.locked = true;
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 5;
+  ch.panelData.grimoire = rows.map(r => typeof r === "string" ? { spellId: r, stage: "known", notes: "" } : r);
+  return ch;
+};
+
+test("AE2: Charging's table, Standard TN 8 to 7, 6, 5 and Cantrip TN 7 to 6, 5, 5", () => {
+  const md = crb("0480_Magic.md").replace(/\r/g, "");
+  const at = md.indexOf("### Charging a Spell"), part = md.slice(at, md.indexOf("\n## ", at));
+  const rows = [...part.matchAll(/^\|\s*(\d)\s*\|\s*TN (\d+)\s*\|\s*TN (\d+)\s*\|/gm)].map(m => [+m[1], +m[2], +m[3]]);
+  assert.deepEqual(rows, [[1, 7, 6], [2, 6, 5], [3, 5, 5]], "0480's Charging table moved");
+  assert.match(part, /to a floor of TN 5/);
+  const std = D.spells.find(s => s.tier === "standard" && s.tn === 8), can = D.spells.find(s => s.tier === "cantrip" && s.tn === 7);
+  const ch = ae2Arcanist([std.id, can.id]);
+  for (const [n, a, b] of rows) {
+    assert.equal(Engine.spellNumbers(ch, { spellId: std.id }, { charged: n }).tn, a, `Standard, ${n} turns`);
+    assert.equal(Engine.spellNumbers(ch, { spellId: can.id }, { charged: n }).tn, b, `Cantrip, ${n} turns`);
+  }
+  assert.equal(Engine.spellNumbers(ch, { index: 0 }, { charged: 4 }).tn, 5, "a fourth turn isn't a turn: it reads as 3");
+  assert.equal(Engine.spellNumbers(ch, { index: 0 }, { charged: 0 }).tn, 8);
+  assert.equal(D.spellcraftRules.floors.tn.min, 5, "the book's floor of TN 5");
+});
+
+test("AE2: the Sovereign Soul adds +1 TH for an unconscious ally and +5 unwilling", () => {
+  const ss = D.spellcraftRules.sovereignSoul;
+  assert.deepEqual([ss.willingConscious, ss.unconsciousAlly, ss.unwilling], ["No modifier", "+1 TH", "+5 TH"]);
+  const n = s => s === "No modifier" ? 0 : Number(/^\+(\d+) TH$/.exec(s)[1]);
+  assert.equal(JSON.stringify(ss.th), JSON.stringify({ willingConscious: n(ss.willingConscious), unconsciousAlly: n(ss.unconsciousAlly), unwilling: n(ss.unwilling) }),
+    "the numbers drifted from the strings 0480's table pins");
+  const ch = ae2Arcanist(["firebolt"]), th = soul => Engine.spellNumbers(ch, { index: 0 }, { soul }).th;
+  assert.deepEqual([th("willingConscious"), th("unconsciousAlly"), th("unwilling")], [2, 3, 7]);
+  assert.equal(th(undefined), 2);
+  assert.equal(th("banana"), 2, "an unknown soul reads as none");
+});
+
+test("AE2: a Mastered TH 1 spell reads TH 0 and needs no roll (0480's TH 0 callout)", () => {
+  assert.match(crb("0480_Magic.md"), /When a Mastered TH 1 spell reaches TH 0, there is no longer any Spellcraft roll to make/);
+  const ch = ae2Arcanist([{ spellId: "dart", stage: "mastered", notes: "" }]);
+  const r = Engine.spellNumbers(ch, { index: 0 }), line = Engine.grimoire(ch).lines[0];
+  assert.equal(r.th, 0);
+  assert.equal(line.noRoll, true);
+  assert.equal(JSON.stringify(r.sources.filter(x => x.kind === "mastery")), JSON.stringify([{ kind: "mastery", on: "th", amount: -1, from: "Mastered" }]));
+});

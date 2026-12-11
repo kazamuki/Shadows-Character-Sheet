@@ -6182,7 +6182,7 @@ window.SHADOWS_DATA = {
      glyph + TN/TH/range/type/target/effect/duration/defending/overflow/tags);
      `spellTiers` documents the TN/TH per tier; `spellcraftRules` documents the roll, the five
      outcomes, Concentration, Sovereign Soul, Charging and the Known/Mastered
-     progression as reference text (`formalizing` holds its two numbers, which the sheet reads) -- the same role `armorRules` plays, since
+     progression as reference text (`formalizing` holds its two numbers, which the sheet reads; `floors` holds the bounds on a spell's TN and TH, which `Engine.spellNumbers` reads, Decision N) -- the same role `armorRules` plays, since
      per Decision 11 the app never rolls dice and nothing here executes. Origins
      (Book/Blood/Bound) are deliberately NOT here: they're the Arcanist subtype
      question, still blocked on the archetype four-way comparison (STATE.md §3).
@@ -6232,7 +6232,8 @@ window.SHADOWS_DATA = {
       "cascade": "A Rupture pushes TOL below zero. The Aether doesn't just fail, it breaks. Roll on the Cascade Table: 1d10 plus the Rupture's degree."
     },
     "exhaustion": "TOL reaching zero is the Exhausted condition, not a separate tracked resource. An Exhausted Arcanist cannot make Spellcraft rolls until TOL is above zero again. One hour of rest restores 1 TOL; full restoration takes as many hours as maximum TOL.",
-    "charging": { "standardAction": true, "tnReductionPerTurn": 1, "maxTurns": 3, "floorTN": 5,
+    "floors": { "tn": { "min": 5, "max": 10 }, "th": { "min": 1, "byForm": { "enchantment": 2, "alchemy": 5 } } },
+    "charging": { "standardAction": true, "tnReductionPerTurn": 1, "maxTurns": 3,
       "breakCheck": "Damage that lands forces a WILL Essence check (TN 8, TH 2); fail and the gathered Aether disperses, along with everything spent on it. Defending (Dodge/Parry/Scramble) leaves the charge intact. A successful Counterspell disperses it as well." },
     "concentration": { "tag": "Concentration", "diceEach": 1, "capDiscipline": "evocation",
       "text": "A Concentration spell is held once it succeeds. Each spell you hold sets aside one die from every Essence roll, and you can hold as many as your Evocation rank. You can let go of one at any time. Anything that would break your concentration, like taking damage, a Shock or going down, calls for a WILL Essence check; whether you keep the spell is not a yes or no, and your GM decides.",
@@ -6240,7 +6241,8 @@ window.SHADOWS_DATA = {
       "eachCheckText": "A WILL Essence check keeps each one. Your GM sets the TN and TH, and whether it is one check or one per spell.",
       "flagged": true, "flagNote": "F43: the TN and TH of the WILL Essence check that keeps a held spell, whether it is one check or one per spell, and whether a capped Arcanist with no dice left can still cast or keeps a 1-die floor (W87, Deighton)." },
     "sovereignSoul": { "note": "Any spell reaching into another person's body has to contend with the person inside it -- healing, transmutation, alteration, binding. Defined by the target being a living person, not by what the spell tries to do to them.",
-      "willingConscious": "No modifier", "unconsciousAlly": "+1 TH", "unwilling": "+5 TH" },
+      "willingConscious": "No modifier", "unconsciousAlly": "+1 TH", "unwilling": "+5 TH",
+      "th": { "willingConscious": 0, "unconsciousAlly": 1, "unwilling": 5 } },
     "spellPower": { "discipline": "evocation", "stat": "WILL",
       "text": "Spell Power is Evocation rank + WILL. Effects that say \"SP\" or \"½ SP\" read it." },
     "spellAttack": { "discipline": "evocation", "stats": ["REF", "WILL"],
