@@ -4420,8 +4420,8 @@ function castLiveSel(st){
 function openCast(o){
   const ch = S.ch; if (!ch) return;
   const cs = Engine.casting(ch); if (!cs) return;
-  const nr = o.pick!=null && Engine.spellNumbers(ch, { index:o.pick });
-  if (!cs.can && !(nr && nr.th===0)) return;
+  const ln = o.pick!=null && Engine.grimoire(ch).lines[o.pick];
+  if (!cs.can && !(ln && ln.noRoll)) return;
   const reuse = S.cast && S.cast.owner===ch && S.cast.kept && S.cast.menu===!!o.menu && (o.menu || S.cast.pick===o.pick);
   if (!reuse) S.cast = freshCast(ch, o);
   const st = S.cast;
