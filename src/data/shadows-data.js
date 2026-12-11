@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.64",
+    "gamedataVersion": "0.65",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -2544,11 +2544,24 @@ window.SHADOWS_DATA = {
               { "name": "Cosmic Intervention", "text": "Spend TOL to ask your patron to intervene. This is a voluntary Rupture. Spending TOL to zero leaves you Exhausted like any other Arcanist. Spending past zero triggers a Cascade." }
             ],
             "interventions": [
-              { "id": "nudge", "name": "Nudge", "tolCost": 2, "effect": "+3 to the next Skill Check · Force a reroll · Recharge a Talisman fully" },
-              { "id": "aid", "name": "Aid", "tolCost": 4, "effect": "+3 automatic Hits on an Essence Check or Spellcraft roll for you or an ally" },
-              { "id": "act", "name": "Act", "tolCost": 6, "effect": "Remove an obstacle · create an opening · turn a success into something more." },
-              { "id": "command", "name": "Command", "tolCost": 8, "effect": "Invoke a major narrative shift in the situation. Something that should not have been possible suddenly happens." },
-              { "id": "save", "name": "Save", "tolCost": 10, "effect": "You or an ally is pulled back from Death. A Cascade immediately follows, regardless of your current TOL." }
+              { "id": "nudge", "name": "Nudge", "tolCost": 2, "effect": "+3 to the next Skill Check · Force a reroll · Recharge a Talisman fully",
+                "lasts": "nextCheck", "grants": [ { "type": "checkMod", "amount": 3, "skillsFrom": "all" } ],
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word. The +3 counts on every Skill until you mark it used. It doesn't reach an attack or a cast."
+              },
+              { "id": "aid", "name": "Aid", "tolCost": 4, "effect": "+3 automatic Hits on an Essence Check or Spellcraft roll for you or an ally",
+                "grants": [ { "type": "spellMod", "to": "hits", "amount": 3 } ],
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word. Aid is paid before you roll, so it needs TOL left over to cast with."
+              },
+              { "id": "act", "name": "Act", "tolCost": 6, "effect": "Remove an obstacle · create an opening · turn a success into something more.",
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word."
+              },
+              { "id": "command", "name": "Command", "tolCost": 8, "effect": "Invoke a major narrative shift in the situation. Something that should not have been possible suddenly happens.",
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word."
+              },
+              { "id": "save", "name": "Save", "tolCost": 10, "effect": "You or an ally is pulled back from Death. A Cascade immediately follows, regardless of your current TOL.",
+                "cascade": "always",
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book says Save always sets off a Cascade. How big isn't settled; the sheet adds 10, and your GM has the last word."
+              }
             ]
           }
         ]

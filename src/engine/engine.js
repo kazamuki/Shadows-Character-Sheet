@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.39";
+  const SCHEMA_VERSION = "0.40";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -135,6 +135,7 @@ const Engine = (() => {
                  credits:{current:0, ledger:[]},
                  crank:{rep:0, ledger:[]},     // schema 0.17 (Decision 169); the tier is derived, never stored
                  heldSpells:[],                // schema 0.26 (Decision 224): ids of the Concentration spells being held
+                 interventions:[],             // schema 0.40 (Decision 343): { id } of each Cosmic Intervention whose effect waits (Nudge's +3), until the player marks it used
                  running:[],                   // schema 0.33 (Decision 266): { id, used? } of each power the player has started; schema 0.34 (Decision 267): `used` is what Null Field has absorbed
                  adjustments:[],               // manual adjustments ledger
                  panel:{} },                   // generic archetype tracker panels
@@ -1336,6 +1337,7 @@ const Engine = (() => {
   // Majors, the chosen specialization's options, held powers (at their rank), the archetype's baseline traits, the
   // Origin's starter power and held Aberrations. A row's own `name` is its source (a tweak's Chi ability); else the
   // part's. Total: a row the data or a file got wrong is not here.
+  const allSkillIds = () => (Array.isArray(D().skills) ? D().skills : []).map(x=>isPlainObj(x) ? x.id : null).filter(v=>typeof v==="string" && v);
   function traitRows(ch){
     const out = [];
     for (const { def, rank, kind, id } of [...grantSources(ch, true), ...wornGrants(ch)]){
@@ -1344,12 +1346,22 @@ const Engine = (() => {
         if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type)) continue;
         let ids = [];
         if (Array.isArray(g.skills)) ids = g.skills.filter(v=>typeof v==="string" && v);
+        else if (g.skillsFrom==="all") ids = allSkillIds();
         else if (g.skillsFrom==="focused"){ try { ids = focusedSkillIds(ch).filter(v=>typeof v==="string" && v); } catch (e) { ids = []; } }
         else if (typeof g.skillsFromPick==="string" && kind){
           const st = picksFor(ch, kind, id).find(x=>x.pick.id===g.skillsFromPick);
           if (st && st.pick.type==="skill") ids = st.chosen.filter(v=>typeof v==="string" && v);
         }
         out.push({ g, ids, name: txt(g.name) || txt(def.name), rank: Math.floor(rank) });
+      }
+    }
+    // A Cosmic Intervention whose effect waits (Decision 343) reaches a Skill's check only while it waits, and only when
+    // the chosen Origin still carries it. It is never one of grantSources: that would be always.
+    for (const w of waitingEntries(ch)){
+      if (!w.def || !Array.isArray(w.def.grants)) continue;
+      for (const g of w.def.grants){
+        if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type) || g.skillsFrom!=="all") continue;
+        out.push({ g, ids:allSkillIds(), name: txt(g.name) || txt(w.def.name), rank:1 });
       }
     }
     return out;
@@ -4690,6 +4702,17 @@ const Engine = (() => {
         if (!isPlainObj(def) || !Array.isArray(def.grants) || !(rank >= 1)) continue;
         for (const g of def.grants) if (spellModOk(g) && match(g)) mods.push({ kind:"spellMod", on:g.to, amount:g.amount, from:txt(def.name) });
       }
+      // A Cosmic Intervention asked for in this cast (Decision 343): its `spellMod` grants join, and its cost is the spend.
+      // Only the id the caller names, and only one the chosen Origin carries; any other is ignored.
+      let spend = null;
+      if (typeof cx.intervention==="string"){
+        const iv = (interventionDefs(ch) || []).find(d=>d.id===cx.intervention);
+        const own = iv && Array.isArray(iv.grants) ? iv.grants.filter(g=>spellModOk(g) && match(g)) : [];
+        if (own.length){
+          for (const g of own) mods.push({ kind:"intervention", on:g.to, amount:g.amount, from:txt(iv.name) });
+          spend = { id:iv.id, name:txt(iv.name), tol:iv.tolCost };
+        }
+      }
       const sum = on => mods.filter(m=>m.on===on).reduce((n, m)=>n+m.amount, 0);
       const C = isPlainObj(R.charging) ? R.charging : {}, per = wholeNum(C.tnReductionPerTurn) || 0, maxT = wholeNum(C.maxTurns) || 0;
       const turns = typeof cx.charged==="number" && isFinite(cx.charged) ? Math.min(maxT, Math.max(0, Math.floor(cx.charged))) : 0;
@@ -4717,7 +4740,9 @@ const Engine = (() => {
         if (th!=null) th = Math.max(0, th - red);
       }
       sources.push(...mods.filter(m=>m.on==="hits"));
-      return { tn, th, hits: Math.max(0, sum("hits")), printedTN, printedTH, stage, form, sources, floors };
+      const out = { tn, th, hits: Math.max(0, sum("hits")), printedTN, printedTH, stage, form, sources, floors };
+      if (spend) out.spend = spend;   // a key only when there is one: every result without an intervention is what it was
+      return out;
     } catch (e) { return null; }
   }
   // The price per TH: the chosen Origin's `masteryIpPerTH` when it's a whole number from 1 up, else the data's (Decision 342).
@@ -4973,18 +4998,24 @@ const Engine = (() => {
       const perHit = Number.isFinite(ox.perHit) ? ox.perHit : 1, perTen = Number.isFinite(ox.perTen) ? ox.perTen : 1;
       const tensWhen = ox.tensWhen==="pastTH" ? "pastTH" : "works";
       const tl = tolLeft(ch);
+      // Aid is paid before the roll (Decision 343): the roll starts from what is left after it, and it is refused when
+      // nothing would be left to cast with, since an Exhausted Arcanist can't Spellcraft.
+      const sp = isPlainObj(numbers.spend) && tl ? wholeNum(numbers.spend.tol) : null;
+      if (sp && tl.left - sp <= 0) return { ok:false, why:`${txt(numbers.spend.name) || "That"} would leave you no TOL to cast with.` };
       let outcome, degree = 0;
       if (duds > hits + bonus){ outcome = "rupture"; degree = duds - hits - bonus; }
       else if (net > th) outcome = "overflow";
       else if (net === th) outcome = "manifest";
       else outcome = "fizzle";
-      const tol = tl ? { before:tl.left, after:tl.left - degree } : null;
+      const tol = tl ? { before:tl.left - (sp || 0), after:tl.left - (sp || 0) - degree } : null;
       if (outcome==="rupture" && tol && tol.after < 0) outcome = "cascade";
       const works = outcome==="overflow" || outcome==="manifest";
       const x = outcome==="overflow" ? (net - th)*perHit + tens*perTen : outcome==="manifest" && tensWhen==="works" ? tens*perTen : 0;
       const pool = castingPool(ch);
       const note = pool && hits + duds > pool.rolls + tens ? `That's more dice than your pool of ${pool.rolls} and its 10s.` : "";
-      return { ok:true, hits, bonus, duds, tens, net, th, outcome, works, x, degree, tol, note };
+      const res = { ok:true, hits, bonus, duds, tens, net, th, outcome, works, x, degree, tol, note };
+      if (sp) res.spend = { id:numbers.spend.id, name:txt(numbers.spend.name), tol:sp };
+      return res;
     } catch (e) { return { ok:false, why:"Hits, Duds and 10s are whole numbers." }; }
   }
   // The name a cast goes under: the book spell's, the own row's, or "Something else".
@@ -5011,7 +5042,8 @@ const Engine = (() => {
       if (!numbers) return { ok:false, why:"That isn't a spell you can cast." };
       const sc = spellcraft(ch, numbers, roll);
       if (!sc.ok) return sc;
-      const name = castName(ch, ref), out = { ok:true, name, outcome:sc.outcome, degree:sc.degree, x:sc.x, changed:false, count:null, countNote:"", held:false };
+      const name = castName(ch, ref), out = { ok:true, name, outcome:sc.outcome, degree:sc.degree, x:sc.x, changed:false, count:null, countNote:"", held:false, spend:null };
+      if (sc.spend){ adjustPanelTracker(ch, cs.panelId, sc.spend.tol); out.spend = { name:sc.spend.name, tol:sc.spend.tol }; out.changed = true; }
       if (sc.degree > 0){ adjustPanelTracker(ch, cs.panelId, sc.degree); out.changed = true; }
       const i = isPlainObj(ref) ? ref.index : null;
       if (Number.isInteger(i) && ownImprovised(ch, i)){
@@ -6474,6 +6506,12 @@ const Engine = (() => {
       t.running = (Array.isArray(t.running) ? t.running : []).filter(e=>isPlainObj(e) && typeof e.id==="string" && e.id)
         .filter(e=>!seenRun.has(e.id.slice(0, 120)) && seenRun.add(e.id.slice(0, 120))).slice(0, 20)
         .map(e=>typeof e.used==="number" && Number.isFinite(e.used) ? { id:e.id.slice(0, 120), used:Math.min(999, Math.max(0, Math.floor(e.used))) } : { id:e.id.slice(0, 120) }); }
+    // Schema 0.40 (Decision 343): the interventions whose effect waits, as { id }. Plain entries with a non-empty string id,
+    // each id once, at most 20, 120 characters each; no other key survives. Whether one is a waiting effect the Origin still
+    // gives is read every time (waitingInterventions), never trusted: an id the data doesn't know is kept, and reads nothing.
+    { const seenIv = new Set();
+      t.interventions = (Array.isArray(t.interventions) ? t.interventions : []).filter(e=>isPlainObj(e) && typeof e.id==="string" && e.id)
+        .map(e=>({ id:e.id.slice(0, 120) })).filter(e=>!seenIv.has(e.id) && seenIv.add(e.id)).slice(0, 20); }
     if (!t.panel || typeof t.panel!=="object") t.panel={};
     // Schema 0.8 (Decision 95): Conditions, plus the two damage inputs the hit
     // resolver writes. A hand-edited file can hold junk or a duplicate; keep
@@ -7085,6 +7123,80 @@ const Engine = (() => {
       const o = originChosen(ch), sp = specializationLabel(ch);
       return [o ? txt(o.name) : "", sp].filter(Boolean).join(" · ");
     } catch (e) { return ""; }
+  }
+
+  // ── Cosmic Intervention (Decision 343) ─────────────────────────────────
+  // An Origin may carry `interventions`: [{ id, name, tolCost, effect }], each a voluntary Rupture a player asks for by
+  // spending its `tolCost` in TOL. Nothing here names an Origin or an intervention: a `spellMod` in `grants` is what a cast
+  // can ask for (Aid's +3 Hits), `cascade: "always"` is a Cascade at any TOL (Save), and `lasts: "nextCheck"` is an effect
+  // that waits in `trackers.interventions` until the player marks it used (Nudge). An intervention's `grants` never reach
+  // grantSources, so they count only where the caller asks. The spend is TOL Spent, through the one writer.
+  // The chosen Origin's usable interventions, in the data's order, or null: an entry needs a text id and name and a whole
+  // tolCost from 1.
+  function interventionDefs(ch){
+    try {
+      const o = originChosen(ch);
+      if (!o || o.missing || !Array.isArray(o.interventions)) return null;
+      const list = o.interventions.filter(d=>isPlainObj(d) && typeof d.id==="string" && d.id && txt(d.name) && Number.isInteger(d.tolCost) && d.tolCost>=1);
+      return list.length ? list : null;
+    } catch (e) { return null; }
+  }
+  const ivLasts = d => isPlainObj(d) && d.lasts==="nextCheck";
+  const ivStored = ch => { const t = isPlainObj(ch) ? ch.trackers : null; return isPlainObj(t) && Array.isArray(t.interventions) ? t.interventions.filter(e=>isPlainObj(e) && typeof e.id==="string" && e.id) : []; };
+  // Each stored waiting entry with the intervention it names, when the chosen Origin still carries one that waits.
+  function waitingEntries(ch){
+    try {
+      const defs = interventionDefs(ch) || [];
+      return ivStored(ch).map(e=>({ id:e.id, def: defs.find(d=>d.id===e.id && ivLasts(d)) || null }));
+    } catch (e) { return []; }
+  }
+  const ivAmount = def => Array.isArray(def.grants) ? def.grants.filter(g=>isPlainObj(g) && g.type==="checkMod" && g.amount!=null).reduce((n, g)=>n + (modAmount(g, 1) || 0), 0) : 0;
+  function waitingInterventions(ch){
+    return waitingEntries(ch).map(w=>({ id:w.id, name: w.def ? txt(w.def.name) : w.id, effect: w.def ? txt(w.def.effect) : "", amount: w.def ? ivAmount(w.def) : 0, known:!!w.def }));
+  }
+  function interventions(ch){
+    try {
+      const defs = interventionDefs(ch), tl = defs ? tolLeft(ch) : null;
+      if (!defs || !tl) return null;
+      const waiting = new Set(ivStored(ch).map(e=>e.id));
+      const list = defs.map(d=>{
+        const after = tl.left - d.tolCost, always = d.cascade==="always";
+        return { id:d.id, name:txt(d.name), tolCost:d.tolCost, effect:txt(d.effect),
+                 hits: (Array.isArray(d.grants) ? d.grants : []).filter(g=>spellModOk(g) && g.to==="hits").reduce((n, g)=>n + g.amount, 0),
+                 after, cascade: after < 0 || always ? { degree:d.tolCost, always } : null,
+                 note: d.flagged===true ? txt(d.playerNote) : "", lasts:ivLasts(d), waiting:waiting.has(d.id) };
+      });
+      return { tol:{ max:tl.max, spent:tl.spent, left:tl.left }, list };
+    } catch (e) { return null; }
+  }
+  function intervene(ch, id){
+    try {
+      const iv = interventions(ch);
+      if (!iv) return { ok:false, why:"Only a patron intervenes." };
+      const e = typeof id==="string" ? iv.list.find(x=>x.id===id) : null;
+      if (!e) return { ok:false, why:"Pick from the list." };
+      if (e.lasts && e.waiting) return { ok:false, why:`Your ${e.name} is still waiting. Mark it used first.` };
+      const tl = tolLeft(ch), w = adjustPanelTracker(ch, tl.panelId, e.tolCost);
+      if (!w.ok) return { ok:false, why:w.why };
+      const after = tolLeft(ch).left, out = { ok:true, id:e.id, name:e.name, cost:e.tolCost, tol:{ before:tl.left, after },
+        cascade: after < 0 || e.cascade ? { degree:e.tolCost, always: !!(e.cascade && e.cascade.always) } : null };
+      if (e.lasts){
+        if (!Array.isArray(ch.trackers.interventions)) ch.trackers.interventions = [];
+        ch.trackers.interventions.push({ id:e.id });
+        out.waiting = true;
+      }
+      return out;
+    } catch (e) { return { ok:false, why:"Only a patron intervenes." }; }
+  }
+  // Used: the entry goes, for anyone holding one, so a file that carries an effect can always clear it.
+  function useIntervention(ch, id){
+    try {
+      const t = isPlainObj(ch) ? ch.trackers : null, had = typeof id==="string" && id && ivStored(ch).find(e=>e.id===id);
+      if (!had) return { ok:false, why:"Nothing is waiting." };
+      const w = waitingInterventions(ch).find(x=>x.id===id);
+      t.interventions = t.interventions.filter(e=>!(isPlainObj(e) && e.id===id));
+      return { ok:true, name: w ? w.name : id };
+    } catch (e) { return { ok:false, why:"Nothing is waiting." }; }
   }
 
   // Decision 162: every creation point is spent before a character locks.
@@ -11781,7 +11893,7 @@ const Engine = (() => {
     // Selections and constraints
     optionLock, requirementState, picksFor, setSelection, trimSelections, addPickInPlay, maneuverChecks, attackNotes, checkNotes,
     specializationNeed, specializationIds, specializationChosen, specializationLabel,
-    originOptions, originChosen, setOrigin, archetypeLine, originChanges,
+    originOptions, originChosen, setOrigin, archetypeLine, originChanges, interventions, intervene, waitingInterventions, useIntervention,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
