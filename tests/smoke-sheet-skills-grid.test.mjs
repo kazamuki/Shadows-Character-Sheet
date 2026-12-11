@@ -1065,4 +1065,14 @@ test("AE2: a Mastered spell's open card says where its TH came from", () => {
   assert.equal(numsLine(app, "Firebolt"), "TN 7: book 8, SMART Deck II −1");
   assert.equal(cardNum(app, "Firebolt"), "Roll 1d10 · TN 7 · need 2");
   assert.deepEqual(app.errors, []);
+
+  // The floor is said before Mastery, because it is applied before it (AEQ3).
+  const m = lockedCharacter();
+  addBook(m, ["dart"], "mastered");
+  m.gear = [{ id: "smart-deck-ii", qty: 1, notes: "", inUse: true }];
+  app = openSheet(m, "character");
+  app.window.SHADOWS_DATA.equipment.find(e => e.id === "smart-deck-ii").grants.push({ type: "spellMod", to: "th", amount: -1 });
+  app.click('[data-sec="character"]');
+  assert.equal(numsLine(app, "Dart"), "TH 0: book 1, SMART Deck II −1, held at 1, Mastered −1");
+  assert.deepEqual(app.errors, []);
 });

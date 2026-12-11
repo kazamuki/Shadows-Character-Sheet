@@ -2874,11 +2874,12 @@ const tnth = l => `TN ${l.tn==null?"—":l.tn} · TH ${l.th==null?"—":l.th}`;
 function spellNumbersHtml(l){
   const n = l.numbers;
   if (!n) return "";
-  const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`;
+  const signed = x => `${x<0?"−":"+"}${Math.abs(x)}`, say = x => `${x.from} ${signed(x.amount)}`;
+  // Mastery comes after the floor (AEQ3), so the floor is said before it.
   const line = (on, label, now, printed) => {
     const src = n.sources.filter(x=>x.on===on), held = n.floors.filter(x=>x.on===on);
     if (now==null || (!src.length && !held.length)) return "";
-    return `${label} ${now}: ` + [`book ${printed}`, ...src.map(x=>`${x.from} ${signed(x.amount)}`), ...held.map(x=>`held at ${x.at}`)].join(", ");
+    return `${label} ${now}: ` + [`book ${printed}`, ...src.filter(x=>x.kind!=="mastery").map(say), ...held.map(x=>`held at ${x.at}`), ...src.filter(x=>x.kind==="mastery").map(say)].join(", ");
   };
   const text = [line("tn", "TN", n.tn, n.printedTN), line("th", "TH", n.th, n.printedTH)].filter(Boolean);
   return text.length ? `<p class="spell-nums sub">${text.map(esc).join("<br>")}</p>` : "";
