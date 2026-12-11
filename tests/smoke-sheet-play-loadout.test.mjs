@@ -1641,3 +1641,30 @@ test("AE4: print names a written-in focus and that it's in use", () => {
   assert.deepEqual(typeCell(ch).slice(0, 3), ["Ember Charm", "focus", "warm"], "put away, only the typed type");
   assert.deepEqual(app.errors, []);
 });
+
+// Ken's ruling on PR 469: the Spellcasting line is drawn only where there are spells to change.
+const ae4Custom = (mechanics, gear) => {
+  const ch = lockedCharacter();
+  ch.identity.archetype = D.archetypes.find(a => a.writeIn).id;
+  Object.assign(ch.archetypeChoices.writeIn, { name: "Changeling", description: "x", classification: "other", classificationText: "Fae", mechanics });
+  ch.gear = gear;
+  return ch;
+};
+test("AE4: a character with no magic is not offered Spellcasting on a written-in row; a caster is", () => {
+  const plain = { custom: true, name: "Lucky Coin", type: "trinket", notes: "" };
+  const carrying = { custom: true, name: "Ember Charm", type: "focus", notes: "", spellMod: { to: "tn", amount: -1 }, inUse: true };
+  const none = openSheet(ae4Custom(["sfr"], [plain]), "loadout");
+  none.click('[data-loedit="gear|0"]');
+  assert.ok(none.$('#main [data-cell="gear|0|name"]'), "the row didn't open");
+  assert.equal(none.$('#main [data-gearspell-row="0"]'), null, "a no-magic row draws a Spellcasting line");
+  assert.equal(none.$("#main [data-gearspellnote]"), null);
+  const caster = openSheet(ae4Custom(["magic"], [plain]), "loadout");
+  caster.click('[data-loedit="gear|0"]');
+  assert.ok(caster.$('#main [data-gearspell-row="0"]'), "a Uses-magic row has no Spellcasting line");
+  // A row already carrying one keeps its line, so it can be cleared, and its box, folded or open.
+  const kept = openSheet(ae4Custom(["sfr"], [carrying]), "loadout");
+  assert.ok(kept.$("#main [data-inuse]"), "the folded row lost its In use box");
+  kept.click('[data-loedit="gear|0"]');
+  assert.ok(kept.$('#main [data-gearspell-row="0"]'), "a row carrying a modifier lost its line");
+  assert.ok(kept.$('#main [data-gearspell-row="0"] [data-inuse]'), "the open row lost its In use box");
+});

@@ -2588,7 +2588,11 @@ const spellModOn = m => { const k = m && ["domain", "glyph", "discipline"].find(
 // An open written-in gear row's Spellcasting picks (Decision 341): what it changes, by how much, for which spells. Each
 // is one audited commit through Engine.setGearSpellMod; By and For wait for a choice in Changes. The sign is the
 // engine's to store, so By shows a size with the sign beside it.
-function gearSpellRowHtml(l){
+// Ken's ruling on PR 469: the line shows only where there are spells to change (a Grimoire, which "Uses magic" turns on),
+// or on a row that already carries a modifier, so it can be cleared.
+function gearSpellRowHtml(l, casts){
+  if (!casts && !l.spellMod) return "";
+  
   const i = l.index, m = l.spellMod, C = Engine.spellModChoices(), on = spellModOn(m);
   const opt = (v, name, cur) => `<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(name)}</option>`;
   const group = (label, kind) => C[kind].length ? `<optgroup label="${esc(label)}">${C[kind].map(c=>opt(`${kind}:${c.id}`, c.name, on)).join("")}</optgroup>` : "";
@@ -2604,6 +2608,7 @@ function gearSpellRowHtml(l){
 function gearRowsHtml(ch){
   const lines = (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean);
   const cat = lines.filter(l=>!l.custom), mine = lines.filter(l=>l.custom);
+  const casts = !!(Engine.grimoire(ch).panel || Engine.tolLeft(ch));
   const own = mine.filter(l=>loOpen(ch.gear[l.index])), folded = mine.filter(l=>!own.includes(l));
   let h = "";
   if (cat.length || folded.length) h += `<div class="lo-gear">` + cat.map(l=>{
@@ -2637,7 +2642,7 @@ function gearRowsHtml(ch){
     h += `<div class="lo-scroll"><table class="edit"><thead><tr>${GEAR_COLS.map(c=>`<th>${esc(c)}</th>`).join("")}<th></th></tr></thead>` +
       own.map(l=>{ const r=ch.gear[l.index];
         return `<tbody data-gearrow="${l.index}"><tr>` + GEAR_COLS.map(c=>`<td><input type="text" data-cell="gear|${l.index}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
-          `<td class="rm lo-btns">${loDoneHtml("gear", l.index, r)}<button class="x" data-rowdel="gear|${l.index}" title="remove row">✕</button></td></tr>${gearSpellRowHtml(l)}</tbody>`; }).join("") + `</table></div>`;
+          `<td class="rm lo-btns">${loDoneHtml("gear", l.index, r)}<button class="x" data-rowdel="gear|${l.index}" title="remove row">✕</button></td></tr>${gearSpellRowHtml(l, casts)}</tbody>`; }).join("") + `</table></div>`;
   }
   if (!lines.length) h += `<p class="step-note">Nothing carried yet.</p>`;
   return h + loadoutAddHtml("gear");
