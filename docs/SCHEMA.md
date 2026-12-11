@@ -6390,7 +6390,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A `checkMod` or `weaponBonus` on a written-in row: LQ6 still holds for those.
      - **Replaces:** Decision 248 in part: a written-in gear row carrying a `spellMod` can be In use. It extends 121 (the written-in row's shape) and 339 (a source for the reader).
      - **Revisit if:** the book prints casting foci (a data edit), or a table wants a written-in row to carry more than one modifier.
-     - **Built:** app 0.95.0, character schema 0.38, no game-data move, PR #PR, log 2026-12-10.
+     - **Built:** app 0.95.0, character schema 0.38, no game-data move, PR #469, log 2026-12-10.
 
 ## 5. Open Flags
 
