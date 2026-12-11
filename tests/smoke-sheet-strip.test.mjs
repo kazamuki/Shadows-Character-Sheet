@@ -224,5 +224,11 @@ test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like
   assert.ok(tol.classList.contains("act") && tol.getAttribute("data-vpop") === "tol", "TOL doesn't open its popover (Decision 340)");
   for (const k of ["hp", "pain", "san", "luck", "tol"]) assert.ok(app.$(`${STRIP} .vpill.act[data-vpop="${k}"]`), `${k} lost its button look`);
   for (const p of app.$$(`${STRIP} .vpill`)) assert.equal(p.tagName === "DIV", p.classList.contains("ro") && !p.classList.contains("act"), "a pill is a readout only if it's a div");
-  assert.deepEqual(app.errors, []);
+  // The readout pin moves to SFR (AE3's order, section 5), which still opens nothing: the Arcanist above has no readout pill left to check.
+  const wolf = lockedCharacter(); wolf.identity.archetype = "werewolf";
+  const w = openSheet(wolf, "trackers", { width: 390 }), sfr = w.$(`${STRIP} .vpill.sfr`);
+  assert.ok(sfr, "a werewolf's SFR isn't in the strip");
+  assert.equal(sfr.tagName, "DIV", "SFR, which opens nothing, is a button");
+  assert.ok(sfr.classList.contains("ro") && !sfr.classList.contains("act") && !sfr.hasAttribute("data-vpop"), "SFR isn't marked a readout");
+  assert.deepEqual([...app.errors, ...w.errors], []);
 });
