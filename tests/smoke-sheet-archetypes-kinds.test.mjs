@@ -922,3 +922,14 @@ test("AE5: Admin sets and clears an Origin", () => {
   assert.equal(other.$("[data-admin-origin]"), null);
   assert.deepEqual(app.errors, []);
 });
+
+test("AE5: the Magic reference says the character's Mastery price", () => {
+  const price = origin => {
+    const ch = lockedCharacter(); if (origin) ch.archetypeChoices.origin = origin;
+    const app = openSheet(ch, "character");
+    return [...app.$$("#main [data-reference] p")].map(p => p.textContent).find(t => /Mastering a Known spell/.test(t));
+  };
+  assert.match(price("book"), /costs 25 IP × its TH/);
+  assert.match(price("blood"), /costs 35 IP × its TH/);
+  assert.match(price(null), /costs 30 IP × its TH/);
+});

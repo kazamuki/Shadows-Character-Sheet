@@ -970,12 +970,14 @@ const rangeLabel = r => r.max==null ? `${r.min}+` : r.min===r.max ? `${r.min}` :
 // Prose tables (a label and a sentence) are not framed: they wrap to the column and never need a frame's sideways scroll (E7).
 const refFrame = (label, table) => `<div class="ref-frame" role="region" tabindex="0" aria-label="${esc(label)}">${table}</div>`;
 const REFERENCE_SECTIONS = {
-  spellcraftRules: R => {
+  spellcraftRules: (R, ch) => {
+    // The character's own Mastery price when they have a Grimoire (Decision 342), else the data's default.
+    const mastery = (ch && Engine.grimoire(ch).masteryText) || String((R.mastery||{}).text||"").replace("{n}", (R.mastery||{}).ipPerTH);
     const o = R.outcomes||{}, names = { overflow:"Overflow", manifest:"Manifest", fizzle:"Fizzle", rupture:"Rupture", cascade:"Cascade" };
     return [{ title:"The Spellcraft roll", html:
       `<p>${esc(R.rollNote||"")}</p>
       <table class="ref"><tbody>${Object.keys(names).filter(k=>o[k]).map(k=>`<tr><td><b>${names[k]}</b></td><td>${esc(o[k])}</td></tr>`).join("")}</tbody></table>
-      ${[R.exhaustion, (R.spellPower||{}).text, (R.spellAttack||{}).text, String((R.mastery||{}).text||"").replace("{n}", (R.mastery||{}).ipPerTH), R.castingRequiresVoice].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}` }, spellcraftWorkings(R)];
+      ${[R.exhaustion, (R.spellPower||{}).text, (R.spellAttack||{}).text, mastery, R.castingRequiresVoice].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}` }, spellcraftWorkings(R)];
   },
   domains: list => ({ title:"Domains and Glyphs", html:
     refFrame("Domains and Glyphs", `<table class="ref"><thead><tr><th>Domain</th><th>Glyphs</th><th></th></tr></thead><tbody>${list.map(d=>
@@ -2494,8 +2496,7 @@ function adminOriginHtml(ch){
   if (!opts || !opts.length) return "";
   const label = Engine.archetype(ch).origin.label || "Origin", cur = Engine.originChosen(ch), curId = cur ? cur.id : "";
   return `<div class="trk"><h2>${esc(label)}</h2>
-    <select data-admin-origin aria-label="${esc(label)}"><option value="">— none —</option>${opts.map(o=>`<option value="${esc(o.id)}" ${curId===o.id?"selected":""}>${esc(o.name)}</option>`).join("")}${cur && cur.missing ? `<option value="${esc(cur.id)}" selected>${esc(cur.name)}</option>` : ""}</select>
-    <span class="sub">Changing it moves what it changes: Improvised spells' TH and Mastery's price. Starting spells stay as they were.</span></div>`;
+    <select data-admin-origin aria-label="${esc(label)}"><option value="">— none —</option>${opts.map(o=>`<option value="${esc(o.id)}" ${curId===o.id?"selected":""}>${esc(o.name)}</option>`).join("")}${cur && cur.missing ? `<option value="${esc(cur.id)}" selected>${esc(cur.name)}</option>` : ""}</select></div>`;
 }
 // Decision 342: "How did magic find you?", the three Origins as buttons, for a locked character who hasn't chosen.
 function originAskHtml(ch, a){
