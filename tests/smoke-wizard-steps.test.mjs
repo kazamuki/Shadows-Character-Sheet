@@ -1475,5 +1475,12 @@ test("AE5: the starting-spells line says the Origin's part", () => {
   const tol = Engine.derived(draft(app)).TOL;
   assert.ok(app.$("#main").textContent.includes(`TOL ${tol} + roll 2 + Book 3 = ${tol + 5} spells`), app.$$("#main .pool").map(p => p.textContent).join("|"));
   const blood = arcanistOnCP(ch => { ch.archetypeChoices.origin = "blood"; ch.archetypeChoices.rolls.startingSpells = 2; });
-  assert.ok(blood.$("#main").textContent.includes(`TOL ${tol} + roll 2 − Blood 2 = ${Math.max(0, tol)} spells`));
+  assert.ok(blood.$("#main").textContent.includes(`TOL ${tol} + roll 2 − Blood 2 = ${Math.max(0, tol)} spell${tol === 1 ? "" : "s"} ·`));
+  // Bound adds nothing, so its line is the one with no Origin: no "+ Bound 0"
+  const bound = arcanistOnCP(ch => { ch.archetypeChoices.origin = "bound"; ch.archetypeChoices.rolls.startingSpells = 2; });
+  assert.ok(bound.$("#main").textContent.includes(`TOL ${tol} + roll = ${tol + 2} spells`), bound.$$("#main .pool").map(p => p.textContent).join("|"));
+  assert.doesNotMatch(bound.$("#main").textContent, /Bound 0/);
+  // one spell is "1 spell"
+  const one = arcanistOnCP(ch => { ch.archetypeChoices.origin = "blood"; ch.archetypeChoices.rolls.startingSpells = 3 - tol; });
+  assert.ok(one.$("#main").textContent.includes("= 1 spell ·"), one.$$("#main .pool").map(p => p.textContent).join("|"));
 });

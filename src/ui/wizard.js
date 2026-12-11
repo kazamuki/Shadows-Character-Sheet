@@ -815,10 +815,12 @@ function renderCP(){
   const ss = Engine.startingSpells(ch);
   if (ss){
     const gr = Engine.grimoire(ch), book = gr.lines.filter(l=>!l.custom && !l.missing), spellPow = gr.spellPower && gr.spellPower.value;
+    // The Origin's part of the count, said only when it adds something: Bound's line reads as no Origin's does.
+    const og = ss.origin && ss.origin.adds ? ss.origin : null;
     h += secs.sect("Starting spells", `Starting spells — ${esc(ss.countFrom)} + ${esc(ss.rollDie)}`) + `
       <div class="roll-entry"><span class="die">${esc(ss.rollDie)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="startingSpells" value="${ss.roll==null?"":ss.roll}" aria-label="starting spells roll">
-      <span class="pool">${esc(ss.countFrom)} ${ss.base} + roll${ss.origin&&ss.roll!=null?` ${ss.roll}`:""}${ss.origin?` ${ss.origin.adds<0?"−":"+"} ${esc(ss.origin.name)} ${Math.abs(ss.origin.adds)}`:""} = <b>${ss.count==null?"—":ss.count}</b> spells · chosen <b>${ss.have}</b> · TH up to ${ss.cap} (${esc(ss.discipline)} ${ss.cap})</span></div>
+      <span class="pool">${esc(ss.countFrom)} ${ss.base} + roll${og&&ss.roll!=null?` ${ss.roll}`:""}${og?` ${og.adds<0?"−":"+"} ${esc(og.name)} ${Math.abs(og.adds)}`:""} = <b>${ss.count==null?"—":ss.count}</b> spell${ss.count===1?"":"s"} · chosen <b>${ss.have}</b> · TH up to ${ss.cap} (${esc(ss.discipline)} ${ss.cap})</span></div>
       <p class="step-note">${esc(ss.text)}</p>`;
     h += book.map(l=>{
       const over = ss.over.some(o=>o.id===l.id);
