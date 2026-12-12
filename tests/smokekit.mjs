@@ -406,3 +406,13 @@ export function setCast(app, key, value) {
   if (el.type === "checkbox") el.checked = value; else el.value = value;
   el.dispatchEvent(new app.window.Event(el.getAttribute("inputmode") === "numeric" ? "input" : "change", { bubbles: true }));
 }
+
+/** AE5b (Decision 343): a locked Bound Arcanist with TOL `max` (6), `left` of it left, and the rows given in its Grimoire (Dart: TH 1). */
+export function boundFixture(left = 6, rows = ["dart"], max = 6, origin = "bound") {
+  const ch = castFixture(rows, 3);
+  if (origin) ch.archetypeChoices.origin = origin;
+  ch.trackers.adjustments = [];
+  ch.trackers.adjustments = [{ target: "TOL", amount: max - Engine.derived(ch).TOL, note: "fixture" }];
+  ch.trackers.panel["tol-spent"] = { value: max - left };
+  return ch;
+}

@@ -688,7 +688,7 @@ function renderShSkills(){
   // Q5 (PT8): the filter is first, sticky under the header, and hides rows in place (applySkillFilter), never a redraw.
   let h = skillFindHtml(ch) + sheetHeader("Skills", termsHtml(copy("introSkills")));
   if (pain.level) h += `<p class="step-note">${termsHtml(pain.label)} — all skill checks take ${signed(pain.skillPenalty)}; the totals below already include it.${painChip(pain)}</p>`;
-  h += conditionTotalsNote(ch, false) + checkNotesHtml(ch);
+  h += conditionTotalsNote(ch, false) + waitingLinesHtml(ch, "skills") + checkNotesHtml(ch);
   // Decision 156: every skill, trained or not, in its category (Main folds the plain untrained ones; this tab never does), so every
   // character's list reads the same. Two columns from 1000px: the categories
   // in order, the first column taking them until it holds half the skills.
@@ -1049,9 +1049,10 @@ function referencePanelHtml(ch, p, sect){
 // Rupture's degree and says the total, and the GM says what it left. So the
 // panel gives the instruction and opens the Aberration picker for whatever
 // the GM names. The tables stay in the Magic reference for anyone to read.
-function cascadePanelHtml(ch, degree){
+function cascadePanelHtml(ch, degree, from){
   // From the cast panel (Decision 340) the degree is known, so the instruction names it; Trackers' panel says it generally.
-  const add = Number.isInteger(degree) && degree>0 ? `add ${degree} (your Rupture)` : "add your Rupture's degree";
+  // `from` says where the degree came from: "spent" is the TOL a Cosmic Intervention cost (Decision 343), else a Rupture's.
+  const add = Number.isInteger(degree) && degree>0 ? `add ${degree} (${from==="spent" ? "the TOL you spent" : "your Rupture"})` : "add your Rupture's degree";
   return `<div class="hitpanel" data-cascadepanel><h3>Cascade</h3>
     <p>The Aether broke through. Roll a d10, ${add}, and tell your GM the total. What it left behind is their call.</p>
     <div class="hitrow"><button class="btn primary sm" data-abpickopen="cascade">Record what your GM tells you</button></div>
@@ -1911,6 +1912,7 @@ function vitalPopover(ch, key){
       html: now(`${tolText(t.left)} / ${t.max}`, t.left<=0 ? "bad" : "", t.left<=0 ? "Exhausted" : "") +
         `<div class="trk-row">${trkControlHtml(p.id, p.title, false)}</div>` +
         (cs ? (cs.can ? `<div class="trk-actions"><button class="btn sm primary" data-popcast>Cast a spell</button></div>` : `<p class="sub why" data-castwhy>${esc(cs.why)}</p>`) : "") +
+        (askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : "") + waitingLinesHtml(ch, "trackers") +
         `<div class="trk-actions"><button class="btn sm" data-popgo="trackers">${esc(p.title)} on Trackers</button></div>` }; }
   if (key==="cred") return { title:"Çredits",
     html: now(`${CR} ${countHtml("cred", numText(ch.trackers.credits.current))}`, "gold", "", "cred") + `<div class="trk-row pop-cred">${creditControlsHtml()}</div>
@@ -2023,12 +2025,14 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
     const cur = down ? (effMax!=null?Math.max(0,effMax-val):null) : val;
     // Decision 316: the SFR panel and a named pool are numbers that count; any other tracker panel is plain.
     const bk = p.resource==="sfr" ? "sfr" : Engine.poolsOf(ch).some(pl=>pl.id===p.id) ? "pool:"+p.id : null;
-    h += `<div class="trk"${bk?` data-float="${esc(bk)}"`:""}><h2>${esc(p.title)}</h2>
+    h += `<div class="trk"${bk?` data-float="${esc(bk)}"`:""}${p.overMax==="cascade" ? " data-toltrk tabindex=\"-1\"" : ""}><h2>${esc(p.title)}</h2>
       <span class="big ${effMax!=null&&!down&&cur>=effMax?"bad":""}">${cur==null?"—":bk?countHtml(bk, cur):cur}${effMax!=null?" / "+effMax:""}</span>
       ${trkControlHtml(p.id, p.title, down)}
       ${manualMax!==null?`<label class="field" style="margin:0"><input type="number" min="0" data-trkmax="${p.id}" value="${manualMax}" placeholder="max" aria-label="${esc(p.title)} max" style="width:84px"></label>`:""}
       <span class="sub">${p.atMax&&effMax!=null&&cur>=effMax?esc(p.atMax):p.note?esc(p.note):p.max==="TOL"?"Capped by Tolerance (computed).":"Set the max when the rules land — the tracker won't block on un-modeled rules."}</span>
       ${p.overMax==="cascade" && effMax!=null ? `<span class="sub" data-tolleft>${tolText(Engine.tolLeft(ch).left)} of ${effMax} TOL left</span>` : ""}
+      ${p.overMax==="cascade" && askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : ""}
+      ${p.overMax==="cascade" ? waitingLinesHtml(ch, "trackers") : ""}
       ${byHand?`<span class="sub sfr-byhand" data-sfrbyhand>${esc(byHand)}</span>`:""}
       ${roundLine?`<span class="sub sfr-round${t.turn.at||t.turn.past?" bad":""}" data-sfrround>${esc(roundLine)}</span>`:""}
       ${t.need!=null?`<span class="sub trk-step">${t.need?`<b>Need:</b> ${esc(t.need)}. `:""}${t.step?`<b>Step ${val}:</b> ${esc(t.step)}`:"No withdrawal."}</span>`:""}</div>`;
@@ -4364,6 +4368,70 @@ function bindHitModal(body, foot){
   });
 }
 
+// ── Ask your patron (Decision 343) ───────────────────────────────────
+// A locked Bound Arcanist's own sheet only: the seat never asks. `Engine.interventions` says what each costs and whether a
+// Cascade follows; Apply is one commit(), so one Undo gives the TOL back (and a waiting Nudge with it).
+const askPatronOn = ch => !!ch && !!ch.creation && ch.creation.locked===true && S.screen!=="table" && !!Engine.interventions(ch);
+const askPatronButton = () => `<button class="btn sm" data-askpatron>Ask your patron</button>`;
+// One line for each effect still waiting, on the Skills tab and under Trackers' TOL. Used is the player's alone: the seat shows
+// the line (the GM should see the +3 a Skill's total counts) and never clears it.
+function waitingLinesHtml(ch, where){
+  const w = Engine.waitingInterventions(ch); if (!w.length) return "";
+  const mine = S.screen!=="table";
+  return w.map(x=>`<p class="step-note iv-wait" data-ivwait="${esc(x.id)}">${x.known ? `${esc(x.name)}: +${x.amount} to your next Skill Check` : `${esc(x.name)}: waiting, but your Origin no longer grants it`}${mine ? ` <button class="btn sm" data-ivused="${esc(x.id)}" data-ivwhere="${where}">Used</button>` : ""}</p>`).join("");
+}
+function askPatronLine(i, iv){
+  const left = iv.tol.left, now = `TOL ${tolText(left)} → ${tolText(i.after)}.`;
+  if (i.lasts && i.waiting) return `Your ${i.name} is still waiting. Mark it used first.`;
+  const parts = [now];
+  if (i.cascade && i.cascade.always) parts.push("A Cascade follows, whatever your TOL.");
+  else if (i.cascade) parts.push("A Cascade follows.");
+  else if (i.after===0) parts.push("You'll be Exhausted.");
+  if (i.lasts) parts.push(`+${i.amount} waits for your next Skill Check.`);
+  return parts.join(" ");
+}
+function askPatronBodyHtml(ch, pick){
+  const iv = Engine.interventions(ch); if (!iv) return "";
+  const rows = iv.list.map(i=>`<label class="ask-row"><input type="radio" name="askpick" data-askpick="${esc(i.id)}"${pick===i.id?" checked":""}> <b>${esc(i.name)}</b> <span class="cost">${i.tolCost} TOL</span><span class="desc">${esc(i.effect)}</span></label>`).join("");
+  const one = iv.list.find(i=>i.id===pick);
+  let h = `<fieldset class="ask-list"><legend class="sr-only">Cosmic Intervention</legend>${rows}</fieldset>`;
+  if (one){
+    h += `<p class="hitresult" data-askline aria-live="polite">${esc(askPatronLine(one, iv))}</p>`;
+    if (one.cascade && one.note) h += flagHtml({ playerNote: one.note });
+  }
+  return h;
+}
+function askPatronFootHtml(ch, pick){
+  const iv = Engine.interventions(ch), one = iv && iv.list.find(i=>i.id===pick), blocked = !one || (one.lasts && one.waiting);
+  return `<button class="btn" data-askcancel="1">Cancel</button><button class="btn primary" data-askapply="1"${blocked?" disabled":""}>Apply</button>`;
+}
+function openAskPatron(o){
+  const ch = S.ch; if (!ch || !askPatronOn(ch)) return;
+  let pick = null;
+  openModal({ title:"Ask your patron", html: askPatronBodyHtml(ch, pick), foot: askPatronFootHtml(ch, pick), returnTo:o.returnTo || "[data-askpatron]", bind:(body, foot)=>{
+    const draw = () => { body.innerHTML = askPatronBodyHtml(ch, pick); foot.innerHTML = askPatronFootHtml(ch, pick); wire(); const on = body.querySelector("[data-askpick]:checked"); if (on) on.focus(); };
+    const wire = () => {
+      body.querySelectorAll("[data-askpick]").forEach(r=>r.onchange=()=>{ pick = r.dataset.askpick; draw(); });
+      foot.querySelectorAll("[data-askcancel]").forEach(b=>b.onclick=closeModal);
+      foot.querySelectorAll("[data-askapply]").forEach(b=>b.onclick=()=>{
+        const dry = Engine.intervene(clone(ch), pick); if (!dry.ok){ notice(dry.why); return; }
+        const label = `Cosmic Intervention: ${dry.name} (TOL −${dry.cost})${dry.cascade ? " · Cascade" : ""}`, name = dry.name, cost = dry.cost, cascade = dry.cascade;
+        commit("tracker", label, ()=>{ Engine.intervene(ch, pick); }, { wrap:true });
+        if (!cascade){ closeModal(); return; }
+        // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
+        const title = document.getElementById("modal-title"); if (title) title.textContent = "Cascade";
+        const one = (Engine.interventions(ch)||{ list:[] }).list.find(i=>i.name===name);
+        body.innerHTML = `<p class="hitnote">${esc(name)}: TOL is ${esc(tolText(Engine.tolLeft(ch).left))} now.</p>${cascadePanelHtml(ch, cascade.degree, "spent")}${one && one.note ? flagHtml({ playerNote: one.note }) : ""}`;
+        foot.innerHTML = `<button class="btn primary" data-modalclose>Done</button>`;
+        foot.querySelectorAll("[data-modalclose]").forEach(b=>b.onclick=closeModal);
+        body.querySelectorAll("[data-abpickopen]").forEach(b=>b.onclick=()=>openAberrationPicker("cascade", o.returnTo || "[data-askpatron]"));
+        const rec = body.querySelector("[data-abpickopen]"); if (rec) rec.focus();
+      });
+    };
+    wire();
+  } });
+}
+
 // ── Cast a spell (Decision 340) ──────────────────────────────────────
 // The player rolls (Decision 11): this panel takes the counts they read, `Engine.spellcraft` says what they came to, and
 // Apply is one commit() that spends the TOL, moves an Improvised count and holds a Concentration spell, so one Undo takes
@@ -4371,7 +4439,7 @@ function bindHitModal(body, foot){
 // `pick` is a Grimoire row's index, or null for Something else (typed TN and TH); `menu` is a panel opened from the TOL
 // popover, which lets the player choose the spell.
 const freshCast = (ch, o) => ({ owner: ch, pick: o.pick==null ? null : o.pick, menu: !!o.menu, returnTo: o.returnTo || "", charged:"0", soul:"",
-  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", kept:false });
+  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", intervention:"", kept:false });
 const castDirty = (ch, st) => { const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }));
   return strip(st)!==strip(freshCast(ch, { pick:st.pick, menu:st.menu, returnTo:st.returnTo })); };
 const castLineName = (ch, i) => { const g = Engine.grimoire(ch), l = g.lines[i], col = (g.panel.columns||[])[0];
@@ -4390,6 +4458,7 @@ function castSourceName(st){
 // What the panel works from, for the draft as it stands: the ref and the context are the reader's.
 function castParts(ch, st){
   const ctx = { charged: Number(st.charged)||0, soul: st.soul };
+  if (st.intervention) ctx.intervention = st.intervention;   // Decision 343: Aid, asked for in this cast
   const ref = st.pick!=null ? { index: st.pick } : { tn: st.tn, th: st.th, stage: "improvised" };
   const numbers = Engine.spellNumbers(ch, ref, ctx), blank = st.hits==="" || st.duds==="";
   const roll = { hits: st.hits, duds: st.duds, tens: st.tens };
@@ -4402,6 +4471,7 @@ function castParts(ch, st){
 // The Activity Log's line and the toast's: the outcome and what it moved, in the order it was written.
 function castLabel(ch, st, c){
   const d = c.dry, sc = c.sc, parts = [];
+  if (d.spend) parts.push(`${d.spend.name} (TOL −${d.spend.tol})`);
   parts.push(d.outcome==="cascade" ? `Cascade (Rupture ${d.degree})` : d.outcome==="rupture" ? `Rupture ${d.degree}`
     : d.outcome==="overflow" ? `Overflow ${d.x}x` : `Manifest${d.x ? ` ${d.x}x` : ""}`);
   if (d.degree) parts.push(`TOL −${d.degree}`);
@@ -4409,6 +4479,17 @@ function castLabel(ch, st, c){
   if (d.count && was && d.count.casts!==was.casts) parts.push(`${d.count.casts} of ${d.count.goal}`);
   if (d.held) parts.push("held");
   return `${d.name}: ${parts.join(" · ")}`;
+}
+// Decision 343: one tick for each intervention that adds Hits to a cast (Aid). It's the player's own sheet only, and a draft
+// keeps it ticked when the reader refuses, so the player sees why instead of a dead control.
+function castAidRows(ch, st){
+  if (!askPatronOn(ch)) return "";
+  const iv = Engine.interventions(ch); if (!iv) return "";
+  return iv.list.filter(i=>i.hits>0).map(i=>{
+    const on = st.intervention===i.id, left = iv.tol.left;
+    return `<label class="check"><input type="checkbox" data-cast="intervention" data-ivid="${esc(i.id)}"${on?" checked":""}> Ask for ${esc(i.name)} (${i.tolCost} TOL): +${i.hits} Hits</label>` +
+      (on ? `<p class="sub" data-castaid>TOL ${tolText(left)} → ${tolText(left - i.tolCost)} for ${esc(i.name)}, before the roll.</p>` : "");
+  }).join("");
 }
 function castBodyHtml(ch, st){
   const c = castParts(ch, st), n = c.numbers, sc = c.sc, pool = Engine.castingPool(ch), g = Engine.grimoire(ch);
@@ -4424,13 +4505,16 @@ function castBodyHtml(ch, st){
   if (n && (c.tnNow!=null || c.need!=null)) h += `<p class="cast-roll" data-castroll>${esc([pool ? (pool.rolls>0 ? `Roll ${pool.rolls}d10` : "No dice left") : "", `TN ${c.tnNow==null?"—":c.tnNow}`, `need ${c.need==null?"—":c.need}`].filter(Boolean).join(" · "))}</p>`;
   const lines = spellNumbersLines(n, castSourceName(st), st.pick==null || (c.line && c.line.custom) ? "yours" : "book");
   if (lines.length) h += `<p class="spell-nums sub" data-castnums>${lines.map(esc).join("<br>")}</p>`;
+  const asks = castAidRows(ch, st);
   h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
     ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
+  if (!(n && c.need===0)) h += asks;
   // A TH of 0 simply works: nothing to roll, nothing to write (Decision 340).
   if (n && c.need===0) return h + `<p class="hitresult" data-castnoroll>No roll: it simply works.</p>`;
   h += `<div class="hitrow">${num("hits", "Hits")}${num("duds", "Duds")}${num("tens", "10s")}</div>`;
   // The outcome, once Hits and Duds hold numbers.
-  if (!c.blank && sc.ok){
+  if (!sc.ok && sc.spend) h += `<p class="hitnote" data-castnote>${esc(sc.why)}</p>`;
+  else if (!c.blank && sc.ok){
     const tol = sc.tol, worked = sc.outcome==="overflow" || sc.outcome==="manifest";
     let out;
     if (sc.outcome==="cascade") out = `<b>Rupture ${sc.degree}</b>: TOL ${tolText(tol.before)} → ${tolText(tol.after)}. <b>A Cascade follows.</b>`;
@@ -4461,6 +4545,7 @@ function castFootHtml(ch, st){
   if (cs && c.numbers && c.need===0) return `<button class="btn" data-castcancel="1">Cancel</button><button class="btn primary" data-castapply="1">Done</button>`;
   const pending = !cs ? "This sheet keeps no Grimoire to cast from." : !cs.can ? cs.why
     : c.numbers && c.need==null ? "Give it a TH to cast it."
+    : c.sc.spend ? c.sc.why
     : c.blank ? "Type the Hits and Duds you rolled." : c.sc.ok ? "" : c.sc.why;
   const done = !pending && c.dry && !c.dry.changed;
   return `${pending?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
@@ -4505,6 +4590,7 @@ function bindSpellCast(body, foot){
       if (!S.cast) return;
       if (numeric) el.value = el.value.replace(/[^0-9]/g, "");
       if (k==="hold") S.cast.hold = el.checked;
+      else if (k==="intervention") S.cast.intervention = el.checked ? el.dataset.ivid : "";
       else if (k==="pick"){ S.cast.pick = el.value==="" ? null : Number(el.value); S.cast.hold = null; }
       else S.cast[k] = el.value;
       redraw(`data-cast="${k}"`);
@@ -4544,6 +4630,20 @@ function focusSanButton(kind){ const b=document.querySelector(attrSel("data-acto
 function bindVitalControls(root){
   const ch=S.ch; if (!ch) return;
   const num = el => el && el.value!=="" ? Number(el.value) : null;
+  // Decision 343: Ask your patron opens the interventions; Used clears a waiting one. Neither is ever drawn for a seat.
+  root.querySelectorAll("[data-askpatron]").forEach(b=>b.onclick=()=>{
+    const pop = !!b.closest(".pop-body");
+    if (pop) closePopover(false);
+    openAskPatron({ returnTo: pop ? `[data-vpop="tol"]` : "[data-askpatron]" });
+  });
+  root.querySelectorAll("[data-ivused]").forEach(b=>b.onclick=()=>{
+    const id = b.dataset.ivused, dry = Engine.useIntervention(clone(ch), id);
+    if (!dry.ok){ notice(dry.why); return; }
+    const where = b.dataset.ivwhere;
+    commit("tracker", `${dry.name} used`, ()=>{ Engine.useIntervention(ch, id); });
+    const next = where==="trackers" ? document.querySelector("#main [data-toltrk]") : document.querySelector("#main h1.step-title");
+    if (next) takeFocus(next, true);
+  });
   // Damage. Withering is the part of `damage` that can't regenerate, so it
   // can never be more than the damage itself — a hand edit down trims it.
   // Decision 224: Let go, from Main, the Grimoire, the Pain popover or the Trackers tab. Focus goes to

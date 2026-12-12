@@ -16717,8 +16717,9 @@ test("AE5b: Aid's Hits join a cast, and its TOL is paid before the roll", () => 
   assert.equal(out.ok, true); same(out.spend, { name: "Aid", tol: 4 });
   assert.equal(c2.trackers.panel["tol-spent"].value, 4 + 2, "Spent rose by the cost and the Rupture");
   const juno = ae5b.ch(4, "bound", ["dart"], 4), before = JSON.stringify(juno);
-  same(ae5b.sc(juno, { intervention: "aid" }, { hits: 0, duds: 0, tens: 0 }), { ok: false, why: "Aid would leave you no TOL to cast with." });
-  same(Engine.applyCast(juno, { index: 0 }, { intervention: "aid" }, { hits: 1, duds: 0, tens: 0 }), { ok: false, why: "Aid would leave you no TOL to cast with." });
+  same(ae5b.sc(juno, { intervention: "aid" }, { hits: 0, duds: 0, tens: 0 }), { ok: false, spend: true, why: "Aid would leave you no TOL to cast with." });
+  same(ae5b.sc(juno, { intervention: "aid" }, { hits: "", duds: "" }).why, "Aid would leave you no TOL to cast with.", "said before any count is typed");
+  same(Engine.applyCast(juno, { index: 0 }, { intervention: "aid" }, { hits: 1, duds: 0, tens: 0 }), { ok: false, spend: true, why: "Aid would leave you no TOL to cast with." });
   assert.equal(JSON.stringify(juno), before, "a refused cast writes nothing");
   assert.equal(ae5b.sc(ae5b.ch(5), { intervention: "aid" }, { hits: 0, duds: 0, tens: 0 }).tol.before, 1);
   assert.equal(ae5b.num(ch, { intervention: "aid" }, { tn: 8, th: 2, stage: "improvised" }).hits, 3, "Something else has it too");

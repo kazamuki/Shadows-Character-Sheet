@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, D, GM_ON, lockedCharacter, tableCard, clickIn, tipShown, charKeys, wizCss } from "./smokekit.mjs";
+import { Engine, D, GM_ON, lockedCharacter, tableCard, clickIn, tipShown, charKeys, wizCss, boundFixture, openSheet as ownSheet } from "./smokekit.mjs";
 
 const CY_TAG = "TAG-CCCC-CCCC-CCCC", AR_TAG = "TAG-DDDD-DDDD-DDDD";
 const SECTIONS = ["main", "skills", "character", "trackers", "progression", "loadout", "notes"];
@@ -590,5 +590,37 @@ test("AE5: the seat sheet shows an Origin and never asks for one", () => {
   assert.doesNotMatch(app.$("#main").textContent, /How did magic find you\?/, "the seat was asked");
   assert.equal(app.$$("[data-origin-pick]").length, 0);
   assert.equal(app.$("[data-rosheet] [data-origin-head]"), null, "nothing to show for no Origin");
+  assert.deepEqual(app.errors, []);
+});
+
+// ── AE5b (Decision 343): the seat never asks the patron, and never clears a waiting Nudge ──
+test("AE5b: the seat sheet never asks the patron", () => {
+  const bound = nudge => {
+    const ch = boundFixture(6); ch.identity.name = "Juno"; ch.meta.id = AR_TAG; ch.meta.updated = "2026-10-02T10:00:00.000Z";
+    if (nudge) ch.trackers.interventions = [{ id: "nudge" }];
+    return ch;
+  };
+  // The state in which the button WOULD draw: locked, Bound, a TOL tracker. The player's own sheet draws it.
+  for (const section of ["trackers", "main"]) {
+    const own = ownSheet(JSON.parse(JSON.stringify(bound(true))), section);
+    if (section === "main") own.click('#main [data-vpop="tol"]');
+    assert.ok(own.$("[data-askpatron]"), `${section}: the player's own sheet draws it`);
+  }
+  const ownSkills = ownSheet(JSON.parse(JSON.stringify(bound(true))), "skills");
+  assert.ok(ownSkills.$("[data-ivused]"), "the player's own Skills tab draws Used");
+  const app = open([bound(true)]);
+  openSheet(app, AR_TAG);
+  for (const tab of ["main", "trackers"]) {
+    goTab(app, tab);
+    assert.equal(app.$$("[data-rosheet] [data-askpatron]").length, 0, `${tab}: no Ask your patron on a seat`);
+  }
+  goTab(app, "skills");
+  assert.match(app.$("[data-rosheet] [data-ivwait]").textContent, /Nudge: \+3 to your next Skill Check/, "the GM sees the waiting line");
+  assert.equal(app.$$("[data-rosheet] [data-ivused]").length, 0, "and no Used");
+  const chips = app.$$("[data-rosheet] .trait-part");
+  assert.ok(chips.length >= D.skills.length && chips.every(c => /\+3 Nudge/.test(c.textContent)), "every row counts the +3");
+  goTab(app, "trackers");
+  assert.ok(app.$("[data-rosheet] [data-ivwait]"), "Trackers shows the line under TOL");
+  assert.equal(app.$$("[data-rosheet] [data-ivused]").length, 0);
   assert.deepEqual(app.errors, []);
 });

@@ -627,6 +627,13 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .hitwhy{font-size:.82rem; color:var(--gold); margin:10px 0}
 .hitresult{border-left:2px solid var(--violet); padding:4px 0 4px 12px; margin:10px 0; font-size:.86rem}
 .hitresult p{margin:3px 0}
+/* Decision 343 — Ask your patron: one radio row to an intervention, its cost and the book's words. Wraps, never scrolls sideways. */
+.ask-list{border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.ask-row{display:grid; grid-template-columns:auto 1fr auto; gap:2px 8px; align-items:baseline; padding:8px 10px; border:1px solid var(--line, #3a3a4a); border-radius:6px; cursor:pointer}
+.ask-row:has(input:checked){border-color:var(--violet)}
+.ask-row .cost{font-family:var(--mono); font-size:.78rem; color:var(--cyan)}
+.ask-row .desc{grid-column:2 / -1; font-size:.8rem; color:var(--dim); overflow-wrap:anywhere}
+.iv-wait{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
 .hitafter{border-left:2px solid var(--cyan); padding:4px 0 4px 12px; margin:10px 0; font-size:.86rem}
 .hitafter b{font-family:var(--display); letter-spacing:.04em}
 /* W6: where the character stands, atop the Take a hit modal */

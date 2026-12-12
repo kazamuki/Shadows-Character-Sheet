@@ -4986,6 +4986,11 @@ const Engine = (() => {
   function spellcraft(ch, numbers, roll){
     try {
       if (!isPlainObj(numbers) || !isPlainObj(roll)) return { ok:false, why:"Hits, Duds and 10s are whole numbers." };
+      // Aid is paid before the roll (Decision 343): the roll starts from what is left after it, and it is refused when
+      // nothing would be left to cast with, since an Exhausted Arcanist can't Spellcraft. Said first, before any count is
+      // typed, so the player sees why the moment they ask; `spend` tells the caller it was the intervention that refused.
+      const tl = tolLeft(ch), sp = isPlainObj(numbers.spend) && tl ? wholeNum(numbers.spend.tol) : null;
+      if (sp && tl.left - sp <= 0) return { ok:false, spend:true, why:`${txt(numbers.spend.name) || "That"} would leave you no TOL to cast with.` };
       const count = (v, blank) => (blank && (v===undefined || v===null || v==="")) ? 0 : wholeNum(v);
       const hits = count(roll.hits), duds = count(roll.duds), tens = count(roll.tens, true);
       if ([hits, duds, tens].some(n=>n==null || n<0)) return { ok:false, why:"Hits, Duds and 10s are whole numbers." };
@@ -4997,11 +5002,6 @@ const Engine = (() => {
       const R = D().spellcraftRules || {}, ox = isPlainObj(R.overflowX) ? R.overflowX : {};
       const perHit = Number.isFinite(ox.perHit) ? ox.perHit : 1, perTen = Number.isFinite(ox.perTen) ? ox.perTen : 1;
       const tensWhen = ox.tensWhen==="pastTH" ? "pastTH" : "works";
-      const tl = tolLeft(ch);
-      // Aid is paid before the roll (Decision 343): the roll starts from what is left after it, and it is refused when
-      // nothing would be left to cast with, since an Exhausted Arcanist can't Spellcraft.
-      const sp = isPlainObj(numbers.spend) && tl ? wholeNum(numbers.spend.tol) : null;
-      if (sp && tl.left - sp <= 0) return { ok:false, why:`${txt(numbers.spend.name) || "That"} would leave you no TOL to cast with.` };
       let outcome, degree = 0;
       if (duds > hits + bonus){ outcome = "rupture"; degree = duds - hits - bonus; }
       else if (net > th) outcome = "overflow";
@@ -7164,7 +7164,7 @@ const Engine = (() => {
         return { id:d.id, name:txt(d.name), tolCost:d.tolCost, effect:txt(d.effect),
                  hits: (Array.isArray(d.grants) ? d.grants : []).filter(g=>spellModOk(g) && g.to==="hits").reduce((n, g)=>n + g.amount, 0),
                  after, cascade: after < 0 || always ? { degree:d.tolCost, always } : null,
-                 note: d.flagged===true ? txt(d.playerNote) : "", lasts:ivLasts(d), waiting:waiting.has(d.id) };
+                 note: d.flagged===true ? txt(d.playerNote) : "", lasts:ivLasts(d), waiting:waiting.has(d.id), amount:ivAmount(d) };
       });
       return { tol:{ max:tl.max, spent:tl.spent, left:tl.left }, list };
     } catch (e) { return null; }
