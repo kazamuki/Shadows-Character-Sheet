@@ -6423,7 +6423,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Aid paid after the roll: an Exhausted caster would roll.
      - **Replaces:** nothing. Extends 106, 115, 340 and 342.
      - **Revisit if:** Deighton rules F58, or the sheet gains an Essence Check or Talisman reader.
-     - **Built:** app 0.97.0, game data 0.65, character schema 0.40, PR #…, log 2026-12-11.
+     - **Built:** app 0.97.0, game data 0.65, character schema 0.40, PR #474, log 2026-12-11.
 
 
 ## 5. Open Flags
