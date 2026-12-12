@@ -16766,7 +16766,8 @@ test("AE5b: Nudge's +3 waits on every Skill until it's used", () => {
     assert.equal(now.checkBonus, before[i].checkBonus + amount, `${id}: +${amount}`);
     assert.ok(now.breakdown.traitParts.some(p => p.name === "Nudge" && p.amount === amount), `${id}: the Nudge chip`);
   });
-  assert.equal(weaponLines(ch), weapons, "an attack never sees it");
+  const armed = JSON.parse(weaponLines(ch)), was = JSON.parse(weapons);
+  armed.forEach((l, i) => assert.equal(l.attack, was[i].attack + amount, "an attack is a Skill check: it takes the +3 while Nudge waits"));
   assert.equal(JSON.stringify(ae5b.num(ch, { intervention: "aid" })), nums, "a cast never sees it");
   const spent = JSON.stringify(ch.trackers.panel), again = JSON.stringify(ch);
   same(Engine.intervene(ch, "nudge"), { ok: false, why: "Your Nudge is still waiting. Mark it used first." });
@@ -16775,6 +16776,7 @@ test("AE5b: Nudge's +3 waits on every Skill until it's used", () => {
   same(Engine.waitingInterventions(ch).map(w => [w.id, w.name, w.amount, w.known]), [["nudge", "Nudge", amount, true]]);
   same(Engine.useIntervention(ch, "nudge"), { ok: true, name: "Nudge" });
   same(ch.trackers.interventions, []);
+  assert.equal(weaponLines(ch), weapons, "Used: the attacks are as before");
   ae5b.all().forEach((id, i) => assert.equal(JSON.stringify(line(ch, id)), JSON.stringify(before[i]), `${id} is as before`));
   same(Engine.useIntervention(ch, "nudge"), { ok: false, why: "Nothing is waiting." });
   for (const id of ["aid", "act", "command", "save"]) {

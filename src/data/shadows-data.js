@@ -2546,7 +2546,7 @@ window.SHADOWS_DATA = {
             "interventions": [
               { "id": "nudge", "name": "Nudge", "tolCost": 2, "effect": "+3 to the next Skill Check · Force a reroll · Recharge a Talisman fully",
                 "lasts": "nextCheck", "grants": [ { "type": "checkMod", "amount": 3, "skillsFrom": "all" } ],
-                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word. The +3 counts on every Skill until you mark it used. It doesn't reach an attack or a cast."
+                "flagged": true, "flagNote": "F58: what a Cosmic Intervention past zero sets off, and when Aid is paid (SCHEMA §5).", "playerNote": "The book doesn't say yet how big a Cascade a patron's price sets off. The sheet adds the TOL you spent; your GM has the last word. The +3 counts on every Skill's check, a weapon's attack included, until you mark it used. It doesn't reach a cast."
               },
               { "id": "aid", "name": "Aid", "tolCost": 4, "effect": "+3 automatic Hits on an Essence Check or Spellcraft roll for you or an ally",
                 "grants": [ { "type": "spellMod", "to": "hits", "amount": 3 } ],
