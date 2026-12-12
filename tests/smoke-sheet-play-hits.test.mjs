@@ -2338,7 +2338,6 @@ test("AE5b: no one else is offered a patron", () => {
     assert.equal(app.$('#modal [data-cast="intervention"]'), null, "no Aid tick");
   }
   const custom = lockedCharacter(); custom.identity.archetype = "custom"; custom.archetypeChoices.writeIn.mechanics = ["magic"];
-  const drafted = boundFixture(6); drafted.creation.locked = false;
   for (const ch of [streetVampire(), Engine.migrate(custom)]) {
     for (const section of ["trackers", "main", "skills"]) {
       const app = openSheet(JSON.parse(JSON.stringify(ch)), section);

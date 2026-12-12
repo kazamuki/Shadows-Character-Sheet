@@ -16810,6 +16810,7 @@ test("AE5b: a waiting Nudge survives a save, and junk doesn't", () => {
   same(b.trackers.interventions, [{ id: "nudge" }], "kept, though Bound is no longer chosen");
   assert.equal(Engine.skillLine(b, "awareness").checkBonus, Engine.skillLine(ae5b.ch(6, "book"), "awareness").checkBonus, "and it adds nothing");
   assert.equal(Engine.waitingInterventions(b)[0].known, false);
+  assert.equal(Engine.waitingInterventions(b)[0].name, "Nudge", "an Origin's name for it, not the raw id (review nit, PR #474)");
   assert.equal(Engine.useIntervention(b, "nudge").ok, true, "and can be cleared");
   const junk = Engine.migrate({ trackers: { interventions: [null, 7, { id: 7 }, { id: "" }, { id: "nudge", extra: "<b>" }, { id: "nudge" }] } });
   same(junk.trackers.interventions, [{ id: "nudge" }]);
@@ -16842,6 +16843,11 @@ test("AE5b: the interventions' readers are total", () => {
     const ch2 = ae5b.ch(6); ch2.trackers.interventions = [{ id: "z" }];
     assert.equal(Engine.waitingInterventions(ch2)[0].known, false, "lasts must be nextCheck to wait");
     assert.equal(Engine.skillLine(ch2, "awareness").checkBonus, Engine.skillLine(ae5b.ch(6), "awareness").checkBonus);
+    // A waiting effect reads its checkMod as any trait's would: one that names its Skills reaches those only (review nit, PR #474).
+    bound.interventions = [{ id: "w", name: "W", tolCost: 2, grants: [{ type: "checkMod", amount: 2, skills: ["awareness"] }], lasts: "nextCheck" }];
+    const ch3 = ae5b.ch(6); Engine.intervene(ch3, "w");
+    assert.equal(Engine.skillLine(ch3, "awareness").checkBonus, Engine.skillLine(ae5b.ch(6), "awareness").checkBonus + 2, "a named Skill takes it");
+    assert.equal(Engine.skillLine(ch3, "athletics").checkBonus, Engine.skillLine(ae5b.ch(6), "athletics").checkBonus, "and no other");
   } finally { bound.interventions = keep; }
 });
 

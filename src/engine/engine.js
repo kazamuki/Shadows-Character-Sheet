@@ -1340,7 +1340,10 @@ const Engine = (() => {
   const allSkillIds = () => (Array.isArray(D().skills) ? D().skills : []).map(x=>isPlainObj(x) ? x.id : null).filter(v=>typeof v==="string" && v);
   function traitRows(ch){
     const out = [];
-    for (const { def, rank, kind, id } of [...grantSources(ch, true), ...wornGrants(ch)]){
+    // A Cosmic Intervention whose effect waits (Decision 343) is a source only while it waits, and only when the chosen
+    // Origin still carries it (waitingEntries). It is never one of grantSources: that would be always.
+    const waiting = waitingEntries(ch).filter(w=>w.def).map(w=>({ def:w.def, rank:1 }));
+    for (const { def, rank, kind, id } of [...grantSources(ch, true), ...wornGrants(ch), ...waiting]){
       if (!isPlainObj(def) || !Array.isArray(def.grants) || !(rank >= 1)) continue;
       for (const g of def.grants){
         if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type)) continue;
@@ -1353,15 +1356,6 @@ const Engine = (() => {
           if (st && st.pick.type==="skill") ids = st.chosen.filter(v=>typeof v==="string" && v);
         }
         out.push({ g, ids, name: txt(g.name) || txt(def.name), rank: Math.floor(rank) });
-      }
-    }
-    // A Cosmic Intervention whose effect waits (Decision 343) reaches a Skill's check only while it waits, and only when
-    // the chosen Origin still carries it. It is never one of grantSources: that would be always.
-    for (const w of waitingEntries(ch)){
-      if (!w.def || !Array.isArray(w.def.grants)) continue;
-      for (const g of w.def.grants){
-        if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type) || g.skillsFrom!=="all") continue;
-        out.push({ g, ids:allSkillIds(), name: txt(g.name) || txt(w.def.name), rank:1 });
       }
     }
     return out;
@@ -7151,8 +7145,12 @@ const Engine = (() => {
     } catch (e) { return []; }
   }
   const ivAmount = def => Array.isArray(def.grants) ? def.grants.filter(g=>isPlainObj(g) && g.type==="checkMod" && g.amount!=null).reduce((n, g)=>n + (modAmount(g, 1) || 0), 0) : 0;
+  // An entry the chosen Origin no longer carries still shows under the name any of the archetype's Origins gives it, else its id.
+  const ivNameAnywhere = (ch, id) => { try {
+    for (const o of originOptions(ch) || []) for (const d of Array.isArray(o.interventions) ? o.interventions : []) if (isPlainObj(d) && d.id===id && txt(d.name)) return txt(d.name);
+  } catch (e) {} return id; };
   function waitingInterventions(ch){
-    return waitingEntries(ch).map(w=>({ id:w.id, name: w.def ? txt(w.def.name) : w.id, effect: w.def ? txt(w.def.effect) : "", amount: w.def ? ivAmount(w.def) : 0, known:!!w.def }));
+    return waitingEntries(ch).map(w=>({ id:w.id, name: w.def ? txt(w.def.name) : ivNameAnywhere(ch, w.id), effect: w.def ? txt(w.def.effect) : "", amount: w.def ? ivAmount(w.def) : 0, known:!!w.def }));
   }
   function interventions(ch){
     try {
