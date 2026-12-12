@@ -14,7 +14,7 @@ table's rule, not the book's (**FN**, §3).
 **Runs beside:** nothing open. AE7 waits on the book.
 **Tier:** Rule or shape. A data block (the potency table), a new engine reader (`Engine.improvisedSuggestion`), and a
 builder in two places: the cast panel's **Something else**, and an Improvised own row's Edit form. `spellNumbers` is
-**not** changed. Nothing new is stored: no character schema bump (AEQ81's default).
+**not** changed. Nothing new is stored: no character schema bump (AEQ80's default).
 
 **Settled, not asked again:**
 - **AEQ9** (Ken, 2026-12-10, re-read 2026-12-11): the tier comes from potency, plus 1 TH for each Glyph past the
@@ -23,7 +23,11 @@ builder in two places: the cast panel's **Something else**, and an Improvised ow
 - **AEQ12:** formalizing counts 10 × the row's **own** TH, before the Origin and modifiers.
 - **AEQ48:** the Origin's ±1 reaches Something else (stage `improvised`). **Ken kept that on #477** (a Something else
   Talisman or Artifact counts as Improvised too, [comment](https://github.com/kazamuki/Shadows-Character-Sheet/pull/477#issuecomment-7659891483)).
-- **WILL's limit** is TH ≤ WILL by default, **for the team to confirm** (plan §5). It's AEQ77 here, with that default.
+- **Past WILL, a player can always try** (Ken, 2026-12-12): "you can always try, even beyond what should be possible for your character (you could bank on explosions that give you enough hits, for example). So we should not prevent players from improvising a spell beyond their capability/will". So **nothing refuses, disables or asks to
+  confirm** an improvised spell because its TH is past WILL, or for anything else about the character. 0480:228's
+  "cannot exceed the ceiling set by their WILL" is marked for Ken's CRB pass (§3b, plan §5). Nothing shipped blocks
+  it today (§5's WILL row), so there's nothing to lift. The one question left is whether the builder says anything
+  (AEQ77).
 
 **Carried over** from AE8 (PR #477), split as its review found them:
 - **The order's misses:**
@@ -34,8 +38,8 @@ builder in two places: the cast panel's **Something else**, and an Improvised ow
   - **"Listed, disabled, and its why shows when picked" contradicted itself.** A native `<option>` can't be both
     disabled and picked. **Here: §9 says behaviour that a native control can do**, and names the control only as a
     suggestion.
-  - **A refusal was said twice**, in the panel and again in the foot (the review's nit, `00c19ea`). **Here: a WILL note
-    shows in one place** (the builder), never echoed in the foot.
+  - **A refusal was said twice**, in the panel and again in the foot (the review's nit, `00c19ea`). **Here: the WILL note
+    (if AEQ77 keeps it) shows in one place** (the builder), never echoed in the foot.
 - **The build's misses:**
   - **The builder ran its verifies under a Monitor**, which the brief said not to do. **Run `npm run verify` in one
     foreground Bash call** and read its exit code and `# fail` line.
@@ -77,16 +81,17 @@ builder in two places: the cast panel's **Something else**, and an Improvised ow
     Blood ("Blood −1"). TN 7 TH 1 for Blood is held at 1: `floors: [{ on:"th", kind:"min", at:1, by:1 }]`.
   - With `{ form:"enchantment" }`, the typed TH **is** the form's TH: typed 3 reads TH 3, held at Enchantment's 2.
     So a builder that fills the Evocation TH (2 for Standard) under Form "A Talisman" would make a Standard Talisman at
-    TH 2, not the table's 4. **That's the trap AEQ83 closes.**
+    TH 2, not the table's 4. **That's the trap AEQ82 closes.**
   - A typed ref matches **no** Domain- or Glyph-scoped `spellMod` (`spellNumbers`' `match` reads `s.domain` and
     `s.glyph`, and `s` is null for typed numbers). So an AE4 "Fire −1 TH" focus never reaches Something else today
-    (AEQ82).
+    (AEQ81).
   - **An own Improvised row** keeps TN and TH as free text in the Grimoire's columns ("Spell Name", "Discipline", "TN",
     "TH", …). `formalizing()` reads the TH column only when it's a whole number from 1. A new row (`+ Improvise a
     spell`, `sheet.js:5315`) has no TN or TH, so its goal is null: "Give it a whole-number TH to start the count."
   - `Engine.improvisedSuggestion` and `spellcraftRules.potency` don't exist.
 - **0480 on improvising:** Step 1 (`0480:226–228`): the GM sets TN and TH, an Arcanist "cannot improvise effects that
-  have no basis in their available Glyphs, and cannot exceed the ceiling set by their WILL score". Stage 1 (`:440`):
+  have no basis in their available Glyphs, and cannot exceed the ceiling set by their WILL score" (the WILL half is
+  overruled, Ken 2026-12-12: see Settled). Stage 1 (`:440`):
   potency raises TN, complexity and Glyphs raise TH, "TN will never exceed 10". *Improvised Spell Overflow* (`:338`):
   the GM decides it. *Artifacts* (`:843`): an improvised Artifact takes the improvised TN and TH, "then raises the TH to
   Alchemy requirements", and each extra spell or property raises it further. **The Lightning Line** (`:197`) is the
@@ -94,7 +99,7 @@ builder in two places: the cast panel's **Something else**, and an Improvised ow
   target (Standard), Chain Lightning SP arcing to more targets (Advanced), Focused Lightning SP × 2 down a line
   (Superior).
 - **The sheet doesn't record which Glyphs a caster has** (`grep -n "available Glyphs" src` finds only the data's
-  `progression.improvised` text). So the builder offers every Glyph (AEQ84).
+  `progression.improvised` text). So the builder offers every Glyph (AEQ83).
 - **The seat sheet** draws an own row's Edit dead (`smoke-table-sheet.test.mjs:326`) and never opens the cast panel, so
   the builder never draws there. A test pins it.
 
@@ -109,18 +114,19 @@ spell. The GM can take the suggestion or type their own. It's labelled as the ta
 
 Done when:
 - **Something else has a builder.** "Suggest TN and TH" in the cast panel opens it. Its suggestion fills TN and TH, and
-  keeps them filled as picks or the Form change, until someone types over them (AEQ79).
+  keeps them filled as picks or the Form change, until someone types over them (AEQ78).
 - **An Improvised own row's Edit form has the same builder.** "Use these" writes TN and TH into the row in one undoable
   commit. Formalizing's goal is then 10 × that TH (AEQ12).
 - **The suggestion is the table's.** Each axis adds its steps from Cantrip, a "most like" tier covers a spell that
   neither hurts nor protects (AEQ75), and the tier stops at Superior (AEQ76). Every step and its source is said.
 - **The Glyphs add TH** from the data (`glyphTH`), past the first.
-- **A prepared form reads the form's TH** for the tier (`enchantmentTimeTable`), plus the Glyphs (AEQ83, 0480:843).
+- **A prepared form reads the form's TH** for the tier (`enchantmentTimeTable`), plus the Glyphs (AEQ82, 0480:843).
 - **The Origin is never in what the builder writes.** `spellNumbers` adds it, as today ("TH 4: yours 3, Book +1").
-- **WILL** is checked against the cast's Evocation TH, and over it the builder says so once (AEQ77, AEQ78).
+- **WILL never stops a spell.** The builder compares the cast's Evocation TH with WILL and, past it, says once that
+  it's a long shot (AEQ77). Nothing is refused, disabled or confirmed, here or anywhere a cast is made.
 - **It's flagged:** `spellcraftRules.potency` carries `flagged`, an FN `flagNote` and a `playerNote` that renders
   under the suggestion.
-- **Nothing is stored** beyond the TN and TH a row already keeps (AEQ81). No schema bump.
+- **Nothing is stored** beyond the TN and TH a row already keeps (AEQ80). No schema bump.
 - **The Lightning Line comes out at its book tiers**, pinned in `rules.test.mjs` as the CRB's own example.
 
 ## 2. Tier, versions, numbers
@@ -128,12 +134,12 @@ Done when:
 - **Rule or shape.**
 - **App:** minor, **0.98.0 → 0.99.0** (a new capability).
 - **Game data:** **0.66 → 0.67.** A new data block is read and offers new choices.
-- **Character schema:** no move (AEQ81's default). If Ken takes AEQ81's alternative, this order goes back for a rework.
+- **Character schema:** no move (AEQ80's default). If Ken takes AEQ80's alternative, this order goes back for a rework.
 - **Table and pack schemas:** no move.
 - **Decision:** one, **N**. **Flag:** one, **FN**, on the potency table. Take the next free numbers on `main` when
   built.
-- **Wishes:** the build files **W(n)**, Glyph- and Domain-scoped modifiers reaching a built spell (AEQ82's
-  alternative), and **W(n+1)**, the builder's picks kept on the row (AEQ81's alternative). Take the next free numbers.
+- **Wishes:** the build files **W(n)**, Glyph- and Domain-scoped modifiers reaching a built spell (AEQ81's
+  alternative), and **W(n+1)**, the builder's picks kept on the row (AEQ80's alternative). Take the next free numbers.
 - **CRB pass:** §3b's inconsistent pairs go to the plan's §5 as one line for Ken's CRB pass. AE6 changes none of them.
 
 ## 3. Decisions and the flag
@@ -141,24 +147,24 @@ Done when:
 Paste this as written, with N, FN and the PR filled. Keep it short: trim the prose, never the Touches line.
 
 ```
-N. **An improvised spell's TN and TH are suggested from a potency table in the data: steps from Cantrip by damage, protection, reach and what lingers, a "most like" tier, capped at Superior; +1 TH a Glyph past the first; the form's TH for a prepared form; the Origin through spellNumbers; WILL checked; nothing stored; flagged as the table's.**
-     *2026-12-xx · Ken + Claude · Touches: spellcraftRules.potency, potency.axes, potency.glyphTH, potency.combine, Engine.improvisedSuggestion, spellTiers, enchantmentTimeTable, domains.glyphs, Engine.derived WILL, Engine.spellNumbers (unchanged), Something else, the cast panel, Suggest TN and TH, Use these, own Improvised rows, the Grimoire's TN and TH columns, formalizing, stage improvised, Origin spellMod, Talisman, Artifact, the Lightning Line, FN, AEQ9, AEQ12, AEQ48, AEQ73–AEQ85, AE6*
-     - **Decided:** `Engine.improvisedSuggestion(ch, picks, form)` adds each picked option's steps from Cantrip (the "most like" tier counts as a floor, not a step), stops at Superior, and gives that tier's TN and its TH for the form (the Evocation TH, or `enchantmentTimeTable` for Enchantment and Alchemy) plus `glyphTH` for each Glyph past the first. The Origin and every other modifier come from `spellNumbers` (stage improvised), never from the builder. Over WILL, by the cast's Evocation TH, it says so and refuses nothing. Something else fills TN and TH live until typed over; an Improvised row's Edit writes them with Use these, one commit. Nothing new is stored.
+N. **An improvised spell's TN and TH are suggested from a potency table in the data: steps from Cantrip by damage, protection, reach and what lingers, a "most like" tier, capped at Superior; +1 TH a Glyph past the first; the form's TH for a prepared form; the Origin through spellNumbers; past WILL a note, never a refusal; nothing stored; flagged as the table's.**
+     *2026-12-xx · Ken + Claude · Touches: spellcraftRules.potency, potency.axes, potency.glyphTH, potency.combine, Engine.improvisedSuggestion, spellTiers, enchantmentTimeTable, domains.glyphs, Engine.derived WILL, Engine.spellNumbers (unchanged), Something else, the cast panel, Suggest TN and TH, Use these, own Improvised rows, the Grimoire's TN and TH columns, formalizing, stage improvised, Origin spellMod, Talisman, Artifact, the Lightning Line, FN, AEQ9, AEQ12, AEQ48, AEQ73–AEQ84, AE6*
+     - **Decided:** `Engine.improvisedSuggestion(ch, picks, form)` adds each picked option's steps from Cantrip (the "most like" tier counts as a floor, not a step), stops at Superior, and gives that tier's TN and its TH for the form (the Evocation TH, or `enchantmentTimeTable` for Enchantment and Alchemy) plus `glyphTH` for each Glyph past the first. The Origin and every other modifier come from `spellNumbers` (stage improvised), never from the builder. Past WILL, by the cast's Evocation TH, it notes a long shot and refuses nothing: a player can always try (Ken, 2026-12-12). Something else fills TN and TH live until typed over; an Improvised row's Edit writes them with Use these, one commit. Nothing new is stored.
      - **Why:** 0480 has no improvised table, and the plan's AEQ9 needed one the team can try. Derived from the Known spells, it puts 36 of the book's 48 damage and protection spells at their own tier, and the Lightning Line exactly.
      - **Rejected:**
        - The book's line, potency to TN and Glyphs to TH (AEQ9): its own Known spells keep TN by tier.
        - Range and duration as steps (AEQ74): the book's Known spells don't price them.
-       - Storing the picks (AEQ81): a schema bump for a calculator; the row keeps its TN and TH.
-       - Refusing a cast over WILL (AEQ78): the GM sets an improvised spell's numbers.
+       - Storing the picks (AEQ80): a schema bump for a calculator; the row keeps its TN and TH.
+       - Refusing, disabling or confirming a cast past WILL, as 0480:228 reads: a player can always try and bank on exploding 10s (Ken).
      - **Replaces:** nothing. Extends 338 (an Improvised row's TH), 340 (Something else), 342 (the Origin by stage) and 344 (a Something else Talisman or Artifact).
      - **Revisit if:** the book prints an improvised table, Deighton rules FN, the team's playtest moves a step, or Glyph foci are printed (W(n)).
      - **Built:** app 0.99.0, game data 0.67, no schema move, PR #…, log 2026-12-xx.
 ```
 
-**INDEX §3**, under the magic topic: `- **N** *(The improvised builder — magic glow-up AE6, AEQ73–AEQ85)* — Something
+**INDEX §3**, under the magic topic: `- **N** *(The improvised builder — magic glow-up AE6, AEQ73–AEQ84)* — Something
 else and an Improvised row's Edit suggest TN and TH from `spellcraftRules.potency`: steps from Cantrip by damage,
 protection, reach and what lingers, a "most like" floor, capped at Superior; +1 TH a Glyph past the first; a prepared
-form's TH from the time table; the Origin via `spellNumbers`; a WILL note; nothing stored; FN. Extends 338, 340, 342
+form's TH from the time table; the Origin via `spellNumbers`; past WILL a note, never a refusal; nothing stored; FN. Extends 338, 340, 342
 and 344.`
 
 **FN** (the §5 table row, the INDEX §2 line, and `flagged`/`flagNote`/`playerNote` on `spellcraftRules.potency`):
@@ -225,6 +231,8 @@ Bolt (SP, one) → Standard; Chain Lightning (SP, several) → Advanced; Focused
   **Boulder Slam** (Advanced) and **Telekinetic Barrage** (Superior): SP to one target at Short in each. Only the
   Overflow differs.
 - **Spike Trap** (Advanced) against **Spikefield** (Superior): SP on a trigger to whoever enters the area.
+- **WILL's ceiling** (0480:228, "cannot exceed the ceiling set by their WILL score"). Ken, 2026-12-12: "you can always try, even beyond what should be possible for your character (you could bank on explosions that give you enough hits, for example). So we should not prevent players from improvising a spell beyond their capability/will".
+  The book's line should move: an Arcanist can attempt past WILL, and the dice decide. Handled like AEQ9's note.
 
 ### 3c. The evidence script
 
@@ -245,15 +253,14 @@ Each has a default. A question left blank is answered "Default".
 | **AEQ74** | **Range and duration** | **Not asked.** The book's Known spells don't price them: Short sits at all four tiers, as do Instant, Concentration and Permanent. Asking would add controls that change nothing | Ask both, and add +1 for Scene or Permanent |
 | **AEQ75** | **A spell that neither hurts nor protects** (77 of 125 Known spells) | **"Most like": a tier the player picks**, default Cantrip, as a floor under the steps | Cantrip plus the steps, and the GM raises it; or no builder for those |
 | **AEQ76** | **Steps past Superior** (SP × 2 in a 10m area) | **Held at Superior**, and the builder says "The table stops at Superior. Your GM can raise the TH." | Refused, "too much for one improvised spell" |
-| **AEQ77** | **WILL's limit: what's compared?** (plan §5, for the team) | **The cast's TH ≤ WILL**: the Evocation TH after the Glyphs, the Origin and any modifier (`spellNumbers`, no form), whatever form is being made. An Artifact's TH is the Alchemy table's, past any WILL, and 0480:843 raises it after the improvisation | The tier's TH before the Glyphs; or the TN |
-| **AEQ78** | **Over WILL** | **A note in the builder**, once: "TH 5 is past your WILL of 4. The book says you can't improvise past it." Nothing is refused: the GM sets an improvised spell's numbers, and Something else is the GM's typing too | Apply disabled in the panel; or "Use these" refused on a row |
-| **AEQ79** | **Something else: live or a button?** | **Live.** The suggestion writes TN and TH as picks or the Form change, until someone types in TN or TH. Then a "Use the suggestion" button puts it back. Live means a Form change recomputes the TH (AEQ83's trap) | A "Use these" button only, as on a row |
-| **AEQ80** | **Which own rows get the builder?** | **An Improvised row's Edit form**, as "Suggest TN and TH", with "Use these" writing TN and TH in one commit and one Undo. A Known own row's numbers were formalized with the GM, so it has none | Every own row; or the cast panel only |
-| **AEQ81** | **Are the picks stored?** | **No.** The builder is a calculator; the row keeps the TN and TH it writes. Reopening Edit starts the builder blank. No schema bump | Stored on the row (a schema bump and its `migrate()` step), so the builder reopens as left. W(n+1) |
-| **AEQ82** | **Glyph- and Domain-scoped modifiers** (an AE4 "Fire −1 TH" focus) | **Not in AE6.** Typed numbers match no Glyph or Domain today, and an own row has no Glyph column, so the panel and the row would disagree. W(n) takes it | The panel passes the picked Glyphs and their Domains to `spellNumbers`, and an own row stays as today |
-| **AEQ83** | **Something else as a Talisman or an Artifact** | **The form's TH for the tier** (`enchantmentTimeTable`) **plus the Glyphs**, so a one-Glyph Standard Talisman suggests TH 4 and an Artifact 7. 0480:843: an improvised Artifact takes "the rules for Improvised spells, then raises the TH to Alchemy requirements". Extended Time and the floors then work as AE8 built | The Evocation TH whatever the form, with Extended Time from there |
-| **AEQ84** | **Which Glyphs can be picked?** | **Every Glyph in the data**, grouped by Domain. The sheet doesn't record which Glyphs a caster has (0480:228's "available Glyphs"), so the GM holds that line | A note under the picker saying so. Tracking a caster's Glyphs is its own order |
-| **AEQ85** | **How Glyphs are picked** | **By name**, one or more, as the book declares intent (0480 Step 1). Only the count changes the numbers | A count (1, 2, 3…) with no names |
+| **AEQ77** | **Past WILL: does the builder say anything?** Nothing is refused, disabled or confirmed either way (Ken, 2026-12-12, Settled) | **A plain note, once, under the suggestion** (voice pass): "TH 5 is past your WILL of 4. A long shot, but you can try." No block and no confirm step. It compares the cast's Evocation TH after the Glyphs, the Origin and any modifier (`spellNumbers`, no form), whatever form is being made, since an Artifact's TH is the Alchemy table's and past any WILL | Say nothing; or the note without the numbers |
+| **AEQ78** | **Something else: live or a button?** | **Live.** The suggestion writes TN and TH as picks or the Form change, until someone types in TN or TH. Then a "Use the suggestion" button puts it back. Live means a Form change recomputes the TH (AEQ82's trap) | A "Use these" button only, as on a row |
+| **AEQ79** | **Which own rows get the builder?** | **An Improvised row's Edit form**, as "Suggest TN and TH", with "Use these" writing TN and TH in one commit and one Undo. A Known own row's numbers were formalized with the GM, so it has none | Every own row; or the cast panel only |
+| **AEQ80** | **Are the picks stored?** | **No.** The builder is a calculator; the row keeps the TN and TH it writes. Reopening Edit starts the builder blank. No schema bump | Stored on the row (a schema bump and its `migrate()` step), so the builder reopens as left. W(n+1) |
+| **AEQ81** | **Glyph- and Domain-scoped modifiers** (an AE4 "Fire −1 TH" focus) | **Not in AE6.** Typed numbers match no Glyph or Domain today, and an own row has no Glyph column, so the panel and the row would disagree. W(n) takes it | The panel passes the picked Glyphs and their Domains to `spellNumbers`, and an own row stays as today |
+| **AEQ82** | **Something else as a Talisman or an Artifact** | **The form's TH for the tier** (`enchantmentTimeTable`) **plus the Glyphs**, so a one-Glyph Standard Talisman suggests TH 4 and an Artifact 7. 0480:843: an improvised Artifact takes "the rules for Improvised spells, then raises the TH to Alchemy requirements". Extended Time and the floors then work as AE8 built | The Evocation TH whatever the form, with Extended Time from there |
+| **AEQ83** | **Which Glyphs can be picked?** | **Every Glyph in the data**, grouped by Domain. The sheet doesn't record which Glyphs a caster has (0480:228's "available Glyphs"), so the GM holds that line | A note under the picker saying so. Tracking a caster's Glyphs is its own order |
+| **AEQ84** | **How Glyphs are picked** | **By name**, one or more, as the book declares intent (0480 Step 1). Only the count changes the numbers | A count (1, 2, 3…) with no names |
 
 ## 5. The assumption sweep
 
@@ -262,10 +269,10 @@ Every row was found by grepping its readers at `6267c2e`. "Unchanged" claims nam
 | What | Today (where) | After | Readers checked |
 |---|---|---|---|
 | `spellNumbers` | Typed `{ tn, th, stage }` reads the typed numbers, adds stage-matched `spellMod`s (the Origin), no Glyph or Domain match (`engine.js:4681`, `match`) | **Unchanged.** The builder writes typed numbers, and `spellNumbers` reads them as it does now | `grep -n "spellNumbers(" src`: `castParts` (`sheet.js:4482`), `grimoire` (`engine.js:4905`, `:4915`), `applyCast` (`:5143`). AE2/AE4/AE5/AE8 fixtures: unchanged by construction. **If you find you need to change it, stop** |
-| Something else's TN and TH | Typed into `data-cast="tn"`/`"th"`, kept in the draft (`freshCast`, `sheet.js:4442`; fields at `:4548`) | Also written by the builder while it's live (AEQ79). The draft gains `build` (the picks) and `typed` (whether TN or TH was typed since) | `castDirty` compares the draft with `freshCast` (`sheet.js:4444`): the new keys go into `freshCast` so a fresh panel isn't dirty. AE3's and AE8's tests that type TN and TH (`smoke-sheet-play-hits.test.mjs`: "Something else makes an Artifact", and every `setCast(…, "tn"…)`): unchanged, since the builder is closed by default |
-| The panel's Form choice on Something else | Recomputes the numbers from the typed TH, read as the form's TH (Decision 344) | While the builder is live, a Form change rewrites TH from the form's table row (AEQ83) | `castFormInfo` and `bindSpellCast`'s `form` branch (`sheet.js:4462`, `:4656`) |
+| Something else's TN and TH | Typed into `data-cast="tn"`/`"th"`, kept in the draft (`freshCast`, `sheet.js:4442`; fields at `:4548`) | Also written by the builder while it's live (AEQ78). The draft gains `build` (the picks) and `typed` (whether TN or TH was typed since) | `castDirty` compares the draft with `freshCast` (`sheet.js:4444`): the new keys go into `freshCast` so a fresh panel isn't dirty. AE3's and AE8's tests that type TN and TH (`smoke-sheet-play-hits.test.mjs`: "Something else makes an Artifact", and every `setCast(…, "tn"…)`): unchanged, since the builder is closed by default |
+| The panel's Form choice on Something else | Recomputes the numbers from the typed TH, read as the form's TH (Decision 344) | While the builder is live, a Form change rewrites TH from the form's table row (AEQ82) | `castFormInfo` and `bindSpellCast`'s `form` branch (`sheet.js:4462`, `:4656`) |
 | An own Improvised row's TN and TH | Free text in the Grimoire's columns, typed by hand (`sheet.js:3129`, `data-cell`) | Also written by "Use these", both cells in one commit | `formalizing()` (`engine.js:4979`) reads the TH column, a whole number from 1: the goal follows. `grimoire()`'s own line (`:4908`), `spellNumbersHtml`, the folded line's "TN 8 / TH 3" (`sheet.js:3134`), print's own spell rows: all read the cells, unchanged |
-| WILL | `derived(ch).WILL` (`engine.js:937`, `:964`); read by Spellcraft's pool, the Discipline cap and Essence checks | Also read by `improvisedSuggestion`, read-only | `grep -n "WILL" src/engine/engine.js`: nothing writes it here |
+| WILL | `derived(ch).WILL` (`engine.js:937`, `:964`); read by Spellcraft's pool, the Discipline cap and Essence checks | Also read by `improvisedSuggestion`, read-only, for a note | `grep -n "WILL" src/engine/engine.js`: nothing writes it here. **Nothing shipped blocks a cast past WILL** (Ken's ruling): `casting()` (`engine.js:5027`) refuses only at Exhaustion; `spellcraft`'s refusals are more 10s than Hits and the Aid spend; `beyondPool` is a note; `grep -n "WILL" src/ui/*.js` finds no cast check. Nothing to lift |
 | `spellTiers` | Read by the Magic reference, the spell picker's tier filter, `spellForm` (`engine.js`) | Also by `improvisedSuggestion` (`tn`, `th`, order) | Unchanged readers |
 | `enchantmentTimeTable` | Read by `spellForm`, `preparedForms`' `minTime`, the reference (Decision 344) | Also by `improvisedSuggestion` for a prepared form's TH | Unchanged readers. The key guard's `MAPS` already lists `enchantmentTimeTable[].th` |
 | `domains[].glyphs` | Read by the reference and the spell picker's Domain filter | Also by the builder's Glyph picker | Unchanged |
@@ -292,10 +299,10 @@ Every row was found by grepping its readers at `6267c2e`. "Unchanged" claims nam
 
 ## 7. Out of scope
 
-- **Changing `spellNumbers`**, including Glyph or Domain matching for typed numbers (AEQ82; W(n)).
-- **Storing the picks** (AEQ81; W(n+1)).
+- **Changing `spellNumbers`**, including Glyph or Domain matching for typed numbers (AEQ81; W(n)).
+- **Storing the picks** (AEQ80; W(n+1)).
 - **The Overflow of an improvised spell.** 0480:338: the GM decides it.
-- **Which Glyphs a caster has** (AEQ84).
+- **Which Glyphs a caster has** (AEQ83).
 - **Range and duration as steps** (AEQ74).
 - **The book's inconsistent pairs** (§3b): a line in the plan's §5 for the CRB pass, no data change.
 - **AE7's data** (TN −1 and the rest). The builder reads `spellTiers` as it stands, so AE7's TN change reaches it.
@@ -356,7 +363,8 @@ Every row was found by grepping its readers at `6267c2e`. "Unchanged" claims nam
     only past one Glyph). For a prepared form, the first part names the form: `{ from:"Standard Talisman", amount:4 }`
     (the noun from `prepared.made`).
   - `will`: `value` = `derived(ch).WILL`; `th` = `spellNumbers(ch, { tn, th:<live TH>, stage:"improvised" }).th`, the
-    Evocation TH with the Origin and modifiers; `over` = `th > value`. Null when the sheet has no WILL.
+    Evocation TH with the Origin and modifiers; `over` = `th > value`. Null when the sheet has no WILL. It's a note's
+    input only: nothing reads `over` to refuse or disable anything.
 - Total: never throws. `ch` junk gives `will: null`; `picks` junk is a blank pick (so `ok:false`); an unknown `form` is
   the live form.
 
@@ -366,21 +374,21 @@ Every row was found by grepping its readers at `6267c2e`. "Unchanged" claims nam
 - Under TN and TH, a **"Suggest TN and TH"** button opens the builder in the panel. It's closed by default, so the panel
   is what it was until pressed.
 - **The builder:**
-  - **Glyphs**: pick one or more by name, grouped by Domain (AEQ85); each chosen Glyph listed with a way to remove it.
+  - **Glyphs**: pick one or more by name, grouped by Domain (AEQ84); each chosen Glyph listed with a way to remove it.
     Behaviour: picking adds, removing removes, and the count reads in the suggestion. Markup is the builder's call, so
     long as it works at 375px and by keyboard.
   - One choice per axis, in data order, each defaulting to its first option.
   - **The suggestion line**: "Suggested: Standard · TN 8 · TH 3 (Standard 2, 2 Glyphs +1)". A prepared form: "Suggested:
     Standard Talisman · TN 8 · TH 4". At the cap: "The table stops at Superior. Your GM can raise the TH."
-  - **Over WILL** (AEQ78), once, under the suggestion: "TH 5 is past your WILL of 4. The book says you can't improvise
-    past it." Never repeated in the foot.
+  - **Past WILL** (AEQ77), once, under the suggestion: "TH 5 is past your WILL of 4. A long shot, but you can try."
+    Never repeated in the foot. Apply, Use the suggestion and Use these stay live, with no confirm step.
   - **The flag's `playerNote`**, via `flagHtml`, under the suggestion.
-- **Live** (AEQ79): every pick, and every Form change, writes TN and TH while the builder is open, until someone types
+- **Live** (AEQ78): every pick, and every Form change, writes TN and TH while the builder is open, until someone types
   in TN or TH. Then the suggestion line stays, and a **"Use the suggestion"** button writes it again.
 - The numbers line under TN/TH stays the reader's ("TH 4: yours 3, Book +1"), so the Origin shows where it always did.
 - Closing the builder keeps TN and TH as they are.
 
-**An Improvised own row, in its Edit form** (AEQ80):
+**An Improvised own row, in its Edit form** (AEQ79):
 - A **"Suggest TN and TH"** button opens the same builder (no Form: own rows have none, AEQ71).
 - **"Use these"** writes the TN and TH cells in one commit: audit "Ember Lash: TN 8, TH 3, suggested", one Undo. Focus
   goes back to "Use these". The count's goal then reads 10 × that TH.
@@ -432,7 +440,7 @@ never by hand. Characters: castFixture-style.
 4. `engine.test.mjs`, **"AE6: the Origin is never in the suggestion, and WILL reads the cast's TH"**: a Book Arcanist,
    `{ damage:"full" }`, two Glyphs → `th: 3` (no +1); `will.th` 4 ("Book +1" by `spellNumbers`). A Blood Arcanist → `th:
    3`, `will.th` 2. At WILL 3, Book is `over: true` and Blood isn't. For an Artifact, `will.th` is still the
-   Evocation TH (AEQ77).
+   Evocation TH (AEQ77). The result has no refusal: `ok` stays true past WILL.
 5. `smoke-sheet-play-hits.test.mjs`, **"AE6: Something else suggests TN and TH, live until typed over"**: TOL popover →
    Cast a spell → Something else → Suggest TN and TH → Glyphs Fire and Air, Damage SP → TN reads 8 and TH 3, and the
    suggestion line "Suggested: Standard · TN 8 · TH 3 (Standard 2, 2 Glyphs +1)" → Form "A Talisman" (Enchantment 2) →
@@ -444,8 +452,9 @@ never by hand. Characters: castFixture-style.
 7. `smoke-sheet-play-hits.test.mjs`, **"AE6: who sees the builder"**: a book row's Cast and an own row's Cast have no
    Suggest; a Known own row's Edit has none; the panel opens with the builder closed and AE3's Something else fields as
    they were. `smoke-table-sheet.test.mjs`, **"AE6: the seat sheet never draws the builder"**.
-8. `smoke-sheet-play-hits.test.mjs`, **"AE6: over WILL says so once"**: WILL 2 (set by adjustment), Superior picks →
-   the WILL note once in `#modal`, not in the foot, and Apply still works after Hits and Duds.
+8. `smoke-sheet-play-hits.test.mjs`, **"AE6: past WILL is a note, never a block"**: WILL 2 (set by adjustment), Superior
+   picks → the note once in `#modal`, not in the foot; no control disabled and no confirm; Apply works after Hits and
+   Duds, and on a row, Use these writes TN and TH.
 
 ## 11. Tests beyond the examples
 
@@ -490,7 +499,7 @@ never by hand. Characters: castFixture-style.
    - TOL pill → Cast a spell → Something else → Suggest TN and TH → Fire + Air, Damage SP → "TN 8 · TH 3", the numbers
      line "TH 4: yours 3, Book +1", the `playerNote`.
    - Form "A Talisman" → TH follows the table. Type a TH → picks stop moving it → Use the suggestion.
-   - Superior picks with WILL lowered by an Adjustment → the WILL note once.
+   - Superior picks with WILL lowered by an Adjustment → the note once, and Apply still works.
    - Character → + Improvise a spell → Edit → Suggest → Use these → the row's TN and TH and its count → Undo.
    - A Known own row and a book row: no builder.
    - **At 1280px and 375px**, with the panel's builder open and two Glyphs picked, compare
@@ -507,6 +516,7 @@ never by hand. Characters: castFixture-style.
   - AE2's, AE4's, AE5's or AE8's fixture moves;
   - a live cast's panel, a book row, or AE3's Something else (builder closed) changes;
   - the Origin's ±1 would be written into a TH;
+  - anything would refuse, disable or confirm a cast because of WILL;
   - the fit script's off-tier list differs from §3a's, before any edit of yours to the table (it means the classifier or
     the data differs from the draft's).
 - **Not a stop:**
@@ -523,7 +533,7 @@ never by hand. Characters: castFixture-style.
   - **STATE:** the magic row says AE6 is built, and what's next (AE7, waiting on the book; the team's try of the table,
     FN).
   - **Logs:** a log entry in `docs/log/2026.md`, and a row in `docs/log/shipped.md`.
-  - **The plan:** its AE6 row marked built, with its PR. §6 gains AEQ73–AEQ85 with their answers. §5's improvised
+  - **The plan:** its AE6 row marked built, with its PR. §6 gains AEQ73–AEQ84 with their answers. §5's improvised
     paragraph says the table now exists (flagged), and gains §3b's line.
   - **INDEX:** the decision's line, FN's line, the plan line's AE6, W(n) and W(n+1).
 - **CHANGELOG** (player voice, for the voice pass):
@@ -538,7 +548,7 @@ never by hand. Characters: castFixture-style.
   - Does the Lightning Line come out at the book's tiers, and is it pinned in `rules.test.mjs`?
   - Is a prepared form's TH the table's for the tier, plus the Glyphs? Does a Form change recompute it while live?
   - Is the Origin never in what the builder writes, and does the numbers line still show it?
-  - Does WILL read the cast's Evocation TH, and is its note said once, nowhere else?
+  - Past WILL, is it a note said once and nowhere else, with nothing refused, disabled or confirmed?
   - Does typing over TN or TH stop the live writes, and does Use the suggestion restore them?
   - Is "Use these" one commit with one Undo, and does the count's goal follow?
   - Who sees the builder: never a book row, a Known own row, a Cast on a row, or the seat?
@@ -559,7 +569,8 @@ The traps:
   form's own (Decision 344), so the builder must write the form's.
 - **"Most like" is a floor**, never a step added.
 - **Steps stop at Superior**, and the cap is said once.
-- **WILL reads the cast's Evocation TH**, with the Origin, whatever form is being made.
+- **WILL never stops a spell** (Ken: a player can always try). Its note reads the cast's Evocation TH, with the
+  Origin, whatever form is being made.
 - **Live until typed.** A pick after a typed TH must not overwrite it.
 - **No id in code.** Axes, options and their order are the data's; the builder reads `steps` and `combine`.
 - **`spellNumbers` is untouched.** If a test needs it changed, stop.

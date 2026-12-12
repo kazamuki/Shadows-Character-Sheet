@@ -132,8 +132,10 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
   book's TN 8, TH 3, and formalize in 10 casts instead of 30. AE6 tries tier-from-potency with the team (Ken,
   2026-12-10). Ken, 2026-12-11, re-read 0480:440 (potency → TN, Glyphs → TH) and kept the plan's tier-from-potency
   plus 1 TH per extra Glyph. The book's line is what should move, since its own Known spells keep TN by tier.
-- **WILL's limit on improvising has no number** ("cannot exceed the ceiling set by their WILL"). AE6's default is
-  TH ≤ WILL, for the team to confirm.
+- **WILL's ceiling on improvising** (0480:228, "cannot exceed the ceiling set by their WILL"). Ken, 2026-12-12: you
+  can always try, even past what your character should manage, and bank on exploding 10s for the Hits. So the sheet
+  never refuses or disables an improvised spell past WILL; AE6 asks only whether it says so (AEQ77). The book's line
+  should move.
 - **The checklist's Cascade fix rests on a case that can't happen.** A Rupture 1 can't start a Cascade: casting
   needs TOL above 0, so the smallest Cascade is 1d10 + 2 = 3, which is why Decision 106 starts the table at 3.
   Writing `2–4` changes nothing. A Cosmic Intervention past zero is the open case (AEQ7). Ken, 2026-12-10: good
