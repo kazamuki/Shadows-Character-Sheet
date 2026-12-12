@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast, boundFixture } from "./smokekit.mjs";
 
 // ── Adversarial review of PR #7 — the UI half ─────────────────────────
 
@@ -41,7 +41,7 @@ test("Resume draft migrates the draft, like every other load path (review #3)", 
   const resumed = stored(app, { locked: false });
   assert.deepEqual([...resumed.archetypeChoices.specialization], ["arcane-fortitude"],
     "the resumed draft lost its specialization");
-  assert.equal(resumed.meta.schemaVersion, "0.39");
+  assert.equal(resumed.meta.schemaVersion, "0.40");
   // And the choice is visibly selected, not merely stored.
   assert.equal(app.$$('[data-spec].toggle').filter(b => /Chosen|Selected/.test(b.textContent)).length, 1);
 });
@@ -2234,4 +2234,156 @@ test("AE5: Mastery's price says the Origin's, on the button and in its title", (
   assert.match(btn.textContent, /Master \(70 IP\)/);
   assert.match(btn.title, /costs 35 IP × its TH/);
   assert.doesNotMatch(app.$("#main").textContent, /\{n\}/, "an unfilled price");
+});
+
+// ── AE5b (Decision 343): Ask your patron ─────────────────────────────
+const ivLeft = app => Engine.tolLeft(activeChar(app)).left;
+const ask = (app, id) => { const r = app.$(`#modal [data-askpick="${id}"]`); assert.ok(r, `no ${id} row`); r.checked = true; r.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+
+test("AE5b: Trackers asks the patron, one commit with Undo", () => {
+  const app = openSheet(boundFixture(6), "trackers");
+  const btn = app.$("#main [data-askpatron]");
+  assert.ok(btn, "Trackers' TOL panel draws Ask your patron");
+  assert.equal(btn.textContent, "Ask your patron");
+  btn.click();
+  assert.equal(app.$("#modal").open, true);
+  assert.equal(app.$("#modal-title").textContent, "Ask your patron");
+  assert.equal(app.$$("#modal [data-askpick]").length, 5);
+  assert.equal(app.$("#modal [data-askapply]").disabled, true, "Apply waits for a pick");
+  ask(app, "command");
+  assert.match(app.$("#modal [data-askline]").textContent, /TOL 6 → −2\. A Cascade follows\./);
+  assert.match(app.$("#modal").textContent, /The book doesn't say yet how big a Cascade/, "the flag's playerNote shows");
+  assert.doesNotMatch(app.$("#modal").textContent, /F58/, "the flagNote never renders");
+  app.click("#modal [data-askapply]");
+  assert.equal(activeChar(app).audit.at(-1).label, "Cosmic Intervention: Command (TOL −8) · Cascade");
+  assert.equal(ivLeft(app), -2);
+  assert.equal(app.$("#modal").open, true, "a Cascade keeps the dialog open");
+  assert.match(app.$("#modal [data-cascadepanel]").textContent, /add 8 \(the TOL you spent\)/);
+  assert.match(app.$("#modal").textContent, /Command: TOL is −2 now\./);
+  assert.ok(app.$("#modal [data-abpickopen]"), "Record what your GM tells you");
+  assert.equal(app.window.document.activeElement, app.$("#modal [data-abpickopen]"));
+  app.click("#modal .modal-foot [data-modalclose]");
+  app.click("[data-toastundo]");
+  assert.equal(ivLeft(app), 6, "one Undo gives the TOL back");
+  // Nudge: no Cascade, the dialog closes, focus is on the Ask button.
+  app.click("#main [data-askpatron]"); ask(app, "nudge");
+  assert.match(app.$("#modal [data-askline]").textContent, /TOL 6 → 4\. \+3 waits for your next Skill Check\./);
+  app.click("#modal [data-askapply]");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(ivLeft(app), 4);
+  assert.equal(app.window.document.activeElement, app.$("#main [data-askpatron]"), "focus is on the Ask button");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE5b: Main's TOL popover asks too, and Save Cascades whatever the TOL", () => {
+  const app = openSheet(boundFixture(0), "main");
+  app.click('#main [data-vpop="tol"]');
+  assert.ok(app.$("[data-castwhy]"), "at TOL 0 the Exhausted reason stands in for Cast a spell");
+  assert.equal(app.$("[data-popcast]"), null);
+  const btn = app.$("[data-askpatron]");
+  assert.ok(btn, "Ask your patron is still there while Exhausted");
+  btn.click();
+  assert.equal(app.$("#modal").open, true);
+  ask(app, "nudge");
+  assert.match(app.$("#modal [data-askline]").textContent, /TOL 0 → −2\. A Cascade follows\./);
+  const big = openSheet(boundFixture(15, ["dart"], 15), "main");
+  big.click('#main [data-vpop="tol"]'); big.click("[data-askpatron]");
+  ask(big, "save");
+  assert.match(big.$("#modal [data-askline]").textContent, /TOL 15 → 5\. A Cascade follows, whatever your TOL\./);
+  assert.match(big.$("#modal").textContent, /The book says Save always sets off a Cascade/);
+  big.click("#modal [data-askapply]");
+  assert.match(big.$("#modal [data-cascadepanel]").textContent, /add 10 \(the TOL you spent\)/);
+  assert.equal(Engine.tolLeft(activeChar(big)).left, 5);
+  assert.deepEqual(app.errors.concat(big.errors), []);
+});
+
+test("AE5b: the cast panel's Aid adds +3 Hits and pays 4 TOL", () => {
+  const app = openSheet(boundFixture(6), "character");
+  app.click('[data-castopen="0"]');
+  const tick1 = app.$('#modal [data-cast="intervention"]');
+  assert.ok(tick1, "the cast panel draws the Aid tick");
+  assert.match(tick1.parentElement.textContent, /Ask for Aid \(4 TOL\): \+3 Hits/);
+  setCast(app, "intervention", true);
+  assert.match(app.$("[data-castaid]").textContent, /TOL 6 → 2 for Aid, before the roll\./);
+  setCast(app, "hits", "0"); setCast(app, "duds", "2");
+  assert.match(app.$("[data-castout]").textContent, /Net 1 against TH 1: Manifest/);
+  app.click("#modal [data-castapply]");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 4);
+  assert.match(activeChar(app).audit.at(-1).label, /^Dart: Aid \(TOL −4\) · Manifest/);
+  app.click("[data-toastundo]");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 0, "one Undo");
+  // At TOL 4 Aid is refused, and says so.
+  const juno = openSheet(boundFixture(4, ["dart"], 4), "character");
+  juno.click('[data-castopen="0"]'); setCast(juno, "intervention", true);
+  assert.match(juno.$("[data-castwhyfoot]").textContent, /Aid would leave you no TOL to cast with\./);
+  assert.equal(juno.$("#modal [data-castapply]").disabled, true);
+  assert.equal(juno.$('#modal [data-cast="intervention"]').checked, true, "the tick stays ticked");
+  // Something else has the tick too.
+  const open = openSheet(boundFixture(6), "main");
+  open.click('#main [data-vpop="tol"]'); open.click("[data-popcast]");
+  assert.ok(open.$('#modal [data-cast="intervention"]'));
+  assert.deepEqual(app.errors.concat(juno.errors, open.errors), []);
+});
+
+test("AE5b: no one else is offered a patron", () => {
+  const book = boundFixture(6, ["dart"], 6, "book"), blood = boundFixture(6, ["dart"], 6, "blood"), none = boundFixture(6, ["dart"], 6, null);
+  for (const ch of [book, blood, none]) {
+    for (const section of ["trackers", "main"]) {
+      const app = openSheet(JSON.parse(JSON.stringify(ch)), section);
+      if (section === "main") app.click('#main [data-vpop="tol"]');
+      assert.equal(app.$("[data-askpatron]"), null, `${section}: no Ask your patron`);
+    }
+    const app = openSheet(JSON.parse(JSON.stringify(ch)), "character");
+    app.click('[data-castopen="0"]');
+    assert.equal(app.$('#modal [data-cast="intervention"]'), null, "no Aid tick");
+  }
+  const custom = lockedCharacter(); custom.identity.archetype = "custom"; custom.archetypeChoices.writeIn.mechanics = ["magic"];
+  for (const ch of [streetVampire(), Engine.migrate(custom)]) {
+    for (const section of ["trackers", "main", "skills"]) {
+      const app = openSheet(JSON.parse(JSON.stringify(ch)), section);
+      assert.equal(app.$("[data-askpatron]"), null);
+      assert.equal(app.$("[data-ivwait]"), null);
+    }
+  }
+});
+
+test("AE5b: a waiting Nudge shows on the Skills tab, and Used clears it with Undo", () => {
+  const app = openSheet(boundFixture(6), "trackers");
+  const before = Engine.skillLine(activeChar(app), "awareness").checkBonus;
+  app.click("#main [data-askpatron]"); ask(app, "nudge"); app.click("#modal [data-askapply]");
+  assert.match(app.$("#main [data-ivwait]").textContent, /Nudge: \+3 to your next Skill Check/, "Trackers shows the line under TOL");
+  app.click('[data-sec="skills"]');
+  assert.match(app.$("#main [data-ivwait]").textContent, /Nudge: \+3 to your next Skill Check/);
+  const chips = app.$$("#main .trait-part");
+  assert.ok(chips.length >= D.skills.length, "every Skill's breakdown draws a chip");
+  assert.ok(chips.every(c => /\+3 Nudge/.test(c.textContent)));
+  const row = app.$$("#main tr.skill-line").find(r => r.querySelector('[data-skillname="awareness"]'));
+  assert.equal(Engine.skillLine(activeChar(app), "awareness").checkBonus, before + 3);
+  assert.match(row.querySelector('td[data-k="Check"]').textContent, new RegExp(String(before + 3)));
+  app.click('[data-sec="trackers"]'); app.click("#main [data-askpatron]");
+  ask(app, "nudge");
+  assert.match(app.$("#modal [data-askline]").textContent, /Your Nudge is still waiting\. Mark it used first\./);
+  assert.equal(app.$("#modal [data-askapply]").disabled, true, "a second Nudge can't be asked");
+  app.click("#modal [data-askcancel]");
+  app.click('[data-sec="skills"]');
+  app.click("#main [data-ivused]");
+  assert.equal(app.$("#main [data-ivwait]"), null, "the line is gone");
+  assert.equal(app.$$("#main .trait-part").length, 0, "and so are the chips");
+  assert.equal(activeChar(app).audit.at(-1).label, "Nudge used");
+  assert.equal(app.window.document.activeElement, app.$("#main h1.step-title"), "focus goes to the Skills heading");
+  app.click("[data-toastundo]");
+  assert.ok(app.$("#main [data-ivwait]"), "Undo brings it back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE5b: an orphan waiting entry is drawn, escaped, and clearable", () => {
+  const ch = boundFixture(6, ["dart"], 6, "book");
+  ch.trackers.interventions = [{ id: '"><i data-pwn="iv"></i>' }];
+  const app = openSheet(ch, "skills");
+  assert.match(app.$("#main [data-ivwait]").textContent, /waiting, but your Origin no longer grants it/);
+  assert.equal(app.$('[data-pwn="iv"]'), null, "the stored id is text");
+  assert.equal(app.$$("#main .trait-part").length, 0, "an unknown entry adds nothing");
+  app.click("#main [data-ivused]");
+  assert.deepEqual(activeChar(app).trackers.interventions, []);
+  assert.deepEqual(app.errors, []);
 });
