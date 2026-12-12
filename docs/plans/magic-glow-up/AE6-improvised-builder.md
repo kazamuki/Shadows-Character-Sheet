@@ -4,8 +4,9 @@
 table's", "one place works out a spell's TN and TH", "a modifier is data, never code"), its AE6 row, §5's improvised-TN
 and WILL notes, and AEQ9 and AEQ12 in §6.
 
-**Status:** drafted 2026-12-12 by Claude (Opus), as orchestrator (AE8's reviewer). **Not yet approved.** Ken picked
-AE6 as the next order on 2026-12-12, after PR #477 merged.
+**Status:** drafted 2026-12-12 by Claude (Opus), as orchestrator (AE8's reviewer). **Approved by Ken 2026-12-12, in the conductor session**: AEQ73 "As drafted", AEQ75 "Most-like floor",
+AEQ77 "Plain note", and AEQ74, AEQ76 and AEQ78–AEQ84 "Approve, defaults". Ken picked AE6 as the next order on
+2026-12-12, after PR #477 merged.
 **Branch:** the builder's own, cut from `main`.
 **What it waited on:** the plan's AE6 row waits on "Ken's potency table (AEQ9), for the team to try". **No such table
 exists**, so this order proposes one (§3a). It is derived from the Known spells in `shadows-data.js`, with the evidence
