@@ -16752,7 +16752,10 @@ test("AE5b: Nudge's +3 waits on every Skill until it's used", () => {
   const awareness = before[ae5b.all().indexOf("awareness")];
   assert.equal(awareness.checkBonus, line(ae5b.ch(6, "book"), "awareness").checkBonus, "the probe: Bound adds nothing to Awareness");
   assert.deepEqual(awareness.breakdown.traitParts, []);
-  const weapons = JSON.stringify(Engine.weaponList ? Engine.weaponList(ch) : (ch.weapons || []).map((_, i) => Engine.weaponLine(ch, i)));
+  Engine.addLoadout(ch, "weapons", "ads-lp9-viper"); Engine.addLoadout(ch, "weapons", D.weapons.find(w => w.id !== "ads-lp9-viper").id);
+  assert.equal(ch.weapons.length, 2, "the fixture carries two weapons");
+  const weaponLines = c => JSON.stringify(c.weapons.map((_, i) => Engine.weaponLine(c, i)));
+  const weapons = weaponLines(ch);
   const nums = JSON.stringify(ae5b.num(ch, { intervention: "aid" }));
   const r = Engine.intervene(ch, "nudge");
   assert.equal(r.waiting, true);
@@ -16763,7 +16766,7 @@ test("AE5b: Nudge's +3 waits on every Skill until it's used", () => {
     assert.equal(now.checkBonus, before[i].checkBonus + amount, `${id}: +${amount}`);
     assert.ok(now.breakdown.traitParts.some(p => p.name === "Nudge" && p.amount === amount), `${id}: the Nudge chip`);
   });
-  assert.equal(JSON.stringify(Engine.weaponList ? Engine.weaponList(ch) : (ch.weapons || []).map((_, i) => Engine.weaponLine(ch, i))), weapons, "an attack never sees it");
+  assert.equal(weaponLines(ch), weapons, "an attack never sees it");
   assert.equal(JSON.stringify(ae5b.num(ch, { intervention: "aid" })), nums, "a cast never sees it");
   const spent = JSON.stringify(ch.trackers.panel), again = JSON.stringify(ch);
   same(Engine.intervene(ch, "nudge"), { ok: false, why: "Your Nudge is still waiting. Mark it used first." });
