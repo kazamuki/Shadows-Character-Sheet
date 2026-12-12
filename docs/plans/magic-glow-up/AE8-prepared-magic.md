@@ -5,8 +5,10 @@ works out a spell's TN and TH", "a modifier is data, never code"), its AE8 row a
 "One free hour of Enchantment ritual time" and Blood's "+1 charge on Once-Living and Inorganic Durable Talismans", both
 "read by AE8").
 
-**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE5b's reviewer). **Not approved.** AEQ63–AEQ72 are
-open (§4).
+**Status:** drafted 2026-12-11 by Claude (Opus), as orchestrator (AE5b's reviewer). Ken answered AEQ63–AEQ72 on
+2026-12-11, in the conductor session: "Defaults, AEQ65 flagged". Every question takes its default, and **AEQ65 is
+"Ask Deighton"**: Book's free hour counts inside the cap as a stub, and **FN opens** on it (§3's FN block, built as
+written). **Approved by Ken 2026-12-11**, in the conductor session.
 **Branch:** the builder's own, cut from `main`.
 **Runs ahead of the plan's order.** The plan says "AE8 last". AE6 waits on Ken's potency table and AE7 on the book, so
 Ken picked AE8 now ("AE8 now (Recommended)", 2026-12-11). Its code prerequisites, AE2 and AE5, are built.
@@ -152,8 +154,8 @@ Done when:
 - **Character schema:** no move. Nothing new is stored (AEQ64's default). If Ken takes AEQ64's alternative, this order
   goes back for a rework: it would need a schema bump and its own `migrate()` step.
 - **Table and pack schemas:** no move.
-- **Decision:** one, **N**. **No flag** unless Ken answers AEQ65 "Ask Deighton", which opens **FN** on Book's free hour
-  (§3 has its row, ready).
+- **Decision:** one, **N**. **Flag FN** opens on Book's free hour: Ken answered AEQ65 "Ask Deighton" (§3 has its row).
+  Take the next free F-number on `main` when built.
 - **Wishes:** the build files **W189**, Talismans you make go into Gear (AEQ64's alternative, with recharging by TOL
   and Nudge's "Recharge a Talisman fully"), and **W190**, the Tremor Aberration's −1 die on a prepared pool (§7). Take
   the next free numbers on `main` if these are gone.
