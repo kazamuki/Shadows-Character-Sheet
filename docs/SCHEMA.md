@@ -6440,7 +6440,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Mastery below a prepared floor (AEQ67): "a minimum TH of 2".
      - **Replaces:** Decision 339 in part (Mastery's floor; Charging and the Soul are live only) and 340 in part (the pool and Hold follow the form). Extends 136 and 342.
      - **Revisit if:** AE7 moves Alchemy's TH or floor, the book prints foci that add time or charges, or made Talismans go in Gear (W189).
-     - **Built:** app 0.98.0, game data 0.66, no schema move, PR #…, log 2026-12-12.
+     - **Built:** app 0.98.0, game data 0.66, no schema move, PR #477, log 2026-12-12.
 
 ## 5. Open Flags
 
