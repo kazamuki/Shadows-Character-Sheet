@@ -130,7 +130,8 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 - **There is no table for improvised TN and TH.** The book says potency raises TN and Glyphs raise TH. But Known
   spells keep TN by tier and show potency as TH, so an improvised Fireball would come out TN 10, TH 1, against the
   book's TN 8, TH 3, and formalize in 10 casts instead of 30. AE6 tries tier-from-potency with the team (Ken,
-  2026-12-10).
+  2026-12-10). Ken, 2026-12-11, re-read 0480:440 (potency → TN, Glyphs → TH) and kept the plan's tier-from-potency
+  plus 1 TH per extra Glyph. The book's line is what should move, since its own Known spells keep TN by tier.
 - **WILL's limit on improvising has no number** ("cannot exceed the ceiling set by their WILL"). AE6's default is
   TH ≤ WILL, for the team to confirm.
 - **The checklist's Cascade fix rests on a case that can't happen.** A Rupture 1 can't start a Cascade: casting
