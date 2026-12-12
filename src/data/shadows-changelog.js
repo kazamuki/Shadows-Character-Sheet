@@ -2,10 +2,11 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.97.0",
+    "version": "0.97.1",
     "date": null,
     "intro": [],
     "items": [
+      "**A waiting Nudge no longer unfolds your untrained Combat skills.** Main keeps \"Show N untrained\" the way it was; the +3 still shows in each row's Check.",
       "**Ask your patron.** A Bound Arcanist can spend TOL on Cosmic Intervention from Trackers or the TOL card: pick one, see what it costs, and Apply. Aid's +3 Hits can join a cast, and Nudge's +3 waits on your Skill checks and attacks until you mark it used. Past zero, the sheet tells you how to roll the Cascade.",
       "**How magic found you.** A new Arcanist chooses an Origin, Book, Blood or Bound, and the sheet counts what it changes: your starting spells, an Improvised spell's Threshold, and what Mastery costs. An Arcanist made before this can choose theirs once, on the Character tab. A spell of your own whose Threshold is past your pool now says **Beyond your pool**, as the book's spells do.",
       "**Your own gear can change your casting.** Write in a charm or a focus on Loadout, say what it lowers or adds and for which spells, and while it's in use your spells read it. The book has no casting gear yet, so what it does is your table's call.",

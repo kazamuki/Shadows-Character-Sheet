@@ -952,3 +952,23 @@ test("AE1: + Improvise a spell and the Edit tick set the stage", () => {
   assert.deepEqual(app.errors, []);
 });
 const progText2 = (app, i) => { const el = ownLines(app)[i].querySelector(".sp-prog"); return el ? lineText(el) : null; };
+
+test("Decision 343: a waiting Nudge is on every row and does not unfold the untrained Combat skills", () => {
+  const ids = combatIds();
+  const make = waiting => {
+    const ch = trainSome(lockedCharacter(), [ids[0]]);
+    ch.archetypeChoices.disciplines = { evocation: 2 }; ch.archetypeChoices.origin = "bound";
+    if (waiting) ch.trackers.interventions = [{ id: "nudge" }];
+    return ch;
+  };
+  const n = app => Number(/Show (\d+) untrained/.exec(foldBtn(app).textContent)[1]);
+  const plain = openSheet(make(false), "main"), plainN = n(plain);
+  const ch = make(true);
+  assert.ok(Engine.skillLine(ch, ids[1]).breakdown.traitParts.some(p => p.name === "Nudge"), "the probe: Nudge is waiting on an untrained row");
+  const app = openSheet(ch, "main");
+  assert.equal(n(app), plainN, "a waiting Nudge unfolded the untrained rows");
+  assert.deepEqual(shownIds(app), shownIds(plain));
+  const row = id => mainRows(app).find(r => rowId(r) === id);
+  assert.match(row(ids[0]).textContent, /\+3 Nudge/, "a shown row lost its chip");
+  assert.match(row(ids[1]).querySelector(".bd").textContent, /\+3 Nudge/, "a folded row lost its chip");
+});
