@@ -4440,7 +4440,7 @@ function openAskPatron(o){
 // `pick` is a Grimoire row's index, or null for Something else (typed TN and TH); `menu` is a panel opened from the TOL
 // popover, which lets the player choose the spell.
 const freshCast = (ch, o) => ({ owner: ch, pick: o.pick==null ? null : o.pick, menu: !!o.menu, returnTo: o.returnTo || "", charged:"0", soul:"",
-  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", intervention:"", kept:false });
+  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", intervention:"", form:"", extra:"0", material:"", kept:false });
 const castDirty = (ch, st) => { const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }));
   return strip(st)!==strip(freshCast(ch, { pick:st.pick, menu:st.menu, returnTo:st.returnTo })); };
 const castLineName = (ch, i) => { const g = Engine.grimoire(ch), l = g.lines[i], col = (g.panel.columns||[])[0];
@@ -4456,9 +4456,27 @@ function castSourceName(st){
     return x.from;
   };
 }
+// AE8 (Decision 344): the forms the draft's spell can be made in, and which one it is in now. A live cast is `chosen.live`
+// (or no forms at all, an own row), and is drawn and worked as it always was. `choice` is a Form to pick from (some prepared
+// form is open to this caster), `line` a spell that exists in one prepared form only, which the panel says instead.
+function castFormInfo(ch, st){
+  const forms = Engine.preparedForms(ch, st.pick!=null ? { index: st.pick } : st.menu ? {} : null);
+  if (!forms || !forms.length) return { forms:null, chosen:null, prep:false, choice:false, line:false };
+  const chosen = forms.find(f=>f.id===st.form) || forms.find(f=>f.live) || forms[0], prep = !chosen.live;
+  const choice = forms.length>1 && forms.some(f=>!f.live && f.can);
+  return { forms, chosen, prep, choice, line: !choice && forms.length===1 && prep };
+}
+const castMade = fi => fi.prep ? fi.chosen : null;
+// "Inscribe Firebolt", "Make Firebolt", "Cast Firebolt"; the menu's panel stays "Cast a spell" (AEQ63).
+function castTitle(ch, st){
+  if (st.menu) return "Cast a spell";
+  const f = castFormInfo(ch, st);
+  return `${(f.prep && f.chosen.verb) || "Cast"} ${castLineName(ch, st.pick)}`;
+}
 // What the panel works from, for the draft as it stands: the ref and the context are the reader's.
 function castParts(ch, st){
-  const ctx = { charged: Number(st.charged)||0, soul: st.soul };
+  const fi = castFormInfo(ch, st);
+  const ctx = fi.prep ? { form: fi.chosen.id, extraTime: Number(st.extra)||0 } : { charged: Number(st.charged)||0, soul: st.soul };
   if (st.intervention) ctx.intervention = st.intervention;   // Decision 343: Aid, asked for in this cast
   const ref = st.pick!=null ? { index: st.pick } : { tn: st.tn, th: st.th, stage: "improvised" };
   const numbers = Engine.spellNumbers(ch, ref, ctx), blank = st.hits==="" || st.duds==="";
@@ -4467,7 +4485,8 @@ function castParts(ch, st){
   const line = st.pick!=null ? Engine.grimoire(ch).lines[st.pick] : null;
   const holdOn = st.hold!==false;
   const tried = !blank && sc.ok ? Engine.applyCast(clone(ch), ref, ctx, roll, { hold: holdOn }) : null, dry = tried && tried.ok ? tried : null;
-  return { ctx, ref, numbers, roll, sc, blank, line, holdOn, dry, tnNow: numbers ? numbers.tn : null, need: numbers ? numbers.th : null };
+  return { ctx, ref, numbers, roll, sc, blank, line, holdOn, dry, tnNow: numbers ? numbers.tn : null, need: numbers ? numbers.th : null,
+           fi, refused: fi.prep && !fi.chosen.can ? fi.chosen.why : "" };
 }
 // The Activity Log's line and the toast's: the outcome and what it moved, in the order it was written.
 function castLabel(ch, st, c){
@@ -4479,7 +4498,32 @@ function castLabel(ch, st, c){
   const was = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
   if (d.count && was && d.count.casts!==was.casts) parts.push(`${d.count.casts} of ${d.count.goal}`);
   if (d.held) parts.push("held");
-  return `${d.name}: ${parts.join(" · ")}`;
+  const made = castMade(c.fi);
+  return `${d.name}${made && made.noun ? ` ${made.noun}` : ""}: ${parts.join(" · ")}`;
+}
+// AE8: what a Talisman or an Artifact came to, in the data's words: its charges by material, a Degradable batch, the X it
+// stores, what a Rupture does to the object, when to try again. "" for a live cast and for anything the data can't say.
+function castMadeHtml(ch, st, c){
+  if (!c.fi.prep || !c.sc.ok) return "";
+  const P = (D.spellcraftRules||{}).prepared || {}, f = c.fi.chosen, sc = c.sc, noun = f.noun || "It";
+  const noMaterial = typeof (P.destroyedText||{})[f.id]==="string";
+  const mat = noMaterial ? null : (D.enchantmentMaterialCategories||[]).find(m=>m.id===st.material);
+  let t = "";
+  if (sc.outcome==="fizzle") t = String(P.fizzleText||"").replace("{unit}", f.unit ? f.unit.one : "");
+  else if (sc.outcome==="rupture" || sc.outcome==="cascade") t = noMaterial ? P.destroyedText[f.id] : mat ? mat.onRupture : "";
+  else if (noMaterial) t = P.artifactText || "";
+  else if (!mat) t = "Pick the material to see its charges.";
+  else {
+    const y = Engine.talismanYield(ch, { material: mat.id, tier: c.line && c.line.tierId, x: sc.x });
+    if (y && y.batch){
+      const n = y.batch.count, pl = (k, w) => `${k} ${w}${k===1?"":"s"}`;
+      t = `${pl(n, noun)}, ${pl(y.charges, "charge")} each: ${y.batch.parts.map((p, i)=>i ? `+${p.amount} for the ${p.from}` : `${p.from} ${p.amount}`).join(", ")}.`;
+    } else if (y){
+      t = `The ${noun} holds ${y.charges} charge${y.charges===1?"":"s"}: ${y.parts.map((p, i)=>i ? `${p.from} +${p.amount}` : `${p.from} ${p.amount}`).join(", ")}.`
+        + (y.keepsX ? ` It releases at ${y.keepsX}x every time.` : "");
+    }
+  }
+  return t ? `<p data-castmade>${esc(t)}</p>` : "";
 }
 // Decision 343: one tick for each intervention that adds Hits to a cast (Aid). It's the player's own sheet only, and a draft
 // keeps it ticked when the reader refuses, so the player sees why instead of a dead control.
@@ -4493,7 +4537,7 @@ function castAidRows(ch, st){
   }).join("");
 }
 function castBodyHtml(ch, st){
-  const c = castParts(ch, st), n = c.numbers, sc = c.sc, pool = Engine.castingPool(ch), g = Engine.grimoire(ch);
+  const c = castParts(ch, st), n = c.numbers, sc = c.sc, fi = c.fi, pool = Engine.castingPool(ch, fi.prep ? fi.chosen.id : undefined), g = Engine.grimoire(ch);
   const opt = (v, l, sel) => `<option value="${esc(v)}"${sel?" selected":""}>${esc(l)}</option>`;
   const field = (label, inner) => `<label class="field"><span>${label}</span>${inner}</label>`;
   const num = (k, label) => field(label, `<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-cast="${k}" value="${esc(st[k])}">`);
@@ -4503,11 +4547,26 @@ function castBodyHtml(ch, st){
     h += `<div class="hitrow">${field("Spell", `<select data-cast="pick">${opt("", "Something else", st.pick==null)}${rows.map(l=>opt(String(l.index), castLineName(ch, l.index), st.pick===l.index)).join("")}</select>`)}</div>`;
     if (st.pick==null) h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
   }
+  // AE8: the Form, and a prepared form's Extra time and Material. A form you have no rank in says so and stops there.
+  if (fi.choice) h += `<div class="hitrow">${field("Form", `<select data-cast="form">${fi.forms.map(f=>opt(f.id, f.live ? `Cast it now (${f.name})` : `${/^[aeiou]/i.test(f.noun) ? "An" : "A"} ${f.noun || f.name} (${f.name})${f.can ? "" : ": no rank yet"}`, f.id===fi.chosen.id)).join("")}</select>`)}</div>`;
+  else if (fi.line) h += `<p class="sub" data-castform>${esc(`${fi.chosen.name} only${fi.chosen.minTime ? ` · ${fi.chosen.minTime}` : ""}`)}</p>`;
+  if (c.refused) return h + `<p class="hitnote" data-castrefuse>${esc(c.refused)}</p>`;
+  if (fi.prep){
+    const f = fi.chosen, t = n && n.time, free = t ? t.freeCounted : 0, most = Math.max(0, f.cap - free), unit = f.unit || {}, P = (D.spellcraftRules||{}).prepared || {};
+    const sel = Math.min(Number(st.extra)||0, most), noMaterial = typeof (P.destroyedText||{})[f.id]==="string";
+    h += `<div class="hitrow">${field("Extra time", `<select data-cast="extra">${Array.from({ length: most+1 }, (_, i)=>opt(String(i), i===0 ? "None" : `${i} extra ${i===1 ? unit.one : unit.many}`, i===sel)).join("")}</select>`)}`
+      + (noMaterial ? "" : field("Material", `<select data-cast="material">${opt("", "Not yet picked", !st.material)}${(D.enchantmentMaterialCategories||[]).map(m=>opt(m.id, m.name, st.material===m.id)).join("")}</select>`)) + `</div>`;
+    const free1 = n && n.sources.find(x=>x.kind==="freeTime");
+    const said = [f.minTime ? `Minimum ${f.minTime}.` : "",
+      free1 ? `${free1.from}'s free ${unit.one} counts toward your ${f.name} rank's −${f.cap}.` : "",
+      f.cap>0 && sel>=most ? `Your ${f.name} rank caps it at −${f.cap}.` : ""].filter(Boolean);
+    if (said.length) h += `<p class="sub" data-castextra>${esc(said.join(" "))}</p>`;
+  }
   if (n && (c.tnNow!=null || c.need!=null)) h += `<p class="cast-roll" data-castroll>${esc([pool ? (pool.rolls>0 ? `Roll ${pool.rolls}d10` : "No dice left") : "", `TN ${c.tnNow==null?"—":c.tnNow}`, `need ${c.need==null?"—":c.need}`].filter(Boolean).join(" · "))}</p>`;
   const lines = spellNumbersLines(n, castSourceName(st), st.pick==null || (c.line && c.line.custom) ? "yours" : "book");
   if (lines.length) h += `<p class="spell-nums sub" data-castnums>${lines.map(esc).join("<br>")}</p>`;
   const asks = castAidRows(ch, st);
-  h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
+  if (!fi.prep) h += `<div class="hitrow">${field("Charged", `<select data-cast="charged">${Array.from({ length: (((D.spellcraftRules||{}).charging||{}).maxTurns||0)+1 }, (_, i)=>opt(String(i), i===0 ? "Not charged" : `${i} turn${i===1?"":"s"}`, String(i)===String(st.charged))).join("")}</select>`)}
     ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
   if (!(n && c.need===0)) h += asks;
   // A TH of 0 simply works: nothing to roll, nothing to write (Decision 340).
@@ -4523,7 +4582,7 @@ function castBodyHtml(ch, st){
     else if (sc.outcome==="fizzle") out = `Net ${sc.net} against TH ${c.need}: <b>Fizzle</b>. Nothing happens, and nothing is owed.`;
     else if (sc.outcome==="overflow") out = `Net ${sc.net} against TH ${c.need}: <b>Overflow, ${sc.x}x</b>`;
     else out = `Net ${sc.net} against TH ${c.need}: <b>Manifest${sc.x ? `, ${sc.x}x` : ""}</b>${sc.x ? ` from the 10${sc.tens===1?"":"s"}` : ""}`;
-    h += `<div class="hitresult" data-castout="${sc.outcome}" aria-live="polite"><p>${out}</p>`;
+    h += `<div class="hitresult" data-castout="${sc.outcome}" aria-live="polite"><p>${out}</p>${castMadeHtml(ch, st, c)}`;
     if (sc.note) h += `<p class="hitnote" data-castnote>${esc(sc.note)}</p>`;
     const ovl = sc.outcome==="overflow" ? spellOverflowItems(c.line) : "";
     if (ovl) h += `<ul class="overflow" data-castoverflow>${ovl}</ul>`;
@@ -4533,7 +4592,7 @@ function castBodyHtml(ch, st){
       h += `<p data-castcount>${d.countNote ? esc(d.countNote) : d.count.casts===f.casts ? `${esc(nm)}: stays at ${f.casts} of ${f.goal}` : `${esc(nm)}: ${d.count.casts} of ${f.goal} after this`}</p>`;
     }
     h += `</div>`;
-    if (worked && c.line && c.line.hold){
+    if (worked && c.line && c.line.hold && !fi.prep){
       const k = c.line.hold;
       if (k.state==="free") h += `<label class="check"><input type="checkbox" data-cast="hold"${k.ok && c.holdOn ? " checked" : ""}${k.ok ? "" : " disabled"}> Hold it</label>${k.ok ? "" : `<span class="why" data-holdwhy>${esc(k.why)}</span>`}`;
       else h += `<p class="sub" data-holdwhy>${esc(k.state==="held" ? "You're holding it already." : k.why)}</p>`;
@@ -4543,13 +4602,13 @@ function castBodyHtml(ch, st){
 }
 function castFootHtml(ch, st){
   const c = castParts(ch, st), cs = Engine.casting(ch);
-  if (cs && c.numbers && c.need===0) return `<button class="btn" data-castcancel="1">Cancel</button><button class="btn primary" data-castapply="1">Done</button>`;
-  const pending = !cs ? "This sheet keeps no Grimoire to cast from." : !cs.can ? cs.why
+  if (cs && c.numbers && c.need===0 && !c.refused) return `<button class="btn" data-castcancel="1">Cancel</button><button class="btn primary" data-castapply="1">Done</button>`;
+  const pending = !cs ? "This sheet keeps no Grimoire to cast from." : !cs.can ? cs.why : c.refused ? c.refused
     : c.numbers && c.need==null ? "Give it a TH to cast it."
     : c.sc.spend ? c.sc.why
     : c.blank ? "Type the Hits and Duds you rolled." : c.sc.ok ? "" : c.sc.why;
-  const done = !pending && c.dry && !c.dry.changed;
-  return `${pending?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
+  const done = !pending && c.dry && !c.dry.changed, say = pending && pending!==c.refused;   // a refusal is said once, in the body
+  return `${say?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
     <button class="btn" data-castcancel="1">Cancel</button>
     <button class="btn primary" data-castapply="1"${pending?" disabled":""}>${done?"Done":"Apply"}</button>`;
 }
@@ -4571,7 +4630,7 @@ function openCast(o){
   const reuse = S.cast && S.cast.owner===ch && S.cast.kept && S.cast.menu===!!o.menu && (o.menu || S.cast.pick===o.pick);
   if (!reuse) S.cast = freshCast(ch, o);
   const st = S.cast;
-  openModal({ title: st.menu ? "Cast a spell" : `Cast ${castLineName(ch, st.pick)}`, html: castBodyHtml(ch, st), foot: castFootHtml(ch, st),
+  openModal({ title: castTitle(ch, st), html: castBodyHtml(ch, st), foot: castFootHtml(ch, st),
     returnTo: st.returnTo || `[data-castopen="${st.pick}"]`,
     onClose: ()=>{ S.castCardOpen = null; if (S.cast && !castDirty(ch, S.cast)) S.cast = null; else if (S.cast) S.cast.kept = true; },
     bind: bindSpellCast });
@@ -4581,6 +4640,7 @@ function bindSpellCast(body, foot){
   const redraw = key => {
     if (!S.cast) return;
     body.innerHTML = castBodyHtml(ch, S.cast); foot.innerHTML = castFootHtml(ch, S.cast);
+    const title = document.getElementById("modal-title"); if (title) title.textContent = castTitle(ch, S.cast);
     bindSpellCast(body, foot);
     const again = key && body.querySelector(`[${key}]`);
     if (again){ again.focus(); try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){} }
@@ -4592,7 +4652,8 @@ function bindSpellCast(body, foot){
       if (numeric) el.value = el.value.replace(/[^0-9]/g, "");
       if (k==="hold") S.cast.hold = el.checked;
       else if (k==="intervention") S.cast.intervention = el.checked ? el.dataset.ivid : "";
-      else if (k==="pick"){ S.cast.pick = el.value==="" ? null : Number(el.value); S.cast.hold = null; }
+      else if (k==="pick"){ S.cast.pick = el.value==="" ? null : Number(el.value); S.cast.hold = null; S.cast.form = ""; S.cast.extra = "0"; S.cast.material = ""; }
+      else if (k==="form"){ S.cast.form = el.value; S.cast.extra = "0"; }
       else S.cast[k] = el.value;
       redraw(`data-cast="${k}"`);
     };

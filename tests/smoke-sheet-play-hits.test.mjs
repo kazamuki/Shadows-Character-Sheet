@@ -2387,3 +2387,137 @@ test("AE5b: an orphan waiting entry is drawn, escaped, and clearable", () => {
   assert.deepEqual(activeChar(app).trackers.interventions, []);
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE8 (Decision 344): Enchantment and Alchemy are made from the cast panel ──────────────────────────
+
+const ae8Fixture = (rows, disc, origin, left = 3) => {
+  const ch = castFixture(rows, left);
+  ch.archetypeChoices.disciplines = { evocation: 2, ...disc };
+  if (origin) ch.archetypeChoices.origin = origin;
+  ch.trackers.adjustments = [];
+  ch.trackers.adjustments = [{ target: "TOL", amount: 3 - Engine.derived(ch).TOL, note: "fixture" }];
+  return ch;
+};
+
+test("AE8: Inscribe a Talisman: the form, extra time, the pool and a Rupture with one Undo", () => {
+  const app = openSheet(ae8Fixture(["firebolt"], { enchantment: 2 }, "blood"), "character");
+  app.click('[data-castopen="0"]');
+  assert.match(app.$("#modal-title").textContent, /Cast Firebolt/);
+  assert.deepEqual([...app.$$('#modal [data-cast="form"] option')].map(o => o.textContent), ["Cast it now (Evocation)", "A Talisman (Enchantment)", "An Artifact (Alchemy): no rank yet"]);
+  assert.equal(app.$('#modal [data-cast="form"]').value, "evocation", "Evocation is the default");
+  setCast(app, "form", "enchantment");
+  assert.match(app.$("#modal-title").textContent, /Inscribe Firebolt/);
+  assert.equal(app.$('#modal [data-cast="charged"]'), null, "Charged is gone");
+  assert.equal(app.$('#modal [data-cast="soul"]'), null, "Target is gone");
+  assert.match(app.$("[data-castroll]").textContent, /Roll 5d10 · TN 8 · need 4/);
+  assert.match(app.$("[data-castextra]").textContent, /Minimum 4 hours\./);
+  assert.deepEqual([...app.$$('#modal [data-cast="extra"] option')].map(o => o.textContent), ["None", "1 extra hour", "2 extra hours"]);
+  setCast(app, "extra", "2");
+  assert.match(app.$("[data-castroll]").textContent, /need 2/);
+  assert.match(app.$("[data-castnums]").textContent, /TH 2: book 4, 2 extra hours −2/);
+  assert.match(app.$("[data-castextra]").textContent, /Your Enchantment rank caps it at −2\./);
+  setCast(app, "material", "once-living");
+  setCast(app, "hits", "2"); setCast(app, "duds", "0");
+  assert.equal(app.$("[data-castout]").dataset.castout, "manifest");
+  assert.equal(app.$("[data-castmade]").textContent, "The Talisman holds 4 charges: Once-Living 3, Blood +1.");
+  assert.equal(app.$("#modal [data-castapply]").textContent.trim(), "Done");
+  const audit = castOf(app).audit.length;
+  app.click("#modal [data-castapply]");
+  assert.equal(app.$("#modal").open, false);
+  assert.equal(castOf(app).audit.length, audit, "a Manifest writes nothing (AEQ29)");
+  assert.equal(spentOf(app), 0);
+  // A Rupture, the second time
+  app.click('[data-castopen="0"]');
+  setCast(app, "form", "enchantment"); setCast(app, "extra", "2"); setCast(app, "material", "once-living");
+  setCast(app, "hits", "1"); setCast(app, "duds", "3");
+  assert.match(app.$("[data-castout]").textContent, /Rupture 2/);
+  assert.equal(app.$("[data-castmade]").textContent, D.enchantmentMaterialCategories.find(m => m.id === "once-living").onRupture);
+  app.click("#modal [data-castapply]");
+  assert.equal(spentOf(app), 2);
+  assert.equal(castOf(app).audit.at(-1).label, "Firebolt Talisman: Rupture 2 · TOL −2");
+  app.click("[data-toastundo]");
+  assert.equal(spentOf(app), 0, "one Undo");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE8: an Enchantment-only spell is made, never cast live", () => {
+  const app = openSheet(ae8Fixture(["everlight"], { enchantment: 2 }), "character");
+  app.click('[data-castopen="0"]');
+  assert.equal(app.$("[data-castform]").textContent, "Enchantment only · 3 hours");
+  for (const k of ["form", "charged", "soul", "hold"]) assert.equal(app.$(`#modal [data-cast="${k}"]`), null, `no ${k} control`);
+  assert.match(app.$("[data-castroll]").textContent, /Roll 5d10/);
+  assert.match(app.$("#modal-title").textContent, /Inscribe Everlight/);
+  setCast(app, "hits", "3"); setCast(app, "duds", "0");
+  assert.match(app.$("[data-castmade]").textContent, /Pick the material to see its charges\./);
+  assert.deepEqual(app.errors, []);
+  const none = openSheet(ae8Fixture(["everlight"], {}), "character");
+  none.click('[data-castopen="0"]');
+  assert.match(none.$("[data-castrefuse]").textContent, /Everlight is made with Enchantment, and you have no rank in it\./);
+  assert.equal(none.$("#modal [data-castapply]").disabled, true);
+  assert.equal(none.$("#modal").textContent.split("you have no rank in it").length - 1, 1, "the refusal is said once, not again in the foot");
+  assert.equal(none.$("[data-castroll]"), null, "no pool of Evocation's to offer");
+  assert.deepEqual(none.errors, []);
+});
+
+test("AE8: a live cast is what it was", () => {
+  const live = openSheet(ae8Fixture(["firebolt"], {}), "character");
+  live.click('[data-castopen="0"]');
+  assert.equal(live.$('#modal [data-cast="form"]'), null, "no prepared rank, no Form");
+  for (const k of ["charged", "soul"]) assert.ok(live.$(`#modal [data-cast="${k}"]`), `${k} is drawn`);
+  assert.match(live.$("#modal-title").textContent, /Cast Firebolt/);
+  const both = openSheet(ae8Fixture(["firebolt"], { enchantment: 2 }), "character");
+  both.click('[data-castopen="0"]');
+  assert.equal(both.$('#modal [data-cast="form"]').selectedOptions[0].textContent, "Cast it now (Evocation)");
+  assert.match(both.$("[data-castroll]").textContent, /Roll 3d10 · TN 8 · need 2/);
+  for (const k of ["charged", "soul"]) assert.ok(both.$(`#modal [data-cast="${k}"]`), `${k} is drawn`);
+  assert.equal(both.$('#modal [data-cast="extra"]'), null);
+  assert.deepEqual([live.errors, both.errors], [[], []]);
+});
+
+test("AE8: Something else makes an Artifact", () => {
+  const app = openSheet(ae8Fixture([], { enchantment: 3, alchemy: 1 }), "main");
+  app.click('#main [data-vpop="tol"]'); app.click("[data-popcast]");
+  assert.match(app.$("#modal-title").textContent, /Cast a spell/);
+  setCast(app, "tn", "8"); setCast(app, "th", "7");
+  setCast(app, "form", "alchemy");
+  assert.match(app.$("#modal-title").textContent, /Cast a spell/, "the menu panel keeps its title");
+  assert.deepEqual([...app.$$('#modal [data-cast="extra"] option')].map(o => o.textContent), ["None", "1 extra day"]);
+  assert.equal(app.$('#modal [data-cast="material"]'), null, "an Artifact has no material");
+  setCast(app, "extra", "1");
+  assert.match(app.$("[data-castroll]").textContent, /Roll 4d10 · TN 8 · need 6/);
+  assert.match(app.$("[data-castextra]").textContent, /Your Alchemy rank caps it at −1\./);
+  setCast(app, "hits", "6"); setCast(app, "duds", "0"); setCast(app, "tens", "2");
+  assert.match(app.$("[data-castout]").textContent, /Manifest, 2x/);
+  assert.equal(app.$("[data-castmade]").textContent, D.spellcraftRules.prepared.artifactText);
+  assert.equal(app.$("#modal [data-castapply]").textContent.trim(), "Done");
+  const none = openSheet(ae8Fixture([], {}), "main");
+  none.click('#main [data-vpop="tol"]'); none.click("[data-popcast]");
+  assert.equal(none.$('#modal [data-cast="form"]'), null, "no prepared rank, no Form");
+  assert.deepEqual([app.errors, none.errors], [[], []]);
+});
+
+test("AE8: no maintainer note reaches the panel, and Book's open question shows its player note", () => {
+  const bad = /\bF\d{1,3}\b|\bAEQ\d|TBD|preparedTime|talismanCharges|flagNote|once-living|inorganic-durable|\bundefined\b|\[object/;
+  const book = openSheet(ae8Fixture(["firebolt"], { enchantment: 2 }, "book"), "character");
+  const page = book.$("#main").textContent;
+  assert.match(page, /Whether the free hour counts toward your rank's limit is still being settled\./);
+  assert.doesNotMatch(page, bad);
+  book.click('[data-castopen="0"]');
+  setCast(book, "form", "enchantment");
+  assert.match(book.$("[data-castextra]").textContent, /Book's free hour counts toward your Enchantment rank's −2\./);
+  assert.match(book.$("[data-castnums]").textContent, /TH 3: book 4, Book −1/);
+  for (const material of ["", "degradable", "once-living", "inorganic-durable"]) for (const [h, d] of [["4", "0"], ["1", "0"], ["0", "1"], ["0", "2"], ["0", "4"]]) {
+    setCast(book, "material", material); setCast(book, "hits", h); setCast(book, "duds", d);
+    assert.doesNotMatch(book.$("#modal").textContent, bad, `material ${material || "none"}, ${h} Hits ${d} Duds`);
+  }
+  assert.deepEqual(book.errors, []);
+});
+
+test("AE8: a Mastered prepared form held at its floor says so once", () => {
+  const app = openSheet(ae8Fixture([{ spellId: "everlight", stage: "mastered", notes: "" }], { enchantment: 2 }), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "extra", "2");
+  const t = app.$("[data-castnums]").textContent;
+  assert.equal((t.match(/held at 2/g) || []).length, 1, t);
+  assert.deepEqual(app.errors, []);
+});

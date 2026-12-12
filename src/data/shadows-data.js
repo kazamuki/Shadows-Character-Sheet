@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.65",
+    "gamedataVersion": "0.66",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -2511,9 +2511,9 @@ window.SHADOWS_DATA = {
             "description": "You learned magic the hard way. Forbidden texts, obsessive research, and years spent unraveling patterns most people never realize even exist. Somewhere in all of that, you stopped being a person who studies the Aether, and became a person who speaks to it. You arrive prepared. You've read more, catalogued more, and written down more than anyone else at the table. Your grimoire is not a working journal -- it is a body of work. That discipline follows you into ritual work. Your tidy script and precise inscription mean every Enchantment is more efficient. You accomplish the same as your colleagues and spend less of your night doing it. What you haven't done is Improvise. The formula is where your power lives, and when the situation falls outside anything you've studied, you're working without the thing you rely on most.",
             "startingSpells": 3,
             "masteryIpPerTH": 25,
-            "grants": [ { "type": "spellMod", "to": "th", "amount": 1, "stage": ["improvised"] } ],
+            "grants": [ { "type": "spellMod", "to": "th", "amount": 1, "stage": ["improvised"] }, { "type": "preparedTime", "discipline": ["enchantment"], "amount": 1 } ],
             "features": [
-              { "name": "Ritual work", "text": "Enchantment rituals gain 1 free hour of extended time." },
+              { "name": "Ritual work", "text": "Enchantment rituals gain 1 free hour of extended time.", "flagged": true, "flagNote": "F59: does Book's free hour count toward the Enchantment rank's cap on extended time, or come on top of it? The sheet counts it inside the cap (AEQ65) until Deighton rules.", "playerNote": "Whether the free hour counts toward your rank's limit is still being settled. The sheet counts it inside the limit." },
               { "name": "Between the Lines", "text": "When copying from another Arcanist's grimoire, make an immediate second attempt if the first Fizzles." }
             ]
           },
@@ -2525,7 +2525,7 @@ window.SHADOWS_DATA = {
             "description": "Magic has always been part of you, passed down from a distant relative and dormant until that first triggering event. The connection was there before you understood there was anything to understand. You did not learn the Aether, you noticed it. In chaos, under pressure, when preparation has already failed and everyone else is reaching for Plan B, you are the one still moving. What you do in that moment is not something other Arcanists can replicate, and they know it. The same instinct shows up in ritual work, though it takes longer to notice. You do not inscribe more carefully than anyone else. You resonate with what you are working -- the wood, the bone, the crystal -- and the Aether settles deeper into it than it has any business doing. Your Talismans hold more than they should. Your grimoire is lighter than your colleagues', but no matter -- your instinctual comprehension of the Aether is all you need in the moment.",
             "startingSpells": -2,
             "masteryIpPerTH": 35,
-            "grants": [ { "type": "spellMod", "to": "th", "amount": -1, "stage": ["improvised"] } ],
+            "grants": [ { "type": "spellMod", "to": "th", "amount": -1, "stage": ["improvised"] }, { "type": "talismanCharges", "material": ["once-living", "inorganic-durable"], "amount": 1 } ],
             "features": [
               { "name": "Ritual work", "text": "+1 charge on Once-Living and Inorganic Durable Talismans." },
               { "name": "Feel the Flow", "text": "When an Improvised spell Overflows, you can choose the effect -- damage, targets, range, area, or duration." }
@@ -6256,6 +6256,9 @@ window.SHADOWS_DATA = {
      per Decision 11 the app never rolls dice and nothing here executes. The Arcanist's Origins
      (Book/Blood/Bound) are not here either: they sit on the Arcanist, under its `origin` block (Decision 342),
      and reach a spell through a `spellMod` grant, Mastery's price and the starting count.
+     `prepared` (Decision 344) is what the cast panel reads to make a Talisman or an Artifact: the forms that are made, not cast,
+     their time unit and verb, the Degradable batch and the outcome copy. Two more Origin grants are read with it: `preparedTime` (free
+     extended time on a form, Book's hour) and `talismanCharges` (extra charges by material, Blood's), each `{ type, discipline|material: [ids], amount }`.
      The book's own dashes become `--` and `-` here. Counterspell and Silence
      are kept although the 2026-09-24 book dropped them: Magic still describes
      Counterspell, the Wardbreaker rod casts it, and a Grimoire may hold either
@@ -6326,6 +6329,15 @@ window.SHADOWS_DATA = {
       "text": "Mastering a Known spell costs {n} IP × its TH, and takes 1 off its TH for good. A Mastered TH 1 spell needs no roll at all." },
     "forms": { "disciplines": ["evocation", "enchantment", "alchemy"],
       "text": "The same spell can exist as an Evocation, a Talisman or an Artifact: cast live, inscribed with Enchantment, or made permanent with Alchemy. A spell that lists its own disciplines exists only in those forms, at the Threshold and time the Enchantment table gives its tier." },
+    "prepared": {
+      "forms": ["enchantment", "alchemy"],
+      "unit": { "enchantment": { "one": "hour", "many": "hours" }, "alchemy": { "one": "day", "many": "days" } },
+      "made": { "enchantment": { "noun": "Talisman", "verb": "Inscribe" }, "alchemy": { "noun": "Artifact", "verb": "Make" } },
+      "batch": { "material": "degradable", "tier": "cantrip", "countFrom": "enchantment", "perX": 1 },
+      "fizzleText": "Nothing is corrupted. Try again after 1 {unit}.",
+      "destroyedText": { "alchemy": "An Alchemical Rupture destroys the object outright, whatever it was made of." },
+      "artifactText": "The Artifact holds. Its uses, and how long it rests between them, are set when it's designed, with your GM."
+    },
     "castingRequiresVoice": "Shaping Aether requires the caster's voice, not necessarily volume. Gagged, silenced, underwater, or in a vacuum, the Aether does not answer.",
     "progression": {
       "improvised": "No fixed formula. The Arcanist describes the intended effect in terms of available Glyphs; the GM sets TN and TH from complexity (roughly +1 TH per Glyph chained) and determines any Overflow. Cannot exceed the ceiling set by WILL.",

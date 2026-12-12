@@ -1118,9 +1118,24 @@ A Known spell you typed in yourself has no Master button: the IP journal keys Ma
 
 An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
 
+**W189 — Talismans you make go into Gear.** *Ken, with AE8's order (AEQ64's alternative), 2026-12-11 · 💡 · Rule or shape*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+AE8 says what a Talisman holds (its charges by material, Blood's +1) and writes nothing: the player writes it into Gear by hand. This is the rest: Apply adds a written-in Gear row with its charges, Use and Recharge work on it, recharging spends TOL (1 per charge, never below 0, 0480), Blood's +1 counts on a row you made and not one you bought, and Nudge's "Recharge a Talisman fully" has something to recharge. A character schema bump and a `migrate()` step; its own order's size.
+
+**W190 — The Tremor Aberration's −1 die on a prepared pool.** *Claude, from AE8's order, 2026-12-12 · 💡 · Rule or shape*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+Tremor says "−1 die on Enchantment and Alchemy rolls" and is description text today, with no grant. AE8's prepared pool (Evocation + the form's rank) doesn't take it. A grant that lowers a prepared pool by a die, read by `castingPool(ch, form)`, would. It needs a grant type of its own and a ruling on whether it stacks with a held spell's die.
+
+**W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
+
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W189.** Everything above is open. What was built is in
+- **Next free number: W192.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

@@ -14,6 +14,7 @@ import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { takeSnapshot } from "./ae4-snapshot.mjs";
 import { takeSnapshot as takeSnapshot5 } from "./ae5-snapshot.mjs";
+import { takeSnapshot as takeSnapshot8 } from "./ae8-snapshot.mjs";
 import { expectedGazetteer, readPlaces, readPowers, readEnvironments } from "./gazetteer-book.mjs";
 
 const { Engine, D } = loadEngine();
@@ -330,6 +331,7 @@ const MAPS = [/\.byPowerLevel$/, /^statRules\.(modifiers|raiseCost)$/, /^spells\
   /^appCopy\.statusLabel$/, // keyed by an archetype's `status`, read by statusLabel()
   /^skillRowText$/, // keyed by what a Skill's row says (a Take X, a die face, a light level), read by skillLine and attackNotes (Decision 233)
   /\.grants\[\]\.(shift|mod)$/, // a `visibility` row's maps, keyed by a light level's id, read by visShifts and visModText (Decision 237)
+  /^spellcraftRules\.prepared\.(unit|made|destroyedText)$/, // keyed by a prepared form's Discipline id, read by key in spellNumbers, preparedForms and the cast panel (Decision 344)
   /^spellcraftRules\.floors\.th\.byForm$/, // a form's own TH floor, keyed by Discipline id, read by key in spellNumbers (Decision 339)
   /^weaponModGlossary\[\]\.refusalText$/]; // keyed by a weapon category id, read by weaponModOptions (Decision 221)
 // Display and maintainer text by name. A key named like this has to hold text,
@@ -16862,4 +16864,284 @@ test("AE5b: a hostile file's interventions come out of migrate as plain entries"
   const m = Engine.migrate({ trackers: { interventions: [{ id: "nudge", "__proto__": { x: 1 }, evil: "<img src=x>" }, { id: "n".repeat(500) }, ...Array.from({ length: 40 }, (_, i) => ({ id: "k" + i }))] } });
   assert.ok(m.trackers.interventions.length <= 20);
   for (const e of m.trackers.interventions) { same(Object.keys(e), ["id"]); assert.ok(e.id.length <= 120); }
+});
+
+// ── AE8 (Decision 344): Enchantment and Alchemy are made from the cast panel ──────────────────────────
+// Characters are castFixture-style: Evocation 3 (bought 2 on a base of 1), the prepared Disciplines as given, TOL 3.
+const ae8 = {
+  ch(rows = [], disc = {}, origin, left = 3) {
+    const ch = ae2.ch(rows);
+    ch.archetypeChoices.disciplines = { evocation: 2, ...disc };
+    if (origin) ch.archetypeChoices.origin = origin;
+    const base = Engine.derived(ch).TOL;
+    ch.trackers.adjustments = [{ target: "TOL", amount: 3 - base, note: "fixture" }];
+    ch.trackers.panel["tol-spent"] = { value: 3 - left };
+    return ch;
+  },
+  num: (ch, ctx, ref = { index: 0 }) => Engine.spellNumbers(ch, ref, ctx),
+  row: (id, stage = "known") => ({ spellId: id, stage, notes: "" }),
+  // A trait that takes TH down one (any form), for the length of `fn`.
+  withFocus(fn) { return ae2.withMods([{ type: "spellMod", to: "th", amount: -1 }], [], fn); },
+  // The table's TH for a spell's tier in a form, read from the data.
+  table: (id, form) => Engine.spellForm(ae8.ch([id]), D.spells.find(s => s.id === id), form).th,
+  cap: rank => (D.enchantmentExtendedTime.reductionCapByRank[String(rank)] || 0),
+};
+
+test("AE8: extra time lowers a prepared form's TH, capped by its rank and held at its floor", () => {
+  const ch = ae8.ch(["firebolt", "everlight", "dart"], { enchantment: 2 }), th = (ctx, i = 0) => ae8.num(ch, ctx, { index: i });
+  assert.equal(Engine.disciplineRanks(ch).find(d => d.id === "enchantment").rank, 2);
+  const base = ae8.table("firebolt", "enchantment");
+  assert.equal(th({ form: "enchantment" }).th, base);
+  assert.ok(!("time" in th({ form: "enchantment" })), "no time key with nothing to say");
+  assert.equal(th({ form: "enchantment", extraTime: 1 }).th, base - 1);
+  const two = th({ form: "enchantment", extraTime: 2 });
+  assert.equal(two.th, base - 2);
+  assert.ok(two.sources.some(s => JSON.stringify(s) === JSON.stringify({ kind: "extraTime", on: "th", amount: -2, from: "2 extra hours" })));
+  const three = th({ form: "enchantment", extraTime: 3 });
+  assert.equal(three.th, base - 2, "the cap is the form's own rank");
+  assert.equal(three.time.paidCounted, 2);
+  assert.equal(three.time.cap, ae8.cap(2));
+  const ev = th({ form: "enchantment", extraTime: 2 }, 1);
+  assert.equal(ev.th, 2);
+  same(ev.floors, [{ on: "th", kind: "min", at: 2, by: 1 }]);
+  // Alchemy: its own rank caps it, never Enchantment's
+  const ch2 = ae8.ch(["firebolt", "dart"], { enchantment: 3, alchemy: 2 });
+  assert.equal(ae8.num(ch2, { form: "alchemy", extraTime: 2 }).th, ae8.table("firebolt", "alchemy") - 2);
+  assert.equal(ae8.num(ch2, { form: "alchemy", extraTime: 3 }).th, ae8.table("firebolt", "alchemy") - 2, "Alchemy 2 caps at 2, not Enchantment's 3");
+  const dart = ae8.num(ch2, { form: "alchemy", extraTime: 2 }, { index: 1 });
+  assert.equal(dart.th, D.spellcraftRules.floors.th.byForm.alchemy);
+  assert.equal(dart.floors.length, 1);
+  // A live cast ignores it
+  for (const c of [{ form: "evocation", extraTime: 2 }, { extraTime: 2 }]) {
+    const live = ae8.num(ch, c);
+    assert.equal(live.th, D.spells.find(s => s.id === "firebolt").th);
+    assert.ok(!live.sources.some(s => s.kind === "extraTime") && !("time" in live), "a live cast ignores extra time");
+  }
+  for (const bad of [-1, 1.5, "2", null, {}, undefined, NaN, Infinity]) same(th({ form: "enchantment", extraTime: bad }), th({ form: "enchantment" }), `extraTime ${String(bad)} reads as 0`);
+});
+
+test("AE8: Book's free hour fills the cap first", () => {
+  const book = (disc, ctx = { form: "enchantment" }, id = "firebolt") => ae8.num(ae8.ch([id], disc, "book"), ctx);
+  const base = ae8.table("firebolt", "enchantment");
+  const one = book({ enchantment: 1 });
+  assert.equal(one.th, base - 1);
+  assert.ok(one.sources.some(s => s.kind === "freeTime" && s.amount === -1 && s.from === "Book"));
+  assert.equal(book({ enchantment: 1 }, { form: "enchantment", extraTime: 1 }).th, base - 1, "the free hour filled Enchantment 1's cap (AEQ65)");
+  const filled = book({ enchantment: 1 }, { form: "enchantment", extraTime: 1 });
+  assert.equal(filled.time.freeCounted, 1);
+  assert.equal(filled.time.paidCounted, 0, "the paid hour found the cap already full");
+  assert.ok(filled.sources.some(s => s.kind === "freeTime") && !filled.sources.some(s => s.kind === "extraTime"), "the free hour is the source, not the paid one");
+  assert.equal(book({ enchantment: 2 }).th, base - 1);
+  assert.equal(book({ enchantment: 2 }, { form: "enchantment", extraTime: 1 }).th, base - 2);
+  assert.equal(book({ enchantment: 2 }, { form: "enchantment", extraTime: 2 }).th, base - 2, "free + paid stop at the cap");
+  const zero = book({});
+  assert.equal(zero.th, base, "no rank in the form: no reduction");
+  assert.ok(!zero.sources.some(s => s.kind === "freeTime"));
+  const alch = book({ enchantment: 3, alchemy: 3 }, { form: "alchemy" });
+  assert.ok(!alch.sources.some(s => s.kind === "freeTime"), "the grant names Enchantment");
+  for (const o of ["blood", "bound", undefined]) assert.ok(!ae8.num(ae8.ch(["firebolt"], { enchantment: 3 }, o), { form: "enchantment" }).sources.some(s => s.kind === "freeTime"), `${o}: no free hour`);
+  // The card (AEQ66): an Enchantment-only spell reads the free hour with no context at all
+  const line = Engine.grimoire(ae8.ch(["everlight"], { enchantment: 2 }, "book")).lines[0];
+  assert.equal(line.numbers.th, ae8.table("everlight", "enchantment") - 1);
+  assert.ok(line.numbers.sources.some(s => s.kind === "freeTime"));
+  assert.equal(Engine.grimoire(ae8.ch(["everlight"], { enchantment: 2 })).lines[0].numbers.th, ae8.table("everlight", "enchantment"));
+});
+
+test("AE8: Mastery never takes a prepared form below its floor", () => {
+  ae8.withFocus(() => {
+    const mk = (id, stage, disc, origin) => ae2.hold(ae8.ch([ae8.row(id, stage)], disc, origin));
+    assert.equal(ae8.num(mk("everlight", "mastered", { enchantment: 2 })).th, D.spellcraftRules.floors.th.byForm.enchantment, "a Mastered Everlight stays at 2 (it is 1 on main)");
+    assert.equal(ae8.num(mk("dart", "mastered", { enchantment: 2 }), { form: "evocation" }).th, 0, "a live cast keeps AEQ3");
+    assert.equal(ae8.num(mk("dart", "mastered", {})).th, 0);
+  });
+  const ch = ae8.ch([ae8.row("firebolt", "mastered")], { enchantment: 2 }, "book");
+  assert.equal(ae8.num(ch, { form: "enchantment", extraTime: 1 }).th, D.spellcraftRules.floors.th.byForm.enchantment);
+  // Held by extra time already, then by Mastery: one floor entry, not two
+  const held = ae8.num(ae8.ch([ae8.row("everlight", "mastered")], { enchantment: 2 }), { extraTime: 2 });
+  assert.equal(held.th, 2);
+  same(held.floors.filter(f => f.on === "th"), [{ on: "th", kind: "min", at: 2, by: 2 }]);
+  const bk = ae8.num(ae8.ch([ae8.row("everlight", "mastered")], { enchantment: 2 }, "book"), { extraTime: 1 });
+  assert.equal(bk.floors.filter(f => f.on === "th").length, 1);
+  const m = ae8.num(ae8.ch([ae8.row("firebolt", "mastered")], { enchantment: 2 }), { form: "enchantment" });
+  assert.equal(m.th, ae8.table("firebolt", "enchantment") - 1, "Mastery still lowers a prepared form above its floor");
+});
+
+test("AE8: a prepared roll reads the form's pool, and ignores Charging and the Soul", () => {
+  const ch = ae8.ch(["firebolt", "everlight"], { enchantment: 2 });
+  const live = JSON.parse(JSON.stringify(Engine.castingPool(ch)));
+  same(Object.keys(live), ["rank", "discipline", "text", "held", "rolls"], "today's object, key for key");
+  same(Engine.castingPool(ch, undefined), live);
+  same(Engine.castingPool(ch, null), live);
+  same(Engine.castingPool(ch, D.spellcraftRules.castingPool.discipline), live);
+  const p = Engine.castingPool(ch, "enchantment");
+  assert.equal(p.rolls, 5);
+  same(p.parts.map(x => x.rank), [3, 2]);
+  assert.equal(p.form, "enchantment");
+  assert.equal(Engine.castingPool(ch, "alchemy").needs, "Alchemy");
+  assert.equal(Engine.castingPool(ch, "nope"), null);
+  const sc = (hits, duds) => Engine.spellcraft(ch, ae8.num(ch, { form: "enchantment" }, { index: 1 }), { hits, duds, tens: 0 });
+  assert.equal(sc(3, 2).note, "");
+  assert.match(sc(4, 2).note, /your pool of 5/);
+  const f = ae8.num(ch, { form: "enchantment", charged: 3, soul: "unwilling" });
+  const plain = ae8.num(ch, { form: "enchantment" });
+  assert.equal(f.tn, plain.tn);
+  assert.equal(f.th, plain.th);
+  assert.ok(!f.sources.some(s => s.kind === "charging" || s.kind === "soul"));
+  assert.ok(ae8.num(ch, { form: "evocation", charged: 3 }).sources.some(s => s.kind === "charging"), "a live cast still charges");
+});
+
+test("AE8: what a Talisman holds", () => {
+  const blood = ae8.ch([], { enchantment: 2 }, "blood"), none = ae8.ch([], { enchantment: 2 });
+  const mat = id => D.enchantmentMaterialCategories.find(c => c.id === id);
+  const y = (ch, material, extra = {}) => Engine.talismanYield(ch, { material, tier: "standard", x: 0, ...extra });
+  const parts = r => r.parts.map(p => `${p.from} ${p.amount > 0 && p.from !== mat(r.material.id).name ? "+" : ""}${p.amount}`);
+  assert.equal(y(none, "once-living").charges, mat("once-living").charges);
+  same(parts(y(none, "once-living")), [`Once-Living ${mat("once-living").charges}`]);
+  assert.equal(y(blood, "once-living").charges, mat("once-living").charges + 1);
+  same(parts(y(blood, "once-living")), [`Once-Living ${mat("once-living").charges}`, "Blood +1"]);
+  assert.equal(y(blood, "inorganic-durable").charges, mat("inorganic-durable").charges + 1);
+  const deg = y(blood, "degradable");
+  assert.equal(deg.charges, mat("degradable").charges);
+  assert.equal(deg.parts.length, 1, "Blood's grant doesn't name Degradable");
+  assert.equal(deg.onRupture, mat("degradable").onRupture);
+  assert.equal(Engine.talismanYield(blood, { material: "degradable", tier: "cantrip", x: 0 }).batch.count, 2);
+  assert.equal(Engine.talismanYield(blood, { material: "degradable", tier: "cantrip", x: 1 }).batch.count, 3);
+  assert.equal(y(blood, "degradable").batch, null, "only a Cantrip batches");
+  assert.equal(y(none, "once-living", { x: 2 }).keepsX, 2);
+  assert.equal(y(none, "once-living").keepsX, 0);
+  for (const bad of ["nope", null, undefined, {}, 5, "__proto__"]) assert.equal(Engine.talismanYield(none, typeof bad === "object" ? bad : { material: bad }), null);
+  assert.equal(Engine.talismanYield(none, { material: "once-living", tier: "standard", x: "2" }).keepsX, 0, "junk x reads as 0");
+});
+
+test("AE8: the forms a spell offers", () => {
+  const ch = ae8.ch(["firebolt", "everlight", ae5.own()], { enchantment: 2 });
+  const ids = r => (r || []).map(f => f.id);
+  const fb = Engine.preparedForms(ch, { index: 0 });
+  same(ids(fb), D.spellcraftRules.forms.disciplines);
+  assert.equal(fb[0].live, true);
+  assert.equal(fb[0].can, true);
+  assert.equal(fb[1].can, true);
+  assert.equal(fb[2].can, false);
+  assert.equal(fb[2].why, "Firebolt is made with Alchemy, and you have no rank in it.");
+  assert.equal(fb[1].minTime, D.enchantmentTimeTable.find(r => r.tier === "standard").minTime.enchantment);
+  assert.equal(fb[1].cap, ae8.cap(2));
+  assert.equal(fb[0].minTime, null);
+  same(ids(Engine.preparedForms(ch, { index: 1 })), ["enchantment"]);
+  const juno = ae2.ch(["dart"]);   // Evocation 1: nothing prepared
+  assert.equal(Engine.disciplineRanks(juno).find(d => d.id === "evocation").rank, 1);
+  const dart = Engine.preparedForms(juno, { index: 0 });
+  assert.equal(dart[1].can, false);
+  assert.equal(dart[2].can, false);
+  assert.equal(Engine.preparedForms(ch, { index: 2 }), null, "an own row has no Form choice (AEQ71)");
+  assert.equal(Engine.preparedForms(ch, { index: 99 }), null);
+  const els = Engine.preparedForms(ch, {});
+  same(ids(els), D.spellcraftRules.forms.disciplines);
+  assert.ok(els.every(f => f.minTime === null));
+  assert.equal(els[2].why, "You have no rank in Alchemy.");
+  assert.equal(Engine.preparedForms(Engine.migrate({ identity: { archetype: "professional" } }), {}), null, "no Grimoire");
+  assert.equal(Engine.preparedForms(null, {}), null);
+  // A form you have no rank in is refused, and writes nothing
+  const e0 = ae8.ch(["everlight"], {});
+  const before = JSON.stringify(e0);
+  const r = Engine.applyCast(e0, { index: 0 }, {}, { hits: 0, duds: 2, tens: 0 });
+  assert.equal(r.ok, false);
+  assert.match(r.why, /Everlight is made with Enchantment, and you have no rank in it/);
+  assert.equal(JSON.stringify(e0), before);
+  const ok = Engine.applyCast(ae8.ch(["everlight"], { enchantment: 1 }), { index: 0 }, {}, { hits: 0, duds: 2, tens: 0 });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.degree, 2);
+});
+
+test("AE8: nothing a character with no Origin and no extra time shows has moved", () => {
+  const fx = JSON.parse(readFileSync(join(ROOT, "tests/ae8-snapshot.fixture.json"), "utf8"));
+  const now = takeSnapshot8(Engine, D);
+  assert.ok(now.idx.length > 40000 && now.idx.length === fx.idx.length, "the snapshot's shape moved: take it again on main");
+  const diff = [];
+  for (let i = 0; i < now.idx.length; i++) if (fx.pool[fx.idx[i]] !== now.pool[now.idx[i]]) diff.push(now.names[i]);
+  assert.deepEqual(diff.slice(0, 12), [], `${diff.length} of ${now.idx.length} results moved, from a fixture taken on main before AE8`);
+});
+
+test("AE8: the readers are total", () => {
+  const hostile = Engine.migrate({ identity: { archetype: "arcanist" }, archetypeChoices: { origin: { x: 1 }, disciplines: { enchantment: "x", alchemy: -4, evocation: 1e9 } }, panelData: { grimoire: [null, 5, { spellId: {} }, { spellId: "everlight" }] } });
+  const chars = [ae8.ch(["firebolt", "everlight"], { enchantment: 2 }, "book"), subject(), Engine.newCharacter(), Engine.migrate({}), Engine.migrate({ identity: { archetype: "vampire" } }),
+    Engine.migrate({ identity: { archetype: "arcanist" } }), hostile, {}, null, undefined, 5, "x"];
+  const forms = [undefined, null, "enchantment", "alchemy", "evocation", "nope", 7, {}, "__proto__"];
+  const refs = [undefined, null, {}, { index: 0 }, { index: 1 }, { index: 99 }, { index: -1 }, { index: 0.5 }, { spellId: "firebolt" }, { spellId: "nope" }, { tn: 8, th: 7 }, "x", 5];
+  const extras = [undefined, null, -1, 0, 1, 2, 1.5, "2", NaN, Infinity, {}, [], 1e9];
+  for (const c of chars) for (const r of refs) {
+    assert.doesNotThrow(() => Engine.preparedForms(c, r));
+    for (const f of forms) {
+      assert.doesNotThrow(() => Engine.castingPool(c, f));
+      for (const x of extras) assert.doesNotThrow(() => Engine.spellNumbers(c, r, { form: f, extraTime: x }));
+    }
+  }
+  for (const c of chars) for (const o of [undefined, null, {}, { material: "once-living" }, { material: "degradable", tier: "cantrip", x: 1 }, { material: "once-living", x: NaN }, { material: "__proto__" }, "x", 5, []])
+    assert.doesNotThrow(() => Engine.talismanYield(c, o));
+  assert.equal(Engine.castingPool(hostile, "enchantment") === null || typeof Engine.castingPool(hostile, "enchantment").rolls === "number", true);
+});
+
+test("AE8: a malformed grant is ignored", () => {
+  const book = ae5.opt("book"), blood = ae5.opt("blood"), keep = [book.grants, blood.grants];
+  const free = () => ae8.num(ae8.ch(["firebolt"], { enchantment: 3 }, "book"), { form: "enchantment" }).sources.some(s => s.kind === "freeTime");
+  const charges = () => Engine.talismanYield(ae8.ch([], { enchantment: 3 }, "blood"), { material: "once-living" }).charges;
+  const bad = [{ amount: 0 }, { amount: -1 }, { amount: "1" }, { amount: 1.5 }, { amount: null }, { discipline: [] }, { discipline: [1] }, { discipline: "enchantment" }, { discipline: undefined }, { extra: true }];
+  try {
+    assert.equal(free(), true);
+    assert.equal(charges(), D.enchantmentMaterialCategories.find(m => m.id === "once-living").charges + 1);
+    for (const b of bad) {
+      book.grants = [{ type: "preparedTime", discipline: ["enchantment"], amount: 1, ...b }];
+      assert.equal(free(), false, `preparedTime ${JSON.stringify(b)}`);
+      blood.grants = [{ type: "talismanCharges", material: ["once-living"], amount: 1, ...("discipline" in b ? { material: b.discipline } : b) }];
+      assert.equal(charges(), D.enchantmentMaterialCategories.find(m => m.id === "once-living").charges, `talismanCharges ${JSON.stringify(b)}`);
+    }
+  } finally { [book.grants, blood.grants] = keep; }
+});
+
+test("AE8: an Origin the data no longer holds gives no free hour and no charge, and shows no id", () => {
+  const ghost = ae8.ch(["firebolt"], { enchantment: 3 }, "no-such-origin");
+  const n = ae8.num(ghost, { form: "enchantment", extraTime: 1 });
+  assert.ok(!n.sources.some(s => s.kind === "freeTime"));
+  assert.equal(Engine.talismanYield(ghost, { material: "once-living" }).charges, D.enchantmentMaterialCategories.find(m => m.id === "once-living").charges);
+  assert.ok(!JSON.stringify([n.sources, Engine.talismanYield(ghost, { material: "once-living" }).parts]).includes("no-such-origin"));
+});
+
+test("AE8: no prepared form, material or Origin id is named in the code (Decision 135)", () => {
+  for (const file of ["src/engine/engine.js", ...readdirSync(join(ROOT, "src/ui")).map(f => `src/ui/${f}`)]) {
+    const src = readFileSync(join(ROOT, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    for (const id of ["degradable", "once-living", "inorganic-durable", "enchantment", "alchemy", "blood"]) assert.doesNotMatch(src, new RegExp(`["'\`]${id}["'\`]`), `${file} names "${id}"`);
+  }
+});
+
+test("AE8: the data's prepared block and the two grants are shaped", () => {
+  const P = D.spellcraftRules.prepared, forms = D.spellcraftRules.forms.disciplines;
+  assert.ok(P.forms.every(f => forms.includes(f) && f !== D.spellcraftRules.castingPool.discipline), "the prepared forms are forms, and none is the live one");
+  for (const f of P.forms) { assert.ok(P.unit[f].one && P.unit[f].many, `${f} has a unit`); assert.ok(P.made[f].noun && P.made[f].verb, `${f} has a noun and a verb`); assert.ok(f in D.spellcraftRules.floors.th.byForm, `${f} has a floor`); }
+  assert.ok(D.enchantmentMaterialCategories.some(m => m.id === P.batch.material), "the batch names a material");
+  assert.ok(D.spellTiers.some(t => t.id === P.batch.tier), "the batch names a tier");
+  assert.ok(P.forms.includes(P.batch.countFrom), "the batch counts from a prepared form's Discipline");
+  const ids = new Set(D.enchantmentMaterialCategories.map(m => m.id));
+  const book = ae5.opt("book"), blood = ae5.opt("blood");
+  same(book.grants.filter(g => g.type === "preparedTime").map(g => [g.discipline, g.amount]), [[["enchantment"], 1]]);
+  same(blood.grants.filter(g => g.type === "talismanCharges").map(g => [g.material, g.amount]), [[["once-living", "inorganic-durable"], 1]]);
+  for (const m of blood.grants.find(g => g.type === "talismanCharges").material) assert.ok(ids.has(m), `${m} is a material`);
+  assert.equal(ae5.opt("bound").grants.length, 0, "Bound has neither");
+  // Book's free hour is Book's text on 0411
+  const md = readFileSync(join(ROOT, "private/crb/0411_Arcanist.md"), "utf8");
+  assert.ok(md.includes("1 free hour of extended time") && md.includes("+1 charge on Once-Living and Inorganic Durable"), "0411 still says both");
+});
+
+test("AE8: Origin's grants don't reach any other reader", () => {
+  const plain = ae8.ch(["firebolt"], { enchantment: 2 }), withBook = ae8.ch(["firebolt"], { enchantment: 2 }, "book"), withBlood = ae8.ch(["firebolt"], { enchantment: 2 }, "blood");
+  for (const o of [withBook, withBlood]) {
+    for (const k of Object.keys(Engine.derived(plain))) assert.equal(JSON.stringify(Engine.derived(o)[k]), JSON.stringify(Engine.derived(plain)[k]), `derived ${k}`);
+    same(Engine.movement(o), Engine.movement(plain));
+  }
+  // "What it changes" doesn't say a grant it can't phrase (Decision 342)
+  for (const id of ["book", "blood"]) assert.ok(!Engine.originChanges(ae5.opt(id)).some(t => /prepared|talisman|charge|hour/i.test(t)), `${id}'s changes`);
+  // Blood's +1 is on what you make, never a catalog Talisman
+  const row = D.equipment.find(e => e.charges != null && e.material == null);
+  assert.ok(row, "the catalog holds a Talisman with charges");
+  const gear = o => { const c = ae8.ch(["firebolt"], { enchantment: 2 }, o); c.gear = [{ id: row.id, qty: 1, notes: "", inUse: true }]; return Engine.gearLine(c, 0); };
+  same(gear("blood"), gear("book"));
+  same(gear("blood"), gear(undefined));
 });

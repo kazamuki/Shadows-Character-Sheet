@@ -332,7 +332,7 @@ const Engine = (() => {
   // `derivedMod` (a cut or bonus to a derived stat), `statMax` (a cap on a Basic Stat) and `startingCredits` are
   // computed `grants` rows. They are read from grantSources()' six (held Advantages and Disadvantages, taken Majors,
   // the chosen specialization's options, the chosen Origin, held archetype powers), not grants()'s three. An Origin
-  // carries only `spellMod`s today, so it gives these nothing:
+  // carries `spellMod`s, `preparedTime` and `talismanCharges` (Decision 344), none of which these read, so it gives these nothing:
   // Arcane Fortitude is a specialization option. One entry per trait however many rows hold it, with the ranks
   // summed, so an amount counts once and a `perRank` counts its rank. They do NOT read a baseline trait, a starter
   // power or an Aberration (Decision 237): those only reach a Skill's row.
@@ -4653,11 +4653,31 @@ const Engine = (() => {
   // The one place a spell's TN, TH and bonus Hits are worked out. TN: the printed TN, plus each matching `spellMod`,
   // less Charging's turns, then held to the data's `floors.tn`. TH: the form's TH, plus each matching `spellMod` and
   // the Sovereign Soul's, then held at `floors.th` (a form's own floor, by key, from the data), and only then
-  // Mastery's reduction, on a Mastered book row alone. `charged` and `soul` are context for one cast, never stored
+  // Mastery's reduction, on a Mastered book row alone. A prepared form (Decision 344) takes `extraTime` and its `preparedTime`
+  // grants first, and Mastery never takes it below its floor; Charging and the Soul don't reach it. `charged` and `soul` are context for one cast, never stored
   // (constraint 7). `ref` is { index } (a Grimoire row, book or own), { spellId } (a book spell, read as Known) or
   // { tn, th, stage } (typed numbers). A spellMod's grant comes from held traits and from worn or in-use gear
   // (grantSources, wornGrants), once each whatever its rank. Total: null where `ref` names nothing.
   const wholeNum = v => typeof v==="number" && Number.isInteger(v) ? v : (typeof v==="string" && /^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : null);
+  // ── Prepared forms (Decision 344) ──
+  // A form made rather than cast live (Enchantment, Alchemy) is listed by the data's `spellcraftRules.prepared.forms`; nothing
+  // here names one. Its TH is the table's, less the extra time spent and any `preparedTime` grant together, capped by the
+  // form's own Discipline rank, then held at the form's floor. A grant is `{ type, <list>, amount }`: a non-empty list of
+  // text ids and a whole amount from 1, no other key; a malformed one is ignored.
+  const preparedRules = () => { const P = (D().spellcraftRules||{}).prepared; return isPlainObj(P) ? P : {}; };
+  const isPreparedForm = f => typeof f==="string" && Array.isArray(preparedRules().forms) && preparedRules().forms.includes(f);
+  const preparedGrantOk = (g, list) => isPlainObj(g) && Object.keys(g).length===3 && Array.isArray(g[list]) && g[list].length>0
+    && g[list].every(x=>typeof x==="string" && x) && Number.isInteger(g.amount) && g.amount>=1;
+  const preparedUnit = form => { const u = preparedRules().unit; return isPlainObj(u) && isPlainObj(u[form]) ? u[form] : null; };
+  // The most extra time a rank can use: the data's row at the rank, or the highest row below it; 0 at rank 0.
+  function extendedCap(rank){
+    const rows = (D().enchantmentExtendedTime||{}).reductionCapByRank;
+    if (!isPlainObj(rows) || !(rank>=1)) return 0;
+    let at = 0, cap = 0;
+    for (const k of Object.keys(rows)){ const n = Number(k); if (Number.isInteger(n) && n>=1 && n<=rank && n>at && Number.isInteger(rows[k]) && rows[k]>=0){ at = n; cap = rows[k]; } }
+    return cap;
+  }
+  const formRank = (ch, form) => { const d = disciplineRanks(ch).find(x=>x.id===form); return d ? d.rank : 0; };
   function spellNumbers(ch, ref, context){
     try {
       if (!isPlainObj(ch) || !isPlainObj(ref)) return null;
@@ -4709,14 +4729,28 @@ const Engine = (() => {
       }
       const sum = on => mods.filter(m=>m.on===on).reduce((n, m)=>n+m.amount, 0);
       const C = isPlainObj(R.charging) ? R.charging : {}, per = wholeNum(C.tnReductionPerTurn) || 0, maxT = wholeNum(C.maxTurns) || 0;
-      const turns = typeof cx.charged==="number" && isFinite(cx.charged) ? Math.min(maxT, Math.max(0, Math.floor(cx.charged))) : 0;
+      const prep = isPreparedForm(form);
+      const turns = !prep && typeof cx.charged==="number" && isFinite(cx.charged) ? Math.min(maxT, Math.max(0, Math.floor(cx.charged))) : 0;
       const SS = isPlainObj(R.sovereignSoul) && isPlainObj(R.sovereignSoul.th) ? R.sovereignSoul.th : {};
-      const soul = typeof cx.soul==="string" && Object.prototype.hasOwnProperty.call(SS, cx.soul) ? wholeNum(SS[cx.soul]) || 0 : 0;
+      const soul = !prep && typeof cx.soul==="string" && Object.prototype.hasOwnProperty.call(SS, cx.soul) ? wholeNum(SS[cx.soul]) || 0 : 0;
+      // A prepared form's time: the free hours fill the cap first, then the paid ones take what is left.
+      let time = null;
+      if (prep){
+        const grants = traitGrants(ch, "preparedTime").filter(r=>preparedGrantOk(r.g, "discipline") && r.g.discipline.includes(form));
+        const free = grants.reduce((n, r)=>n + r.g.amount, 0), extra = Number.isInteger(cx.extraTime) && cx.extraTime>=0 ? cx.extraTime : 0;
+        const cap = extendedCap(formRank(ch, form)), freeCounted = Math.min(free, cap), paidCounted = Math.min(extra, cap - freeCounted);
+        if (free>0 || extra>0) time = { form, unit: preparedUnit(form), free, freeCounted, extra, paidCounted, cap, from: [...new Set(grants.map(r=>r.name))].join(", ") };
+      }
       const sources = [], floors = [];
       sources.push(...mods.filter(m=>m.on==="tn"));
       if (turns*per) sources.push({ kind:"charging", on:"tn", amount:-turns*per, from:"Charging" });
       sources.push(...mods.filter(m=>m.on==="th"));
       if (soul) sources.push({ kind:"soul", on:"th", amount:soul, from:"Sovereign Soul" });
+      if (time && time.freeCounted) sources.push({ kind:"freeTime", on:"th", amount:-time.freeCounted, from:time.from });
+      if (time && time.paidCounted){
+        const n = time.paidCounted, w = time.unit ? (n===1 ? time.unit.one : time.unit.many) : "";
+        sources.push({ kind:"extraTime", on:"th", amount:-n, from: w ? `${n} extra ${w}` : `${n} extra` });
+      }
       const bound = (on, raw, lo, hi) => {
         let v = raw;
         if (lo!=null && v<lo){ floors.push({ on, kind:"min", at:lo, by:lo-v }); v = lo; }
@@ -4727,15 +4761,29 @@ const Engine = (() => {
       const tn = printedTN==null ? null : bound("tn", printedTN + sum("tn") - turns*per, wholeNum(T.min), wholeNum(T.max));
       const formMin = form!=null && Object.prototype.hasOwnProperty.call(byForm, form) ? wholeNum(byForm[form]) : null;
       const thMin = Math.max(wholeNum(H.min) || 0, formMin || 0) || null;
-      let th = printedTH==null ? null : bound("th", printedTH + sum("th") + soul, thMin, null);
+      const timeCut = time ? time.freeCounted + time.paidCounted : 0;
+      let th = printedTH==null ? null : bound("th", printedTH + sum("th") + soul - timeCut, thMin, null);
       const red = wholeNum((R.mastery||{}).thReduction) || 0;
       if (mastered && red){
-        sources.push({ kind:"mastery", on:"th", amount:-red, from:"Mastered" });
-        if (th!=null) th = Math.max(0, th - red);
+        if (prep && th!=null){
+          // AEQ67: a prepared form is held at its floor, Mastery too ("will always have a minimum TH").
+          const next = Math.max(thMin || 0, th - red), took = th - next;
+          if (took>0) sources.push({ kind:"mastery", on:"th", amount:-took, from:"Mastered" });
+          if (took<red && thMin!=null){
+            // One floor says it once: when extra time already held the TH here, Mastery adds to that entry.
+            const held = floors.find(x=>x.on==="th" && x.kind==="min");
+            if (held) held.by += red-took; else floors.push({ on:"th", kind:"min", at:thMin, by:red-took });
+          }
+          th = next;
+        } else {
+          sources.push({ kind:"mastery", on:"th", amount:-red, from:"Mastered" });
+          if (th!=null) th = Math.max(0, th - red);
+        }
       }
       sources.push(...mods.filter(m=>m.on==="hits"));
       const out = { tn, th, hits: Math.max(0, sum("hits")), printedTN, printedTH, stage, form, sources, floors };
       if (spend) out.spend = spend;   // a key only when there is one: every result without an intervention is what it was
+      if (time){ const { from, ...t } = time; out.time = t; }   // likewise: only a prepared form with time to say
       return out;
     } catch (e) { return null; }
   }
@@ -4756,13 +4804,23 @@ const Engine = (() => {
   // A TH above it can still be cast, but only an exploding 10 reaches it
   // (Ken, Decision 111). A held Concentration spell sets a die aside from every
   // Essence roll (Decision 224), so `rolls` is what's left of `rank`.
-  function castingPool(ch){
-    const R = (D().spellcraftRules||{}).castingPool;
-    if (!R) return null;
-    const d = disciplineRanks(ch).find(x=>x.id===R.discipline);
-    if (!d) return null;
-    const hs = heldSpells(ch);
-    return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
+  // `form` (Decision 344) names a prepared form: its pool is Evocation + that form's rank (0480, Step 2). No form, or the live
+  // one, is the object it always was. An unknown form is null.
+  function castingPool(ch, form){
+    try {
+      const R = (D().spellcraftRules||{}).castingPool;
+      if (!R) return null;
+      const ranks = disciplineRanks(ch), d = ranks.find(x=>x.id===R.discipline);
+      if (!d) return null;
+      const hs = heldSpells(ch);
+      if (form===undefined || form===null || form===R.discipline)
+        return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
+      if (!isPreparedForm(form)) return null;
+      const f = ranks.find(x=>x.id===form);
+      if (!f) return null;
+      return { rank: d.rank + f.rank, discipline: `${d.name} + ${f.name}`, parts:[{ discipline:d.name, rank:d.rank }, { discipline:f.name, rank:f.rank }],
+               held: hs.held.length, rolls: Math.max(0, d.rank + f.rank - hs.dice), needs: f.rank===0 ? f.name : null, form, text: R.beyond||"" };
+    } catch (e) { return null; }
   }
   // Is this TH past the pool? The one comparison, for a book row and an own row alike (AE5): a live cast only, with dice left.
   const beyondPool = (pool, th, live) => !!live && !!pool && typeof th==="number" && pool.rolls>0 && th > pool.rolls;
@@ -5005,12 +5063,66 @@ const Engine = (() => {
       if (outcome==="rupture" && tol && tol.after < 0) outcome = "cascade";
       const works = outcome==="overflow" || outcome==="manifest";
       const x = outcome==="overflow" ? (net - th)*perHit + tens*perTen : outcome==="manifest" && tensWhen==="works" ? tens*perTen : 0;
-      const pool = castingPool(ch);
+      const pool = castingPool(ch, numbers.form);
       const note = pool && hits + duds > pool.rolls + tens ? `That's more dice than your pool of ${pool.rolls} and its 10s.` : "";
       const res = { ok:true, hits, bonus, duds, tens, net, th, outcome, works, x, degree, tol, note };
       if (sp) res.spend = { id:numbers.spend.id, name:txt(numbers.spend.name), tol:sp };
       return res;
     } catch (e) { return { ok:false, why:"Hits, Duds and 10s are whole numbers." }; }
+  }
+  // ── Making a Talisman or an Artifact (Decision 344) ──
+  // The forms the cast panel offers for a Grimoire book row ({ index }), a book spell ({ spellId }) or Something else (any
+  // other ref): `[{ id, name, live, rank, can, why, unit, minTime, cap, noun, verb }]` in the data's order, or null for an own
+  // row (AEQ71), a missing spell or a sheet with no Grimoire. A form with no rank is not `can`, and `why` says so.
+  function preparedForms(ch, ref){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(ref) || !grimoirePanel(ch)) return null;
+      const R = D().spellcraftRules || {}, all = (R.forms||{}).disciplines || [], P = preparedRules(), live = liveDiscipline();
+      let s = null;
+      if (Number.isInteger(ref.index)){
+        const rows = grimoireRows(ch), r = rows ? rows[ref.index] : null;
+        if (!isPlainObj(r) || typeof r.spellId!=="string") return null;
+        s = spellById(r.spellId);
+        if (!s) return null;
+      } else if (typeof ref.spellId==="string"){
+        s = spellById(ref.spellId);
+        if (!s) return null;
+      }
+      const ids = s ? spellForms(s) : all.slice(), ranks = disciplineRanks(ch), row = s ? (D().enchantmentTimeTable||[]).find(r=>r && r.tier===s.tier) : null;
+      const made = isPlainObj(P.made) ? P.made : {};
+      return all.filter(id=>ids.includes(id)).map(id=>{
+        const d = ranks.find(x=>x.id===id), name = d ? d.name : String(id), isLive = id===live, rank = d ? d.rank : 0, can = isLive || rank>=1;
+        const mt = row && !isLive && isPlainObj(row.minTime) ? row.minTime[id] : null, m = isPlainObj(made[id]) ? made[id] : {};
+        return { id, name, live:isLive, rank, can,
+                 why: can ? "" : s ? `${s.name} is made with ${name}, and you have no rank in it.` : `You have no rank in ${name}.`,
+                 unit: isLive ? null : preparedUnit(id), minTime: typeof mt==="string" ? mt : null, cap: isLive ? 0 : extendedCap(rank),
+                 noun: txt(m.noun), verb: txt(m.verb) };
+      });
+    } catch (e) { return null; }
+  }
+  // What a Talisman made of `material` holds: the material's charges and every `talismanCharges` grant that names it, a
+  // Degradable Cantrip's batch (the data's `prepared.batch`, one per rank of the Discipline it counts from and per X), or the X
+  // an Overflow stores. Null for a material the data doesn't hold. Blood's +1 is on what you make: nothing here reads Gear.
+  function talismanYield(ch, o){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(o) || typeof o.material!=="string") return null;
+      const m = (D().enchantmentMaterialCategories||[]).find(c=>isPlainObj(c) && c.id===o.material);
+      if (!m) return null;
+      const x = Number.isInteger(o.x) && o.x>=0 ? o.x : 0;
+      const parts = [{ from:txt(m.name), amount:m.charges }];
+      for (const r of traitGrants(ch, "talismanCharges")) if (preparedGrantOk(r.g, "material") && r.g.material.includes(m.id)) parts.push({ from:r.name, amount:r.g.amount });
+      const B = preparedRules().batch;
+      let batch = null;
+      if (isPlainObj(B) && B.material===m.id && B.tier===o.tier){
+        const d = disciplineRanks(ch).find(v=>v.id===B.countFrom), per = Number.isInteger(B.perX) ? B.perX : 0;
+        if (d){
+          const bp = [{ from:d.name, amount:d.rank }];
+          if (x*per>0) bp.push({ from:"Overflow", amount:x*per });
+          batch = { count: bp.reduce((n, p)=>n+p.amount, 0), parts: bp };
+        }
+      }
+      return { material:{ id:m.id, name:txt(m.name) }, charges: parts.reduce((n, p)=>n+p.amount, 0), parts, batch, keepsX: batch ? 0 : x, onRupture: txt(m.onRupture) };
+    } catch (e) { return null; }
   }
   // The name a cast goes under: the book spell's, the own row's, or "Something else".
   function castName(ch, ref){
@@ -5034,6 +5146,9 @@ const Engine = (() => {
       if (!cs.can) return { ok:false, why:cs.why };
       const numbers = spellNumbers(ch, ref, context);
       if (!numbers) return { ok:false, why:"That isn't a spell you can cast." };
+      // A prepared form you have no rank in is refused with the reason the panel gives, and nothing is written (AEQ70).
+      const offered = isPreparedForm(numbers.form) ? (preparedForms(ch, ref) || []).find(f=>f.id===numbers.form) : null;
+      if (offered && !offered.can) return { ok:false, why:offered.why };
       const sc = spellcraft(ch, numbers, roll);
       if (!sc.ok) return sc;
       const name = castName(ch, ref), out = { ok:true, name, outcome:sc.outcome, degree:sc.degree, x:sc.x, changed:false, count:null, countNote:"", held:false, spend:null };
@@ -5048,7 +5163,7 @@ const Engine = (() => {
         const f = formalizing(ch, i);
         out.count = f ? { casts:f.casts, goal:f.goal } : null;
       }
-      if (isPlainObj(opts) && opts.hold && sc.works && Number.isInteger(i)){
+      if (isPlainObj(opts) && opts.hold && sc.works && Number.isInteger(i) && !isPreparedForm(numbers.form)){
         const rows = grimoireRows(ch), r = rows && rows[i];
         if (r && typeof r.spellId==="string" && holdSpell(ch, r.spellId).ok){ out.held = true; out.changed = true; }
       }
@@ -11902,7 +12017,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, spellNumbers, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

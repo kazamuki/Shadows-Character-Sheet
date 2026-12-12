@@ -1695,7 +1695,7 @@ const optionFeatures = o => (o && Array.isArray(o.features) ? o.features : []).f
 function originBodyHtml(o){
   const changes = Engine.originChanges(o), iv = Array.isArray(o && o.interventions) ? o.interventions.filter(i=>i && i.name) : [];
   return (changes.length ? `<div class="desc"${mechAttr()}><b>What it changes:</b> ${esc(changes.join(" · "))}</div>` : "")
-    + optionFeatures(o).map(f=>`<div class="desc"${mechAttr()}><b>${esc(f.name)}:</b> ${esc(f.text)}</div>`).join("")
+    + optionFeatures(o).map(f=>`<div class="desc"${mechAttr()}><b>${esc(f.name)}:</b> ${esc(f.text)}</div>${f.flagged ? flagHtml(f) : ""}`).join("")
     + (iv.length ? `<table class="ref origin-table"><thead><tr><th>TOL cost</th><th>Intervention</th><th>Effect</th></tr></thead><tbody>${
         iv.map(i=>`<tr><td class="num">${esc(i.tolCost)}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.effect||"")}</td></tr>`).join("")}</tbody></table>` : "");
 }
