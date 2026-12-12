@@ -24,8 +24,10 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.97.1
+## [Unreleased] — app 0.98.0
 
+- **Make a Talisman or an Artifact.** With Enchantment or Alchemy, the cast panel asks which form you're making. Say how much extra time you spent and the sheet lowers the Threshold, up to what your rank allows. It reads your full pool, and tells you what you made: how many charges the Talisman holds, or what a Rupture did to it. A Book Arcanist's free hour and a Blood Arcanist's extra charge count.
+- **Fixed:** an Enchantment-only spell's cast counted only your Evocation dice.
 - **A waiting Nudge no longer unfolds your untrained Combat skills.** Main keeps "Show N untrained" the way it was; the +3 still shows in each row's Check.
 - **Ask your patron.** A Bound Arcanist can spend TOL on Cosmic Intervention from Trackers or the TOL card: pick one, see what it costs, and Apply. Aid's +3 Hits can join a cast, and Nudge's +3 waits on your Skill checks and attacks until you mark it used. Past zero, the sheet tells you how to roll the Cascade.
 - **How magic found you.** A new Arcanist chooses an Origin, Book, Blood or Bound, and the sheet counts what it changes: your starting spells, an Improvised spell's Threshold, and what Mastery costs. An Arcanist made before this can choose theirs once, on the Character tab. A spell of your own whose Threshold is past your pool now says **Beyond your pool**, as the book's spells do.

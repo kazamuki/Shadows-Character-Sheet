@@ -86,7 +86,7 @@ Until AE7, explosions count the way the mirror says. AE7 switches it to only pas
 | **AE5b** | **Built 2026-12-11** (Decision 343, F58, PR #474; app 0.97.0, game data 0.65, character schema 0.40). **Cosmic Intervention's spend** (AEQ43; order: [`magic-glow-up/AE5b-cosmic-intervention.md`](magic-glow-up/AE5b-cosmic-intervention.md), drafted 2026-12-11, approved by Ken 2026-12-11; AEQ52–AEQ62 answered, and it opens a flag for AEQ7). A Bound Arcanist spends TOL to ask the patron: a voluntary Rupture from Trackers and the cast panel, Aid's +3 Hits joining a cast (AEQ22), Nudge's +3 waiting on every Skill until used (AEQ57, a schema bump), and past zero opening the Cascade, with AEQ7's flag for Save. AE5 put the table in the data and on Bound's card | Rule or shape | AE5, AE3 |
 | **AE6** | **The improvised builder.** Pick Glyphs and what the spell does (damage, range, area, targets, duration). It suggests a tier, so TN and TH come out like a Known spell's, plus 1 TH for each Glyph past the first, plus the Origin's ±1. The GM can override it; it's labelled as a suggestion, with a flag until the book prints the table. It fills AE3's **Something else** and AE1's new Improvised rows | Rule or shape | AE1–AE3; Ken's potency table (AEQ9), for the team to try |
 | **AE7** | **The book's revision, as data.** TN −1 (Superior's per the call), `X1` / `X2` / `X+` with every X adding, explosions only past TH, healing in Health (closes F57), the healing spells' roles, the full X+ pass on every spell, Concentration's text, and the Charging cap per the call. One game-data bump. Rules-text changes are cross-checked against the refreshed mirror, and the CRB's examples are pinned in `rules.test.mjs` | Content (Rule or shape for the engine's explosion switch) | Part 1 of the checklist signed off (Deighton, Bill), and Ken's 0480 and Appendix edits in the mirror |
-| **AE8** | **Prepared magic's numbers** (order: [`magic-glow-up/AE8-prepared-magic.md`](magic-glow-up/AE8-prepared-magic.md), drafted 2026-12-11, approved by Ken 2026-12-11; AEQ63–AEQ72 Default except AEQ65 "Ask Deighton", which opens a flag). Enchantment and Alchemy through the same reader: Extended Time's TH reduction (capped by rank, floored at 2 and 5), the time table, material charges, and Book's free hour and Blood's +1 charge. The shape is proposed in its order: the smallest version is a **Prepared** mode on the cast panel | Rule or shape | AE2, AE5. Runs before AE6 and AE7 (Ken, 2026-12-11); Alchemy's prose fix stays AE7's |
+| **AE8** | **Built 2026-12-12** (Decision 344, F59, PR #…; app 0.98.0, game data 0.66, no schema move; W189 and W190 filed). **Prepared magic's numbers** (order: [`magic-glow-up/AE8-prepared-magic.md`](magic-glow-up/AE8-prepared-magic.md), drafted 2026-12-11, approved by Ken 2026-12-11; AEQ63–AEQ72 Default except AEQ65 "Ask Deighton", which opens a flag). Enchantment and Alchemy through the same reader: Extended Time's TH reduction (capped by rank, floored at 2 and 5), the time table, material charges, and Book's free hour and Blood's +1 charge. The shape is proposed in its order: the smallest version is a **Prepared** mode on the cast panel | Rule or shape | AE2, AE5. Ran before AE6 and AE7 (Ken, 2026-12-11); Alchemy's prose fix stays AE7's |
 
 **AE5's features, from 0411 (pulled 2026-11-04):**
 
@@ -107,7 +107,7 @@ Until AE7, explosions count the way the mirror says. AE7 switches it to only pas
 
 **Order.** AE1 first (Ken). AE2 before anything that reads a spell's numbers. AE4 and AE5 can run beside each other
 once AE2 lands, since they touch different files (gear rows and the wizard). AE6 waits on its table. AE7 waits on
-the book. AE8 last.
+the book. AE8 ran before AE6 and AE7 (Ken, 2026-12-11), since its code prerequisites, AE2 and AE5, were built.
 
 ## 4. What this costs to get wrong
 
@@ -214,3 +214,13 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 | AEQ60 | A second Nudge while one waits | **Refused, with a reason** (Default) |
 | AEQ61 | Where does a waiting Nudge show, and where is it marked used? | **The Skills tab and under Trackers' TOL panel** (Default) |
 | AEQ62 | Does anything but Used end it? | **No** (Default) |
+| AEQ63 | Where does a player make a Talisman or an Artifact? | **A Form choice in the cast panel** (Default) |
+| AEQ64 | Does Apply add what was made to Gear? | **No** (Default). The panel says what was made and nothing is stored; W189 takes the rest |
+| AEQ65 | Book's free hour against the rank's cap | **Ask Deighton** (Ken, 2026-12-11): inside the cap as a stub, with F59 |
+| AEQ66 | Where does Book's free hour show? | **Everywhere an Enchantment form's TH shows** (Default) |
+| AEQ67 | Mastery's −1 on a prepared form | **Never below the form's floor** (Default). A live cast keeps AEQ3 |
+| AEQ68 | Charging and the Target in a prepared roll | **Not asked, and ignored by the reader** (Default) |
+| AEQ69 | The Talisman's material | **A Material choice for Enchantment, blank until picked** (Default) |
+| AEQ70 | A form you have no rank in | **Refused, with why** (Default) |
+| AEQ71 | Your own spells (Grimoire rows you wrote) | **No Form choice** (Default) |
+| AEQ72 | Extra time past the cap | **The choice stops at the cap**, after Book's free hour (Default) |
