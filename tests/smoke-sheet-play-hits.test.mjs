@@ -2454,6 +2454,7 @@ test("AE8: an Enchantment-only spell is made, never cast live", () => {
   none.click('[data-castopen="0"]');
   assert.match(none.$("[data-castrefuse]").textContent, /Everlight is made with Enchantment, and you have no rank in it\./);
   assert.equal(none.$("#modal [data-castapply]").disabled, true);
+  assert.equal(none.$("#modal").textContent.split("you have no rank in it").length - 1, 1, "the refusal is said once, not again in the foot");
   assert.equal(none.$("[data-castroll]"), null, "no pool of Evocation's to offer");
   assert.deepEqual(none.errors, []);
 });

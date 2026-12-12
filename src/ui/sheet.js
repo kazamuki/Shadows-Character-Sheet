@@ -4607,8 +4607,8 @@ function castFootHtml(ch, st){
     : c.numbers && c.need==null ? "Give it a TH to cast it."
     : c.sc.spend ? c.sc.why
     : c.blank ? "Type the Hits and Duds you rolled." : c.sc.ok ? "" : c.sc.why;
-  const done = !pending && c.dry && !c.dry.changed;
-  return `${pending?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
+  const done = !pending && c.dry && !c.dry.changed, say = pending && pending!==c.refused;   // a refusal is said once, in the body
+  return `${say?`<span class="modal-note hitwhy" data-castwhyfoot>${esc(pending)}</span>`:""}
     <button class="btn" data-castcancel="1">Cancel</button>
     <button class="btn primary" data-castapply="1"${pending?" disabled":""}>${done?"Done":"Apply"}</button>`;
 }
