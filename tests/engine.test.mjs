@@ -16956,6 +16956,12 @@ test("AE8: Mastery never takes a prepared form below its floor", () => {
   });
   const ch = ae8.ch([ae8.row("firebolt", "mastered")], { enchantment: 2 }, "book");
   assert.equal(ae8.num(ch, { form: "enchantment", extraTime: 1 }).th, D.spellcraftRules.floors.th.byForm.enchantment);
+  // Held by extra time already, then by Mastery: one floor entry, not two
+  const held = ae8.num(ae8.ch([ae8.row("everlight", "mastered")], { enchantment: 2 }), { extraTime: 2 });
+  assert.equal(held.th, 2);
+  same(held.floors.filter(f => f.on === "th"), [{ on: "th", kind: "min", at: 2, by: 2 }]);
+  const bk = ae8.num(ae8.ch([ae8.row("everlight", "mastered")], { enchantment: 2 }, "book"), { extraTime: 1 });
+  assert.equal(bk.floors.filter(f => f.on === "th").length, 1);
   const m = ae8.num(ae8.ch([ae8.row("firebolt", "mastered")], { enchantment: 2 }), { form: "enchantment" });
   assert.equal(m.th, ae8.table("firebolt", "enchantment") - 1, "Mastery still lowers a prepared form above its floor");
 });

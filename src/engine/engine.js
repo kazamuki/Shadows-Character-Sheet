@@ -4769,7 +4769,11 @@ const Engine = (() => {
           // AEQ67: a prepared form is held at its floor, Mastery too ("will always have a minimum TH").
           const next = Math.max(thMin || 0, th - red), took = th - next;
           if (took>0) sources.push({ kind:"mastery", on:"th", amount:-took, from:"Mastered" });
-          if (took<red && thMin!=null) floors.push({ on:"th", kind:"min", at:thMin, by:red-took });
+          if (took<red && thMin!=null){
+            // One floor says it once: when extra time already held the TH here, Mastery adds to that entry.
+            const held = floors.find(x=>x.on==="th" && x.kind==="min");
+            if (held) held.by += red-took; else floors.push({ on:"th", kind:"min", at:thMin, by:red-took });
+          }
           th = next;
         } else {
           sources.push({ kind:"mastery", on:"th", amount:-red, from:"Mastered" });

@@ -2512,3 +2512,12 @@ test("AE8: no maintainer note reaches the panel, and Book's open question shows 
   }
   assert.deepEqual(book.errors, []);
 });
+
+test("AE8: a Mastered prepared form held at its floor says so once", () => {
+  const app = openSheet(ae8Fixture([{ spellId: "everlight", stage: "mastered", notes: "" }], { enchantment: 2 }), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "extra", "2");
+  const t = app.$("[data-castnums]").textContent;
+  assert.equal((t.match(/held at 2/g) || []).length, 1, t);
+  assert.deepEqual(app.errors, []);
+});
