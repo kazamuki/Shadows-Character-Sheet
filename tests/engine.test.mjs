@@ -15955,6 +15955,7 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "engine/engine.js: spellNumbers": "the reader",
     "engine/engine.js: spellcraft": "the reader's result: the TH a roll is measured against (AE3)",
     "engine/engine.js: spellForm": "the form's TH, the reader's input",
+    "engine/engine.js: improvisedSuggestion": "the potency table's tier numbers and the table TH of a prepared form, never a spell's (AE6)",
     "engine/engine.js: grimoire": "the reader's result, and the printed numbers beside it",
     "engine/engine.js: spellMasteryCost": "Mastery's price reads the printed TH (AEQ21)",
     "engine/engine.js: canAddStartingSpell": "the creation cap reads the printed TH (AEQ21)",
@@ -17144,4 +17145,127 @@ test("AE8: Origin's grants don't reach any other reader", () => {
   const gear = o => { const c = ae8.ch(["firebolt"], { enchantment: 2 }, o); c.gear = [{ id: row.id, qty: 1, notes: "", inUse: true }]; return Engine.gearLine(c, 0); };
   same(gear("blood"), gear("book"));
   same(gear("blood"), gear(undefined));
+});
+
+// ── AE6: the improvised builder (Decision 345) ──
+import { fit, classify, APPROVED_OFF } from "./ae6-potency-fit.mjs";
+const ae6 = {
+  ch: (origin, disc = {}) => ae8.ch([], disc, origin),
+  sug: (picks, o = {}) => Engine.improvisedSuggestion(o.ch || ae6.ch(o.origin), { glyphs: ["Fire"], ...picks }, o.form),
+  tier: id => D.spellTiers.find(t => t.id === id),
+  row: (tier, form) => D.enchantmentTimeTable.find(r => r.tier === tier).th[form],
+  willAt(ch, to) { ch.trackers.adjustments = [...(ch.trackers.adjustments || []), { target: "WILL", amount: to - Engine.derived(ch).WILL, note: "fixture" }]; return ch; },
+};
+
+test("AE6: each step and the Glyphs add from the table", () => {
+  const std = ae6.tier("standard"), steps = id => D.spellcraftRules.potency.axes.flatMap(a => a.options).find(o => o.id === id).steps;
+  let r = ae6.sug({ damage: "full" });
+  assert.deepEqual([r.ok, r.tier.id, r.tn, r.th], [true, "standard", std.tn, std.th], "SP is one step, one Glyph adds nothing");
+  same(r.parts, [{ from: std.name, amount: std.th }]);
+  r = ae6.sug({ damage: "full" }, {}); r = Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air"], damage: "full" });
+  assert.equal(r.th, std.th + D.spellcraftRules.potency.glyphTH);
+  same(r.parts, [{ from: std.name, amount: std.th }, { from: "2 Glyphs", amount: D.spellcraftRules.potency.glyphTH }]);
+  assert.equal(Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air", "Water"], damage: "full" }).th, std.th + 2 * D.spellcraftRules.potency.glyphTH);
+  // The tier is the steps' sum from Cantrip
+  assert.equal(ae6.sug({ damage: "half", reach: "area" }).tier.id, "standard", "Blazing Fury's tier");
+  assert.equal(steps("half") + steps("area"), 1);
+  r = ae6.sug({ damage: "full", reach: "wide", lingers: "condition" });
+  assert.deepEqual([r.tier.id, r.capped], ["superior", true], "Gravity Crush's tier, held at the last tier");
+  assert.equal(r.th, ae6.tier("superior").th);
+  assert.equal(ae6.sug({ damage: "double" }).capped, false, "reaching the last tier exactly is not passing it");
+  // "Most like" is a floor, never a step
+  assert.equal(ae6.sug({ like: "advanced" }).tier.id, "advanced");
+  assert.equal(ae6.sug({ like: "advanced", damage: "full" }).tier.id, "advanced", "a floor, not a step added");
+  assert.equal(ae6.sug({ like: "standard", damage: "full", reach: "several" }).tier.id, "advanced");
+  assert.equal(ae6.sug({}).tier.id, "cantrip", "nothing picked: the first tier");
+  for (const s of ae6.sug({ damage: "full", reach: "several" }).steps) assert.ok(s.axis && s.option && s.steps > 0);
+  // No Glyph, an unknown Glyph, the same Glyph twice
+  same(Engine.improvisedSuggestion(ae6.ch(), { damage: "full" }), { ok: false, why: "Pick at least one Glyph." });
+  same(Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Nope"], damage: "full" }), { ok: false, why: "Pick at least one Glyph." });
+  same(Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Nope", "Fire"] }).glyphs, ["Fire"]);
+  assert.equal(Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Fire"], damage: "full" }).th, std.th, "twice counts once");
+  assert.equal(ae6.sug({ damage: "nope", reach: "__proto__" }).tier.id, "cantrip", "an unknown option is the axis's first");
+});
+
+test("AE6: a prepared form takes its table TH, plus the Glyphs", () => {
+  const per = D.spellcraftRules.potency.glyphTH, ch = ae6.ch(undefined, { enchantment: 2, alchemy: 2 });
+  for (const form of D.spellcraftRules.prepared.forms) {
+    const r = Engine.improvisedSuggestion(ch, { glyphs: ["Fire", "Air"], damage: "full" }, form);
+    assert.equal(r.th, ae6.row("standard", form) + per, form);
+    assert.equal(r.tn, ae6.tier("standard").tn);
+    assert.equal(r.parts[0].from, `${ae6.tier("standard").name} ${D.spellcraftRules.prepared.made[form].noun}`);
+    assert.notEqual(r.th, ae6.tier("standard").th + per, "not the Evocation TH");
+  }
+  const live = Engine.improvisedSuggestion(ch, { glyphs: ["Fire"], damage: "full" }, D.spellcraftRules.castingPool.discipline);
+  assert.equal(live.th, ae6.tier("standard").th, "the live form is the tier's own");
+  assert.equal(Engine.improvisedSuggestion(ch, { glyphs: ["Fire"], damage: "full" }, "nope").th, live.th, "an unknown form is the live form");
+});
+
+test("AE6: the Origin is never in the suggestion, and WILL reads the cast's TH", () => {
+  const picks = { glyphs: ["Fire", "Air"], damage: "full" }, std = ae6.tier("standard").th + D.spellcraftRules.potency.glyphTH;
+  const book = ae6.ch("book"), blood = ae6.ch("blood"), plain = ae6.ch();
+  const rb = Engine.improvisedSuggestion(book, picks), rd = Engine.improvisedSuggestion(blood, picks), rp = Engine.improvisedSuggestion(plain, picks);
+  assert.deepEqual([rb.th, rd.th, rp.th], [std, std, std], "no Origin in what the builder writes");
+  assert.deepEqual([rb.will.th, rd.will.th, rp.will.th], [std + 1, std - 1, std], "WILL reads what spellNumbers gives the written numbers");
+  assert.equal(rb.will.th, Engine.spellNumbers(book, { tn: rb.tn, th: rb.th, stage: "improvised" }).th);
+  ae6.willAt(book, std); ae6.willAt(blood, std);
+  assert.equal(Engine.improvisedSuggestion(book, picks).will.over, true, "TH past WILL: a note");
+  assert.equal(Engine.improvisedSuggestion(blood, picks).will.over, false);
+  assert.equal(Engine.improvisedSuggestion(book, picks).ok, true, "past WILL still ok: nothing is refused");
+  // An Artifact: the form's TH is the Alchemy table's, but WILL still reads the Evocation TH with the Origin
+  const art = Engine.improvisedSuggestion(ae6.willAt(ae6.ch("book", { alchemy: 2 }), std), picks, "alchemy");
+  assert.equal(art.th, ae6.row("standard", "alchemy") + 1);
+  assert.equal(art.will.th, std + 1, "the cast's Evocation TH, whatever form is being made");
+});
+
+test("AE6: improvisedSuggestion is total", () => {
+  const chars = [ae6.ch(), subject(), Engine.newCharacter(), Engine.migrate({}), {}, null, undefined, 5, "x", []];
+  const picks = [undefined, null, {}, [], "x", 5, { glyphs: "Fire" }, { glyphs: [null, 5, {}, "Fire"] }, { glyphs: ["Fire"], damage: {}, reach: 5, like: [] }, { glyphs: ["Fire"], __proto__: { damage: "full" } },
+    { glyphs: ["Fire"], constructor: "x", damage: "toString" }];
+  const forms = [undefined, null, "enchantment", "alchemy", "nope", 5, {}, "__proto__"];
+  for (const c of chars) for (const p of picks) for (const f of forms) assert.doesNotThrow(() => Engine.improvisedSuggestion(c, p, f));
+  assert.equal(Engine.improvisedSuggestion(null, { glyphs: ["Fire"], damage: "full" }).will, null, "no sheet, no WILL");
+  assert.equal(Engine.improvisedSuggestion(null, { glyphs: ["Fire"], damage: "full" }).ok, true);
+  assert.equal(Engine.improvisedSuggestion(ae6.ch(), picks[1]).ok, false);
+});
+
+test("AE6: a malformed potency table skips what it can't read", () => {
+  const P = D.spellcraftRules.potency, good = JSON.parse(JSON.stringify(P));
+  const run = (mut, fn) => withData(D.spellcraftRules, "potency", mut(JSON.parse(JSON.stringify(good))), fn);
+  const base = () => Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air"], damage: "full" });
+  run(p => { p.axes[0].options = []; return p; }, () => assert.equal(base().tier.id, "cantrip", "an axis with no options is skipped"));
+  for (const bad of [-1, "1", 1.5, null, NaN]) run(p => { p.axes[0].options[2].steps = bad; return p; }, () => assert.equal(base().tier.id, "cantrip", `steps ${bad}: the option is skipped, the axis's first is read`));
+  run(p => { p.axes[0].combine = "multiply"; return p; }, () => assert.equal(base().tier.id, "cantrip", "an unknown combine skips the axis"));
+  run(p => { delete p.glyphTH; return p; }, () => assert.equal(base().th, ae6.tier("standard").th, "no glyphTH: Glyphs add nothing"));
+  run(p => { p.glyphTH = "1"; return p; }, () => assert.equal(base().th, Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire"], damage: "full" }).th));
+  for (const none of [undefined, null, {}, { axes: "x" }, { axes: [null, 5, {}] }]) {
+    withData(D.spellcraftRules, "potency", none, () => assert.deepEqual([base().ok, base().why], [false, "There's no table to suggest from."]));
+  }
+  withData(D, "spellTiers", [], () => assert.equal(base().ok, false));
+  // The cap is the data's last tier, not a number in code: a three-tier table stops at its third
+  withData(D, "spellTiers", D.spellTiers.slice(0, 3), () => assert.deepEqual([ae6.sug({ damage: "double" }).tier.id, ae6.sug({ damage: "double" }).capped], ["advanced", true]));
+});
+
+test("AE6: the shipped table puts the Known spells where §3a says", () => {
+  const r = fit(Engine, D);
+  assert.deepEqual([r.inScope, r.onTier], [48, 36], "48 spells hurt or protect, 36 land on their own tier");
+  assert.deepEqual(r.off.map(o => [o.id, o.book, o.table]).sort(), APPROVED_OFF.map(o => o.slice()).sort(), "a data edit that moves the fit shows what moved");
+  const idx = id => D.spellTiers.findIndex(t => t.id === id);
+  assert.equal(r.off.filter(o => Math.abs(idx(o.book) - idx(o.table)) === 1).length, 11, "eleven are one tier off");
+  assert.equal(classify(D, D.spells.find(s => s.id === "gust")), null, "a spell that neither hurts nor protects has no axis to read");
+});
+
+test("AE6: no potency id is named in the code (Decision 135)", () => {
+  for (const file of ["src/engine/engine.js", ...readdirSync(join(ROOT, "src/ui")).map(f => `src/ui/${f}`)]) {
+    const src = readFileSync(join(ROOT, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    for (const id of ["protection", "lingers", "like", "several", "area", "half", "double", "absorb-more"]) assert.doesNotMatch(src, new RegExp(`["'\`]${id}["'\`]`), `${file} names "${id}"`);
+  }
+  // Every axis and option the data holds is the data's: the table's ids are all distinct within their axis
+  for (const a of D.spellcraftRules.potency.axes) assert.equal(new Set(a.options.map(o => o.id)).size, a.options.length, a.id);
+});
+
+test("AE6: spellNumbers does not know the builder", () => {
+  const src = readFileSync(join(ROOT, "src/engine/engine.js"), "utf8"), at = src.indexOf("function spellNumbers("), end = src.indexOf("function masteryIpPerTH");
+  const body = src.slice(at, end).slice(0, src.slice(at, end).indexOf("// ── The improvised builder"));
+  assert.doesNotMatch(body, /potency|improvisedSuggestion|glyphTH/, "spellNumbers is untouched by the builder");
 });
