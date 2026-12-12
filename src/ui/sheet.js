@@ -526,11 +526,12 @@ function skillRowPair(ch, l){
 }
 // Does this row draw anything beyond its name, rank and check (EQ30, Decision 284)? It asks the same calls
 // skillRowPair draws from, so the two can't disagree: a row that carries something never folds.
+// A waiting Nudge on every Skill is on every row, so it is no reason to keep one open: its +3 still shows.
 function skillRowCarries(ch, l){
   const id = l.def.id;
   return Engine.focusedSkillIds(ch).includes(id) || !!trainingChipHtml(ch, id) || !!l.barred || !!l.formPenalty
     || !!skillChosenHtml(ch, id) || !!maneuverLineHtml(ch, id) || !!skillFxHtml(l)
-    || (l.kickers||[]).length>0 || ((l.breakdown||{}).traitParts||[]).length>0;
+    || (l.kickers||[]).length>0 || ((l.breakdown||{}).traitParts||[]).some(t=>!t.everyWaiting);
 }
 // One category as a standalone aligned table (used on Main for Combat). With includeUntrained, the skills you've
 // trained and the ones whose row carries something are shown, and the plain untrained rows are drawn after them in a

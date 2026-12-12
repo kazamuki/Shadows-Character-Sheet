@@ -1342,8 +1342,8 @@ const Engine = (() => {
     const out = [];
     // A Cosmic Intervention whose effect waits (Decision 343) is a source only while it waits, and only when the chosen
     // Origin still carries it (waitingEntries). It is never one of grantSources: that would be always.
-    const waiting = waitingEntries(ch).filter(w=>w.def).map(w=>({ def:w.def, rank:1 }));
-    for (const { def, rank, kind, id } of [...grantSources(ch, true), ...wornGrants(ch), ...waiting]){
+    const waiting = waitingEntries(ch).filter(w=>w.def).map(w=>({ def:w.def, rank:1, waits:true }));
+    for (const { def, rank, kind, id, waits } of [...grantSources(ch, true), ...wornGrants(ch), ...waiting]){
       if (!isPlainObj(def) || !Array.isArray(def.grants) || !(rank >= 1)) continue;
       for (const g of def.grants){
         if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type)) continue;
@@ -1355,7 +1355,7 @@ const Engine = (() => {
           const st = picksFor(ch, kind, id).find(x=>x.pick.id===g.skillsFromPick);
           if (st && st.pick.type==="skill") ids = st.chosen.filter(v=>typeof v==="string" && v);
         }
-        out.push({ g, ids, name: txt(g.name) || txt(def.name), rank: Math.floor(rank) });
+        out.push({ g, ids, name: txt(g.name) || txt(def.name), rank: Math.floor(rank), everyWaiting: !!waits && g.skillsFrom==="all" });
       }
     }
     return out;
@@ -1407,7 +1407,7 @@ const Engine = (() => {
   function traitEffects(ch, skillId){
     const fx = { parts:[], kickers:[], takeX:[], marks:[] }, SRT = rowText();
     const mark = (kind, g, name, tpl, vars, when) => { const text = fillTag(tpl, vars); if (text) fx.marks.push({ kind, text, from:name, whenText: when===undefined ? null : when }); };
-    for (const { g, ids, name, rank } of traitRows(ch)){
+    for (const { g, ids, name, rank, everyWaiting } of traitRows(ch)){
       const when = whenOf(g);
       if (when===false) continue;
       if (g.type==="visibility"){
@@ -1421,7 +1421,7 @@ const Engine = (() => {
       if (!ids.includes(skillId)) continue;
       const amount = g.type==="checkMod" ? modAmount(g, rank) : null;
       if (amount!=null){
-        if (when===undefined) fx.parts.push({ name, amount });
+        if (when===undefined) fx.parts.push(everyWaiting ? { name, amount, everyWaiting:true } : { name, amount });
         else mark("checkMod", g, name, SRT.checkModWhen, { amount: signedMinus(amount), whenText: when }, when);
       }
       else if (g.type==="kicker" && goodDie(g)){
