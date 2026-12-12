@@ -1133,9 +1133,19 @@ Tremor says "−1 die on Enchantment and Alchemy rolls" and is description text 
 
 A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
 
+**W192 — Glyph- and Domain-scoped modifiers reach a built spell.** *Claude, from AE6's order, 2026-12-12 · 💡 · Rule or shape*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+An AE4 focus that says "Fire −1 TH" matches no typed number: `spellNumbers` reads a spell's Domain and Glyph, and Something else and an own row have neither. The builder knows the Glyphs it was given, so the panel could pass them (and their Domains) to the reader. An own row keeps no Glyph column, so the panel and the row would disagree until the row kept its picks (W193). Needs a ruling on whether a Glyph focus reaches an improvised spell at all.
+
+**W193 — The builder's picks kept on the row.** *Claude, from AE6's order, 2026-12-12 · 💡 · Rule or shape*\
+**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+
+Reopening an Improvised row's Edit starts the builder blank, since only the TN and TH it wrote are stored. Keeping the Glyphs and picks on the row is a character-schema bump and its `migrate()` step, and would let the row reopen as it was left and give W192 its Glyphs.
+
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W192.** Everything above is open. What was built is in
+- **Next free number: W194.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
