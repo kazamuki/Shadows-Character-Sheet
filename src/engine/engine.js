@@ -4795,6 +4795,15 @@ const Engine = (() => {
   // are never in it: they come from spellNumbers() when the numbers are cast, which also gives `will`, the cast's Evocation TH
   // set against WILL for a note. WILL refuses nothing: a player can always try (Ken, 2026-12-12). Nothing is stored (constraint 7).
   // `picks` is { glyphs: [names], <axis id>: <option id> }; a missing or unknown option is its axis's first. Total: junk is a blank pick.
+  // The axes the table can read, in the data's order: an axis with a combine it doesn't know, or no option with whole steps, is skipped, and so is
+  // such an option. The builder draws exactly these, so what is drawn is what is worked.
+  function improvisedAxes(){
+    try {
+      const P = (D().spellcraftRules||{}).potency, whole = v => Number.isInteger(v) && v>=0;
+      return (isPlainObj(P) && Array.isArray(P.axes) ? P.axes : []).filter(a=>isPlainObj(a) && typeof a.id==="string" && (a.combine==="add" || a.combine==="floor") && Array.isArray(a.options))
+        .map(a=>({ id:a.id, name:txt(a.name), combine:a.combine, options:a.options.filter(o=>isPlainObj(o) && typeof o.id==="string" && whole(o.steps)).map(o=>({ id:o.id, name:txt(o.name), steps:o.steps })) })).filter(a=>a.options.length);
+    } catch (e) { return []; }
+  }
   function improvisedSuggestion(ch, picks, form){
     try {
       const P = (D().spellcraftRules||{}).potency, pk = isPlainObj(picks) ? picks : {};
@@ -4804,9 +4813,7 @@ const Engine = (() => {
       if (Array.isArray(pk.glyphs)) for (const g of pk.glyphs) if (typeof g==="string" && known.has(g) && !glyphs.includes(g)) glyphs.push(g);
       if (!glyphs.length) return { ok:false, why:"Pick at least one Glyph." };
       const tiers = (Array.isArray(D().spellTiers) ? D().spellTiers : []).filter(t=>isPlainObj(t) && typeof t.id==="string");
-      const whole = v => Number.isInteger(v) && v>=0;
-      const axes = (isPlainObj(P) && Array.isArray(P.axes) ? P.axes : []).filter(a=>isPlainObj(a) && typeof a.id==="string" && (a.combine==="add" || a.combine==="floor") && Array.isArray(a.options))
-        .map(a=>({ id:a.id, name:txt(a.name), combine:a.combine, options:a.options.filter(o=>isPlainObj(o) && typeof o.id==="string" && whole(o.steps)) })).filter(a=>a.options.length);
+      const whole = v => Number.isInteger(v) && v>=0, axes = improvisedAxes();
       if (!tiers.length || !axes.length) return { ok:false, why:"There's no table to suggest from." };
       let sum = 0, floor = 0;
       const steps = [];
@@ -12061,7 +12068,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, spellNumbers, improvisedSuggestion, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, improvisedSuggestion, improvisedAxes, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

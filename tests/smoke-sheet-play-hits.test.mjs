@@ -2521,3 +2521,128 @@ test("AE8: a Mastered prepared form held at its floor says so once", () => {
   assert.equal((t.match(/held at 2/g) || []).length, 1, t);
   assert.deepEqual(app.errors, []);
 });
+
+// ── AE6 (Decision 345): the improvised builder ──
+const ae6Cols = () => Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns;
+const ae6Pick = (app, sel, value) => {
+  const el = app.$(sel);
+  assert.ok(el, `no ${sel}`);
+  el.value = value;
+  assert.equal(el.value, value, `${sel} has no option ${value}`);
+  el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+};
+const ae6Open = ch => {
+  const app = openSheet(ch, "main");
+  app.click('#main [data-vpop="tol"]'); app.click("[data-popcast]");
+  return app;
+};
+const ae6Std = () => D.spellTiers.find(t => t.id === "standard");
+const ae6Row = form => D.enchantmentTimeTable.find(r => r.tier === "standard").th[form];
+const ae6Maintainer = /\bF\d{1,3}\b|\bAEQ\d|\bFN\b|flagNote|TBD|\bundefined\b|\[object/;
+
+test("AE6: Something else suggests TN and TH, live until typed over", () => {
+  const ch = castFixture([], 3); ch.archetypeChoices.disciplines = { evocation: 2, enchantment: 2 }; ch.archetypeChoices.origin = "book";
+  const app = ae6Open(ch);
+  const std = ae6Std(), P = D.spellcraftRules.potency;
+  assert.equal(app.$("[data-build]"), null, "the builder is closed until pressed");
+  assert.equal(app.$('#modal [data-cast="tn"]').value, "", "the panel is what it was");
+  app.click("[data-castbuild]");
+  assert.equal(app.$('#modal [data-cast="tn"]').value, "", "opening writes nothing");
+  assert.match(app.$("[data-bldwhy]").textContent, /Pick at least one Glyph/);
+  ae6Pick(app, "[data-bldglyph]", "Fire"); ae6Pick(app, "[data-bldglyph]", "Air");
+  ae6Pick(app, '[data-bldpick="damage"]', "full");
+  assert.deepEqual([app.$('#modal [data-cast="tn"]').value, app.$('#modal [data-cast="th"]').value], [String(std.tn), String(std.th + P.glyphTH)]);
+  assert.equal(app.$("[data-bldsug]").textContent, `Suggested: Standard · TN ${std.tn} · TH ${std.th + 1} (Standard ${std.th}, 2 Glyphs +1)`);
+  assert.match(app.$("[data-castnums]").textContent, new RegExp(`TH ${std.th + 2}: yours ${std.th + 1}, Book \\+1`), "the Origin is the reader's, on the numbers line");
+  assert.ok(app.$("#modal").textContent.includes(P.playerNote), "the table's note renders");
+  assert.doesNotMatch(app.$("#modal").textContent, ae6Maintainer, "no maintainer text");
+  // The Form: a Talisman is the Enchantment table's TH, plus the Glyph
+  ae6Pick(app, '#modal [data-cast="form"]', "enchantment");
+  assert.equal(app.$('#modal [data-cast="th"]').value, String(ae6Row("enchantment") + P.glyphTH), "a Form change rewrites TH from the form's row");
+  assert.match(app.$("[data-bldsug]").textContent, new RegExp(`Standard Talisman · TN ${std.tn} · TH ${ae6Row("enchantment") + 1}`));
+  // Typing stops it; a pick no longer moves the TH
+  setCast(app, "th", "6");
+  ae6Pick(app, '[data-bldpick="damage"]', "double");
+  assert.equal(app.$('#modal [data-cast="th"]').value, "6", "a pick after a typed TH must not overwrite it");
+  ae6Pick(app, '#modal [data-cast="form"]', "evocation");
+  assert.equal(app.$('#modal [data-cast="th"]').value, "6", "nor a Form change");
+  app.click("[data-castuse]");
+  const sug = Engine.improvisedSuggestion(ch, { glyphs: ["Fire", "Air"], damage: "double" });
+  assert.equal(app.$('#modal [data-cast="th"]').value, String(sug.th), "Use the suggestion puts it back");
+  ae6Pick(app, '[data-bldpick="damage"]', "full");
+  assert.equal(app.$('#modal [data-cast="th"]').value, String(std.th + 1), "and live again");
+  app.click("[data-castbuildclose]");
+  assert.equal(app.$("[data-build]"), null);
+  assert.equal(app.$('#modal [data-cast="th"]').value, String(std.th + 1), "closing keeps TN and TH");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE6: Use these writes an Improvised row's TN and TH in one commit", () => {
+  const app = openSheet(castFixture([], 3), "character"), cols = ae6Cols();
+  app.click("[data-spellimprov-add]");
+  const name = app.$('[data-cell^="grimoire|"]');
+  name.value = "Ember Lash"; name.dispatchEvent(new app.window.Event("input", { bubbles: true }));
+  assert.equal(app.$("[data-rowuse]"), null);
+  app.click("[data-rowbuild]");
+  ae6Pick(app, "[data-bldglyph]", "Fire");
+  ae6Pick(app, '[data-bldpick="damage"]', "full");
+  const before = activeChar(app).audit.length, std = ae6Std();
+  assert.equal(activeChar(app).panelData.grimoire[0][cols[3]] || "", "", "picking writes nothing to the row");
+  assert.equal(activeChar(app).audit.length, before);
+  app.click("[data-rowuse]");
+  const row = activeChar(app).panelData.grimoire[0], a = activeChar(app).audit;
+  assert.deepEqual([row[cols[2]], row[cols[3]]], [String(std.tn), String(std.th)]);
+  assert.equal(a.length, before + 1, "one commit");
+  assert.ok(JSON.stringify(a[a.length - 1]).includes(`Ember Lash: TN ${std.tn}, TH ${std.th}, suggested`), JSON.stringify(a[a.length - 1]));
+  assert.equal(Engine.formalizing(activeChar(app), 0).goal, 10 * std.th, "the goal follows the row's TH");
+  assert.equal(app.window.document.activeElement.hasAttribute("data-rowuse"), true, "focus stays on Use these");
+  app.click("[data-spelldone]");
+  assert.match(app.$("#main .spell.own").textContent, new RegExp(`0 of ${10 * std.th}`));
+  app.click('[data-sec="progression"]'); app.click("button[data-undolast]");
+  const back = activeChar(app).panelData.grimoire[0];
+  assert.deepEqual([back[cols[2]] || "", back[cols[3]] || ""], ["", ""], "one Undo takes both back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("AE6: who sees the builder", () => {
+  const ch = castFixture(["firebolt", ownSpell({ casts: 0 }), ownSpell({ casts: 0, stage: "known" })], 3);
+  const app = openSheet(ch, "character");
+  assert.equal(app.$("[data-castbuild]"), null, "no Cast on a row has it");
+  app.click('[data-castopen="0"]'); assert.equal(app.$("[data-castbuild]"), null, "a book row's Cast"); app.click("#modal .modal-x");
+  app.click('[data-castopen="1"]'); assert.equal(app.$("[data-castbuild]"), null, "an own row's Cast"); app.click("#modal .modal-x");
+  app.click('[data-spelledit="1"]'); assert.ok(app.$('[data-rowbuild="1"]'), "an Improvised own row's Edit has it");
+  app.click('[data-spelledit="2"]'); assert.equal(app.$('[data-rowbuild="2"]'), null, "a Known own row's Edit has none");
+  assert.equal(app.$('[data-rowbuild="0"]'), null, "a book row has none");
+  const tol = ae6Open(castFixture([], 3));
+  assert.ok(tol.$("[data-castbuild]"), "Something else has it, closed");
+  assert.equal(tol.$("[data-build]"), null);
+  assert.deepEqual([...app.errors, ...tol.errors], []);
+});
+
+test("AE6: past WILL is a note, never a block", () => {
+  const ch = castFixture([], 3);
+  ch.trackers.adjustments.push({ target: "WILL", amount: 2 - Engine.derived(ch).WILL, note: "fixture" });
+  const app = ae6Open(ch), will = 2;
+  app.click("[data-castbuild]");
+  ae6Pick(app, "[data-bldglyph]", "Fire");
+  ae6Pick(app, '[data-bldpick="damage"]', "double"); ae6Pick(app, '[data-bldpick="reach"]', "wide");
+  const th = Number(app.$('#modal [data-cast="th"]').value), note = `TH ${th} is past your WILL of ${will}. A long shot, but you can try.`;
+  assert.ok(th > will);
+  assert.equal(app.$("#modal").textContent.split(note).length - 1, 1, "the note is said once");
+  assert.equal(app.$("#modal [data-build]").textContent.includes(note), true, "in the builder");
+  assert.equal(app.$$("#modal [data-castapply]").length, 1);
+  assert.equal(app.$("#modal [data-castapply]").closest("[data-build]"), null);
+  for (const el of app.$$("#modal [data-build] button, #modal [data-build] select, #modal [data-build] input")) assert.equal(el.disabled, false, "nothing in the builder is disabled");
+  assert.equal(app.$$("dialog[open]").length, 1, "no confirm step");
+  setCast(app, "hits", "6"); setCast(app, "duds", "0");
+  assert.equal(app.$("#modal [data-castapply]").disabled, false, "Apply works past WILL");
+  assert.doesNotMatch(app.$("[data-castwhyfoot]") ? app.$("[data-castwhyfoot]").textContent : "", /WILL/, "not echoed in the foot");
+  const rowCh = castFixture([ownSpell({ casts: 0 })], 3); rowCh.trackers.adjustments = ch.trackers.adjustments.map(x => ({ ...x }));
+  const row = openSheet(rowCh, "character");
+  row.click('[data-spelledit="0"]'); row.click("[data-rowbuild]");
+  ae6Pick(row, "[data-bldglyph]", "Fire"); ae6Pick(row, '[data-bldpick="damage"]', "double"); ae6Pick(row, '[data-bldpick="reach"]', "wide");
+  assert.equal(row.$("[data-rowuse]").disabled, false);
+  row.click("[data-rowuse]");
+  assert.equal(activeChar(row).panelData.grimoire[0][ae6Cols()[3]], String(Engine.improvisedSuggestion(activeChar(row), { glyphs: ["Fire"], damage: "double", reach: "wide" }).th));
+  assert.deepEqual([...app.errors, ...row.errors], []);
+});

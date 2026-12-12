@@ -15964,6 +15964,8 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "ui/sheet.js: spellRollHtml": "the line's fields",
     "ui/sheet.js: tnth": "the line's fields",
     "ui/sheet.js: spellNumbersLines": "the numbers lines, for the open card and the cast panel: the reader's result",
+    "ui/sheet.js: buildHtml": "the builder says its suggestion: the potency table's tier numbers, never a spell's (AE6)",
+    "ui/sheet.js: buildCells": "a suggestion's TN and TH as field and cell text: the potency table's, never a spell's (AE6)",
     "ui/sheet.js: castParts": "the cast panel's one builder: it reads the reader's TN and TH once, and every other part of the panel says them from here (AE3)",
     "ui/sheet.js: castSoulWords": "the Sovereign Soul's own `th` amounts in the data (+1, +5), not a spell's TH (AE3)",
     "ui/sheet.js: spellcraftWorkings": "the reference's Charging line says the floor the data holds",

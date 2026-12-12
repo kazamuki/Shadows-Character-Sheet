@@ -624,6 +624,13 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .main-move .move-cond{opacity:.85}
 .sfr-round.bad{color:var(--magenta-text)}
 .hitnote{font-size:.78rem; color:var(--dim); margin:4px 0}
+/* AE6 (Decision 345): the improvised builder, in the cast panel and an Improvised row's Edit form. Wraps, never scrolls sideways. */
+.improv-build{margin:8px 0; padding:8px 10px; border:1px solid var(--line, rgba(128,128,128,.35)); border-radius:6px; min-width:0}
+.improv-build .hitrow label.field{min-width:0; flex:1 1 140px}
+.improv-build select{width:100%; min-width:0}
+.improv-chips{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0}
+.improv-sug{font-size:.86rem; font-weight:600; margin:6px 0 2px; overflow-wrap:anywhere}
+.sp-build{flex:1 1 100%; margin:2px 0}
 .hitwhy{font-size:.82rem; color:var(--gold); margin:10px 0}
 .hitresult{border-left:2px solid var(--violet); padding:4px 0 4px 12px; margin:10px 0; font-size:.86rem}
 .hitresult p{margin:3px 0}
