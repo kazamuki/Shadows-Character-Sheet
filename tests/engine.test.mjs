@@ -16927,6 +16927,10 @@ test("AE8: Book's free hour fills the cap first", () => {
   assert.equal(one.th, base - 1);
   assert.ok(one.sources.some(s => s.kind === "freeTime" && s.amount === -1 && s.from === "Book"));
   assert.equal(book({ enchantment: 1 }, { form: "enchantment", extraTime: 1 }).th, base - 1, "the free hour filled Enchantment 1's cap (AEQ65)");
+  const filled = book({ enchantment: 1 }, { form: "enchantment", extraTime: 1 });
+  assert.equal(filled.time.freeCounted, 1);
+  assert.equal(filled.time.paidCounted, 0, "the paid hour found the cap already full");
+  assert.ok(filled.sources.some(s => s.kind === "freeTime") && !filled.sources.some(s => s.kind === "extraTime"), "the free hour is the source, not the paid one");
   assert.equal(book({ enchantment: 2 }).th, base - 1);
   assert.equal(book({ enchantment: 2 }, { form: "enchantment", extraTime: 1 }).th, base - 2);
   assert.equal(book({ enchantment: 2 }, { form: "enchantment", extraTime: 2 }).th, base - 2, "free + paid stop at the cap");
@@ -16959,6 +16963,7 @@ test("AE8: Mastery never takes a prepared form below its floor", () => {
 test("AE8: a prepared roll reads the form's pool, and ignores Charging and the Soul", () => {
   const ch = ae8.ch(["firebolt", "everlight"], { enchantment: 2 });
   const live = JSON.parse(JSON.stringify(Engine.castingPool(ch)));
+  same(Object.keys(live), ["rank", "discipline", "text", "held", "rolls"], "today's object, key for key");
   same(Engine.castingPool(ch, undefined), live);
   same(Engine.castingPool(ch, null), live);
   same(Engine.castingPool(ch, D.spellcraftRules.castingPool.discipline), live);
