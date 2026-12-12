@@ -4803,18 +4803,20 @@ const Engine = (() => {
   // `form` (Decision 344) names a prepared form: its pool is Evocation + that form's rank (0480, Step 2). No form, or the live
   // one, is the object it always was. An unknown form is null.
   function castingPool(ch, form){
-    const R = (D().spellcraftRules||{}).castingPool;
-    if (!R) return null;
-    const ranks = disciplineRanks(ch), d = ranks.find(x=>x.id===R.discipline);
-    if (!d) return null;
-    const hs = heldSpells(ch);
-    if (form===undefined || form===null || form===R.discipline)
-      return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
-    if (!isPreparedForm(form)) return null;
-    const f = ranks.find(x=>x.id===form);
-    if (!f) return null;
-    return { rank: d.rank + f.rank, discipline: `${d.name} + ${f.name}`, parts:[{ discipline:d.name, rank:d.rank }, { discipline:f.name, rank:f.rank }],
-             held: hs.held.length, rolls: Math.max(0, d.rank + f.rank - hs.dice), needs: f.rank===0 ? f.name : null, form, text: R.beyond||"" };
+    try {
+      const R = (D().spellcraftRules||{}).castingPool;
+      if (!R) return null;
+      const ranks = disciplineRanks(ch), d = ranks.find(x=>x.id===R.discipline);
+      if (!d) return null;
+      const hs = heldSpells(ch);
+      if (form===undefined || form===null || form===R.discipline)
+        return { rank: d.rank, discipline: d.name, text: R.beyond||"", held: hs.held.length, rolls: Math.max(0, d.rank - hs.dice) };
+      if (!isPreparedForm(form)) return null;
+      const f = ranks.find(x=>x.id===form);
+      if (!f) return null;
+      return { rank: d.rank + f.rank, discipline: `${d.name} + ${f.name}`, parts:[{ discipline:d.name, rank:d.rank }, { discipline:f.name, rank:f.rank }],
+               held: hs.held.length, rolls: Math.max(0, d.rank + f.rank - hs.dice), needs: f.rank===0 ? f.name : null, form, text: R.beyond||"" };
+    } catch (e) { return null; }
   }
   // Is this TH past the pool? The one comparison, for a book row and an own row alike (AE5): a live cast only, with dice left.
   const beyondPool = (pool, th, live) => !!live && !!pool && typeof th==="number" && pool.rolls>0 && th > pool.rolls;

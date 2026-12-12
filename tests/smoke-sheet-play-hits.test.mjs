@@ -2494,3 +2494,20 @@ test("AE8: Something else makes an Artifact", () => {
   assert.equal(none.$('#modal [data-cast="form"]'), null, "no prepared rank, no Form");
   assert.deepEqual([app.errors, none.errors], [[], []]);
 });
+
+test("AE8: no maintainer note reaches the panel, and Book's open question shows its player note", () => {
+  const bad = /\bF\d{1,3}\b|\bAEQ\d|TBD|preparedTime|talismanCharges|flagNote|once-living|inorganic-durable|\bundefined\b|\[object/;
+  const book = openSheet(ae8Fixture(["firebolt"], { enchantment: 2 }, "book"), "character");
+  const page = book.$("#main").textContent;
+  assert.match(page, /Whether the free hour counts toward your rank's limit is still being settled\./);
+  assert.doesNotMatch(page, bad);
+  book.click('[data-castopen="0"]');
+  setCast(book, "form", "enchantment");
+  assert.match(book.$("[data-castextra]").textContent, /Book's free hour counts toward your Enchantment rank's −2\./);
+  assert.match(book.$("[data-castnums]").textContent, /TH 3: book 4, Book −1/);
+  for (const material of ["", "degradable", "once-living", "inorganic-durable"]) for (const [h, d] of [["4", "0"], ["1", "0"], ["0", "1"], ["0", "2"], ["0", "4"]]) {
+    setCast(book, "material", material); setCast(book, "hits", h); setCast(book, "duds", d);
+    assert.doesNotMatch(book.$("#modal").textContent, bad, `material ${material || "none"}, ${h} Hits ${d} Duds`);
+  }
+  assert.deepEqual(book.errors, []);
+});
