@@ -6454,7 +6454,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Refusing a cast past WILL, as 0480:228 reads: a player can always try (Ken).
      - **Replaces:** nothing. Extends 338 (an Improvised row's TH), 340 (Something else), 342 (the Origin by stage) and 344 (a Something else Talisman or Artifact).
      - **Revisit if:** the book prints an improvised table, Deighton rules F60, the team's playtest moves a step, or Glyph foci are printed (W192).
-     - **Built:** app 0.99.0, game data 0.67, no schema move, PR #…, log 2026-12-12.
+     - **Built:** app 0.99.0, game data 0.67, no schema move, PR #479, log 2026-12-12.
 
 ## 5. Open Flags
 
