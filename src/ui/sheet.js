@@ -3080,6 +3080,16 @@ function castBtnHtml(cs, index, name, cls, noRoll){
 }
 // A spell's Overflow lines, one <li> each: the card draws them, and so does the cast panel under an Overflow outcome (Decision 340).
 const spellOverflowItems = l => l && l.overflow ? Object.entries(l.overflow).map(([k,v])=>`<li><b>${esc(k)}</b> ${spText(l.sp&&l.sp.overflow[k], v)}</li>`).join("") : "";
+// AE6 (Decision 345): an Improvised own row's Edit form offers the builder. Use these writes TN and TH into the row's cells in one commit.
+// Never a Known row (its numbers were settled with the GM), never a book row, and never the seat's read-only copy.
+const rowBuilds = new WeakMap();
+function ownBuildHtml(ch, l, cols){
+  if (!cols || l.stage!=="improvised" || S.screen==="table") return "";   // the seat's copy is drawn with S.screen "table"
+  const b = rowBuilds.get(l.row);
+  if (!b || !b.open) return `<div class="sp-build"><button class="btn sm" data-rowbuild="${l.index}">Suggest TN and TH</button></div>`;
+  return buildHtml(ch, b, { box: `data-rowbuildbox="${l.index}"`, act: `<button class="btn sm primary" data-rowuse="${l.index}">Use these</button>`,
+    close: `<button class="btn sm" data-rowbuildclose="${l.index}">Close</button>` });
+}
 function grimoireHtml(ch, p){
   const g = Engine.grimoire(ch), sp = g.spellPower, sa = g.spellAttack, ip = Engine.ipState(ch).available;
   const book = g.lines.filter(l=>!l.custom), own = g.lines.filter(l=>l.custom);
@@ -3147,6 +3157,7 @@ function grimoireHtml(ch, p){
         <label class="check sp-improv"><input type="checkbox" data-spellimprov="${l.index}" ${l.stage==="improvised"?"checked":""} aria-label="${esc(name||"This spell")}: Improvised"> Improvised</label>
         ${[cEff, cOv, cNotes].filter(Boolean).map(c=>field(l, c, true)).join("")}</div>
         ${l.beyondPool?`<div><span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span></div>`:""}
+        ${ownBuildHtml(ch, l, cTN && cTH)}
         ${spellNumbersHtml(l)}
         <div class="sp-ctl">${link(l)}<button class="btn sm" data-spelldone="${l.index}" ${name?"":"hidden"}>Done</button>
         <button class="x" data-spellrm="${l.index}" title="remove spell" aria-label="Remove ${esc(name||"this spell")}">✕</button></div></div>`;
@@ -4433,6 +4444,58 @@ function openAskPatron(o){
   } });
 }
 
+// ── The improvised builder (Decision 345) ────────────────────────────
+// One builder, drawn in two places: the cast panel's Something else and an Improvised own row's Edit form. It holds only the
+// picks (view state, never saved) and `Engine.improvisedSuggestion` says what they come to; the numbers it writes are typed numbers,
+// so the Origin and anything else that changes a cast is added by the reader when the spell is cast. Nothing here refuses, disables
+// or asks to confirm anything: a player can always try (Ken, 2026-12-12), so WILL is a note and no more.
+const freshBuild = () => ({ open:false, glyphs:[], picks:{} });
+// A suggestion's TN and TH as the text a field or a cell holds. The one place the UI reads them off it, besides the line that says them.
+function buildCells(sug){ return [String(sug.tn), String(sug.th)]; }
+const buildSuggest = (ch, b, form) => Engine.improvisedSuggestion(ch, Object.assign({}, b.picks, { glyphs: b.glyphs.slice() }), form);
+// `o`: { form (a prepared form's id, or none), box (an attribute that finds this builder), act (the button that writes it), close }.
+function buildHtml(ch, b, o){
+  const sug = buildSuggest(ch, b, o.form), tiers = D.spellTiers||[], P = (D.spellcraftRules||{}).potency;
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${sel?" selected":""}>${esc(l)}</option>`;
+  const chosen = new Set(b.glyphs);
+  const groups = (D.domains||[]).map(d=>{ const left = (d.glyphs||[]).filter(g=>!chosen.has(g));
+    return left.length ? `<optgroup label="${esc(d.name)}">${left.map(g=>opt(g, g, false)).join("")}</optgroup>` : ""; }).join("");
+  const axes = Engine.improvisedAxes().map(a=>{
+    const at = Object.prototype.hasOwnProperty.call(b.picks, a.id) ? b.picks[a.id] : null, on = a.options.find(x=>x.id===at) || a.options[0];
+    return `<label class="field"><span>${esc(a.name)}</span><select data-bldpick="${esc(a.id)}">${a.options.map(x=>opt(x.id, x.name, x.id===on.id)).join("")}</select></label>`;
+  }).join("");
+  let h = `<div class="improv-build" data-build ${o.box||""}><div class="hitrow"><label class="field"><span>Glyphs</span><select data-bldglyph>${opt("", chosen.size ? "Add another Glyph" : "Pick a Glyph", true)}${groups}</select></label><button class="btn sm" data-bldadd>Add</button></div>`;
+  if (b.glyphs.length) h += `<div class="improv-chips">${b.glyphs.map(g=>`<button class="btn sm" data-bldrm="${esc(g)}" aria-label="Remove ${esc(g)}">${esc(g)} ✕</button>`).join("")}</div>`;
+  h += `<div class="hitrow">${axes}</div>`;
+  if (!sug.ok) h += `<p class="hitnote" data-bldwhy>${esc(sug.why)}</p>`;
+  else {
+    const say = sug.parts.map((p, i)=>i ? `${p.from} +${p.amount}` : `${p.from} ${p.amount}`).join(", ");
+    h += `<p class="improv-sug" data-bldsug>${esc(`Suggested: ${sug.parts[0].from} · TN ${sug.tn} · TH ${sug.th}${sug.parts.length>1 ? ` (${say})` : ""}`)}</p>`;
+    if (sug.steps.length) h += `<p class="hitnote" data-bldsteps>${esc(`${sug.steps.map(s=>`${s.axis}: ${s.option}${s.combine==="floor" ? " (at least)" : ` +${s.steps}`}`).join(" · ")}`)}</p>`;
+    if (sug.capped && tiers.length) h += `<p class="hitnote" data-bldcap>${esc(`${(tiers[tiers.length-1]||{}).name} is as high as the table goes. Past that, your GM sets the TH.`)}</p>`;
+    if (sug.will && sug.will.over) h += `<p class="hitnote" data-bldwill>${esc(`TH ${sug.will.th} is past your WILL of ${sug.will.value}. A long shot, but you can try.`)}</p>`;
+    h += `<p class="hitnote">${esc("Your Origin and anything else that shifts a cast come in when you cast it.")}</p>`;
+    if (P && P.flagged) h += flagHtml(P);
+  }
+  return h + `<div class="hitrow">${sug.ok ? (o.act||"") : ""}${o.close||""}</div></div>`;
+}
+// The builder's own controls: a Glyph added or taken back, an axis picked. `after(key)` redraws, and puts focus on `[key]`.
+function bindBuild(box, b, after){
+  const g = box.querySelector("[data-bldglyph]");
+  const add = box.querySelector("[data-bldadd]");
+  if (g && add) add.onclick = ()=>{ if (g.value && !b.glyphs.includes(g.value)) b.glyphs.push(g.value); after("data-bldglyph"); };
+  box.querySelectorAll("[data-bldrm]").forEach(x=>x.onclick=()=>{ const i = b.glyphs.indexOf(x.dataset.bldrm); if (i>=0) b.glyphs.splice(i, 1); after("data-bldglyph"); });
+  box.querySelectorAll("[data-bldpick]").forEach(s=>s.onchange=()=>{ b.picks[s.dataset.bldpick] = s.value; after(`data-bldpick="${s.dataset.bldpick}"`); });
+}
+// The cast panel: the form being made now (a prepared form's id) and the numbers written while the builder is live: every pick
+// and every Form change writes TN and TH until someone types in either (`typed`), and Use the suggestion writes them again.
+const castBuildForm = (ch, st) => { const fi = castFormInfo(ch, st); return fi.prep ? fi.chosen.id : undefined; };
+function castWrite(ch, st){
+  const sug = buildSuggest(ch, st.build, castBuildForm(ch, st));
+  if (sug.ok){ const c = buildCells(sug); Object.assign(st, { tn:c[0], th:c[1] }); }
+}
+const castLive = (ch, st) => { if (!st.typed && (st.build.open || st.build.glyphs.length)) castWrite(ch, st); };
+
 // ── Cast a spell (Decision 340) ──────────────────────────────────────
 // The player rolls (Decision 11): this panel takes the counts they read, `Engine.spellcraft` says what they came to, and
 // Apply is one commit() that spends the TOL, moves an Improvised count and holds a Concentration spell, so one Undo takes
@@ -4440,7 +4503,7 @@ function openAskPatron(o){
 // `pick` is a Grimoire row's index, or null for Something else (typed TN and TH); `menu` is a panel opened from the TOL
 // popover, which lets the player choose the spell.
 const freshCast = (ch, o) => ({ owner: ch, pick: o.pick==null ? null : o.pick, menu: !!o.menu, returnTo: o.returnTo || "", charged:"0", soul:"",
-  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", intervention:"", form:"", extra:"0", material:"", kept:false });
+  hits:"", duds:"", tens:"", hold:null, tn:"", th:"", intervention:"", form:"", extra:"0", material:"", kept:false, build:freshBuild(), typed:false });
 const castDirty = (ch, st) => { const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }));
   return strip(st)!==strip(freshCast(ch, { pick:st.pick, menu:st.menu, returnTo:st.returnTo })); };
 const castLineName = (ch, i) => { const g = Engine.grimoire(ch), l = g.lines[i], col = (g.panel.columns||[])[0];
@@ -4545,7 +4608,12 @@ function castBodyHtml(ch, st){
   if (st.menu){
     const rows = g.lines.filter(l=>!l.missing && (!l.custom || castLineName(ch, l.index)!=="This spell"));
     h += `<div class="hitrow">${field("Spell", `<select data-cast="pick">${opt("", "Something else", st.pick==null)}${rows.map(l=>opt(String(l.index), castLineName(ch, l.index), st.pick===l.index)).join("")}</select>`)}</div>`;
-    if (st.pick==null) h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
+    if (st.pick==null){
+      h += `<div class="hitrow">${num("tn", "TN")}${num("th", "TH")}</div>`;
+      // AE6 (Decision 345): Suggest TN and TH opens the builder, closed until pressed. Something else only.
+      h += st.build.open ? buildHtml(ch, st.build, { form: fi.prep ? fi.chosen.id : undefined, act: `<button class="btn sm primary" data-castuse="1">Use the suggestion</button>`, close: `<button class="btn sm" data-castbuildclose="1">Close</button>` })
+        : `<div class="hitrow"><button class="btn sm" data-castbuild="1">Suggest TN and TH</button></div>`;
+    }
   }
   // AE8: the Form, and a prepared form's Extra time and Material. A form you have no rank in says so and stops there.
   if (fi.choice) h += `<div class="hitrow">${field("Form", `<select data-cast="form">${fi.forms.map(f=>opt(f.id, f.live ? `Cast it now (${f.name})` : `${/^[aeiou]/i.test(f.noun) ? "An" : "A"} ${f.noun || f.name} (${f.name})${f.can ? "" : ": no rank yet"}`, f.id===fi.chosen.id)).join("")}</select>`)}</div>`;
@@ -4653,11 +4721,17 @@ function bindSpellCast(body, foot){
       if (k==="hold") S.cast.hold = el.checked;
       else if (k==="intervention") S.cast.intervention = el.checked ? el.dataset.ivid : "";
       else if (k==="pick"){ S.cast.pick = el.value==="" ? null : Number(el.value); S.cast.hold = null; S.cast.form = ""; S.cast.extra = "0"; S.cast.material = ""; }
-      else if (k==="form"){ S.cast.form = el.value; S.cast.extra = "0"; }
-      else S.cast[k] = el.value;
+      else if (k==="form"){ S.cast.form = el.value; S.cast.extra = "0"; castLive(ch, S.cast); }
+      else { S.cast[k] = el.value; if (k==="tn" || k==="th") S.cast.typed = true; }   // AE6: typing over TN or TH stops the builder writing
       redraw(`data-cast="${k}"`);
     };
   });
+  // AE6 (Decision 345): the builder in Something else. Opening writes nothing; picks write while it is live.
+  body.querySelectorAll("[data-castbuild]").forEach(b=>b.onclick=()=>{ if (!S.cast) return; S.cast.build.open = true; redraw("data-bldglyph"); });
+  body.querySelectorAll("[data-castbuildclose]").forEach(b=>b.onclick=()=>{ if (!S.cast) return; S.cast.build.open = false; redraw("data-castbuild"); });
+  body.querySelectorAll("[data-castuse]").forEach(b=>b.onclick=()=>{ if (!S.cast) return; S.cast.typed = false; castWrite(ch, S.cast); redraw("data-castuse"); });
+  const box = body.querySelector("[data-build]");
+  if (box && S.cast) bindBuild(box, S.cast.build, key=>{ if (!S.cast) return; castLive(ch, S.cast); redraw(key); });
   body.querySelectorAll("[data-castreset]").forEach(b=>b.onclick=()=>{ const o = S.cast; S.cast = freshCast(ch, o); redraw('data-cast="hits"'); });
   foot.querySelectorAll("[data-castcancel]").forEach(b=>b.onclick=()=>{ S.cast = null; closeModal(); });
   foot.querySelectorAll("[data-castapply]").forEach(b=>b.onclick=()=>{
@@ -5331,6 +5405,30 @@ function bindSheet(){
     if (S.loOpen && e && typeof e==="object") S.loOpen.delete(e);
     renderMain();
     takeFocus(document.querySelector(`#main [data-spelledit="${i}"]`));
+  });
+  // AE6 (Decision 345): the builder on an Improvised row. Opening, picking and closing write nothing; Use these is one commit.
+  const buildRow = i => { const p = Engine.archPanels(ch).find(x=>x.type==="grimoire"), e = p && panelRows(ch, p.id)[i]; return e && typeof e==="object" ? { p, e, rows: panelRows(ch, p.id) } : null; };
+  const rowFocus = (i, key) => takeFocus(document.querySelector(`#main [data-rowbuildbox="${i}"] [${key}]`) || document.querySelector(`#main [data-rowbuild="${i}"]`));
+  main.querySelectorAll("[data-rowbuild]").forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.rowbuild), r = buildRow(i); if (!r) return;
+    const st = rowBuilds.get(r.e) || freshBuild(); st.open = true; rowBuilds.set(r.e, st);
+    renderMain(); rowFocus(i, "data-bldglyph");
+  });
+  main.querySelectorAll("[data-rowbuildclose]").forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.rowbuildclose), r = buildRow(i), st = r && rowBuilds.get(r.e); if (!st) return;
+    st.open = false; renderMain(); rowFocus(i, "data-rowbuild");
+  });
+  main.querySelectorAll("[data-rowbuildbox]").forEach(box=>{
+    const i = Number(box.dataset.rowbuildbox), r = buildRow(i), st = r && rowBuilds.get(r.e); if (!st) return;
+    bindBuild(box, st, key=>{ renderMain(); rowFocus(i, key); });
+  });
+  main.querySelectorAll("[data-rowuse]").forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.rowuse), r = buildRow(i), st = r && rowBuilds.get(r.e); if (!st) return;
+    const sug = buildSuggest(ch, st), cols = r.p.columns||[];
+    if (!sug.ok){ notice(sug.why); return; }
+    const nm = ownName(i), [tnText, thText] = buildCells(sug);
+    commit("grimoire", `${nm}: TN ${tnText}, TH ${thText}, suggested`, ()=>{ r.e[cols[2]] = tnText; r.e[cols[3]] = thText; });
+    rowFocus(i, `data-rowuse="${i}"`);
   });
   main.querySelectorAll("[data-spellnote]").forEach(inp=>inp.oninput=()=>{
     const p = Engine.archPanels(ch).find(x=>x.type==="grimoire"), r = p && panelRows(ch, p.id)[Number(inp.dataset.spellnote)];

@@ -84,7 +84,7 @@ Until AE7, explosions count the way the mirror says. AE7 switches it to only pas
 | **AE4** | **A custom item that changes casting** (W109's first piece; order: [`magic-glow-up/AE4-custom-casting-gear.md`](magic-glow-up/AE4-custom-casting-gear.md), drafted 2026-12-10, approved by Ken the same day, AEQ36–AEQ42 all Default). A written-in gear row gets a **Spellcasting** field: TN −n, TH −n or +n Hits, for any spell or for a Domain, Glyph or Discipline. While the row is In use, it reaches AE2 like book gear. Character schema bump | Rule or shape | **Built** (PR #469, app 0.95.0, Decision 341) |
 | **AE5** | **The Origins** (order: [`magic-glow-up/AE5-origins.md`](magic-glow-up/AE5-origins.md), drafted and approved 2026-12-11; AEQ43–AEQ51 all Default). Book, Blood and Bound, as a second choice beside the Unique Aberrations: how you came to magic, then what it did to you (Ken, AEQ5). They're data, so Deighton's next Origins are a data edit. Below the table: what each feature becomes. Character schema bump | Rule or shape | **Built** (PR #472, app 0.96.0, Decision 342) |
 | **AE5b** | **Built 2026-12-11** (Decision 343, F58, PR #474; app 0.97.0, game data 0.65, character schema 0.40). **Cosmic Intervention's spend** (AEQ43; order: [`magic-glow-up/AE5b-cosmic-intervention.md`](magic-glow-up/AE5b-cosmic-intervention.md), drafted 2026-12-11, approved by Ken 2026-12-11; AEQ52–AEQ62 answered, and it opens a flag for AEQ7). A Bound Arcanist spends TOL to ask the patron: a voluntary Rupture from Trackers and the cast panel, Aid's +3 Hits joining a cast (AEQ22), Nudge's +3 waiting on every Skill until used (AEQ57, a schema bump), and past zero opening the Cascade, with AEQ7's flag for Save. AE5 put the table in the data and on Bound's card | Rule or shape | AE5, AE3 |
-| **AE6** | **The improvised builder** (order: [`magic-glow-up/AE6-improvised-builder.md`](magic-glow-up/AE6-improvised-builder.md), drafted 2026-12-12, approved by Ken 2026-12-12; AEQ73–AEQ84 Default; it proposes the potency table as AEQ73, derived from the Known spells, and opens a flag on it). Pick Glyphs and what the spell does (damage, range, area, targets, duration). It suggests a tier, so TN and TH come out like a Known spell's, plus 1 TH for each Glyph past the first, plus the Origin's ±1. The GM can override it; it's labelled as a suggestion, with a flag until the book prints the table. It fills AE3's **Something else** and AE1's new Improvised rows | Rule or shape | AE1–AE3; the potency table (AEQ9), drafted in the order for Ken (AEQ73), for the team to try |
+| **AE6** | **Built 2026-12-12** (Decision 345, F60, PR #479; app 0.99.0, game data 0.67, no schema move; W192 and W193 filed). **The improvised builder** (order: [`magic-glow-up/AE6-improvised-builder.md`](magic-glow-up/AE6-improvised-builder.md), drafted 2026-12-12, approved by Ken 2026-12-12; AEQ73–AEQ84 Default; it proposes the potency table as AEQ73, derived from the Known spells, and opens a flag on it). Pick Glyphs and what the spell does (damage, range, area, targets, duration). It suggests a tier, so TN and TH come out like a Known spell's, plus 1 TH for each Glyph past the first, plus the Origin's ±1. The GM can override it; it's labelled as a suggestion, with a flag until the book prints the table. It fills AE3's **Something else** and AE1's new Improvised rows | Rule or shape | AE1–AE3; the potency table (AEQ9), drafted in the order for Ken (AEQ73), for the team to try |
 | **AE7** | **The book's revision, as data.** TN −1 (Superior's per the call), `X1` / `X2` / `X+` with every X adding, explosions only past TH, healing in Health (closes F57), the healing spells' roles, the full X+ pass on every spell, Concentration's text, and the Charging cap per the call. One game-data bump. Rules-text changes are cross-checked against the refreshed mirror, and the CRB's examples are pinned in `rules.test.mjs` | Content (Rule or shape for the engine's explosion switch) | Part 1 of the checklist signed off (Deighton, Bill), and Ken's 0480 and Appendix edits in the mirror |
 | **AE8** | **Built 2026-12-12** (Decision 344, F59, PR #477; app 0.98.0, game data 0.66, no schema move; W189, W190 and W191 filed). **Prepared magic's numbers** (order: [`magic-glow-up/AE8-prepared-magic.md`](magic-glow-up/AE8-prepared-magic.md), drafted 2026-12-11, approved by Ken 2026-12-11; AEQ63–AEQ72 Default except AEQ65 "Ask Deighton", which opens a flag). Enchantment and Alchemy through the same reader: Extended Time's TH reduction (capped by rank, floored at 2 and 5), the time table, material charges, and Book's free hour and Blood's +1 charge. The shape is proposed in its order: the smallest version is a **Prepared** mode on the cast panel | Rule or shape | AE2, AE5. Ran before AE6 and AE7 (Ken, 2026-12-11); Alchemy's prose fix stays AE7's |
 
@@ -127,7 +127,7 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 - **There are no casting foci in 0480 or 0460.** Ritual supplies are "not mechanically required", and the
   specialist incense's Domain link is flavour. AE2 and AE4 build the hook. The book's own foci, when written, are a
   data edit.
-- **There is no table for improvised TN and TH.** The book says potency raises TN and Glyphs raise TH. But Known
+- **There is no table for improvised TN and TH.** (AE6 built one, flagged F60: the potency table in the data, Decision 345, for the team to try.) The book says potency raises TN and Glyphs raise TH. But Known
   spells keep TN by tier and show potency as TH, so an improvised Fireball would come out TN 10, TH 1, against the
   book's TN 8, TH 3, and formalize in 10 casts instead of 30. AE6 tries tier-from-potency with the team (Ken,
   2026-12-10). Ken, 2026-12-11, re-read 0480:440 (potency → TN, Glyphs → TH) and kept the plan's tier-from-potency
@@ -135,7 +135,12 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 - **WILL's ceiling on improvising** (0480:228, "cannot exceed the ceiling set by their WILL"). Ken, 2026-12-12: you
   can always try, even past what your character should manage, and bank on exploding 10s for the Hits. So the sheet
   never refuses or disables an improvised spell past WILL; AE6 asks only whether it says so (AEQ77). The book's line
-  should move.
+  should move. The AE6 builder says a note past WILL and refuses nothing.
+- **The book disagrees with itself on spell tiers** (AE6's potency table is derived from the Known spells, and these pairs
+  don't fit it; none is changed here): Fireball (Advanced, SP in 3m) against Inferno Burst and Force Burst (Standard, SP in
+  5m and 3m); Stone Skin (Standard) against Shield and Crystal Shield (Cantrip); Ice Spear and Stone Spike and Crush
+  (Standard) against Ice Spike, Boulder Slam (Advanced) and Telekinetic Barrage (Superior); Spike Trap (Advanced) against
+  Spikefield (Superior).
 - **The checklist's Cascade fix rests on a case that can't happen.** A Rupture 1 can't start a Cascade: casting
   needs TOL above 0, so the smallest Cascade is 1d10 + 2 = 3, which is why Decision 106 starts the table at 3.
   Writing `2–4` changes nothing. A Cosmic Intervention past zero is the open case (AEQ7). Ken, 2026-12-10: good
@@ -226,3 +231,15 @@ These go to Ken's CRB pass, or to Deighton, as each session reaches them:
 | AEQ70 | A form you have no rank in | **Refused, with why** (Default) |
 | AEQ71 | Your own spells (Grimoire rows you wrote) | **No Form choice** (Default) |
 | AEQ72 | Extra time past the cap | **The choice stops at the cap**, after Book's free hour (Default) |
+| AEQ73 | The potency table | **As drafted** (Ken, 2026-12-12): damage ½ SP 0, SP 1, SP × 2 3; protection SP 0, SP × 2 1; reach several or a line +1, an area up to 5m +1, 10m or more +2; a Condition or until shaken off +1; "most like" a floor; stop at Superior. Flagged F60 |
+| AEQ74 | Range and duration | **Not asked** (Default) |
+| AEQ75 | A spell that neither hurts nor protects | **"Most like": a tier the player picks, as a floor** (Ken, 2026-12-12) |
+| AEQ76 | Steps past Superior | **Held at Superior**, said once (Default) |
+| AEQ77 | Past WILL, does the builder say anything? | **A plain note, once, under the suggestion** (Ken, 2026-12-12). It reads the cast's Evocation TH with the Origin. Nothing is refused, disabled or confirmed |
+| AEQ78 | Something else: live or a button? | **Live** until TN or TH is typed over, then Use the suggestion (Default) |
+| AEQ79 | Which own rows get the builder | **An Improvised row's Edit form** (Default) |
+| AEQ80 | Are the picks stored? | **No**; the row keeps its TN and TH (Default; W193) |
+| AEQ81 | Glyph- and Domain-scoped modifiers | **Not in AE6** (Default; W192) |
+| AEQ82 | Something else as a Talisman or an Artifact | **The form's TH for the tier, plus the Glyphs** (Default) |
+| AEQ83 | Which Glyphs can be picked | **Every Glyph in the data**, grouped by Domain (Default) |
+| AEQ84 | How Glyphs are picked | **By name** (Default) |

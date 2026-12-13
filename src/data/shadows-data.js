@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.66",
+    "gamedataVersion": "0.67",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -6259,6 +6259,9 @@ window.SHADOWS_DATA = {
      `prepared` (Decision 344) is what the cast panel reads to make a Talisman or an Artifact: the forms that are made, not cast,
      their time unit and verb, the Degradable batch and the outcome copy. Two more Origin grants are read with it: `preparedTime` (free
      extended time on a form, Book's hour) and `talismanCharges` (extra charges by material, Blood's), each `{ type, discipline|material: [ids], amount }`.
+     `potency` (Decision 345, flagged) is the table the improvised builder suggests from, `Engine.improvisedSuggestion`: each axis's chosen
+     option adds its `steps` from the first tier (`combine: "add"`) or sets a floor under the tier (`"floor"`), the tier stops at the last one,
+     and `glyphTH` is the TH each Glyph past the first adds. The book prints no such table; this one is the table's rule.
      The book's own dashes become `--` and `-` here. Counterspell and Silence
      are kept although the 2026-09-24 book dropped them: Magic still describes
      Counterspell, the Wardbreaker rod casts it, and a Grimoire may hold either
@@ -6345,6 +6348,36 @@ window.SHADOWS_DATA = {
       "mastered": "Costs 30 IP x TH of the spell, or what your Origin says. Once Mastered, TH is reduced by 1. A Mastered TH 0 spell requires no roll at all -- it can't Rupture or Overflow, and it survives Exhaustion, since a roll was never required."
     },
     "formalizing": { "castsPerTH": 10, "ruptureSetback": 1 },
+    "potency": {
+      "flagged": true,
+      "flagNote": "F60: is the improvised potency table right? 0480 prints none; this one is derived from the Known spells (AE6), for the team to try. Ken, Deighton.",
+      "playerNote": "A suggestion, not the book's word. Your GM sets the final TN and TH.",
+      "glyphTH": 1,
+      "axes": [
+        { "id": "damage", "name": "Damage", "combine": "add", "options": [
+          { "id": "none", "name": "None", "steps": 0 },
+          { "id": "half", "name": "½ SP, or a point or two", "steps": 0 },
+          { "id": "full", "name": "SP", "steps": 1 },
+          { "id": "double", "name": "SP × 2", "steps": 3 } ] },
+        { "id": "protection", "name": "Protection", "combine": "add", "options": [
+          { "id": "none", "name": "None", "steps": 0 },
+          { "id": "absorb", "name": "Absorbs SP for a round", "steps": 0 },
+          { "id": "absorb-more", "name": "Absorbs SP × 2, or SP and your net Hits", "steps": 1 } ] },
+        { "id": "reach", "name": "Who it reaches", "combine": "add", "options": [
+          { "id": "one", "name": "One target, or yourself and one ally", "steps": 0 },
+          { "id": "several", "name": "Several targets, or a line", "steps": 1 },
+          { "id": "area", "name": "An area up to 5m", "steps": 1 },
+          { "id": "wide", "name": "An area of 10m or more", "steps": 2 } ] },
+        { "id": "lingers", "name": "What it leaves", "combine": "add", "options": [
+          { "id": "none", "name": "Nothing that lingers", "steps": 0 },
+          { "id": "condition", "name": "A Condition, or an effect until it's shaken off", "steps": 1 } ] },
+        { "id": "like", "name": "Most like", "combine": "floor", "options": [
+          { "id": "cantrip", "name": "A Cantrip", "steps": 0 },
+          { "id": "standard", "name": "A Standard spell", "steps": 1 },
+          { "id": "advanced", "name": "An Advanced spell", "steps": 2 },
+          { "id": "superior", "name": "A Superior spell", "steps": 3 } ] }
+      ]
+    },
     "teaching": {
       "taught": "The original Arcanist walks the student through their notation: 1 hour per Threshold, both present, no roll. The spell becomes Known.",
       "copiedCold": "From a library find or someone else's grimoire: 1 hour per Threshold working through the notation, then a Spellcraft roll (Evocation rank only) against the spell's own TN/TH. Manifest: the spell is Known. Fizzle: the hours are gone, try again. Rupture: the entry looks correct and isn't -- found out on the next cast. (Book Arcanists get a free second attempt on a Fizzle via Between the Lines -- archetype content, not encoded here.)"

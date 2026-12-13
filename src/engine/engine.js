@@ -4787,6 +4787,57 @@ const Engine = (() => {
       return out;
     } catch (e) { return null; }
   }
+  // ── The improvised builder (Decision 345) ──
+  // A suggestion for an improvised spell's TN and TH, from the data's `spellcraftRules.potency` and never from a spell's words.
+  // Each picked option adds its `steps` from the first tier (an axis that `combine`s as "add") or sets a floor under the tier
+  // ("floor"); the tier stops at the last one; the TN is the tier's, the TH is the tier's for the form (a prepared form takes
+  // the Enchantment table's row, Decision 344) plus `glyphTH` for each Glyph past the first. The Origin and every other modifier
+  // are never in it: they come from spellNumbers() when the numbers are cast, which also gives `will`, the cast's Evocation TH
+  // set against WILL for a note. WILL refuses nothing: a player can always try (Ken, 2026-12-12). Nothing is stored (constraint 7).
+  // `picks` is { glyphs: [names], <axis id>: <option id> }; a missing or unknown option is its axis's first. Total: junk is a blank pick.
+  // The axes the table can read, in the data's order: an axis with a combine it doesn't know, or no option with whole steps, is skipped, and so is
+  // such an option. The builder draws exactly these, so what is drawn is what is worked.
+  function improvisedAxes(){
+    try {
+      const P = (D().spellcraftRules||{}).potency, whole = v => Number.isInteger(v) && v>=0;
+      return (isPlainObj(P) && Array.isArray(P.axes) ? P.axes : []).filter(a=>isPlainObj(a) && typeof a.id==="string" && (a.combine==="add" || a.combine==="floor") && Array.isArray(a.options))
+        .map(a=>({ id:a.id, name:txt(a.name), combine:a.combine, options:a.options.filter(o=>isPlainObj(o) && typeof o.id==="string" && whole(o.steps)).map(o=>({ id:o.id, name:txt(o.name), steps:o.steps })) })).filter(a=>a.options.length);
+    } catch (e) { return []; }
+  }
+  function improvisedSuggestion(ch, picks, form){
+    try {
+      const P = (D().spellcraftRules||{}).potency, pk = isPlainObj(picks) ? picks : {};
+      const known = new Set();
+      for (const d of D().domains||[]) if (isPlainObj(d) && Array.isArray(d.glyphs)) for (const g of d.glyphs) if (typeof g==="string") known.add(g);
+      const glyphs = [];
+      if (Array.isArray(pk.glyphs)) for (const g of pk.glyphs) if (typeof g==="string" && known.has(g) && !glyphs.includes(g)) glyphs.push(g);
+      if (!glyphs.length) return { ok:false, why:"Pick at least one Glyph." };
+      const tiers = (Array.isArray(D().spellTiers) ? D().spellTiers : []).filter(t=>isPlainObj(t) && typeof t.id==="string");
+      const whole = v => Number.isInteger(v) && v>=0, axes = improvisedAxes();
+      if (!tiers.length || !axes.length) return { ok:false, why:"There's no table to suggest from." };
+      let sum = 0, floor = 0;
+      const steps = [];
+      for (const a of axes){
+        const id = Object.prototype.hasOwnProperty.call(pk, a.id) ? pk[a.id] : null, o = a.options.find(x=>x.id===id) || a.options[0];
+        if (a.combine==="add") sum += o.steps; else floor = Math.max(floor, o.steps);
+        if (o.steps>0) steps.push({ axis:a.name, option:txt(o.name), steps:o.steps, combine:a.combine });
+      }
+      const last = tiers.length-1, tier = tiers[Math.min(last, Math.max(sum, floor))], capped = sum>last;
+      const prepared = isPreparedForm(form) ? form : null, row = (D().enchantmentTimeTable||[]).find(r=>isPlainObj(r) && r.tier===tier.id);
+      const base = prepared ? (isPlainObj(row) && isPlainObj(row.th) ? row.th[prepared] : null) : tier.th;
+      if (!whole(base) || !whole(tier.tn)) return { ok:false, why:"There's no table row for that." };
+      const per = whole(P.glyphTH) ? P.glyphTH : 0, more = per*(glyphs.length-1), tierName = txt(tier.name);
+      const noun = prepared && isPlainObj(preparedRules().made) && isPlainObj(preparedRules().made[prepared]) ? txt(preparedRules().made[prepared].noun) : "";
+      const parts = [{ from: prepared && noun ? `${tierName} ${noun}` : tierName, amount: base }];
+      if (more>0) parts.push({ from:`${glyphs.length} Glyphs`, amount: more });
+      let will = null;
+      try {
+        const v = derived(ch).WILL, live = whole(tier.th) ? tier.th + more : null, n = live==null ? null : spellNumbers(ch, { tn: tier.tn, th: live, stage:"improvised" });
+        if (typeof v==="number" && isFinite(v) && n && typeof n.th==="number") will = { value:v, th:n.th, over:n.th>v };
+      } catch (e) { will = null; }
+      return { ok:true, tier:{ id:tier.id, name:tierName }, tn:tier.tn, th:base + more, steps, parts, capped, glyphs, will };
+    } catch (e) { return { ok:false, why:"Pick at least one Glyph." }; }
+  }
   // The price per TH: the chosen Origin's `masteryIpPerTH` when it's a whole number from 1 up, else the data's (Decision 342).
   function masteryIpPerTH(ch){
     const M = (D().spellcraftRules||{}).mastery || {};
@@ -12017,7 +12068,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, spellNumbers, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, improvisedSuggestion, improvisedAxes, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

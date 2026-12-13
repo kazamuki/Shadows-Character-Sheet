@@ -4077,3 +4077,20 @@ test("AE3: 0480's two worked casts read as the book says", () => {
   // The book's first pass of Example 1, before the explosion: 3 Hits and one Dud meets TH exactly.
   assert.equal(Engine.spellcraft(ch, numbers, { hits: 3, duds: 1, tens: 1 }).outcome, "manifest");
 });
+
+// ── AE6: the improvised builder (0480_Magic.md, "The Lightning Line", :197) ──
+// The book's own example: one Glyph across the four tiers. Zap is ½ SP to one (Cantrip), Lightning Bolt SP to one (Standard),
+// Chain Lightning SP arcing to more targets (Advanced), Focused Lightning SP × 2 down a line (Superior). The table's tier, TN and TH
+// for those picks are the book spell's own, read from the data, and the fourth is held at Superior by the table's cap.
+test("AE6: the Lightning Line comes out at its book tiers (0480)", () => {
+  const md = crb("0480_Magic.md");
+  assert.ok(/Lightning Line/.test(md) && /Chain Lightning/.test(md) && /Focused Lightning/.test(md), "0480 still prints the Lightning Line");
+  const line = [["zap", { damage: "half" }], ["lightning-bolt", { damage: "full" }], ["chain-lightning", { damage: "full", reach: "several" }],
+    ["focused-lightning", { damage: "double", reach: "several" }]];
+  for (const [id, picks] of line) {
+    const s = D.spells.find(x => x.id === id), r = Engine.improvisedSuggestion(subject(), { glyphs: [s.glyph], ...picks });
+    assert.equal(r.ok, true, id);
+    assert.deepEqual([r.tier.id, r.tn, r.th], [s.tier, s.tn, s.th], `${id}: the table gives the book's tier, TN and TH`);
+    assert.equal(r.capped, id === "focused-lightning", `${id}: capped`);
+  }
+});

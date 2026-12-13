@@ -624,3 +624,17 @@ test("AE5b: the seat sheet never asks the patron", () => {
   assert.equal(app.$$("[data-rosheet] [data-ivused]").length, 0);
   assert.deepEqual(app.errors, []);
 });
+
+// AE6 (Decision 345): the improvised builder is the player's own: an unnamed Improvised row is drawn open on the seat sheet,
+// and it still draws no Suggest TN and TH there, however dead its other controls are.
+test("AE6: the seat sheet never draws the builder", () => {
+  const ar = arcanist();
+  ar.panelData.grimoire.push({ custom: true, stage: "improvised", casts: 0 });
+  const app = open([cyborg(), ar]);
+  openSheet(app, AR_TAG); goTab(app, "character");
+  const body = app.$("[data-rosheet]");
+  assert.ok(body.querySelector(".spell.own.open"), "the unnamed Improvised row isn't drawn open");
+  assert.equal(body.querySelectorAll("[data-rowbuild], [data-build], [data-rowuse]").length, 0, "the builder is drawn on the seat");
+  assert.doesNotMatch(body.textContent, /Suggest TN and TH/);
+  assert.deepEqual(app.errors, []);
+});
