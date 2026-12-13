@@ -17164,7 +17164,7 @@ test("AE6: each step and the Glyphs add from the table", () => {
   let r = ae6.sug({ damage: "full" });
   assert.deepEqual([r.ok, r.tier.id, r.tn, r.th], [true, "standard", std.tn, std.th], "SP is one step, one Glyph adds nothing");
   same(r.parts, [{ from: std.name, amount: std.th }]);
-  r = ae6.sug({ damage: "full" }, {}); r = Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air"], damage: "full" });
+  r = Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air"], damage: "full" });
   assert.equal(r.th, std.th + D.spellcraftRules.potency.glyphTH);
   same(r.parts, [{ from: std.name, amount: std.th }, { from: "2 Glyphs", amount: D.spellcraftRules.potency.glyphTH }]);
   assert.equal(Engine.improvisedSuggestion(ae6.ch(), { glyphs: ["Fire", "Air", "Water"], damage: "full" }).th, std.th + 2 * D.spellcraftRules.potency.glyphTH);
