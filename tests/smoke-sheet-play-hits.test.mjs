@@ -2583,6 +2583,27 @@ test("AE6: Something else suggests TN and TH, live until typed over", () => {
   assert.deepEqual(app.errors, []);
 });
 
+// Ken's addition (2026-12-12): a Form change after Close still recomputes the suggestion's TH; a typed TH is never overwritten.
+test("AE6: a Form change after Close recomputes the suggested TH; a typed TH survives it", () => {
+  const P = D.spellcraftRules.potency, build = () => {
+    const ch = castFixture([], 3); ch.archetypeChoices.disciplines = { evocation: 2, enchantment: 2 }; ch.archetypeChoices.origin = "book";
+    const app = ae6Open(ch);
+    app.click("[data-castbuild]");
+    ae6Pick(app, "[data-bldglyph]", "Fire"); ae6Pick(app, "[data-bldglyph]", "Air"); ae6Pick(app, '[data-bldpick="damage"]', "full");
+    app.click("[data-castbuildclose]");
+    assert.equal(app.$("[data-build]"), null, "closed");
+    return app;
+  };
+  const a = build();
+  ae6Pick(a, '#modal [data-cast="form"]', "enchantment");
+  assert.equal(a.$('#modal [data-cast="th"]').value, String(ae6Row("enchantment") + P.glyphTH), "after Close, the Form's table TH");
+  const b = build();
+  setCast(b, "th", "6");
+  ae6Pick(b, '#modal [data-cast="form"]', "enchantment");
+  assert.equal(b.$('#modal [data-cast="th"]').value, "6", "a typed TH survives the same steps");
+  assert.deepEqual([a.errors, b.errors], [[], []]);
+});
+
 test("AE6: Use these writes an Improvised row's TN and TH in one commit", () => {
   const app = openSheet(castFixture([], 3), "character"), cols = ae6Cols();
   app.click("[data-spellimprov-add]");

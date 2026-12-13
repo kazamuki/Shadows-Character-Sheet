@@ -4472,9 +4472,9 @@ function buildHtml(ch, b, o){
     const say = sug.parts.map((p, i)=>i ? `${p.from} +${p.amount}` : `${p.from} ${p.amount}`).join(", ");
     h += `<p class="improv-sug" data-bldsug>${esc(`Suggested: ${sug.parts[0].from} · TN ${sug.tn} · TH ${sug.th}${sug.parts.length>1 ? ` (${say})` : ""}`)}</p>`;
     if (sug.steps.length) h += `<p class="hitnote" data-bldsteps>${esc(`${sug.steps.map(s=>`${s.axis}: ${s.option}${s.combine==="floor" ? " (at least)" : ` +${s.steps}`}`).join(" · ")}`)}</p>`;
-    if (sug.capped && tiers.length) h += `<p class="hitnote" data-bldcap>${esc(`The table stops at ${(tiers[tiers.length-1]||{}).name}. Your GM can raise the TH.`)}</p>`;
+    if (sug.capped && tiers.length) h += `<p class="hitnote" data-bldcap>${esc(`${(tiers[tiers.length-1]||{}).name} is as high as the table goes. Past that, your GM sets the TH.`)}</p>`;
     if (sug.will && sug.will.over) h += `<p class="hitnote" data-bldwill>${esc(`TH ${sug.will.th} is past your WILL of ${sug.will.value}. A long shot, but you can try.`)}</p>`;
-    h += `<p class="hitnote">${esc("Your Origin, and anything else that changes a cast, is added when you cast.")}</p>`;
+    h += `<p class="hitnote">${esc("Your Origin and anything else that shifts a cast come in when you cast it.")}</p>`;
     if (P && P.flagged) h += flagHtml(P);
   }
   return h + `<div class="hitrow">${sug.ok ? (o.act||"") : ""}${o.close||""}</div></div>`;
@@ -4494,7 +4494,7 @@ function castWrite(ch, st){
   const sug = buildSuggest(ch, st.build, castBuildForm(ch, st));
   if (sug.ok){ const c = buildCells(sug); Object.assign(st, { tn:c[0], th:c[1] }); }
 }
-const castLive = (ch, st) => { if (st.build.open && !st.typed) castWrite(ch, st); };
+const castLive = (ch, st) => { if (!st.typed && (st.build.open || st.build.glyphs.length)) castWrite(ch, st); };
 
 // ── Cast a spell (Decision 340) ──────────────────────────────────────
 // The player rolls (Decision 11): this panel takes the counts they read, `Engine.spellcraft` says what they came to, and

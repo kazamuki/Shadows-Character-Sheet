@@ -6351,7 +6351,7 @@ window.SHADOWS_DATA = {
     "potency": {
       "flagged": true,
       "flagNote": "F60: is the improvised potency table right? 0480 prints none; this one is derived from the Known spells (AE6), for the team to try. Ken, Deighton.",
-      "playerNote": "This is a suggestion from your table, not the book. Your GM sets the final TN and TH.",
+      "playerNote": "A suggestion, not the book's word. Your GM sets the final TN and TH.",
       "glyphTH": 1,
       "axes": [
         { "id": "damage", "name": "Damage", "combine": "add", "options": [
