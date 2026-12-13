@@ -1099,7 +1099,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
    the header and page make room for it, and the bar's pills go, since the
    panel shows them. Narrower, the pin is ignored and the bar comes back. */
 :root{--pin-w:300px}
-/* K4 (Decision N+1): from 1280px the page scrolls in #app, not the window, so a pinned column narrows the box and the page's scrollbar sits at the
+/* K4 (Decision 307): from 1280px the page scrolls in #app, not the window, so a pinned column narrows the box and the page's scrollbar sits at the
    column's left edge, beside the page (not past the column, beside the column's own). Narrower, the window scrolls as it always did.
    pageScroller() in shared.js is the one place that knows which. `--sbw` is the box's scrollbar, so the fixed footer clears it. */
 @media screen and (min-width:1280px){

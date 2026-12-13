@@ -1787,7 +1787,7 @@ const showsStatus = a => !!a && a.status!=="final" && a.status!=="draft";
 const HELP_HOSTS = {}, HELP_MEDIA = "(min-width:1280px)";
 const helpPinRoom = () => !!(window.matchMedia && window.matchMedia(HELP_MEDIA).matches);
 /*PAGE-SCROLL:BEGIN*/
-// K4 (Decision N+1): from 1280px #app is the page's scroll box and the window doesn't scroll; narrower the window does. These three are the only
+// K4 (Decision 307): from 1280px #app is the page's scroll box and the window doesn't scroll; narrower the window does. These three are the only
 // code that reads or moves the page's scroll (a guard in build.test.mjs fails on any other `window.scroll…`). All total: no #app, no matchMedia, no throw.
 function pageScroller(){
   const app=document.getElementById("app");
@@ -1877,7 +1877,7 @@ function toggleHelp(opts){ if (helpShown()) closeHelp(); else openHelp(opts); }
 // Esc closes one layer. A flyout covers the page, so it answers Esc anywhere; a column answers it only from inside itself,
 // since Esc in the page beside it is the page's.
 function helpEscCloses(){ const el=$("ghelp"); return helpShown() && !!el && (!helpPinRoom() || el.contains(document.activeElement)); }
-// K4 (Decision N): a switch in ⋮. The item names the switch and says whether it's on (a chip from the guide's own On and Off), with
+// K4 (Decision 306): a switch in ⋮. The item names the switch and says whether it's on (a chip from the guide's own On and Off), with
 // aria-pressed; a press flips it, redraws that one item in place and leaves ⋮ open with focus on the item. The press stops here: the page's
 // click-away that shuts ⋮ would otherwise see a target the redraw replaced.
 const menuSwitchHtml = (name, label, on, u) => `<button type="button" data-menu-switch="${name}" aria-pressed="${on}">${esc(label)} <span class="menu-state" aria-hidden="true">${esc(on ? u.on : u.off)}</span></button>`;   // aria-pressed says the state; the chip is for the eye, so the name stays put

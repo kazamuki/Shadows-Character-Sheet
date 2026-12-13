@@ -3272,19 +3272,19 @@ test("P21 7: Night Eyes and Nocturnal read the visibility table", () => {
 });
 
 test("P21 10: the flagged kicker rules are stubbed, not guessed", () => {
-  // FN+2: Specialist doesn't step a kicker up a size, and Make My Own Luck doesn't roll twice.
+  // F47: Specialist doesn't step a kicker up a size, and Make My Own Luck doesn't roll twice.
   const med = pro21(null, "specialist", "make-my-own-luck");
   hold19(med, "advantages", "field-medic");
   same(line19(med, "medical").kickers, [{ die: "1d4", from: "Field Medic" }]);
   assert.ok(!/roll twice|1d6/.test(JSON.stringify(fx21(med, "medical"))), "a kicker was stepped up or rolled twice");
-  // FN+1: Hyper Vigilance with Unwavering Focus: one 1d4 in the cell, the other a mark; nothing combines.
+  // F46: Hyper Vigilance with Unwavering Focus: one 1d4 in the cell, the other a mark; nothing combines.
   const cs = pro21("true-warrior");
   hold19(cs, "advantages", "hyper-vigilance");
   const l = line19(cs, "combat-sense");
   same(l.kickers, [{ die: "1d4", from: "Hyper Vigilance" }]);
   same(l.marks.map(m => [m.kind, m.text]), [["kicker", "+1d4 while Unwavering Focus is active"]]);
   assert.ok(!/1d6|d8/.test(JSON.stringify(l)), "two kickers were combined");
-  // FN: a Fence's Skills carry no appraisal kicker on any row.
+  // F45: a Fence's Skills carry no appraisal kicker on any row.
   const fe = pro21("fence");
   for (const s of D.skills) assert.equal(line19(fe, s.id).kickers.length + line19(fe, s.id).marks.filter(m => m.kind === "kicker").length, 0, s.id);
   // Field Medic stays unflagged: a flagged Advantage isn't sold for IP (Decision 227), and F46 moved off it.

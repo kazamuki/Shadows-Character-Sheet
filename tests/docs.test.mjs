@@ -532,3 +532,17 @@ test("test runs: a repo .md path a test reads counts as code, not docs", () => {
   assert.ok(seen >= 2, `found only ${seen} repo .md literals in tests/ (CHANGELOG.md, crb-catch-up.md): did the scan break?`);
   assert.deepEqual(bad, []);
 });
+
+// A work order writes "Decision N" for the number its build takes (CLAUDE.md, *Decisions*). The build is meant to
+// put the real number everywhere the order says N; Q2, Q3, K4, P12a and P21 left sixteen comments saying N or FN, which
+// nobody could look up. The same goes for a flag's FN.
+test("no code comment still says Decision N or FN: the build put the real number in", () => {
+  const walk = dir => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(m?js|css)$/.test(e.name) ? [`${dir}/${e.name}`] : []);
+  const files = [...walk("src"), ...walk("tools"), ...walk("tests").filter(f => f !== "tests/docs.test.mjs")];
+  const hits = [];
+  for (const f of files) read(f).split("\n").forEach((line, i) => {
+    if (/\bDecisions? N(\s*\+\s*\d+)?\b|\bF ?N(\s*\+\s*\d+)?(?=[\s,.;:)])/.test(line)) hits.push(`${f}:${i + 1}`);
+  });
+  assert.deepEqual(hits, [], `a placeholder number is still in the code; put in the number the build took:\n${hits.join("\n")}`);
+});

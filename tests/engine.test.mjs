@@ -9105,7 +9105,7 @@ test("P11: the SFR round and MOB 0 read without throwing, and a junk delta chang
   for (const fn of ["sfr", "movement", "resolveReset", "archPanels"]) assert.doesNotThrow(() => Engine[fn](junk), fn);
 });
 
-// ── P12a: IP beyond ranks (Decision N) ──────────────────────────────────────
+// ── P12a: IP beyond ranks (Decision 227) ──────────────────────────────────────
 function ipSubject(arch = "professional") {
   const ch = subject();
   ch.identity.archetype = arch;

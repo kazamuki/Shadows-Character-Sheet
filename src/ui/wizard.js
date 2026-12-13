@@ -180,7 +180,7 @@ function constraintHtml(kind, id){
 // blocks, the bar says so and jumps to them.
 // refreshNav redraws the same two pieces in place.
 const navErrors = issues => issues.filter(i=>i.level==="error").length;
-// Decision N: while an issue carries `fix:"stats"` (a chosen subtype's stat minimum is unmet), one button under the list
+// Decision 333: while an issue carries `fix:"stats"` (a chosen subtype's stat minimum is unmet), one button under the list
 // raises the stats to meet it. It lives here, never in issuesHtml, which the sheet and GM mode share. refreshNav redraws
 // this and binds nothing, so the press is delegated on #main (bindMain). S.reqNote is what the last press said: one render.
 const wizIssuesHtml = issues => {
@@ -306,7 +306,7 @@ function demandsHtml(ch){
   const sel = Engine.archetype(ch);
   const archs = sel ? [sel] : D.archetypes.filter(a=>!a.retired);
   const specRows = archs.flatMap(specDemands);
-  // Decision N: an archetype with Focus Stats names them beside the minimums; there is no demand to meet there.
+  // Decision 333: an archetype with Focus Stats names them beside the minimums; there is no demand to meet there.
   const focusRows = archs.filter(a=>((a.campaignPowerScaling||{}).focusStats||[]).length);
   if (!specRows.length && !focusRows.length) return "";
   const open = S.demandsOpen!=null ? S.demandsOpen : !!sel;
@@ -321,7 +321,7 @@ function demandsHtml(ch){
   return `<details class="demands" data-demands ${open?"open":""}><summary>${esc(copy("demandsTitle"))}</summary>${specRows.length?`<ul>${specRows.map(line).join("")}</ul>`:""}${focusRows.map(focusLine).join("")}</details>`;
 }
 // A card's demand, naming each stat that's short: "requires BOD 8 (you have 7), COOL 7". A short stat takes the
-// problem style, a met one stays as it was (Decision N).
+// problem style, a met one stays as it was (Decision 333).
 function specReqHtml(ch, o){
   if (!(o.requires && o.requires.stats)) return "";
   const ents = Object.entries(o.requires.stats), unmet = ents.filter(([sid,r])=>Engine.statValue(ch,sid)<r);
@@ -1247,7 +1247,7 @@ function bindMain(){
     if (t.closest("dialog, [data-pwcustom], .modal")) return;
     e.preventDefault(); continueByEnter();
   } : null;
-  // Decision N: delegated, so it still works after refreshNav has redrawn the issue list in place.
+  // Decision 333: delegated, so it still works after refreshNav has redrawn the issue list in place.
   main.onclick = S.screen==="wizard" ? e => {
     const b = e.target && e.target.closest && e.target.closest("[data-raise-reqs]");
     if (!b) return;
