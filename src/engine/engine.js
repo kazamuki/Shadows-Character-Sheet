@@ -1071,7 +1071,7 @@ const Engine = (() => {
     const r = raiseBases(ch, targets, pool, true);
     return {ok:true, raised:r.raised.map(x=>x.id), short:r.short.filter(x=>!statAtCap(ch, x.id)).map(x=>x.id)};
   }
-  // One loop for both raises (Decision N): each stat in stat order goes up one point at a time, as the stepper
+  // One loop for both raises (Decision 333): each stat in stat order goes up one point at a time, as the stepper
   // would, while the pool pays for the next point. `targets` is {statId: targetBase}. It writes only `base`, never
   // lowers a stat, and skips an id that isn't a stat. A point past a cap stops there (a trait's cap or the human max).
   function raiseBases(ch, targets, pool, capped){
@@ -1100,7 +1100,7 @@ const Engine = (() => {
     }
     return out;
   }
-  // Decision N: "Raise to meet the minimums". Merges every chosen option's stat demands (the highest need per stat),
+  // Decision 333: "Raise to meet the minimums". Merges every chosen option's stat demands (the highest need per stat),
   // then raises each short stat's BASE by (need - statValue), so a Boost already bought isn't paid for twice.
   // {ok:false, why} with no pool or nothing unmet; else {ok:true, raised:[{id,from,to}], short:[{id,need,have}]}.
   function raiseStatsToRequirements(ch){
@@ -1157,7 +1157,7 @@ const Engine = (() => {
   // A power rank bought at creation costs one price for every power, a
   // Discipline included (Decision 157). The cap is the power level's.
   const powerRankCost = () => Number(D().creationFlow.boostRules.cpPerPowerRank)||0;
-  // Why a power can't be bought: none left says so; some left says what a power costs (Decision N).
+  // Why a power can't be bought: none left says so; some left says what a power costs (Decision 333).
   const powerShortWhy = left => left>0 ? `A power costs ${powerRankCost()} CP; ${left} left.` : "No Character Points left.";
   // Disciplines (Decision 135): the cap and each one's starting rank come from
   // the archetype's data, so any archetype that declares
@@ -1237,7 +1237,7 @@ const Engine = (() => {
   // back truthy, so skillLine threw on `t[pri].value` instead of raising its
   // dataWarning. The target is now verified, so a stale alias degrades to null.
   const STAT_ALIASES = { BODY:"BOD", REFLEX:"REF", REFLEXES:"REF", INTELLIGENCE:"INT", EMPATHY:"EMP", TECHNIQUE:"TECH", ATTRACTIVENESS:"MAG", MOVEMENT:"MOB" };
-  // "a" or "an" for a label's first letter, for the engine's "Choose a …" lines (Decision N).
+  // "a" or "an" for a label's first letter, for the engine's "Choose a …" lines (Decision 333).
   const aOrAn = s => /^[aeiou]/i.test(String(s).trim()) ? "an" : "a";
   function normStat(id){
     if (!id) return null;
@@ -7519,7 +7519,7 @@ const Engine = (() => {
       for (const o of specializationChosen(ch)){
         if (!o.requires) continue;
         const r = checkPrereqs(ch, o.requires);
-        // Decision N: an unmet stat demand carries `fix:"stats"`, which the wizard's issue list turns into a button.
+        // Decision 333: an unmet stat demand carries `fix:"stats"`, which the wizard's issue list turns into a button.
         const statLines = new Set(unmetStatDemands(ch, o.requires).map(u=>`${u.key} ${u.need} (you have ${u.have})`));
         for (const u of r.unmet){
           out.push(statLines.has(u) ? {level:"error", msg:`${o.name} requires ${u}.`, fix:"stats"} : {level:"error", msg:`${o.name} requires ${u}.`});
@@ -7650,7 +7650,7 @@ const Engine = (() => {
       }
     }
     if (stepId==="review"){
-      // Decision N: the Çredits roll is the player's, and the lock waits for it, as it does for the Stat Point roll (150).
+      // Decision 334: the Çredits roll is the player's, and the lock waits for it, as it does for the Stat Point roll (150).
       const cr = pl && pl.startingCredits;
       if (cr){
         const rng = diceRange(cr.roll), roll = ch.creation.rolls.credits;
