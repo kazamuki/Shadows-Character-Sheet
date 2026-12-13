@@ -2530,6 +2530,8 @@ const ae6Pick = (app, sel, value) => {
   el.value = value;
   assert.equal(el.value, value, `${sel} has no option ${value}`);
   el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  // The Glyph picker only chooses (an arrow key fires change); Add is what adds.
+  if (sel.includes("data-bldglyph")) el.closest("[data-build]").querySelector("[data-bldadd]").click();
 };
 const ae6Open = ch => {
   const app = openSheet(ch, "main");
@@ -2549,7 +2551,11 @@ test("AE6: Something else suggests TN and TH, live until typed over", () => {
   app.click("[data-castbuild]");
   assert.equal(app.$('#modal [data-cast="tn"]').value, "", "opening writes nothing");
   assert.match(app.$("[data-bldwhy]").textContent, /Pick at least one Glyph/);
-  ae6Pick(app, "[data-bldglyph]", "Fire"); ae6Pick(app, "[data-bldglyph]", "Air");
+  const gsel = app.$("[data-bldglyph]"); gsel.value = "Fire"; gsel.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.equal(app.$$("[data-bldrm]").length, 0, "choosing in the picker adds nothing: an arrow key fires change");
+  app.$("[data-bldadd]").click();
+  assert.equal(app.$$("[data-bldrm]").length, 1, "Add adds it");
+  ae6Pick(app, "[data-bldglyph]", "Air");
   ae6Pick(app, '[data-bldpick="damage"]', "full");
   assert.deepEqual([app.$('#modal [data-cast="tn"]').value, app.$('#modal [data-cast="th"]').value], [String(std.tn), String(std.th + P.glyphTH)]);
   assert.equal(app.$("[data-bldsug]").textContent, `Suggested: Standard · TN ${std.tn} · TH ${std.th + 1} (Standard ${std.th}, 2 Glyphs +1)`);

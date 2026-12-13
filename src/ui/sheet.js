@@ -4464,7 +4464,7 @@ function buildHtml(ch, b, o){
     const at = Object.prototype.hasOwnProperty.call(b.picks, a.id) ? b.picks[a.id] : null, on = a.options.find(x=>x.id===at) || a.options[0];
     return `<label class="field"><span>${esc(a.name)}</span><select data-bldpick="${esc(a.id)}">${a.options.map(x=>opt(x.id, x.name, x.id===on.id)).join("")}</select></label>`;
   }).join("");
-  let h = `<div class="improv-build" data-build ${o.box||""}><div class="hitrow"><label class="field"><span>Glyphs</span><select data-bldglyph>${opt("", chosen.size ? "Add another Glyph" : "Pick a Glyph", true)}${groups}</select></label></div>`;
+  let h = `<div class="improv-build" data-build ${o.box||""}><div class="hitrow"><label class="field"><span>Glyphs</span><select data-bldglyph>${opt("", chosen.size ? "Add another Glyph" : "Pick a Glyph", true)}${groups}</select></label><button class="btn sm" data-bldadd>Add</button></div>`;
   if (b.glyphs.length) h += `<div class="improv-chips">${b.glyphs.map(g=>`<button class="btn sm" data-bldrm="${esc(g)}" aria-label="Remove ${esc(g)}">${esc(g)} ✕</button>`).join("")}</div>`;
   h += `<div class="hitrow">${axes}</div>`;
   if (!sug.ok) h += `<p class="hitnote" data-bldwhy>${esc(sug.why)}</p>`;
@@ -4482,7 +4482,8 @@ function buildHtml(ch, b, o){
 // The builder's own controls: a Glyph added or taken back, an axis picked. `after(key)` redraws, and puts focus on `[key]`.
 function bindBuild(box, b, after){
   const g = box.querySelector("[data-bldglyph]");
-  if (g) g.onchange = ()=>{ if (g.value && !b.glyphs.includes(g.value)) b.glyphs.push(g.value); after("data-bldglyph"); };
+  const add = box.querySelector("[data-bldadd]");
+  if (g && add) add.onclick = ()=>{ if (g.value && !b.glyphs.includes(g.value)) b.glyphs.push(g.value); after("data-bldglyph"); };
   box.querySelectorAll("[data-bldrm]").forEach(x=>x.onclick=()=>{ const i = b.glyphs.indexOf(x.dataset.bldrm); if (i>=0) b.glyphs.splice(i, 1); after("data-bldglyph"); });
   box.querySelectorAll("[data-bldpick]").forEach(s=>s.onchange=()=>{ b.picks[s.dataset.bldpick] = s.value; after(`data-bldpick="${s.dataset.bldpick}"`); });
 }
