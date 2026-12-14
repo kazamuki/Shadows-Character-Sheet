@@ -105,7 +105,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.91.3** (data 0.62, schema 0.36), released 2026-12-09: the open-playtest plan's Q10, Q11 and Q12, the sheet's, the wizard's and GM mode's fixes from the 2026-12-07 playtest. v0.91.0 (2026-12-07) had the playtest-usability plan's Q7 and Q8.
+**The live site is v0.99.0** (data 0.67, schema 0.40), released 2026-12-13: magic's glow-up, the cast panel, Origins, casting gear, Talismans and Artifacts, and the improvised builder. v0.91.3 (2026-12-09) had the open-playtest plan's Q10, Q11 and Q12.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic's glow-up** (`plans/magic-glow-up.md`, approved 2026-12-10): AE1 formalizing, AE2 a spell's numbers, AE3 the cast panel (PT30, PT16, PT17), AE4 custom casting gear, AE5 the Origins, AE5b Cosmic Intervention's spend, AE6 the improvised builder and AE8 making a Talisman or an Artifact are built; AE7 waits on the book, and the team's try of AE6's table (F60).

@@ -24,7 +24,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.99.0
+## v0.99.0 — 2026-12-13
 
 - **Make a Talisman or an Artifact.** With Enchantment or Alchemy, the cast panel asks which form you're making. Say how much extra time you spent and the sheet lowers the Threshold, up to what your rank allows. It reads your full pool, and tells you what you made: how many charges the Talisman holds, or what a Rupture did to it. A Book Arcanist's free hour and a Blood Arcanist's extra charge count.
 - **Improvise with a suggestion.** Casting Something else, or editing an Improvised spell, can now suggest its TN and TH: pick your Glyphs and say what the spell does, and the sheet works out a tier. It's your table's guide, not the book's, and your GM has the last word.
