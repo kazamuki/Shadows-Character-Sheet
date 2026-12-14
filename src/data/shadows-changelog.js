@@ -3,7 +3,7 @@
 window.SHADOWS_CHANGELOG = [
   {
     "version": "0.99.0",
-    "date": null,
+    "date": "2026-12-13",
     "intro": [],
     "items": [
       "**Make a Talisman or an Artifact.** With Enchantment or Alchemy, the cast panel asks which form you're making. Say how much extra time you spent and the sheet lowers the Threshold, up to what your rank allows. It reads your full pool, and tells you what you made: how many charges the Talisman holds, or what a Rupture did to it. A Book Arcanist's free hour and a Blood Arcanist's extra charge count.",
