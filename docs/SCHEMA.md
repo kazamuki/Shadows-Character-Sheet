@@ -3055,6 +3055,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     Game data **0.10 → 0.11**: a new tracker and new choices on the
     Arcanist's sheet (Decision 68). Ships in app **0.16.0**. (Ken + Claude,
     2026-09-23)
+    → **Superseded in part by Decision 346**: the Arcanist's tracker is shown as Tolerance, not TOL Spent, and reads current over max. Its id and the Cascade past zero stay.
 
 107. **(Sheet feel — wishlist pass, app)** **Four wishlist items ship as one
     UI decision: W7, W11, W12 and W14.** Ken picked them on 2026-09-23. None
@@ -6067,6 +6068,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 225 (the round counts the amount) and 266 (the one writer takes the amount).
      - **Revisit if:** F56 is answered (a Cascade per point, or by degree): the TOL overMax shape changes; a spend needs a room rule (SFR's room, a pool's room) the table asks for.
      - **Built:** app 0.76.0 (unreleased), PR (this one), log entry 2026-11-24.
+     → **Superseded in part by Decision 346**: TOL's control names its buttons in words (Gain Exhaustion, Rest), not − and +. The amount field, the one commit and the one Undo stay.
 
 316. **What an action changes on the sheet moves once: its numbers count to where they landed, the change floats off the readout you're looking at, and a heal gets a green line.**
      *2026-11-24 · Ken + Claude · Touches: commit, beatsFrom, S.beats, playBeats, calm, countHtml, data-count, data-float, landedCls, the vitals pills, Main's cards, Trackers' readouts, the popover's readout, prefers-reduced-motion, I1*
@@ -6390,6 +6392,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** AE7 moves explosions past TH, or F56 is ruled.
      - **Built:** app 0.94.0, no game-data or schema move, PR #467, log 2026-12-10.
      → **Superseded in part by Decision 344**: the panel's pool, its Charged and Target controls and its Hold follow the Form.
+     → **Superseded in part by Decision 346**: Trackers shows TOL itself (current over max), not TOL Spent with a "TOL left" line (AEQ26), and a cast writes its Exhaustion through `Engine.gainExhaustion`.
 
 341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
      *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
@@ -6455,6 +6458,20 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 338 (an Improvised row's TH), 340 (Something else), 342 (the Origin by stage) and 344 (a Something else Talisman or Artifact).
      - **Revisit if:** the book prints an improvised table, Deighton rules F60, the team's playtest moves a step, or Glyph foci are printed (W192).
      - **Built:** app 0.99.0, game data 0.67, no schema move, PR #479, log 2026-12-12.
+
+346. **TOL reads one way: every place it shows reads current over max; Gain Exhaustion lowers it and Rest gives it back, and one engine writer moves it.**
+     *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, Engine.gainExhaustion, Engine.restHours, tol-spent, applyCast, intervene, the TOL popover, Trackers' Tolerance block, tolControlHtml, slow-tide restHours, the Exhaustion term, Decision 291, CH1, CHQ34–CHQ41*
+     - **Decided:** TOL's count (`trackers.panel["tol-spent"].value`) is named for what it is, Exhaustion: current TOL is max less Exhaustion. `gainExhaustion(ch, n)` and `restHours(ch, n)` are its only writers (casting and Cosmic Intervention call the first; a guard fails on any other write; `keepCurrentTOL` isn't a spend, 109). Main's popover and Trackers' Tolerance block show current / max with **Gain Exhaustion**, the amount and **Rest 1 hour**; an Aberration's `restHours` makes a point take that many hours. Rest is disabled at full TOL. The log says "Gained 2 Exhaustion" and "Rested 1 hour". The glossary term has no `forms` (291).
+     - **Why:** Ken, 2026-12-18: Main's popover showed TOL left while its + raised TOL Spent, and Trackers counted the other way. The book's word for TOL lost is Exhaustion (0470, 0411).
+     - **Rejected:**
+       - Clearer names on − and +: a symbol beside a number reads as that number's direction.
+       - Storing current TOL: a schema bump, and Drained's rule (109) is simplest on Exhaustion.
+       - A separate Exhaustion tracker: two numbers for one thing (PT16).
+       - Slow Tide's rate in code: a data key names the button; the count moves by points.
+       - Forms on the Exhaustion term: 291 rejected them on K2 rows.
+     - **Replaces:** Decision 340 in part (Trackers shows TOL itself, not TOL Spent with a "TOL left" line, AEQ26). Decision 315 in part (TOL's buttons are words, not − and +; the amount stays). Decision 106 in part (the Arcanist's tracker is shown as Tolerance; its id stays).
+     - **Revisit if:** an NCI holder's capacity (CH2a, CH3) needs TOL drawn in a way this one control can't carry, or players want "Exhausted" linked in sentences.
+     - **Built:** app 0.100.0, no game-data or schema move, PR (this one), log 2026-12-18.
 
 ## 5. Open Flags
 

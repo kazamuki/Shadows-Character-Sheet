@@ -1825,6 +1825,31 @@ function trkControlHtml(id, title, down){
     `<input class="trk-amt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-trkamt="${esc(id)}" data-trkname="${nm}"${down?" data-trkdown":""} value="${n}" aria-label="${nm} amount">` +
     `<button class="btn sm" data-trk="${esc(id)}|1" aria-label="${more}">+</button></span>`;
 }
+// Decision 346: TOL's control, on Main's popover and Trackers' Tolerance block (the twins), in words that can't be read
+// backwards: Gain Exhaustion lowers the number beside it, Rest gives points back. It has its own attributes and binder, so
+// every other tracker's − and + (trkMoved, [data-trk]) stay as they were. The amount is in points; Rest's name says the
+// hours it takes (a point a `restRate` hours). It shares the amount memory (trkAmount) with the other controls, by panel id.
+// `hoursText` is gm.js's, one helper in the shared script scope.
+function tolNames(n, rate, full){
+  return { gain:`Gain ${n} Exhaustion`, rest: full ? "TOL is full" : `Rest ${hoursText(n*rate)}`, restText: full ? "Rest" : `Rest ${hoursText(n*rate)}` };
+}
+function tolControlHtml(ch){
+  const t = Engine.tolLeft(ch);
+  if (!t) return "";
+  const id = t.panelId, n = trkAmount(id), full = t.exhaustion<=0, nm = tolNames(n, Engine.restRate(ch), full);
+  return `<span class="trk-ctl tol-ctl"><button class="btn sm" data-tolgain="${esc(id)}" aria-label="${esc(nm.gain)}">Gain Exhaustion</button>` +
+    `<input class="trk-amt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-tolamt="${esc(id)}" value="${n}" aria-label="Exhaustion amount">` +
+    `<button class="btn sm" data-tolrest="${esc(id)}" aria-label="${esc(nm.rest)}"${full ? " disabled" : ""}>${esc(nm.restText)}</button></span>`;
+}
+// The names follow the amount as it's typed (no commit); Rest's words follow it too.
+function paintTolNames(f, n){
+  const pid = f.dataset.tolamt, row = f.parentElement, ch = S.ch, t = ch && Engine.tolLeft(ch);
+  if (!row || !t) return;
+  const nm = tolNames(n, Engine.restRate(ch), t.exhaustion<=0), g = row.querySelector(attrSel("data-tolgain", pid)), r = row.querySelector(attrSel("data-tolrest", pid));
+  if (g) g.setAttribute("aria-label", nm.gain);
+  if (r){ r.setAttribute("aria-label", nm.rest); r.textContent = nm.restText; }
+}
+function paintTolAmount(f, n){ f.value = String(n); paintTolNames(f, n); }
 // The names of an amount's − and + say what a press does, so they follow the amount as it's typed (no commit).
 function paintTrkNames(f, n){
   const pid = f.dataset.trkamt, row = f.parentElement, [less, more] = trkNames(n, f.dataset.trkname, f.hasAttribute("data-trkdown"));
@@ -1911,7 +1936,7 @@ function vitalPopover(ch, key){
     if (!t || !p) return null;
     return { title:"TOL",
       html: now(`${tolText(t.left)} / ${t.max}`, t.left<=0 ? "bad" : "", t.left<=0 ? "Exhausted" : "") +
-        `<div class="trk-row">${trkControlHtml(p.id, p.title, false)}</div>` +
+        `<div class="trk-row">${tolControlHtml(ch)}</div>` +
         (cs ? (cs.can ? `<div class="trk-actions"><button class="btn sm primary" data-popcast>Cast a spell</button></div>` : `<p class="sub why" data-castwhy>${esc(cs.why)}</p>`) : "") +
         (askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : "") + waitingLinesHtml(ch, "trackers") +
         `<div class="trk-actions"><button class="btn sm" data-popgo="trackers">${esc(p.title)} on Trackers</button></div>` }; }
@@ -1946,7 +1971,7 @@ function sfrByHandText(s){
 // The labels for the targets the sheet offers beyond the Stats (a journal row reads them; anything else prints as the file wrote it).
 const ADJ_LABELS = { SFR:"SFR max", ROU:"SFR Rate of Use" };
 const adjLabel = t => Object.prototype.hasOwnProperty.call(ADJ_LABELS, t) ? ADJ_LABELS[t] : t;
-// A tracker's name for the Activity Log (Decision 313): its title, never its id ("Glamour +1", "TOL Spent −1").
+// A tracker's name for the Activity Log (Decision 313): its title, never its id ("Glamour +1", "Call of the Wild −1").
 const trackerTitle = (ch, pid) => { const p = Engine.archPanels(ch).find(x=>x.id===pid); return p ? p.title : "Tracker"; };
 function renderShTrackers(){
   const ch=S.ch, hp=Engine.health(ch), pain=Engine.painState(ch);
@@ -2026,20 +2051,28 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
     const cur = down ? (effMax!=null?Math.max(0,effMax-val):null) : val;
     // Decision 316: the SFR panel and a named pool are numbers that count; any other tracker panel is plain.
     const bk = p.resource==="sfr" ? "sfr" : Engine.poolsOf(ch).some(pl=>pl.id===p.id) ? "pool:"+p.id : null;
-    h += `<div class="trk"${bk?` data-float="${esc(bk)}"`:""}${p.overMax==="cascade" ? " data-toltrk tabindex=\"-1\"" : ""}><h2>${esc(p.title)}</h2>
+    // Decision 346: the TOL panel (a tracker that declares `overMax: "cascade"`) reads as TOL, current over max, with its own
+    // control; past zero (TOL below zero) the Cascade panel opens below it (Decision 106).
+    const tl = p.overMax==="cascade" ? Engine.tolLeft(ch) : null;
+    if (tl && tl.panelId===p.id){
+      h += `<div class="trk" data-toltrk tabindex="-1"><h2>${esc(p.title)}</h2>
+      <span class="big ${tl.left<=0?"bad":""}">${tolText(tl.left)} / ${tl.max}</span>
+      ${tolControlHtml(ch)}
+      ${tl.exhaustion>0 ? `<span class="sub" data-exhaustion>Exhaustion ${tl.exhaustion}</span>` : ""}
+      <span class="sub">${p.atMax&&tl.left<=0?esc(p.atMax):p.note?esc(p.note):"Capped by Tolerance (computed)."}</span>
+      ${askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : ""}
+      ${waitingLinesHtml(ch, "trackers")}</div>`;
+      if (tl.left<0) h += cascadePanelHtml(ch);
+      continue;
+    }
+    h += `<div class="trk"${bk?` data-float="${esc(bk)}"`:""}><h2>${esc(p.title)}</h2>
       <span class="big ${effMax!=null&&!down&&cur>=effMax?"bad":""}">${cur==null?"—":bk?countHtml(bk, cur):cur}${effMax!=null?" / "+effMax:""}</span>
       ${trkControlHtml(p.id, p.title, down)}
       ${manualMax!==null?`<label class="field" style="margin:0"><input type="number" min="0" data-trkmax="${p.id}" value="${manualMax}" placeholder="max" aria-label="${esc(p.title)} max" style="width:84px"></label>`:""}
       <span class="sub">${p.atMax&&effMax!=null&&cur>=effMax?esc(p.atMax):p.note?esc(p.note):p.max==="TOL"?"Capped by Tolerance (computed).":"Set the max when the rules land — the tracker won't block on un-modeled rules."}</span>
-      ${p.overMax==="cascade" && effMax!=null ? `<span class="sub" data-tolleft>${tolText(Engine.tolLeft(ch).left)} of ${effMax} TOL left</span>` : ""}
-      ${p.overMax==="cascade" && askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : ""}
-      ${p.overMax==="cascade" ? waitingLinesHtml(ch, "trackers") : ""}
       ${byHand?`<span class="sub sfr-byhand" data-sfrbyhand>${esc(byHand)}</span>`:""}
       ${roundLine?`<span class="sub sfr-round${t.turn.at||t.turn.past?" bad":""}" data-sfrround>${esc(roundLine)}</span>`:""}
       ${t.need!=null?`<span class="sub trk-step">${t.need?`<b>Need:</b> ${esc(t.need)}. `:""}${t.step?`<b>Step ${val}:</b> ${esc(t.step)}`:"No withdrawal."}</span>`:""}</div>`;
-    // A tracker that declares `overMax: "cascade"` (the Arcanist's TOL Spent) opens the
-    // Cascade panel once it's past its max: TOL below zero (Decision 106).
-    if (p.overMax==="cascade" && effMax!=null && cur>effMax) h += cascadePanelHtml(ch);
   }
   for (const p of Engine.archPanels(ch).filter(x=>x.type==="feed"))
     h += `<div class="trk trk-feed"><h2>${esc(p.title)}</h2>${feedPanelHtml(ch, p)}</div>`;
@@ -4914,6 +4947,34 @@ function bindVitalControls(root){
     f.onkeydown=e=>{
       if (e.key==="Enter"){ e.preventDefault(); const p=f.parentElement.querySelector(attrSel("data-trk", `${pid}|1`)); if (p) p.click(); }
       else if (e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); setTrkAmount(pid, 1); paintTrkAmount(f, 1); }
+    };
+  });
+
+  // Decision 346: TOL's own control, on its own attributes (nothing above reads them). Gain Exhaustion and Rest are each one
+  // commit through the engine's one writer, and the log says what moved: "Gained 2 Exhaustion", "Rested 2 hours". Rest is
+  // disabled at full TOL, so a refusal here is only a stale page. Focus stays on the button pressed, or on Gain if Rest just went full.
+  const tolPress = (b, gain) => {
+    const pid = gain ? b.dataset.tolgain : b.dataset.tolrest, f = b.parentElement && b.parentElement.querySelector(attrSel("data-tolamt", pid));
+    const amt = f ? amountOf(f.value) : 1;
+    if (amt==null){ paintTolAmount(f, trkAmount(pid)); return; }
+    const hours = amt * Engine.restRate(ch), dry = gain ? Engine.gainExhaustion(clone(ch), amt) : Engine.restHours(clone(ch), hours);
+    if (!dry.ok){ notice(dry.why); paintTolAmount(f, amt); return; }
+    setTrkAmount(pid, 1);
+    if (f) f.value = "1";
+    const home = b.closest(".pop-body") ? popEl() : document.getElementById("main");
+    commit("tracker", gain ? `Gained ${dry.moved} Exhaustion` : `Rested ${hoursText(dry.hours)}`, ()=>{ if (gain) Engine.gainExhaustion(ch, amt); else Engine.restHours(ch, hours); });
+    const next = home && (home.querySelector(attrSel(gain ? "data-tolgain" : "data-tolrest", pid)));
+    if (next) takeFocus(next.disabled ? home.querySelector(attrSel("data-tolgain", pid)) : next);
+  };
+  root.querySelectorAll("[data-tolgain]").forEach(b=>b.onclick=()=>tolPress(b, true));
+  root.querySelectorAll("[data-tolrest]").forEach(b=>b.onclick=()=>tolPress(b, false));
+  root.querySelectorAll("[data-tolamt]").forEach(f=>{
+    const pid=f.dataset.tolamt;
+    f.onchange=()=>{ if (!f.isConnected) return; const v=amountOf(f.value); if (v!=null){ setTrkAmount(pid, v); paintTolAmount(f, v); } };
+    f.oninput=()=>{ const v=amountOf(f.value); if (v!=null) paintTolNames(f, v); };
+    f.onkeydown=e=>{
+      if (e.key==="Enter"){ e.preventDefault(); const g=f.parentElement.querySelector(attrSel("data-tolgain", pid)); if (g) g.click(); }
+      else if (e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); setTrkAmount(pid, 1); paintTolAmount(f, 1); }
     };
   });
 

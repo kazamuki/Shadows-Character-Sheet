@@ -181,7 +181,7 @@ window.SHADOWS_DATA = {
         "BOD",
         "COOL"
       ],
-      "description": "How much Aetheric backlash your body can absorb before it stops cooperating. A Rupture spends TOL directly, equal to its degree; at zero you're Exhausted and can't cast until you recover. One hour of rest restores 1 point."
+      "description": "Your body's endurance: how much strain it can carry before it gives out. Exhaustion lowers it, from a Rupture, a hazard or anything else that wears you down, and each hour of uninterrupted rest gives 1 back. At zero you're Exhausted."
     },
     {
       "id": "WILL",
@@ -217,8 +217,8 @@ window.SHADOWS_DATA = {
      Decision 24), `luck` (starting value + CP buy-up + spend actions), `credits`
      (currency symbol/desc; the starting roll lives on each power level, not
      here), `sfr` (supernatural fuel). TOL itself is the strain resource for
-     casting -- a Rupture spends it directly (Decision 93); there is no
-     separate Exhaustion pool layered on top, so it carries no entry here. Spend
+     casting -- a Rupture takes it directly (Decision 93). The count that lowers it is Exhaustion (Decision 346), kept on
+     the TOL panel (id `tol-spent`) rather than as a pool of its own, so it carries no entry here. Spend
      actions and thresholds are read directly by the Trackers tab -- edit the
      numbers here and the tracker UI follows. */
   "resources": {
@@ -1251,6 +1251,7 @@ window.SHADOWS_DATA = {
       "description": "Dodge. You can attempt to dodge against any attack. Parry. You can attempt to parry hand-to-hand attacks (Melee and Martial Arts) only, and only with a handheld weapon (Melee and Martial Arts). Scramble. You can attempt to get out of the way of attacks that expand outward from a single point — a grenade, a charge, a spell, etc." },
     { "id": "skill-check", "title": "A Skill check", "forms": ["Primary Stat", "Synergy Bonus", "Synergy", "Rank"], "from": { "check": "trained" } },
     { "id": "TOL", "forms": ["TOL"], "from": { "derived": "TOL" } },
+    { "id": "exhaustion", "title": "Exhaustion", "from": { "rule": "spellcraftRules.exhaustion" } },
     { "id": "WILL", "forms": ["WILL"], "from": { "derived": "WILL" } },
     { "id": "SAN", "forms": ["SAN"], "from": { "derived": "SAN" } },
     { "id": "LUCK", "title": "LUCK", "forms": ["LUCK"], "from": { "luck": true } },
@@ -2667,10 +2668,10 @@ window.SHADOWS_DATA = {
           {
             "id": "tol-spent",
             "type": "tracker",
-            "title": "TOL Spent",
+            "title": "Tolerance",
             "max": "TOL",
-            "note": "Every Rupture spends TOL equal to its degree: Duds minus Hits.",
-            "atMax": "Exhausted. No Spellcraft until TOL is back above zero. An hour's rest restores 1.",
+            "note": "Every Rupture is Exhaustion equal to its degree: Duds minus Hits. Each hour of uninterrupted rest gives back 1.",
+            "atMax": "Exhausted. No Spellcraft until TOL is back above zero. An hour's rest gives back 1.",
             "overMax": "cascade"
           },
           {
@@ -3678,7 +3679,7 @@ window.SHADOWS_DATA = {
           {
             "id": "magic",
             "label": "Uses magic",
-            "note": "Tracks TOL Spent and the Cascade, as an Arcanist does."
+            "note": "Tracks TOL, Exhaustion and the Cascade, as an Arcanist does."
           },
           {
             "id": "sfr",
@@ -3702,10 +3703,10 @@ window.SHADOWS_DATA = {
           {
             "id": "tol-spent",
             "type": "tracker",
-            "title": "TOL Spent",
+            "title": "Tolerance",
             "max": "TOL",
-            "note": "Spend TOL as your powers say. Past zero, the Cascade panel opens; whether a spend sets one off is your GM's call.",
-            "atMax": "Exhausted. No more TOL to spend until it's back above zero. An hour's rest restores 1.",
+            "note": "Gain Exhaustion as your powers say. Past zero, the Cascade panel opens; whether a spend sets one off is your GM's call.",
+            "atMax": "Exhausted. No more TOL to spend until it's back above zero. An hour's rest gives back 1.",
             "overMax": "cascade",
             "flagged": true,
             "flagNote": "F56: the CRB Cascades a Rupture that takes TOL below zero (0480), one Cascade per Rupture. Does a Custom archetype's TOL spent as its powers say (Uses magic) Cascade past zero too? The panel shows the Cascade once, with no roll, until Deighton rules.",
@@ -6307,7 +6308,7 @@ window.SHADOWS_DATA = {
       "rupture": "Duds exceed Hits. TOL decreases by the degree of the Rupture (Duds minus Hits). A Rupture while formalizing a spell also sets its progress back by 1 successful cast.",
       "cascade": "A Rupture pushes TOL below zero. The Aether doesn't just fail, it breaks. Roll on the Cascade Table: 1d10 plus the Rupture's degree."
     },
-    "exhaustion": "TOL reaching zero is the Exhausted condition, not a separate tracked resource. An Exhausted Arcanist cannot make Spellcraft rolls until TOL is above zero again. One hour of rest restores 1 TOL; full restoration takes as many hours as maximum TOL.",
+    "exhaustion": "Exhaustion is TOL lost: a Rupture is Exhaustion equal to its degree. At zero or below you're Exhausted and can't make Spellcraft rolls until TOL is above zero again. Each hour of uninterrupted rest gives back 1 TOL; an interrupted hour doesn't count.",
     "floors": { "tn": { "min": 5, "max": 10 }, "th": { "min": 1, "byForm": { "enchantment": 2, "alchemy": 5 } } },
     "overflowX": { "perHit": 1, "perTen": 1, "tensWhen": "works" },
     "charging": { "standardAction": true, "tnReductionPerTurn": 1, "maxTurns": 3,
@@ -6470,7 +6471,7 @@ window.SHADOWS_DATA = {
     {"id": "marked", "name": "Marked", "category": "bad", "description": "A visible sign of Aetheric exposure — scarring, discoloration, a pattern beneath the skin — that no makeup, clothing, or disguise fully hides. Anyone familiar with the signs knows what you are. −2 to Deception and Disguise to pass as ordinary. In a city where nobody practices openly, this is a problem.", "grants": [{"type": "checkMod", "amount": -2, "skills": ["deception", "disguise"], "whenText": "to pass as ordinary"}]},
     {"id": "paranoia", "name": "Paranoia", "category": "bad", "as": "Minor Insanity Disadvantage — Paranoia", "description": "Your sensitivity to the Aether has become indistinguishable from threat perception. You are always on edge, and trust comes hard. Something is always watching — and eventually, that may be correct."},
     {"id": "phantom-pain", "name": "Phantom Pain", "category": "bad", "painLevels": 1, "description": "You permanently operate at one Pain Level higher than your Health Levels indicate."},
-    {"id": "slow-tide", "name": "Slow Tide", "category": "bad", "description": "TOL recovers at 1 point per 2 hours of rest rather than per hour."},
+    {"id": "slow-tide", "name": "Slow Tide", "category": "bad", "restHours": 2, "description": "TOL recovers at 1 point per 2 hours of rest rather than per hour."},
     {"id": "tremor", "name": "Tremor", "category": "bad", "description": "A fine, constant shake has settled into your hands. −1 die on Enchantment and Alchemy rolls."}
   ],
   "enchantmentMaterialCategories": [

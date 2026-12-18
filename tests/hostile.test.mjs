@@ -2017,3 +2017,13 @@ test("AE1: a junk stage or count on an own spell opens clean", () => {
   assert.equal(rows[8].casts, undefined);
   assert.equal(rows[9].stage, "mastered");
 });
+
+test("CH1: the TOL writers read a hostile count and answer, never throw (Decision 346)", () => {
+  for (const archetype of ["arcanist", "vampire", "werewolf"]) {
+    const c = Engine.migrate(hostileCharacter({ archetype }));
+    let g, r;
+    assert.doesNotThrow(() => { g = Engine.gainExhaustion(c, 1); r = Engine.restHours(c, 3); Engine.restRate(c); }, archetype);
+    for (const x of [g, r]) assert.ok(x.ok === true || typeof x.why === "string", `${archetype}: a result or a reason`);
+    if (archetype === "arcanist") assert.equal(g.ok, true);
+  }
+});

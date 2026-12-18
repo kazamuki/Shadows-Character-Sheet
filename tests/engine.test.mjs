@@ -17271,3 +17271,89 @@ test("AE6: spellNumbers does not know the builder", () => {
   const body = src.slice(at, end).slice(0, src.slice(at, end).indexOf("// ── The improvised builder"));
   assert.doesNotMatch(body, /potency|improvisedSuggestion|glyphTH/, "spellNumbers is untouched by the builder");
 });
+
+// ── CH1 (Decision 346): TOL reads one way ──
+const ch1 = {
+  ch(left = 3, max = 3) { const ch = ae3.ch([], left); return ch; },
+  held(ch, id) { assert.equal(Engine.recordAberration(ch, { id, permanence: "permanent" }).ok, true); return ch; },
+};
+
+test("CH1: Exhaustion lowers current TOL and rest gives it back, through two writers", () => {
+  const ch = ch1.ch(3);
+  assert.equal(Engine.tolLeft(ch).exhaustion, 0);
+  same(Engine.gainExhaustion(ch, 2), { ok: true, moved: 2, before: 3, after: 1 });
+  assert.equal(ae3.spent(ch), 2);
+  same(Engine.restHours(ch, 1), { ok: true, moved: 1, hours: 1, before: 1, after: 2 });
+  assert.equal(ae3.spent(ch), 1);
+  same(Engine.restHours(ch, 5), { ok: true, moved: 1, hours: 5, before: 2, after: 3 });
+  assert.equal(ae3.spent(ch), 0);
+  same(Engine.restHours(ch, 1), { ok: false, why: "TOL is full." });
+  assert.equal(ae3.spent(ch), 0);
+  same(Engine.gainExhaustion(ch, 5), { ok: true, moved: 5, before: 3, after: -2 });
+  assert.equal(ae3.spent(ch), 5);
+  assert.equal(Engine.tolLeft(ch).exhaustion, 5);
+});
+
+test("CH1: Slow Tide makes a point of rest take two hours", () => {
+  const ch = ch1.held(ch1.ch(1), "slow-tide");
+  assert.equal(ae3.spent(ch), 2);
+  assert.equal(Engine.restRate(ch), 2);
+  same(Engine.restHours(ch, 2), { ok: true, moved: 1, hours: 2, before: 1, after: 2 });
+  const why = Engine.restHours(ch, 1);
+  same([why.ok, why.why], [false, "Slow Tide: 2 hours a point."]);
+  same(Engine.restHours(ch, 4), { ok: true, moved: 1, hours: 4, before: 2, after: 3 });
+  assert.equal(Engine.restRate(ch1.ch(1)), 1, "without it a point is an hour");
+});
+
+test("CH1: a cast and a Cosmic Intervention gain Exhaustion through the one writer", () => {
+  const ch = ae3.ch([], 3);
+  const r = Engine.applyCast(ch, tn82, {}, { hits: 0, duds: 2, tens: 0 });
+  assert.equal(r.ok, true);
+  assert.equal(ae3.spent(ch), 2, "a Rupture 2 gains 2 Exhaustion");
+  const iv = ae5b.ch(6, "bound", ["dart"]);
+  assert.equal(Engine.intervene(iv, "nudge").ok, true);
+  assert.equal(ae5b.left(iv), 4, "Nudge gains 2");
+  // The guard: no adjustPanelTracker( call names the TOL panel outside the two writers (keepCurrentTOL writes the count itself).
+  const src = readFileSync(join(ROOT, "src/engine/engine.js"), "utf8");
+  const from = src.indexOf("function gainExhaustion("), to = src.indexOf("function casting(");
+  assert.ok(from > 0 && to > from, "the writers sit between tolLeft and casting");
+  const outside = src.slice(0, from) + src.slice(to);
+  const calls = [...outside.matchAll(/adjustPanelTracker\(([^)]*)\)/g)].map(m => m[1]).filter(a => !/^ch, panelId, delta$/.test(a));
+  const tolish = calls.filter(a => /panelId|tol-spent|tolLeft|\btl\b|\bcs\b/.test(a));
+  same(tolish, [], "only gainExhaustion and restHours write the TOL count");
+});
+
+test("CH1: both writers and restRate are total", () => {
+  for (const bad of [{}, null, undefined, 7, "x", []]) {
+    for (const f of [Engine.gainExhaustion, Engine.restHours]) {
+      const r = f(bad, 1); assert.equal(r.ok, false); assert.equal(typeof r.why, "string");
+    }
+    assert.equal(Engine.restRate(bad), 1);
+  }
+  const pro = subject(); pro.identity.archetype = "professional";
+  assert.equal(Engine.gainExhaustion(pro, 1).why, "This sheet doesn't track TOL.");
+  assert.equal(Engine.restHours(pro, 1).ok, false);
+  const ww = subject(); ww.identity.archetype = "werewolf";
+  assert.equal(Engine.gainExhaustion(ww, 1).ok, false);
+  const ch = ch1.ch(3);
+  for (const n of [0, -1, 1.5, NaN, "lots", null, undefined, {}]) {
+    const before = JSON.stringify(ch);
+    assert.equal(Engine.gainExhaustion(ch, n).ok, false, `gain ${String(n)}`);
+    assert.equal(Engine.restHours(ch, n).ok, false, `rest ${String(n)}`);
+    assert.equal(JSON.stringify(ch), before);
+  }
+  ch.trackers.panel["tol-spent"] = { value: "lots" };
+  assert.doesNotThrow(() => { Engine.gainExhaustion(ch, 1); Engine.restHours(ch, 1); });
+});
+
+test("CH1: a hostile restHours on an Aberration is ignored", () => {
+  const ab = D.aberrations.find(a => a.id === "slow-tide"), was = ab.restHours;
+  try {
+    for (const bad of ["2", 0, -3, 2.5, 99, null, {}, NaN]) {
+      ab.restHours = bad;
+      const ch = ch1.held(ch1.ch(1), "slow-tide");
+      assert.equal(Engine.restRate(ch), 1, `restHours ${String(bad)}`);
+    }
+  } finally { ab.restHours = was; }
+  assert.equal(Engine.restRate(ch1.held(ch1.ch(1), "slow-tide")), 2);
+});

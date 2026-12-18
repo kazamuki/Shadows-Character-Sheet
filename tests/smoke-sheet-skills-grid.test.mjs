@@ -1091,7 +1091,7 @@ test("AE3: Main's TOL card and the strip's pill open the TOL popover, and Exhaus
     assert.equal(pop.hidden, false, `${sel} opened nothing`);
     seen.push(pop.querySelector("[data-popcast]") ? "cast" : "none");
     assert.match(pop.textContent, /3 \/ 3/);
-    assert.ok(pop.querySelector('[data-trk="tol-spent|1"]'), "the popover has no TOL Spent control");
+    assert.ok(pop.querySelector('[data-tolgain="tol-spent"]') && pop.querySelector('[data-tolrest="tol-spent"]'), "the popover has no Gain Exhaustion and Rest control");
     app.window.document.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     assert.equal(pop.hidden, true, "Esc left the popover open");
   }

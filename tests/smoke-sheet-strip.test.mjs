@@ -55,7 +55,9 @@ test("Q6: the strip reads what the cards read", () => {
   assert.equal(over.$(`${STRIP} .vpill.tol .vv`).textContent, "−" + (2 - tol.max));
   assert.ok(over.$(`${STRIP} .vpill.tol`).classList.contains("danger"));
   over.click('[data-sec="trackers"]');
-  assert.equal(over.$("[data-tolleft]").textContent, `−${2 - tol.max} of ${tol.max} TOL left`, "Trackers says 0 left where the strip, the card and the popover say below zero");
+  assert.equal(over.$("[data-toltrk] .big").textContent, `−${2 - tol.max} / ${tol.max}`, "Trackers reads what the strip, the card and the popover read below zero");
+  assert.equal(over.$("[data-tolleft]"), null, "Trackers still counts TOL Spent beside TOL");
+  assert.ok(over.$("[data-cascadepanel]"), "past zero the Cascade panel is open on Trackers");
   // Down: HP reads the past-zero text and Pain DOWN.
   const down = lockedCharacter(); down.trackers.damage = hp.total + 7;
   const d = openSheet(down, "main", { width: 390 });
@@ -233,4 +235,34 @@ test("Q10 (PT28): a pill that opens nothing isn't a button and doesn't look like
   assert.equal(sfr.tagName, "DIV", "SFR, which opens nothing, is a button");
   assert.ok(sfr.classList.contains("ro") && !sfr.classList.contains("act") && !sfr.hasAttribute("data-vpop"), "SFR isn't marked a readout");
   assert.deepEqual([...app.errors, ...w.errors], []);
+});
+
+test("CH1: Trackers' Tolerance block reads current over max, as the strip, the card and the popover do", () => {
+  const ch = lockedCharacter();
+  const tol = Engine.derived(ch).TOL;
+  Engine.gainExhaustion(ch, 1);
+  const app = openSheet(ch, "trackers", { width: 390 });
+  const block = () => app.$("#main [data-toltrk]");
+  assert.equal(block().querySelector("h2").textContent, "Tolerance");
+  assert.equal(block().querySelector(".big").textContent, `${tol - 1} / ${tol}`);
+  assert.equal(block().querySelector("[data-exhaustion]").textContent, "Exhaustion 1");
+  assert.equal(block().querySelector("[data-tolleft]"), null, "the old 'TOL left' line is back");
+  assert.doesNotMatch(block().textContent, /Spent/, "the block still says Spent");
+  assert.equal(app.$("[data-cascadepanel]"), null);
+  app.click('[data-sec="main"]');
+  assert.equal(app.$('#main .cond[data-vpop="tol"] .big').textContent, `${tol - 1}/${tol}`);
+  // No Exhaustion: no line. Past zero: the same number in all four places.
+  const full = openSheet(lockedCharacter(), "trackers", { width: 390 });
+  assert.equal(full.$("#main [data-toltrk] [data-exhaustion]"), null, "Exhaustion 0 draws a line");
+  const past = lockedCharacter();
+  Engine.gainExhaustion(past, tol + 2);
+  const p = openSheet(past, "trackers", { width: 390 }), want = `−2 / ${tol}`;
+  assert.equal(p.$("#main [data-toltrk] .big").textContent, want);
+  assert.ok(p.$("[data-cascadepanel]"), "the Cascade panel isn't open past zero");
+  assert.equal(p.$(`${STRIP} .vpill.tol .vv`).textContent, "−2");
+  p.click('[data-sec="main"]');
+  assert.equal(p.$('#main .cond[data-vpop="tol"] .big').textContent, `−2/${tol}`);
+  p.click('#main [data-vpop="tol"]');
+  assert.match(p.$("#vpop").textContent, new RegExp(`−2 / ${tol}`));
+  assert.deepEqual([app.errors, full.errors, p.errors].flat(), []);
 });

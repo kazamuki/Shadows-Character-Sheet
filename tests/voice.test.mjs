@@ -370,9 +370,50 @@ test("J4: the amount's buttons and label say what they do, with no decision numb
   assert.match(html, /Spend 1 on SFR/, "the + doesn't say what it spends");
   assert.match(html, /Take back 1 from SFR/, "the − doesn't say what it takes back");
   assert.match(html, /SFR amount/, "the field has no label");
-  // A count that goes up (TOL Spent, a withdrawal step) is added to, not spent.
-  const up = app.window.trkControlHtml("tol-spent", "TOL Spent", false);
-  assert.match(up, /Add 1 to TOL Spent/);
-  assert.match(up, /Take 1 off TOL Spent/);
+  // A count that goes up (a withdrawal step, a load) is added to, not spent. TOL has its own control (CH1, below).
+  const up = app.window.trkControlHtml("call-of-the-wild", "Call of the Wild", false);
+  assert.match(up, /Add 1 to Call of the Wild/);
+  assert.match(up, /Take 1 off Call of the Wild/);
   for (const h of [html, up]) assert.doesNotMatch(h, /Decision|\bW\d|TBD|\bF\d/, "the amount controls name a decision, a wish or TBD");
+});
+
+test("CH1: TOL Spent is nowhere a player reads (Decision 346)", () => {
+  const custom = D.archetypes.find(a => a.writeIn);
+  const make = kind => {
+    const ch = lockedCharacter();
+    if (kind === "custom") {
+      ch.identity.archetype = custom.id;
+      ch.archetypeChoices.writeIn = { name: "Wisp", description: "", classification: "mortal", classificationText: "", mechanics: ["magic"], traits: [], vulnerabilities: [] };
+    }
+    return ch;
+  };
+  const read = [];
+  for (const kind of ["arcanist", "custom"]) {
+    const app = boot({ storage: { "shadows.active.v1": { ch: make(kind), section: "main" } } });
+    app.$$("#main button").find(b => /Open sheet/.test(b.textContent))
+      .dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+    assert.ok(app.$('#main [data-vpop="tol"]'), kind + ": no TOL card to open");
+    app.click('#main [data-vpop="tol"]');
+    read.push(visibleText(app));
+    app.click('#vpop [data-tolgain="tol-spent"]');
+    app.click('#vpop [data-tolrest="tol-spent"]');
+    for (const id of app.$$("[data-sec]").map(t => t.dataset.sec)) { app.click('[data-sec="' + id + '"]'); read.push(visibleText(app)); }
+    app.click('[data-sec="trackers"]');
+    app.click('#main [data-tolgain="tol-spent"]');
+    read.push(visibleText(app));
+    for (const el of app.$$("[aria-label]")) read.push(el.getAttribute("aria-label"));
+    assert.ok(!app.errors.length, app.errors.join("; "));
+  }
+  const text = read.join("\n");
+  for (const bad of [/TOL Spent/i, /Spent beside TOL/i, /Add \d+ to TOL/, /Take \d+ off TOL/]) assert.doesNotMatch(text, bad, "a player reads " + bad);
+  assert.match(text, /Gained 1 Exhaustion/, "the Activity Log doesn't say what was gained");
+  assert.match(text, /Rested 1 hour/, "the Activity Log doesn't say what was rested");
+  // The data's player-facing strings.
+  const strings = [];
+  const panels = D.archetypes.flatMap(a => (a.coreMechanic && a.coreMechanic.panels) || []).filter(p => p.id === "tol-spent");
+  assert.ok(panels.length >= 2, "both TOL panels are in the data");
+  for (const p of panels) strings.push(p.title, p.note, p.atMax);
+  strings.push(D.derived.find(d => d.id === "TOL").description, D.spellcraftRules.exhaustion);
+  for (const a of D.archetypes.filter(x => x.writeIn)) for (const m of a.writeIn.mechanics) strings.push(m.label, m.note);
+  for (const s of strings) assert.doesNotMatch(String(s), /TOL Spent/, "the data says TOL Spent: " + s);
 });

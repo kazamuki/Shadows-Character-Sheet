@@ -584,7 +584,7 @@ test("TOL Spent past TOL opens the Cascade panel: the GM's instruction, then the
   const app = openSheet(ch, "trackers");
   assert.match(app.$("#main").textContent, /Exhausted/, "no Exhausted note at the max");
   assert.equal(app.$("[data-cascadepanel]"), null, "the Cascade panel opened at the max, not past it");
-  app.click('[data-trk="tol-spent|1"]');
+  app.click('[data-tolgain="tol-spent"]');
   const panel = app.$("[data-cascadepanel]");
   assert.ok(panel, "no Cascade panel past TOL");
   assert.match(panel.textContent, /Roll a d10, add your Rupture's degree, and tell your GM/);
