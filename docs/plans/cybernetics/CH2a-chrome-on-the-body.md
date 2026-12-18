@@ -25,8 +25,10 @@ install what, and the NCI as a second way to have TOL's tracker.
   (`sheet.js:2680`) offers a Spellcasting line on written-in gear. Once an NCI gives TOL, an Enforcer would be
   offered it. It's a reader the plan didn't name (§5).
 - **The Enforcer** is a Professional specialization (`enforcer`, `shadows-data.js:2857`). Its Interpreter line still
-  reads "Your Energy is your TOL plus the NCI bonus", which 0470 dropped (`crb-catch-up.md` › 0412, open for Ken). With
-  chrome visible, a playtester reads it beside a Class I NCI that gives no bonus (CHQ53).
+  reads "Your Energy is your TOL plus the NCI bonus", which 0470 dropped (`crb-catch-up.md` › 0412, open for Ken).
+  Ken: remove it; the cybernetics carry the mechanics now that Energy is raw TOL (CHQ53). One test reads the line:
+  `tests/rules.test.mjs:1016` ("CRB 0412, Enforcer: Duty Grade is the book's words") checks each benefit is a
+  substring of the mirror's 0412, and "Interpreter. You have an NCI installed at no cost." still is, so it passes.
   Probe on `main`: an Enforcer's `tolLeft` is `null` and its `archPanels` are `focused-skills` and `tweak`.
 - **Lock** is the wizard's `[data-lock]` handler (`wizard.js:1334–1342`): `ch.creation.locked = true`, then
   `Engine.migrate(Engine.buildExport(ch, { lock:true }))`. Nothing in the engine is called "lock".
@@ -140,7 +142,7 @@ line saying what changed, and the same mark on its `INDEX.md` §3 line. N's INDE
 ## 4. Questions for Ken
 
 **Answered by Ken 2026-12-18** (his words, verbatim, on PR #484: issuecomment-7852798103). CHQ42 and CHQ46 changed
-the defaults; the rest are Default. CHQ53 and CHQ54 are new, from the revision, and wait on Ken.
+the defaults; the rest are Default. CHQ53 and CHQ54 came from the revision; Ken answered them the same day (PR #484: issuecomment-7853144998): CHQ53 in his words, CHQ54 Default.
 
 | # | Question | Answer |
 |---|---|---|
@@ -155,7 +157,7 @@ the defaults; the rest are Default. CHQ53 and CHQ54 are new, from the revision, 
 | CHQ50 | Removing the NCI while powered parts are installed | **Default:** allowed, after a confirm that names them. They stay installed and read "Needs an NCI to run" |
 | CHQ51 | The SAN cost, before CH2b reads it | **Default:** asked at install and stored on the row, shown in its line as the part's cost ("SAN cost 3"). No line says what it does to Maximum SAN until CH2b makes it so (constraint 9: no build state, and no claim the sheet doesn't keep) |
 | CHQ52 | Where print puts chrome | **Default:** a page of its own, "Cybernetics", after Loadout, only for a character with an NCI or any part. The blank sheet and every other page are unchanged |
-| CHQ53 | The Enforcer's Interpreter line still says "Your Energy is your TOL plus the NCI bonus", now beside a Class I NCI that gives no bonus | **Default:** leave the data's text alone in this order, since it quotes 0412 and the rewrite is Ken's (`crb-catch-up.md` › 0412: "You have a **Class I** NCI installed at no cost", Energy clause dropped). If Ken rules that rewrite now, the builder pastes it as worded there, and it's a cross-checked CRB edit (`CLAUDE.md`, *Watch for mechanical drift*) |
+| CHQ53 | The Enforcer's Interpreter line still says "Your Energy is your TOL plus the NCI bonus", now beside a Class I NCI that gives no bonus | **Ken:** "Just remove the line, the cybernetics will take care of the mechanics (since it is raw TOL now)". The builder cuts the sentence "Your Energy is your TOL plus the NCI bonus, and your systems run at their listed Energy cost." from the benefit at `shadows-data.js:2869`, leaving "Interpreter. You have an NCI installed at no cost." The book's rewrite stays Ken's (`crb-catch-up.md` › 0412) |
 | CHQ54 | The sample table's Enforcer (Hollis Reyes) was locked with no NCI | **Default:** `tools/sample-table.mjs` calls `Engine.installIssued` on its Enforcer, so the lived-in table's Enforcer carries the Interpreter's Class I, as one locked now would be. The alternative is leaving the sample alone, and that seat then shows **Install your Interpreter's NCI** (disabled, as a seat is read-only) |
 
 ## 5. The assumption sweep
@@ -184,10 +186,10 @@ Found by grepping `tolLeft(`, `overMax`, `archPanels(`, `"cascade"`, `tol-spent`
 | `migrate()` | Passes an unknown `cyberware` through (probe above) | The gate (§8). Schema N stamped |
 | Lock | `wizard.js:1334–1342` | `Engine.installIssued(ch)` before `buildExport` (CHQ45), called from `wizard.js` |
 | The frame fixture | 94 frames; 18 differ on `main` (`tools/frame-fixture.json`) | Loadout's six re-recorded, the 18 left as `main` has them (header) |
-| The Enforcer's Interpreter line | Quotes 0412 (`shadows-data.js:2869`) | **Unchanged** (CHQ53), now read beside a working NCI |
+| The Enforcer's Interpreter line | Quotes 0412 (`shadows-data.js:2869`), the benefit's second sentence the Energy rule 0470 dropped. Read through `tweak.benefits` by the Archetype tab's `specializationText` panel (`sheet.js:913`) and the wizard's specialization pick (`wizard.js:407`); pinned by `tests/rules.test.mjs:1016` (a substring of 0412, three benefits). No other reader or test names its words | The Energy sentence cut (CHQ53): "Interpreter. You have an NCI installed at no cost." Still three benefits, still a substring of 0412, so the test passes unchanged. **No expected break** |
 | Classifications | No chrome (`shadows-data.js:1136–1162`) | `chrome` and `chromeNote` on each (Mortal, Other `all`; Supernatural `none`; Magical being `none`, ridden over by Custom) |
 | Arcanist, Custom, Forge Fang, Cyber Allergy | No chrome keys | Arcanist `unpowered`; Custom `all`; the `forge-fang` specialization `none`; Cyber Allergy `none`; each with its `chromeNote` |
-| The Enforcer | Interpreter line only (`shadows-data.js:2869`) | `issues: [{ "category": "nci", "class": "class-i" }]` on the specialization. Its text is Ken's (`crb-catch-up.md` › 0412) and **isn't edited here** |
+| The Enforcer | Interpreter line only (`shadows-data.js:2869`) | `issues: [{ "category": "nci", "class": "class-i" }]` on the specialization, and the Interpreter's Energy sentence cut (CHQ53). Nothing else in its text moves |
 | `canBuyAdvantage` (152) | Reads `classification.advantages` | **Unchanged.** `chrome` is a second field beside it, read only by `chromeAllowed` |
 | Sample table | Five characters at `0.40` (`samples/dead-air.shadows-table.json`); Hollis Reyes is an Enforcer | Regenerated by `node tools/sample-table.mjs`: each gains `cyberware` and schema N. `tools/sample-table.mjs` calls `Engine.installIssued` on its Enforcer (CHQ54), so Hollis carries the issued Class I. No other change. **An expected break**, not a stop |
 | GM mode | A seat's sheet draws the sheet's renderers, inert (Decision 256) | **Unchanged.** A seat with chrome shows Loadout's section and the TOL card read-only. Nothing new in `gm.js` |
@@ -198,7 +200,7 @@ data-key guard (Decision 135, `engine.test.mjs`): every key this order adds must
 reads). The CH1 writer guard (§11 tightens it). `hostile.test.mjs`'s junk files (a `cyberware` junk case joins them).
 **Where does each new line render?** Loadout's section and print's page. The TOL card and its twins, for an NCI holder.
 **Where it doesn't:** Main has nothing new but the TOL card. No Chrome panel (CH3), no SAN move (CH2b).
-**What text points at what this changes?** The Interpreter line (Ken's, untouched; noted for the voice pass).
+**What text points at what this changes?** The Interpreter line, which loses its Energy sentence (CHQ53). What's left is a whole sentence, so nothing dangles; the book's own rewrite ("a **Class I** NCI") stays on `crb-catch-up.md` › 0412 for Ken.
 `tolLeft`'s comment (`engine.js:5063`, "the tracker that declares `overMax: "cascade"`") and Trackers' comment
 (`sheet.js:2053`) say `tol`. The `archPanels` comment gains the NCI's panel. `renderShLoadout`'s comment ("a Cyborg's
 Installed Cybernetics") gains the section.
@@ -228,7 +230,8 @@ Installed Cybernetics") gains the section.
 - **No catalog, no Buy** (CHQ49): CH6. A row with a catalog `id` is kept and shown as missing (§8).
 - **No grants from parts.** A part's bonus reaching stats and Skills is CH3's.
 - **No glossary rows** for NCI, Frame or Integration (CH1's carried-over miss). Help's words come with CH3's panel.
-- **No edit to the Enforcer's Interpreter text** or any CRB-quoted line. 0412's rewrite is Ken's.
+- **No other edit to CRB-quoted text.** The Interpreter loses one sentence (CHQ53) and nothing more: not "Class I", not
+  the book's rewrite, which is Ken's (`crb-catch-up.md` › 0412).
 - **No change to the Cyborg** (CHQ12, Decision 277) or to `gm.js`. `tools/sample-table.mjs` changes by one call (CHQ54)
   and nothing else.
 - **No wizard step** (W194).
@@ -435,7 +438,9 @@ Write these first and show each failing on `main` (or say why it already passes)
 6. **`tests/engine.test.mjs`: "CH2a: the Enforcer's Interpreter issues a Class I NCI, once"**. An Enforcer:
    `issuedCyberware` lists one; `installIssued` installs it with `issued: true`, `integrating` 0 and no price;
    `issuedCyberware` is then empty, and a second `installIssued` installs nothing. After Change class to `class-ii`,
-   `issued` is false and `integrating` 2. A Professional who isn't an Enforcer is issued nothing.
+   `issued` is false and `integrating` 2. A Professional who isn't an Enforcer is issued nothing. The Enforcer's
+   `tweak.benefits[0]` is exactly "Interpreter. You have an NCI installed at no cost." and no benefit says "NCI bonus"
+   or "Energy" (CHQ53).
 7. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: Loadout installs chrome, one Undo each"**. A Professional: Install an NCI (Class I) → the card shows its numbers halved and
    "2 sessions left"; Add your own part: a left-arm Frame with 4 slots → a powered Mod in it, with no Integration line; each is one audit entry with
    §9's labels; Undo after each puts it back. Removing the Frame asks first, names the Mod, and removes both.
@@ -498,7 +503,9 @@ Write these first and show each failing on `main` (or say why it already passes)
 2. Take the "nothing else moves" snapshot on `main` (§11), in a scratch worktree with its own `npm ci`.
 3. Write §10's examples; show them failing on `main`.
 4. Data: `nciClasses`, `cyberwareRules`, the `chrome` keys and notes, the `tol` keys on both TOL panels, the Enforcer's
-   `issues`; game-data bump. `npm run test:fast`.
+   `issues`, and the Interpreter's Energy sentence cut (CHQ53: the benefit becomes "Interpreter. You have an NCI
+   installed at no cost."); game-data bump. `npm run test:fast`: `tests/rules.test.mjs:1016` still passes, since the
+   shorter line is still a substring of 0412. If it fails, stop: the mirror moved.
 5. Engine: `newCharacter`, the `migrate()` step and schema N, `chromeAllowed`, `nci`, `cyberware`, the writers,
    `issuedCyberware`, `installIssued`; `tolLeft` and `archPanels` (N+1). Update the schema literals and regenerate the
    sample (`node tools/sample-table.mjs`). `npm run test:fast`.
@@ -526,6 +533,8 @@ Write these first and show each failing on `main` (or say why it already passes)
 - Something other than `gainExhaustion` and `restHours` would write the TOL count (CH1's rule).
 - The data-key guard refuses a key this order needs, and reading it would mean showing something §9 doesn't.
 - The CRB mirror's NCI table disagrees with §8's.
+- Cutting the Interpreter's sentence breaks any test, or leaves the benefit anything but "Interpreter. You have an NCI
+  installed at no cost." (CHQ53).
 
 **Expected breaks (not stops; update them in the same change):** the 39 `"0.40"` schema literals (`engine.test.mjs`,
 `hostile.test.mjs`, `smoke-sheet-play-hits.test.mjs`); `samples/dead-air.shadows-table.json`, regenerated; the
@@ -540,7 +549,11 @@ Follow the `close-the-session` skill for **Rule or shape**:
 - `CHANGELOG.md` under `## [Unreleased] — app <the minor>`, in player voice, then `npm run changelog` and `npm run bump`:
   "- **Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your
   own on the body, Frames with their Mods in their slots. If your body can't take chrome, it says why. An Enforcer
-  starts with their Interpreter's Class I NCI. Running an NCI gives you TOL's card, as a caster has."
+  starts with their Interpreter's Class I NCI. Running an NCI gives you TOL's card, as a caster has. The Interpreter
+  no longer says an NCI adds to your Energy: it's your TOL."
+- `docs/plans/crb-catch-up.md` › 0412's Interpreter entry gets a note, left open for Ken's book: "*(CH2a: the sheet
+  dropped the Energy sentence, Ken, CHQ53; the Class I wording is still the book's to make.)*" (`crb-catch-up.md` is
+  read by tests, so it goes in the build's PR, not this order's.)
 - Game-data bump; character schema N; SCHEMA §3.
 - STATE rewritten where it names CH2a; the plan's CH2a row marked built; a log entry; a `shipped.md` row.
 - **PR title:** `CH2a: Chrome on the body (Decisions N, N+1)`.
@@ -552,6 +565,8 @@ Follow the `close-the-session` skill for **Rule or shape**:
 - In the browser: install an NCI and a Frame with Mods, edit one, remove the Frame (its Mods go
   too), undo each. Also at 375px, and on a seat's sheet in GM mode (read-only, Decision 256).
 - An Enforcer through Lock has its Class I NCI; one seeded as locked before has **Install your Interpreter's NCI**.
+- The Interpreter reads "Interpreter. You have an NCI installed at no cost." on the card, in the wizard and in print,
+  with no Energy sentence (CHQ53); `crb-catch-up.md` › 0412 carries the note and stays open.
 - A Mod never shows Integration, powered or not.
 - No line says Maximum SAN moved for a part's SAN cost.
 - The fixture's diff is only Loadout's six frames; the 18 pre-existing differences are untouched.
@@ -577,7 +592,8 @@ these traps:
 - **Mods and Features take no Integration** (CHQ46), powered or not. Don't derive it from Energy.
 - **Re-record the fixture by copying, not wholesale.** A full `--record-fixture` would absorb `main`'s 18 unattributed
   differences.
-- **Don't edit the Enforcer's Interpreter text or any CRB-quoted line.** 0412's rewrite is Ken's.
+- **Cut the Interpreter's Energy sentence and nothing else** (CHQ53). Don't add "Class I" or paste the book's rewrite;
+  that's Ken's (`crb-catch-up.md` › 0412).
 - **Only add data keys this order reads.** Removal's 25%, the System Failure table and Aux's rules are later sessions'.
 - **The schema bump regenerates the sample.** Add the one `installIssued` call for its Enforcer, run
   `node tools/sample-table.mjs`; its diff is only the new field and the stamp.
