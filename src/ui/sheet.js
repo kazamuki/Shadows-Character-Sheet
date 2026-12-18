@@ -3219,12 +3219,14 @@ function cyShopText(r){
   if (r.price!=null) parts.push(crText(r.price));
   return parts.join(" · ");
 }
-function cyPartHtml(r, depth){
+// Edit is offered only where a save could pass: not on a body that takes no chrome (its rows keep Remove alone, as the order
+// says), not on a catalog row the rules no longer hold, and not on a Mod left outside a Frame (Edit can't move it into one).
+function cyPartHtml(r, depth, none){
   const loc = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
   const sub = [r.categoryName, loc, cyEnergyText(r), r.sanCost!=null ? `SAN cost ${r.sanCost}` : "", r.restorative ? "restorative" : "", cyShopText(r)].filter(Boolean);
-  const isMod = r.category==="mod" || r.category==="feature";
+  const isMod = r.category==="mod" || r.category==="feature", canEdit = !none && !r.missing && !(isMod && !r.frame);
   return `<div class="cy-row${depth ? " cy-mod" : ""}" data-cyrow="${esc(r.rid)}"><div class="cy-line"><b>${esc(r.name)}</b>
-    <span class="cy-ctl"><button class="btn sm" data-cy-edit="${esc(r.rid)}" aria-label="Edit ${esc(r.name)}">Edit</button>
+    <span class="cy-ctl">${canEdit ? `<button class="btn sm" data-cy-edit="${esc(r.rid)}" aria-label="Edit ${esc(r.name)}">Edit</button>` : ""}
     <button class="btn sm danger" data-cy-rm="${esc(r.rid)}" aria-label="Remove ${esc(r.name)}">Remove</button></span></div>
     <div class="lo-sub">${sub.map(esc).join(" · ")}</div>
     ${r.category==="frame" ? `<div class="lo-sub">${r.slotsUsed} of ${r.modSlots} Mod Slots used</div>` : ""}
@@ -3232,7 +3234,7 @@ function cyPartHtml(r, depth){
     ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
     ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
     ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
-    ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1)).join("")}</div>`;
+    ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1, none)).join("")}</div>`;
 }
 function cyNciHtml(v){
   const n = v.nci;
@@ -3253,7 +3255,7 @@ function cyberwareHtml(ch){
   if (none) h += `<p class="step-note" data-cywhy>${esc(a.why || "This body doesn't take chrome.")}</p>`;
   h += cyNciHtml(v);
   h += v.extraNci.map(rid=>`<div class="cy-nci" data-cy-extra><div class="cy-line"><b>A second NCI</b><span class="cy-ctl"><button class="btn sm danger" data-cy-rm="${esc(rid)}" aria-label="Remove the second NCI">Remove</button></span></div><p class="step-note">A body takes one NCI.</p></div>`).join("");
-  for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0)).join("")}</div>`;
+  for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0, none)).join("")}</div>`;
   if (!v.nci && !v.rows.length && !v.extraNci.length && !none) h += `<p class="step-note">Nothing installed.</p>`;
   const can = [];
   if (a.level==="all" && !v.nci) can.push(`<button class="btn sm primary" data-cy-nci>Install an NCI</button>`);
@@ -3396,7 +3398,7 @@ function bindCyberware(main, ch){
     const go = () => {
       commit("cyberware", label, ()=>{ Engine.removeCyberware(ch, rid); });
       const now = edits();
-      takeFocus(now[Math.min(Math.max(at, 0), now.length-1)] || document.querySelector("#main [data-cy-add]") || document.querySelector("#main [data-cy-nci]"));
+      takeFocus(now[Math.min(Math.max(at, 0), now.length-1)] || document.querySelector("#main [data-cy-add]") || document.querySelector("#main [data-cy-nci]") || document.querySelector("#main [data-cy-rm]"));
     };
     if (mods.length) askFirst({ title:`Remove ${row.name}?`, text:`${andList(mods.map(m=>m.name))} ${mods.length===1 ? "goes" : "go"} with it.`, yes:"Remove it", then:go });
     else if (powered.length) askFirst({ title:"Remove the NCI?", text:`${andList(powered.map(p=>p.name))} ${powered.length===1 ? "stays" : "stay"} installed, and will need an NCI to run.`, yes:"Remove it", then:go });

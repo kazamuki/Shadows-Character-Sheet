@@ -1860,7 +1860,13 @@ test("CH2a: a body that can't take chrome says why", () => {
   assert.match(a.$('#main [data-cyrow="CY-BBBBBBBB"]').textContent, /Pain inhibitor/);
   assert.ok(a.$('#main [data-cy-rm="CY-BBBBBBBB"]'));
   assert.equal(a.$("#main [data-cy-add]"), null);
-  for (const x of [vamp, app, f, a]) assert.deepEqual(x.errors, []);
+  assert.equal(a.$('#main [data-cy-edit="CY-BBBBBBBB"]'), null, "a body that takes none keeps Remove alone: an Edit would only be refused");
+  // A Mod left outside a Frame and a catalog row the rules don't hold keep Remove alone too: Edit couldn't save either.
+  const odd = cyPro();
+  odd.cyberware = [{ rid: "CY-CCCCCCCC", custom: true, category: "mod", name: "Loose mod", modSlots: 1, frame: null }, { rid: "CY-DDDDDDDD", id: "gone-part", notes: "" }];
+  const o = openSheet(odd, "loadout");
+  for (const rid of ["CY-CCCCCCCC", "CY-DDDDDDDD"]) { assert.ok(o.$(`#main [data-cy-rm="${rid}"]`), rid); assert.equal(o.$(`#main [data-cy-edit="${rid}"]`), null, rid); }
+  for (const x of [vamp, app, f, a, o]) assert.deepEqual(x.errors, []);
 });
 
 test("CH2a: a part's SAN cost is shown, and is only its cost", () => {
