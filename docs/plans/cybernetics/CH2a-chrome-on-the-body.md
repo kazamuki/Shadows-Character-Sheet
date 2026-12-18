@@ -6,8 +6,8 @@ CHQ20, CHQ21, CHQ29–CHQ31. It takes up W90's install half: the NCI and parts o
 later sessions'.
 
 **Status:** drafted 2026-12-18 by Claude (Opus), as orchestrator: CH1's reviewer, from `main` with PR #483 merged.
-Ken answered CHQ42–CHQ52 the same day (§4; his words are on PR #484), and the order is revised for them.
-**Not yet approved.**
+Ken answered CHQ42–CHQ54 the same day (§4; his words are on PR #484), and the order is revised for them.
+**Approved by Ken 2026-12-18**, in the conductor session ("Approved", recorded on PR #484: issuecomment-7853144998).
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. CH2b and CH3 both build on it.
 **Tier:** Rule or shape, with a **character schema bump**. It adds a saved field (`cyberware`), a rule about who may
