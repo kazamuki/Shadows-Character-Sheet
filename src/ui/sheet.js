@@ -1829,7 +1829,6 @@ function trkControlHtml(id, title, down){
 // backwards: Gain Exhaustion lowers the number beside it, Rest gives points back. It has its own attributes and binder, so
 // every other tracker's − and + (trkMoved, [data-trk]) stay as they were. The amount is in points; Rest's name says the
 // hours it takes (a point a `restRate` hours). It shares the amount memory (trkAmount) with the other controls, by panel id.
-// `hoursText` is gm.js's, one helper in the shared script scope.
 function tolNames(n, rate, full){
   return { gain:`Gain ${n} Exhaustion`, rest: full ? "TOL is full" : `Rest ${hoursText(n*rate)}`, restText: full ? "Rest" : `Rest ${hoursText(n*rate)}` };
 }
