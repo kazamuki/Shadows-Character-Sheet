@@ -3,8 +3,9 @@
 **Plan:** [cybernetics](../cybernetics.md), session CH1. The plan's §1 ("TOL has one count and one writer"), §2
 (*Tolerance*), §3 (*The TOL card and strip pill*), and Ken's CHQ6 and CHQ33.
 
-**Status:** drafted 2026-12-18 by Claude (Opus), as orchestrator, the same day Ken approved the plan. Questions
-CHQ34–CHQ41 (§4) each carry a default. **Not yet approved.**
+**Status:** drafted 2026-12-18 by Claude (Opus), as orchestrator, the same day Ken approved the plan. Ken answered
+CHQ34–CHQ41 (§4) on 2026-12-18, in the planning session: all Default. **Approved by Ken 2026-12-18**, in that
+session.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. The plan's branch (`claude/crb-cybernetics-2026-12-18`: the mirror bump to `0d2b683` and
 the plan) must merge first, so `main` carries the mirror this order reads.
@@ -87,7 +88,7 @@ their `INDEX.md` §3 lines. N's own INDEX line goes under the topic that holds 3
 
 ## 4. Questions for Ken
 
-A blank is "Default" (`WORK-ORDERS.md`, step 3).
+**Answered by Ken, 2026-12-18: all Default.**
 
 | # | Question | Default |
 |---|---|---|
