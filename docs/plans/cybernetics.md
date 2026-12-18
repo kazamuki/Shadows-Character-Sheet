@@ -1,8 +1,8 @@
 # Plan — Cybernetics: chrome on the sheet, as 0470 plays it
 
-**Status:** **proposed 2026-12-18** by Claude (Opus), from a planning talk with Ken that day. Ken answered the first
-round of questions (§6, *Answered*), and relayed Deighton's answers from their talk on 2026-12-17. The questions in
-§6 under *Open* each carry a default. The next step is Ken's approval, then CH1's work order.
+**Status:** **proposed 2026-12-18** by Claude (Opus), from a planning talk with Ken that day. Every question in §6
+is answered: Ken's two rounds, and Deighton's answers that Ken relayed from their talk on 2026-12-17. The next step is
+Ken's approval, then CH1's work order.
 **Tier of this document:** *Docs*. Each session names its own tier. Every session but CH6's catalog is *Rule or
 shape*.
 
@@ -108,6 +108,10 @@ the rest, as the Cascade panel does (Decision 115).
 mechanical chrome ignores it and an unused single-use part is fried. EMS comes back 1 an hour once the encounter
 ends.
 
+**Where the work is done.** A licensed clinic charges list price. A chopshop's discount is whatever that shop charges
+(0470 says 20–30%), typed with the shop's name when the part is bought (Ken, CHQ29). A chopshop install adds +1
+session of Integration and −2 on the first Maintenance, and counts as combat trauma for Rejection.
+
 **Integration.** Implants and Upgrades take 1 session, Frames and the NCI 2, a chopshop install +1. A powered part
 draws double until it's integrated. **An integrating NCI works at half strength**: EMS, Aux, Firewall and NSB are
 halved, rounded up (Ken, CHQ21; 0470's "NCIs: 2 sessions" of double Energy didn't fit a part with no Energy).
@@ -143,9 +147,9 @@ BOD Essence Check (TN 8, TH 1). Fail, and the hardware is Rejected: −1 to chec
 
 **On the character** (a schema bump, CH2a):
 - `cyberware`: an array of rows: `{ rid, id | custom, name, category, location, side?, frame?, energy, draws,
-  modSlots, sanCost, sanRolled?, restorative?, chopshop?, integrating, singleUse?, spent?, rejected?, notes }`.
+  modSlots, sanCost, sanRolled?, restorative?, shop?, integrating, singleUse?, spent?, rejected?, notes }`.
   For a catalog row only `rid`, `id` and the choices made at install are stored, and the rest is read from the
-  catalog. A custom row stores every field (Ken, CHQ10). The NCI is a row with `category: "nci"` and a `class`.
+  catalog. `shop` is where the work was done, as typed at install: `{ name, chopshop, discount }` (CHQ29). A custom row stores every field (Ken, CHQ10). The NCI is a row with `category: "nci"` and a `class`.
 - `trackers.chrome`: what's running and the round: `{ on: [rid], billed: [rid], uses: {rid: n}, aux, auxTH,
   emsSpent, timers: [{ rid | location, what, rounds }] }`.
 - `progression`: the SAN bought back, as points. Max SAN reads `min(bought back, what installed chrome takes)`, so
@@ -164,7 +168,7 @@ chrome cut. `grants()` reads a powered part's bonus only while it's on, and a pa
 - **Loadout › Installed Cybernetics**: the NCI card (class, EMS, Aux, Firewall, NSB, and "integrating: half
   strength, 1 session left"), then parts by body location, each Frame with its Mods in its slots. **Add your own**
   now. **Add** and **Buy** from the catalog once CH6 ships, as the gear catalog does. Install asks for a rolled SAN
-  cost, and the chopshop and restorative ticks. When `chromeAllowed` says no, the section says why in one line.
+  cost, where the work was done (a clinic, or a chopshop with its name and discount), and the restorative tick. When `chromeAllowed` says no, the section says why in one line.
 - **Main › Chrome**, the demo's panel: a card per powered part (its Energy, sustained or per use, integrating),
   a segmented bar of the round's draw against capacity with the ceiling marked and Overdraw hatched past it, the
   big readout **Draw 7 / 10** (never "TOL 3": TOL doesn't fall inside the ceiling), and **End round**. End round
@@ -244,19 +248,19 @@ touch different code). CH4 follows CH3. CH5 any time after CH2a. CH6 lands whene
 | CHQ21 | Integration for an NCI | It works at half strength until integrated, each number halved, rounded up |
 | CHQ22 | Stats from chrome past 10; requirements and Focus caps | Past 10, yes. Requirements and Focus caps read the base stat |
 
-**Open, each with a default** (a blank is "Default")
+**Answered (Ken, 2026-12-18, second round: Default for each, with three follow-ups)**
 
-| # | Question | Default |
+| # | Question | Answer |
 |---|---|---|
-| CHQ14 | The Enforcer's free NCI: does it still cost Maximum SAN (Class I's 2)? | **Yes.** Interpreter waives the Çredits, not the surgery |
-| CHQ23 | How does the panel know you've acted, for billing (CHQ17)? | Systems still on from last round can be switched off for free **until the first thing you do on the panel this round** (a Use, or switching something on), or **I've acted** on the panel. From then on, anything on this round is billed |
-| CHQ24 | Where do a cyber weapon's attack and its per-use cost meet? | Its attack line joins Main's attacks (L10). Its card on the Chrome panel has **Use**, which bills it. The attack line names its Energy |
-| CHQ25 | History on the panel | The last three rounds as one line each ("Round 3: drew 7 of 5, 2 Exhaustion"), read from the Activity Log, not stored twice |
-| CHQ26 | Does **Rest 1 hour** also bring back 1 EMS? | **Yes**, with its own **EMS +1** for an hour that passes without rest |
-| CHQ27 | When does Aux step back? | When rest brings current TOL back to the Aux value or above |
-| CHQ28 | IP bought back and then the part removed | Kept as points, used only up to what installed chrome takes. Nothing is refunded or lost |
-| CHQ29 | The chopshop's discount | 25% off list (0470 says 20–30%), with +1 session of Integration and −2 on the first Maintenance |
-| CHQ30 | Removing a Frame | Its Mods come out with it, in the same commit, each giving its SAN back |
-| CHQ31 | A limb's side | Arm, hand, leg and foot rows name a side (left or right), for DeSync and restorative parts |
-| CHQ32 | Hardwired (the Enforcer's 1d4) | Named on the Chrome panel as a reminder; no roll is added for you |
-| CHQ33 | Where's the TOL card for a Professional with no NCI? | Nowhere: no card, no pill, no tracker (CHQ6). It appears with the NCI |
+| CHQ14 | The Enforcer's free NCI: does it still cost Maximum SAN (Class I's 2)? | **Yes.** Interpreter waives the Çredits, not the surgery (Default) |
+| CHQ23 | How does the panel know you've acted, for billing (CHQ17)? | Systems still on from last round switch off for free **until the first thing you do on the panel this round** (a Use, or switching something on), or **I've acted**. From then on, anything on this round is billed (Default) |
+| CHQ24 | Where do a cyber weapon's attack and its per-use cost meet? | Its attack line joins Main's attacks (L10). Its card on the Chrome panel has **Use**, which bills it. The attack line names its Energy (Default) |
+| CHQ25 | History on the panel | The last three rounds, one line each ("Round 3: drew 7 of 5, 2 Exhaustion"), read from the Activity Log, not stored twice (Default) |
+| CHQ26 | Does **Rest 1 hour** also bring back EMS? | **Yes.** EMS comes back 1 an hour once the encounter is over, rest or no rest (0470). So **Rest 1 hour** brings back 1 TOL and 1 EMS, and **EMS +1** covers an hour that passes without rest, when only EMS comes back (Ken confirmed the reading) |
+| CHQ27 | When does Aux step back? | When rest brings current TOL back up to the Aux value or above (Default; also a ❓ in `crb-catch-up.md` › 0470, since the book reads two ways) |
+| CHQ28 | IP bought back, then the part removed | Kept as points, counted only up to what installed chrome takes. Nothing is refunded or lost (Default) |
+| CHQ29 | The chopshop's discount | **Typed when the part is bought, since it varies from shop to shop** (Ken). The row stores where the work was done: the shop's name, clinic or chopshop, and the discount. The field suggests 20–30% (0470) and takes any figure. A chopshop adds +1 session of Integration and −2 on the first Maintenance |
+| CHQ30 | Removing a Frame | Its Mods come out with it, in the same commit, each giving its SAN back (Default) |
+| CHQ31 | A limb's side | Arm, hand, leg and foot rows name a side, left or right, for DeSync and restorative parts (Default) |
+| CHQ32 | Hardwired (the Enforcer's 1d4) | Named on the Chrome panel as a reminder; no roll is added for you (Default) |
+| CHQ33 | TOL for a Professional with no NCI | **TOL still exists for everyone** and keeps showing where it does today: the Soul stats, the vitals panel and print. What a character who doesn't work it lacks is the **tracker**: no TOL card on Main, no strip pill, no Exhaustion buttons. Those appear with an NCI or a caster's panel (Ken confirmed the reading) |
