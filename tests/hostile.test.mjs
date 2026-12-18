@@ -2087,3 +2087,17 @@ test("CH2a: a hostile cyberware comes out of migrate() safe, plays as absent whe
     assert.deepEqual(app.errors, [], archetype);
   }
 });
+
+test("CH2a: an NCI whose class the rules don't list plays as absent: no TOL tracker, powered parts dead (Decision 347)", () => {
+  const c = Engine.migrate(hostileCharacter({ archetype: "professional" }));
+  c.creation = c.creation || {};
+  c.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "nci", class: "class-ix" },
+    { rid: "CY-BBBBBBBB", custom: true, category: "implant", name: "Arm blade", location: "arm", side: "left", energy: 2 }];
+  const m = Engine.migrate(JSON.parse(JSON.stringify(c)));
+  const n = Engine.cyberware(m).nci;
+  assert.ok(n && n.missing === true && n.off === true, "the orphan NCI is named, not run");
+  assert.equal(Engine.tolLeft(m), null, "an unknown class gives no TOL tracker");
+  assert.equal(Engine.archPanels(m).some(p => p.tol === true), false);
+  const blade = Engine.cyberware(m).byLocation.flatMap(g => g.rows).find(r => r.name === "Arm blade");
+  assert.ok(blade && blade.powered === true && blade.dead === "Needs an NCI to run.", "a powered part reads dead without a working NCI");
+});

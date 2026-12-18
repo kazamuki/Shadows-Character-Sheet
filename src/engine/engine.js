@@ -5434,10 +5434,11 @@ const Engine = (() => {
       const ca = chromeAllowed(ch);
       if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why };
       const cls = nciClassById(r.class), half = r.integrating>0, h = n => half ? Math.ceil(n/2) : n;
-      const c = cls || { id:r.class, name:r.class || "NCI", models:"", ems:0, aux:0, firewall:0, nsb:0, sanCost:0, cost:0 };
+      // A class the rules don't list plays as absent: no tracker, no powered parts (the card names it and keeps Change class and Remove).
+      if (!cls) return { off:true, missing:true, rid:r.rid, id:r.class, name:r.class || "NCI", why:"" };
+      const c = cls;
       return { rid:r.rid, id:c.id, name:c.name, models:c.models, ems:h(c.ems), aux:h(c.aux), firewall:h(c.firewall), nsb:h(c.nsb),
-               sanCost:c.sanCost, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes,
-               ...(cls ? {} : { missing:true }) };
+               sanCost:c.sanCost, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes };
     } catch (e) { return null; }
   }
   const nciWorks = ch => { const n = nci(ch); return !!n && n.off!==true; };
@@ -5531,12 +5532,12 @@ const Engine = (() => {
     return { row:{ rid:raw.rid, custom:true, category:raw.category, name, location:loc ? loc.id : null, side, frame:frame ? frame.rid : null, energy:energy.v, draws,
       modSlots, sanCost:san.v, restorative:raw.restorative===true, singleUse, price:price.v, shop, integrating:0, issued:false, notes } };
   }
-  // Integration is the engine's: 0 for a Mod or Feature (CHQ46), an unpowered Implant or Upgrade and an issued NCI; else the
-  // category's window (the NCI's own; a Frame's whatever its Energy, as the NCI's) and a chopshop's extra session.
+  // Integration is the engine's: 0 for a Mod or Feature (CHQ46), an unpowered part of any kind and an issued NCI; else the
+  // category's window (the NCI's own) and a chopshop's extra session.
   function cyIntegration(row, issued){
     if (issued) return 0;
     const rules = cyRules(), cat = cyCategory(row.category), shop = row.shop && row.shop.chopshop ? ((rules.chopshop||{}).window||0) : 0;
-    const win = row.category==="nci" ? (rules.nciWindow||0) : cat && cat.givesSlots ? cat.window||0 : cat && !cat.inFrame && cyPowered(row) ? cat.window||0 : 0;
+    const win = row.category==="nci" ? (rules.nciWindow||0) : cat && !cat.inFrame && cyPowered(row) ? cat.window||0 : 0;
     return win>0 ? win + shop : 0;
   }
   // A checked row as it is stored: the normalizer's key order and ranges, so what an install writes is what migrate() would give back.

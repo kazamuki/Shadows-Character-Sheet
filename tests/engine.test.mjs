@@ -17457,8 +17457,11 @@ test("CH2a: a powered part needs an NCI; an Arcanist carries only mechanical and
 
 test("CH2a: Frames hold Mods in their slots, and take them out with them", () => {
   const ch = ch2a.pro(); ch2a.nci(ch);
-  const frame = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 4 }));
-  assert.equal(ch.cyberware.find(r => r.rid === frame.rid).integrating, 2, "a Frame integrates");
+  const frame = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 4, energy: 1 }));
+  assert.equal(ch.cyberware.find(r => r.rid === frame.rid).integrating, 2, "a powered Frame integrates");
+  const passive = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber leg", location: "leg", side: "left", modSlots: 2 }));
+  assert.equal(ch.cyberware.find(r => r.rid === passive.rid).integrating, 0, "a passive Frame takes no Integration");
+  ch2a.ok(Engine.removeCyberware(ch, passive.rid));
   const mod = (name, slots, over = {}) => ({ category: "mod", name, frame: frame.rid, modSlots: slots, ...over });
   const m3 = ch2a.ok(Engine.installCyberware(ch, mod("Blade housing", 3)));
   const no = Engine.installCyberware(ch, mod("Holster", 2));

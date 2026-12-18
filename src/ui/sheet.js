@@ -3240,6 +3240,7 @@ function cyNciHtml(v){
   const n = v.nci;
   if (!n) return "";
   const rm = `<button class="btn sm danger" data-cy-rm="${esc(n.rid)}" aria-label="Remove the NCI">Remove</button>`;
+  if (n.missing) return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>NCI</b> <span class="chip pain">${esc(copy("orphanChip"))}</span><span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div></div>`;
   if (n.off) return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>NCI</b><span class="cy-ctl">${rm}</span></div><p class="step-note">${esc(n.why)}</p></div>`;
   const paid = n.issued ? "Issued by your Interpreter" : cyShopText(n);
   return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>${esc(n.name)} NCI</b> <span class="lo-sub">${esc(n.models)}</span>
@@ -3966,7 +3967,7 @@ function pCyberwarePage(ch){
   if (!v.nci && !v.rows.length && !v.extraNci.length) return "";
   let h = pHead(ch, "Cybernetics");
   const n = v.nci;
-  if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.off ? esc(n.why) :
+  if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
     esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}`)}</p>`;
   const rows = [];
   const add = (r, depth) => {

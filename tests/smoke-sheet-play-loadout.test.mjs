@@ -1780,7 +1780,7 @@ test("CH2a: Loadout installs chrome, one Undo each", () => {
   // A Frame with 4 slots, then a powered Mod in it.
   app.click("#main [data-cy-add]");
   cyFill(app, "name", "Cyber arm"); cyPick(app, '#modal [data-cy-f="category"]', "frame"); cyPick(app, '#modal [data-cy-f="location"]', "arm");
-  cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "modSlots", "4");
+  cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "energy", "1"); cyFill(app, "modSlots", "4");
   app.click("#modal [data-cy-go]");
   assert.equal(cyLast(app).label, "Installed Cyber arm (left arm)");
   const frame = activeChar(app).cyberware.find(r => r.category === "frame");
