@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, tipShown, lockedCharacter, openSheet, activeChar, clickIn, writtenInCharacter, focused, lockedVampire, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
+import { castFixture, Engine, D, tipShown, lockedCharacter, openSheet, activeChar, clickIn, writtenInCharacter, focused, lockedVampire, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
 
 // ── L3: worn armor and gear in use carry modifiers ──────────────────────
 
@@ -1223,8 +1223,8 @@ test("J2: the Activity Log names a tracker by its title", () => {
   const app = openSheet(poolChar({ mechanics: ["magic", "pools"], panel: { "pool-aaaaaaaa": { value: 0, max: 6 } } }), "trackers");
   press(app, '#main [data-trk="pool-aaaaaaaa|1"]');
   assert.equal(activeChar(app).audit.at(-1).label, "Glamour +1");
-  press(app, '#main [data-trk="tol-spent|1"]');
-  assert.equal(activeChar(app).audit.at(-1).label, "TOL Spent +1", "TOL Spent's log line used its id");
+  press(app, '#main [data-tolgain="tol-spent"]');
+  assert.equal(activeChar(app).audit.at(-1).label, "Gained 1 Exhaustion", "TOL's log line used its id");
   setVal(app, '[data-trkmax="pool-aaaaaaaa"]', "8");
   assert.equal(activeChar(app).audit.at(-1).label, "Glamour max → 8");
 });
@@ -1366,11 +1366,11 @@ test("J4: an amount past TOL shows the Cascade panel once, with no roll", () => 
   const ch = lockedCharacter();
   const n = Engine.derived(ch).TOL + 3;   // three points past the max: a panel per point would show three
   const app = openSheet(ch, "trackers");
-  typeAmount(app, "#main", "tol-spent", String(n));
-  press(app, '#main [data-trk="tol-spent|1"]');
+  setVal(app, '#main [data-tolamt="tol-spent"]', String(n));
+  press(app, '#main [data-tolgain="tol-spent"]');
   assert.equal(activeChar(app).trackers.panel["tol-spent"].value, n, "the amount didn't spend all of it");
   assert.equal(app.$$("[data-cascadepanel]").length, 1, "the Cascade panel isn't shown once");
-  assert.equal(activeChar(app).audit.at(-1).label, `TOL Spent +${n}`);
+  assert.equal(activeChar(app).audit.at(-1).label, `Gained ${n} Exhaustion`);
 });
 
 test("J4: a named pool's amount moves its count and is named in the Activity Log", () => {
@@ -1667,4 +1667,86 @@ test("AE4: a character with no magic is not offered Spellcasting on a written-in
   kept.click('[data-loedit="gear|0"]');
   assert.ok(kept.$('#main [data-gearspell-row="0"]'), "a row carrying a modifier lost its line");
   assert.ok(kept.$('#main [data-gearspell-row="0"] [data-inuse]'), "the open row lost its In use box");
+});
+
+// ── CH1 (Decision 346): TOL reads one way ───────────────────────────────
+
+const tolPop = app => app.$("#vpop").textContent;
+const logLabel = app => activeChar(app).audit.at(-1).label;
+const undoLast = app => app.click("#undotoast [data-toastundo]");
+
+test("CH1: Main's TOL popover: Gain Exhaustion lowers the number it shows, and Rest gives it back", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "main", { width: 390 });
+  app.click('#main [data-vpop="tol"]');
+  assert.match(tolPop(app), /3 \/ 3/);
+  assert.equal(app.$('#vpop [data-tolrest="tol-spent"]').disabled, true, "Rest is live at full TOL");
+  assert.equal(app.$('#vpop [data-tolrest="tol-spent"]').getAttribute("aria-label"), "TOL is full");
+  assert.equal(app.$('#vpop [data-trk]'), null, "the popover still draws the − and + of an ordinary tracker");
+  press(app, '#vpop [data-tolgain="tol-spent"]');
+  assert.match(tolPop(app), /2 \/ 3/, "Gain Exhaustion didn't lower the popover's number");
+  assert.equal(app.$('#main [data-vpop="tol"] .big').textContent, "2/3", "Main's card");
+  assert.equal(app.$("#hdrstrip .vpill.tol .vv").textContent, "2", "the strip's pill");
+  assert.equal(logLabel(app), "Gained 1 Exhaustion");
+  assert.equal(focused(app), app.$('#vpop [data-tolgain="tol-spent"]'), "focus left Gain Exhaustion");
+  press(app, '#vpop [data-tolrest="tol-spent"]');
+  assert.match(tolPop(app), /3 \/ 3/, "Rest didn't give the point back");
+  assert.equal(logLabel(app), "Rested 1 hour");
+  assert.equal(app.$('#vpop [data-tolrest="tol-spent"]').disabled, true);
+  assert.equal(app.$('#vpop [data-tolrest="tol-spent"]').getAttribute("aria-label"), "TOL is full");
+  assert.equal(focused(app), app.$('#vpop [data-tolgain="tol-spent"]'), "focus didn't move to Gain Exhaustion when Rest went full");
+  undoLast(app);
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 1, "one Undo didn't put the Rest back");
+  app.click('[data-sec="progression"]');
+  app.click("button[data-undolast]");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 0, "one Undo didn't put the Gain back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH1: an amount gains or rests that much, in one change", () => {
+  const app = openSheet(castFixture(["firebolt"], 3), "trackers");
+  const gain = () => app.$('#main [data-tolgain="tol-spent"]'), field = () => app.$('#main [data-tolamt="tol-spent"]');
+  setVal(app, '#main [data-tolamt="tol-spent"]', "2");
+  assert.equal(gain().getAttribute("aria-label"), "Gain 2 Exhaustion", "the name didn't follow the amount");
+  assert.equal(app.$('#main [data-tolrest="tol-spent"]').getAttribute("aria-label"), "TOL is full");
+  const n = activeChar(app).audit.length;
+  press(app, '#main [data-tolgain="tol-spent"]');
+  assert.equal(logLabel(app), "Gained 2 Exhaustion");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 2);
+  assert.equal(activeChar(app).audit.length, n + 1, "one press, one Undo entry");
+  assert.equal(field().value, "1", "the field didn't go back to 1");
+  setVal(app, '#main [data-tolamt="tol-spent"]', "3");
+  assert.equal(app.$('#main [data-tolrest="tol-spent"]').getAttribute("aria-label"), "Rest 3 hours");
+  press(app, '#main [data-tolrest="tol-spent"]');
+  assert.equal(logLabel(app), "Rested 3 hours");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 0, "rest went past full");
+  // Enter presses Gain Exhaustion; Escape puts the field back to 1.
+  const key = (k) => field().dispatchEvent(new app.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  setVal(app, '#main [data-tolamt="tol-spent"]', "2");
+  key("Enter");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 2, "Enter didn't gain Exhaustion");
+  setVal(app, '#main [data-tolamt="tol-spent"]', "4");
+  key("Escape");
+  assert.equal(field().value, "1");
+  // A field that isn't an amount moves nothing.
+  for (const v of ["0", "-1", "1.5", "lots", ""]) {
+    const before = activeChar(app).audit.length;
+    field().value = v; press(app, '#main [data-tolgain="tol-spent"]');
+    assert.equal(activeChar(app).audit.length, before, `"${v}" moved the count`);
+  }
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH1: Slow Tide's holder rests two hours a point", () => {
+  const ch = castFixture(["firebolt"], 1);
+  Engine.recordAberration(ch, { id: "slow-tide", permanence: "permanent" });
+  const app = openSheet(ch, "trackers");
+  const rest = () => app.$('#main [data-tolrest="tol-spent"]');
+  assert.equal(rest().getAttribute("aria-label"), "Rest 2 hours");
+  assert.equal(rest().textContent, "Rest 2 hours");
+  press(app, '#main [data-tolrest="tol-spent"]');
+  assert.equal(logLabel(app), "Rested 2 hours");
+  assert.equal(activeChar(app).trackers.panel["tol-spent"].value, 1, "two hours gave back more or less than a point");
+  setVal(app, '#main [data-tolamt="tol-spent"]', "3");
+  assert.equal(rest().getAttribute("aria-label"), "Rest 6 hours");
+  assert.deepEqual(app.errors, []);
 });

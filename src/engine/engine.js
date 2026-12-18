@@ -5060,7 +5060,7 @@ const Engine = (() => {
   }
   // ── Casting a spell (Decision 340) ──
   // The app never rolls (Decision 11): the player reads their dice and gives the counts. `tolLeft` is the one reader of
-  // TOL left, the tracker that declares `overMax: "cascade"` (the Arcanist's TOL Spent, Custom's Uses magic): the strip,
+  // TOL left, the tracker that declares `overMax: "cascade"` (the Arcanist's Tolerance, Custom's Uses magic): the strip,
   // Main's card, the popover and the panel all read it. `casting` adds who may cast, which is a character with a Grimoire
   // panel (read by its `type`, never an archetype id, Decision 135). `spellcraft` says what a roll came to, and `applyCast`
   // writes it, in one function, so one commit can undo it whole (Decision 99).
@@ -5072,8 +5072,53 @@ const Engine = (() => {
       const t = panelTracker(ch, p);
       if (!t || t.max==null) return null;
       const spent = Number(t.count) || 0;
-      return { panelId:p.id, max:t.max, spent, left:t.max - spent, atMax: typeof p.atMax==="string" ? p.atMax : "" };
+      return { panelId:p.id, max:t.max, spent, exhaustion:spent, left:t.max - spent, atMax: typeof p.atMax==="string" ? p.atMax : "" };
     } catch (e) { return null; }
+  }
+  // Decision 346: the count is Exhaustion (current TOL is max less Exhaustion), kept on the TOL panel as `tol-spent`.
+  // `gainExhaustion` and `restHours` are its only writers (a cast and a Cosmic Intervention call the first); a guard in
+  // engine.test.mjs fails on any other adjustPanelTracker call that names the TOL panel. `keepCurrentTOL` isn't a spend
+  // (it moves the count so current TOL stays put when Drained comes or goes, Decision 109) and writes the count itself.
+  // How many hours of rest give back a point: the largest `restHours` among the held Aberrations (Slow Tide: 2), else 1.
+  // A value that isn't a whole number from 1 to 24 is ignored, and anything unreadable is 1.
+  function restSource(ch){
+    let hours = 1, name = "";
+    try {
+      for (const a of aberrationState(ch).active){
+        const h = a.def && a.def.restHours;
+        if (Number.isInteger(h) && h>=1 && h<=24 && h>hours){ hours = h; name = a.name; }
+      }
+    } catch (e) {}
+    return { hours, name };
+  }
+  const restRate = ch => restSource(ch).hours;
+  const noTol = "This sheet doesn't track TOL.";
+  // Exhaustion lowers current TOL by n (a whole number from 1). Past zero is the Cascade's (Decision 106): it isn't refused.
+  function gainExhaustion(ch, n){
+    try {
+      const t = tolLeft(ch), amt = wholeNum(n);
+      if (!t) return { ok:false, why:noTol };
+      if (amt==null || amt<1) return { ok:false, why:"Gain a whole number of Exhaustion, from 1." };
+      const w = adjustPanelTracker(ch, t.panelId, amt);
+      if (!w.ok) return { ok:false, why:w.why };
+      const after = tolLeft(ch).left;
+      return { ok:true, moved:t.left - after, before:t.left, after };
+    } catch (e) { return { ok:false, why:noTol }; }
+  }
+  // Rest for n hours gives back a point per `restRate` hours, never past full.
+  function restHours(ch, n){
+    try {
+      const t = tolLeft(ch), hours = wholeNum(n);
+      if (!t) return { ok:false, why:noTol };
+      if (hours==null || hours<1) return { ok:false, why:"Rest a whole number of hours, from 1." };
+      if (t.spent<=0) return { ok:false, why:"TOL is full." };
+      const src = restSource(ch), points = Math.floor(hours / src.hours);
+      if (points<1) return { ok:false, why:`${src.name || "Rest"}: ${src.hours} hours a point.` };
+      const w = adjustPanelTracker(ch, t.panelId, -Math.min(points, t.spent));
+      if (!w.ok) return { ok:false, why:w.why };
+      const after = tolLeft(ch).left;
+      return { ok:true, moved:after - t.left, hours, before:t.left, after };
+    } catch (e) { return { ok:false, why:noTol }; }
   }
   function casting(ch){
     try {
@@ -5187,7 +5232,7 @@ const Engine = (() => {
     } catch (e) {}
     return "Something else";
   }
-  // Records one cast. It writes, in this order: TOL Spent (a Rupture's degree, through the one tracker writer), an own
+  // Records one cast. It writes, in this order: Exhaustion (a Rupture's degree, through `gainExhaustion`), an own
   // Improvised row's count (a success +1, a Rupture -1; a full count is a note, not a refusal), and a Hold on a book
   // Concentration spell that worked and can be held. `changed` is whether anything was written.
   function applyCast(ch, ref, context, roll, opts){
@@ -5203,8 +5248,8 @@ const Engine = (() => {
       const sc = spellcraft(ch, numbers, roll);
       if (!sc.ok) return sc;
       const name = castName(ch, ref), out = { ok:true, name, outcome:sc.outcome, degree:sc.degree, x:sc.x, changed:false, count:null, countNote:"", held:false, spend:null };
-      if (sc.spend){ adjustPanelTracker(ch, cs.panelId, sc.spend.tol); out.spend = { name:sc.spend.name, tol:sc.spend.tol }; out.changed = true; }
-      if (sc.degree > 0){ adjustPanelTracker(ch, cs.panelId, sc.degree); out.changed = true; }
+      if (sc.spend){ gainExhaustion(ch, sc.spend.tol); out.spend = { name:sc.spend.name, tol:sc.spend.tol }; out.changed = true; }
+      if (sc.degree > 0){ gainExhaustion(ch, sc.degree); out.changed = true; }
       const i = isPlainObj(ref) ? ref.index : null;
       if (Number.isInteger(i) && ownImprovised(ch, i)){
         if (sc.works || sc.degree > 0){
@@ -5292,7 +5337,7 @@ const Engine = (() => {
 
   // ── Archetype sheet panels (declared in data; rendered generically) ──
   // A panel with `when` shows only while its write-in mechanic is ticked
-  // (Decision 153): "Uses magic" turns on TOL Spent, and nothing names an id.
+  // (Decision 153): "Uses magic" turns on Tolerance and its Exhaustion, and nothing names an id.
   // A panel with `origin` is that specialization's alone (a Draugur's Code).
   // A panel with `perPool` is drawn once per pool the player named (Decision 313): its id and title are the pool's,
   // and it reads as any tracker does. Its `perPool` key is dropped, so no panel carries it.
@@ -7290,7 +7335,7 @@ const Engine = (() => {
   // spending its `tolCost` in TOL. Nothing here names an Origin or an intervention: a `spellMod` in `grants` is what a cast
   // can ask for (Aid's +3 Hits), `cascade: "always"` is a Cascade at any TOL (Save), and `lasts: "nextCheck"` is an effect
   // that waits in `trackers.interventions` until the player marks it used (Nudge). An intervention's `grants` never reach
-  // grantSources, so they count only where the caller asks. The spend is TOL Spent, through the one writer.
+  // grantSources, so they count only where the caller asks. The spend is Exhaustion, through `gainExhaustion`.
   // The chosen Origin's usable interventions, in the data's order, or null: an entry needs a text id and name and a whole
   // tolCost from 1.
   function interventionDefs(ch){
@@ -7340,7 +7385,7 @@ const Engine = (() => {
       const e = typeof id==="string" ? iv.list.find(x=>x.id===id) : null;
       if (!e) return { ok:false, why:"Pick from the list." };
       if (e.lasts && e.waiting) return { ok:false, why:`Your ${e.name} is still waiting. Mark it used first.` };
-      const tl = tolLeft(ch), w = adjustPanelTracker(ch, tl.panelId, e.tolCost);
+      const tl = tolLeft(ch), w = gainExhaustion(ch, e.tolCost);
       if (!w.ok) return { ok:false, why:w.why };
       const after = tolLeft(ch).left, out = { ok:true, id:e.id, name:e.name, cost:e.tolCost, tol:{ before:tl.left, after },
         cascade: after < 0 || e.cascade ? { degree:e.tolCost, always: !!(e.cascade && e.cascade.always) } : null };
@@ -12068,7 +12113,7 @@ const Engine = (() => {
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells
     cascade, aberrationState, recordAberration, removeAberration,
-    spellForms, spellForm, spellNumbers, improvisedSuggestion, improvisedAxes, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
+    spellForms, spellForm, spellNumbers, improvisedSuggestion, improvisedAxes, preparedForms, talismanYield, casting, tolLeft, spellcraft, applyCast, gainExhaustion, restHours, restRate, grimoire, spellPower, spAmounts, spellAttack, addSpell, linkSpell, removeGrimoireRow, formalizing, countCast, setOwnStage, formalizeSpell, heldSpells, holdSpell, releaseSpell,
     runCost, runningPowers, isRunning, runnablePowers, startPower, stopPower, hitAnswers, roundHeals, surgeable, surgePower,
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels

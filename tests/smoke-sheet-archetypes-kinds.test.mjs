@@ -329,7 +329,7 @@ test("the sheet draws a written-in archetype: its name everywhere, its classific
   assert.match(main(), /Changeling ·/, "Main's header still says the archetype's data name");
   app.click('[data-sec="trackers"]');
   assert.ok(app.$$("#main .trk h2").some(h => h.textContent === "SFR"), "Uses SFR didn't put SFR on Trackers");
-  assert.ok(!app.$$("#main .trk h2").some(h => h.textContent === "TOL Spent"), "TOL Spent showed without Uses magic");
+  assert.ok(!app.$$("#main .trk h2").some(h => h.textContent === "Tolerance"), "Tolerance showed without Uses magic");
   app.click(`[data-sec="${powersSec(app)}"]`);
   // Decision 154: in play a power reads as written, its notes free to edit.
   assert.deepEqual(app.$$("[data-pwedit]").map(e => e.dataset.pwedit.split("|")[1]), ["notes"], "a power's words are editable in play");

@@ -2,6 +2,14 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.100.0",
+    "date": null,
+    "intro": [],
+    "items": [
+      "TOL reads one way everywhere: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back, on Main's TOL card and on Trackers. If you have Slow Tide, a point takes two hours, and the button says so."
+    ]
+  },
+  {
     "version": "0.99.0",
     "date": "2026-12-13",
     "intro": [],

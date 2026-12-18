@@ -2624,7 +2624,6 @@ const threadTitle = h => String(h.title||"").trim() || "Untitled";
 const sessionById = id => id ? (S.table.sessions||[]).find(s=>s.id===id) || null : null;
 // A session with a number or a name says which; with neither it's just "Session", and a screen says "this session" instead.
 const sessionNamed = s => Engine.sessionTitle(s)!=="Session";
-const hoursText = n => `${n} hour${n===1 ? "" : "s"}`;
 // One line for a session: its number, day, who came and how long.
 function sessionLine(s){
   return [ Engine.sessionTitle(s), s.date ? dayText(s.date) : "", (s.present||[]).join(", "), typeof s.hours==="number" ? hoursText(s.hours) : "" ].filter(Boolean).join(" · ");
