@@ -6,6 +6,7 @@
 **Re-checked:** 2026-11-01, against the source folder's `_md\` as saved that day (not the mirror), marked *(11-01)*. Ken split `0430_Advantages` and `0440_Disadvantages` into `0430_Finish_Your_Character`, `0431_Disadvantages`, `0432_Advantages`, `0433_Final_Character_Points` and `0434_Character_Creation_Recap`; the 0430 and 0440 headings below now mean 0432 and 0431. The mirror still has the old names. Not re-checked: the Threat Codex, 2410/2644, and some 0460/0530/0540 details.
 **Re-checked:** 2026-11-15, against the source folder's `_md\` and the mirror as refreshed that day (branch `claude/crb-mirror-2026-11-15`; the sheet was pinned at `cbe379a`), marked *(11-15)*. The mirror now carries `0430_Finish_Your_Character`, `0431_Disadvantages` and `0432_Advantages`; `0430_Advantages` and `0440_Disadvantages` stay only until the tests move. Chapters changed since 11-01: `0300`, `0432`, `0434`, `0460`, `0480` and the Book of Known Spells (`0400`, `0430`, `0433` and `0411` were saved with no text change; `0415_Custom_Archetype` and `0416_Character_history` are new and hold only a heading). Not re-checked, unchanged since: `0540`, `0550`, the Threat Codex, 2410/2644. **One rules change to log** (11-15): the four inscribed Cantrips moved from TN 8 to TN 7 (see 0480 and the Book of Known Spells below). **Two flags for Ken and Deighton** (book vs ruling; the sheet builds the rulings):
 **Re-checked:** 2026-12-03, against the mirror as refreshed that day (`private/` at `8231528`), marked *(12-03)*: Sanity is in `0300`, `0540` and `0550`, and three `APPROVED` documents retired into their chapters. The sheet's side is in `log/2026.md`, 2026-12-03, and W134's questions.
+**Re-checked:** 2026-12-18, the cybernetics chapters only, against the mirror as refreshed that day (`private/` at `0d2b683`), marked *(12-18)*: Ken's full `0470_Cybernetics` (confirmed by Deighton on 2026-12-17), the December `0411_Arcanist`, and the worksheet. The rulings Ken relayed from Deighton that day are in the new **0470_Cybernetics** section below; the sheet's side is `plans/cybernetics.md`.
 - **Power cap at creation.** *(Built 2026-11-04, Decisions 264 and 265.)* `0413:46` and `0414:48` say Character Points raise powers "up to your Max Starting Rank" (Vampire 1/2/2/3, Werewolf 1/1/2/2). The sheet now builds exactly that for the ranks, and `0433`'s "a new Power at rank 1" for learning one; Max Power Rank is retired and `0434` prints none. As built, a Street Level Vampire or Werewolf learns one power with CP and raises none.
 - **What the Max Character Point Boost caps.** *(Built 2026-11-04, Decision 264.)* `0433:5` says "any one Stat, Skill, or Power", and the sheet now holds a power to it: every rank CP buys on a power is a Boost, at most the Max CP Boost times, under the power's own ceiling, the lower winning. Placements, Innate grants and IP are no Boost. Buying a new power with CP at rank 1 is built.
 **Tier:** *Docs*. Nothing here changes the app. The app's own catch-up work went to `crb-v4-sync.md` and then `crb-sync-2026-10-22.md` (both closed, in `archive/`), each pass through the usual tiers.
@@ -48,7 +49,9 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0410–0414: Archetypes, Arcanist, Professional, Vampire, Werewolf
 
-- ☐ ⚖ **0411 Arcanist › Core Mechanic.** "Evocation is … the only one available at character creation" is wrong under Scott's rule (Decision 265): Evocation starts at its scaling rank and CP raises it up to the Max Character Point Boost times; Enchantment and Alchemy open at creation once the Discipline before has 3 ranks (`0480` already asks for 3 ranks of Evocation before Enchantment). At Street Level Evocation 3 costs 10 CP of 5, so Enchantment needs Disadvantages and Alchemy is out of reach. Ken confirms with Scott.
+- ✅ *(12-18: the December 0411 says Enchantment opens at Evocation 3 and Alchemy at Enchantment 3, "including at character creation, if you spend Character Points")* ⚖ **0411 Arcanist › Core Mechanic.** "Evocation is … the only one available at character creation" is wrong under Scott's rule (Decision 265): Evocation starts at its scaling rank and CP raises it up to the Max Character Point Boost times; Enchantment and Alchemy open at creation once the Discipline before has 3 ranks (`0480` already asks for 3 ranks of Evocation before Enchantment). At Street Level Evocation 3 costs 10 CP of 5, so Enchantment needs Disadvantages and Alchemy is out of reach. Ken confirms with Scott.
+- ☐ ⚖ *(12-18)* **0411 Arcanist › Vulnerabilities › Mortal Flesh and Chrome.** "Cybernetics are out of reach as well" is too strict (Ken, 2026-12-18): an Arcanist can't have an **NCI**, so no powered cyberware, but **mechanical and single-use chrome is fine**. Say that, keeping the reason (hardware wired into the nervous system disrupts the channel).
+- ☐ ⚖ *(12-18)* **0412 Professional › Enforcer › Interpreter.** "Your Energy is your TOL plus the NCI bonus" no longer fits: 0470 says capacity is **TOL alone** and the NCI adds no bonus. Reword to "You have a **Class I** NCI installed at no cost" (Ken, 2026-12-18: Class I, upgradable later), and drop the Energy clause. Whether the free NCI still costs Maximum SAN is the sheet plan's CHQ14 (default: yes).
 
 - ✅ ⚖ **Archetypes (opening list).** Two things are missing:
   - **Classification:** Arcanist and Professional are **Mortal**; Werewolf and Vampire are **Supernatural** (Decision 152).
@@ -154,6 +157,24 @@ This chapter carries most of the creation economy, and almost none of it is writ
 - ℹ️ *(11-15)* Other grenade changes since 11-01: SG-2 "Shockwave" adds **Blinded** to its Notes and is now described as a flashbang. ~~FG-1 "Thunderclap" (1x Injured, 2x+ Maimed; it was +5 dmg / Injured)~~ *(confirmed final by Ken 2026-11-16; the sheet follows in app 0.71.1)*. Still unsettled from 11-01: the `X1/ X2+` header against the book's "1x", and the **Sword** and **Tonfa** rows' blank fields. The sheet's grenade test reads this table.
 - ☐ ⚖ **"EM pulse", not "EMP"** (2026-11-12 meeting). *(11-15: none of these changed; the new "Killswitch" text still says "electromagnetic pulse grenade" and "EMP damage".)* EMP means Empathy; an electromagnetic effect is an EM pulse (EM beam, and so on). Where the sheet quotes the book it still says EMP: **0412** Enforcer's Hardened ("resist EMP"), **0414** Forge Fang's Drone Pack ("EMP Vulnerable") and its weakness named **EMP**, and **0460**'s EMP tag, EMP Shielding, the EMP Tip and the Blackout grenade.
 
+## 0470_Cybernetics
+
+*(12-18) Ken's full draft replaced the outline. The rulings below are Deighton's, relayed by Ken on 2026-12-18 from their talk the night before, unless marked Ken's. The sheet builds them (`plans/cybernetics.md` §2).*
+
+- ✅ *(12-18)* **Re-scoped.** No Cyborg in it any more: anyone can carry chrome, and the NCI is what runs powered parts. The old "Cyborg's equivalent of a Bound caster" line is gone.
+- ✅ *(12-18)* **Removal › Maximum SAN.** Removal now restores the ceiling, matching `0550` (the 12-03 item under 0550 below).
+- ☐ ⚖ **Overdraw › when the bill comes due.** Say what's billed: at the end of the round, a sustained system is billed if it was **on when you took an action** that round; a per-use system (the Nimbus Laz Cannon) is billed each time it's used. A system left on from last round can be switched off **before you act** and costs nothing that round. Today "Power Down … before the bill comes due" reads as if you can fire, power down and pay nothing.
+- ☐ ⚖ **Exhaustion and Auxiliary Power › "prior turn".** Should read **prior round**, as everything else does. Worth a sentence that the TH keeps building round over round on Aux until a check fails.
+- ☐ ⚖ **Auxiliary Power › what it is.** Say plainly that once TOL hits 0 and the BOD check fails, **Aux becomes your capacity** in TOL's place.
+- ❓ **Auxiliary Power › when it steps back.** "Until you rest long enough to recover TOL equal to your Aux base" reads two ways: rest hours equal to Aux, or until current TOL is back up to the Aux value. The sheet plays the second (`plans/cybernetics.md`, CHQ27). Ken confirms.
+- ☐ ⚖ **Tolerance › below zero.** Current TOL can go **below zero** from Overdraw, as a caster's can past a Rupture. Say so, so the BOD check's TH reads straight off it.
+- ☐ ⚖ **Integration › NCIs.** "Replacements (Frames) and NCIs: 2 sessions" of double Energy doesn't fit a part with no Energy. Ken's ruling: an integrating **NCI works at half strength**, its EMS, Aux, Firewall and NSB each halved, rounded up, for its 2 sessions. ❓ Deighton to confirm the wording; the sheet builds it.
+- ☐ ⚖ **Stats from chrome** (Ken). A part's stat bonus **can go past the human limit of 10**, on the Beyond Human Limits curve, but Required Stats and Focus caps read the **base** stat, so removing the part never leaves a character below a requirement they met. Say both, probably under How Cyberware Works.
+- ☐ ⚖ **Removal › the example.** "A 5-point implant" can't exist: implants and upgrades cost a flat 1–3. Make it a replacement that rolled 5 on its 1d6, or a 3-point implant (Ken: either).
+- ☐ **The NCI table** may still change (the pull log says its numbers are open). The sheet builds it as data, so a change is a game-data edit.
+- ☐ **Cybernetics_Worksheet_v2 › NCI List** is the older model (Efficiency Bonus, Load Capacity, EMP Resistance, other prices) and is now visible. Retire it or bring it into line with 0470's table, so the two don't disagree.
+- ℹ️ **Rejection and Maintenance** are marked TRY THIS OUT. The sheet builds them for the playtest and labels them as playtest rules.
+
 ## 0480_Magic
 
 - ☐ ⚖ **Concentration** (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). Replace "sets aside dice equal to its Threshold" with: a Concentration spell is held **only once it succeeds**, then sets aside **one die** for as long as it's held, from every Essence roll (casting, Charging, defending, resisting). An Arcanist can hold **as many spells as their Evocation rank**. Anything that would break concentration (taking damage, a Shock, going down) calls for a **WILL Essence check** to keep it, its **TN and TH still to set**; the GM decides when someone is unconscious. The Spellcraft line "those dice are unavailable" changes to match. The sheet follows (W87).
@@ -198,7 +219,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 ## 0550_Downtime
 
 - ☐ ⚖ **Healing › Focused Healing.** Make it agree with 0540 on Injured (CQ13).
-- ☐ *(12-03)* **Sanity › Maximum SAN against `0470`.** `0550` says removing the hardware brings Maximum SAN back (the 60/65 example); `0470` › Removal still reads "Open: whether removal restores SAN ceiling." Close `0470`'s note to match. *The sheet carries neither yet (W90).*
+- ✅ *(12-18: 0470 › Removal now restores the ceiling, with the same 60/65 example)* **Sanity › Maximum SAN against `0470`.** `0550` says removing the hardware brings Maximum SAN back (the 60/65 example); `0470` › Removal still reads "Open: whether removal restores SAN ceiling." Close `0470`'s note to match. *The sheet carries neither yet (W90).*
 - ☐ *(12-03)* **Sanity › IP.** `0550` says IP brings back Maximum SAN; `0450` says IP restores "Sanity lost to chrome, horror, and everything else", never past "EMP × 10%, no higher than 95%". Both can be true (IP buys back either), but `0450`'s maximum leaves out a Disadvantage's cut, which the sheet applies (P20a). Say which maximum. *The sheet restores lost SAN at 10 for 50 IP, up to the maximum after the cut.*
 
 ## 1100_Places
@@ -238,12 +259,13 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 **Rules chapters**
 - ✅ **0000_Index** › Archetypes: "3. Cyborg". Remove it. 0470 Cybernetics stays.
-- ✅ **0200_Synergy_System** › Attributes › Tolerance: "running cybernetics that feed on your bioelectricity". Keep it or cut it, depending on whether the mini-game uses TOL (question below).
+- ✅ **0200_Synergy_System** › Attributes › Tolerance: "running cybernetics that feed on your bioelectricity". Keep it or cut it, depending on whether the mini-game uses TOL (question below). *(12-18: it does, so keep it.)*
 - ✅ *(10-07)* **0300_Core_Mechanics** › Resources › Credits: "for anyone running on hardware – cyborgs especially". Reword to anyone running chrome.
 - ✅ *(10-07)* **0410_Archetypes** › Archetypes (opening list): remove the Cyborg entry. Also remove the "Sythnosapien (Under Construction)" line, which makes that typo fix moot. Reading Archetypes lists "Chrome Loadout" as a specialization example; drop it.
 - ☐ **0450_Advancement** › Spending IP: "Cyborgs spend IP to make new hardware their own" should be **Professionals with cybernetics**, or wherever the mini-game prices it.
-- ☐ **0470_Cybernetics** is the chapter this hits hardest. It's still an outline, and it's written as the Cyborg's core mechanic: it calls Overdraw "the Cyborg's equivalent of a Bound caster choosing to Rupture". It needs re-scoping to "what a Professional can install", plus the mini-game.
+- ✅ *(12-18: re-scoped; its own section above has what's left)* **0470_Cybernetics** is the chapter this hits hardest. It's still an outline, and it's written as the Cyborg's core mechanic: it calls Overdraw "the Cyborg's equivalent of a Bound caster choosing to Rupture". It needs re-scoping to "what a Professional can install", plus the mini-game.
 - ✅ *(10-07)* **0550_Downtime** › Exhaustion: "Cyborgs and Arcanists run on Tolerance". Arcanists only, unless the mini-game uses TOL.
+  - ☐ *(12-18)* It does: 0470 runs chrome on TOL. Make it **Arcanists and anyone running chrome on an NCI**.
 - ☐ **Appendix_Book_of_Known_Spells** *(10-07: Consecrate is fixed; the inscribed Consecration still says "cyborgs")* › Consecration and the matching Standard spell (Withering (Holy)): "werewolves, Arcanists, cyborgs and ordinary people feel nothing". Remove "cyborgs".
 
 **GM Workshop**
@@ -257,10 +279,10 @@ This chapter carries most of the creation economy, and almost none of it is writ
 **Exceptions List:** AR-01, AR-02, AR-03, CY-01, CY-02, TC-04 and FP-04's "Sequence after AR-01" all assumed a Cyborg or Synthosapien archetype. Close or re-scope them.
 
 **Questions this raises (for the meeting that settles the mini-game)**
-- ❓ **Forge Fangs.** Werewolves can't take cybernetics, but the Forge Fang is "corporate engineering and primal biology", and 2530's Pack Leader Protocol example is built on "corporate cybernetics". Is Seta-16 genetic, not chrome (1200 Powers says "genetic re-sequencing"), and does 2530's example need rewording?
-- ❓ **Does the mini-game run on TOL?** That decides 0200's and 0550's wording, and whether TOL matters to a Professional at all.
-- ❓ **Custom archetypes and cybernetics:** allowed, GM's call, or a fourth line in the Mechanical Skeleton?
-- ❓ **"Cannot get cybernetics" vs. classification.** The Arcanist is Mortal but can't take chrome, so this rule isn't Mortal vs. Supernatural. 0410 and 0470 should say it per archetype, and the reason (Aether and chrome don't mix?) is worth a line of fiction.
+- ✅ *(12-18, Ken: the Forge Fang is the exception; its chrome is its powers, not installed parts, and EM pulses reach them)* **Forge Fangs.** Werewolves can't take cybernetics, but the Forge Fang is "corporate engineering and primal biology", and 2530's Pack Leader Protocol example is built on "corporate cybernetics". Is Seta-16 genetic, not chrome (1200 Powers says "genetic re-sequencing"), and does 2530's example need rewording?
+- ✅ *(12-18: yes, 0470's capacity is current TOL)* **Does the mini-game run on TOL?** That decides 0200's and 0550's wording, and whether TOL matters to a Professional at all.
+- ✅ *(12-18, Ken: allowed; a Custom archetype is how a table breaks the rules. Magical beings get flagged once they're in the system)* **Custom archetypes and cybernetics:** allowed, GM's call, or a fourth line in the Mechanical Skeleton?
+- ✅ *(12-18, Ken: Supernaturals can't, Forge Fangs aside; Arcanists can't have an NCI but can carry mechanical and single-use chrome; the reason is in the December 0411)* **"Cannot get cybernetics" vs. classification.** The Arcanist is Mortal but can't take chrome, so this rule isn't Mortal vs. Supernatural. 0410 and 0470 should say it per archetype, and the reason (Aether and chrome don't mix?) is worth a line of fiction.
 - ℹ️ **These still fit as they are:** the Cybernetics skill, Cyber-Prophetical, Cyber Allergy, the Cyber Psion milestone, and the Enforcer's free implants (all Professional-reachable). Cyber-Prophetical's open SAN-vs-TOL question (F5) moves to the mini-game.
 
 ---

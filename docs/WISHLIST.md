@@ -41,6 +41,11 @@ and that Goes with is mutual.
 
 ### Wizard
 
+**W194 — Starting loadouts: a Gear step in the wizard.** *Ken, from the cybernetics plan (CHQ11), 2026-12-18 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+Ken plans a basic loadout for every character, chosen at creation. For most it's a kit; for the Enforcer it's "a pile of Çredits, go choose your parts", installing chrome on top of the Class I NCI that Interpreter gives (the [cybernetics plan](plans/cybernetics.md) §4). Today the wizard has no gear step: starting Çredits are rolled, and gear is bought on Loadout after the lock. *To respect:* Decision 162 (the lock waits until every point that can buy something is spent; do Çredits count?), installing chrome at creation lowers Maximum SAN, so the SAN step's numbers move after it, and `chromeAllowed` gates what's offered.
+
 **W181 — Copy as a draft: a variant of a character, from its creation choices.** *Ken, from the characters-you-can-trust plan (TQ6), 2026-11-27 · 💡 · Rule or shape*\
 **Plan:** none yet
 
@@ -368,7 +373,7 @@ buy doesn't change under it). Lands with the Cyborg's retirement, which needs
 its own numbered decision.
 
 **W90 — Cybernetics.** *Ken, from Brogan; rewritten 2026-10-22 with Deighton's system · 🔎 · Rule or shape · raised 2026-10-10 · needs its own plan; Deighton for the questions below*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6) and Deighton's six questions; it needs a plan of its own. Its hand cyberware joins the natural group as loadout-and-gear-v2 L10, after that plan · **Goes with:** W61, W91, W127
+**Plan:** [cybernetics](plans/cybernetics.md), proposed 2026-12-18: 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
 *Natural weapons (L4, Decision 290):* cyberware on the hands is a natural weapon by the 2026-11-12 ruling, so it joins the natural group through a data `kind`, and a worn melee bonus already reaches it. The tri-claws' ladder is +3 / +6 / +8 (the +12 → +8 change), and stacking adds to BOD once.
 
 Playtesters want chrome, and as of 2026-10-22 there is something to build from. The Cyborg archetype was
@@ -430,7 +435,7 @@ it, but the write stays for the next one. Make the draw read `ch.panelData[key] 
 handler create the key. Ken chose this over a separate Fix (2026-10-30).
 
 **W127 — Cyber-Prophetical, once cybernetics are gear.** *Ken, from P18's sign-off · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on cybernetics as gear, with W90 · **Goes with:** W90
+**Plan:** [cybernetics](plans/cybernetics.md), its CH2b · **Goes with:** W90
 
 Cyber-Prophetical means no Sanity loss from cybernetics, and the sheet can't apply it until it knows a character has them. When cybernetics are gear with
 a Sanity cost, this becomes a computed effect that zeroes it.
@@ -1145,7 +1150,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W194.** Everything above is open. What was built is in
+- **Next free number: W195.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
