@@ -6471,7 +6471,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Forms on the Exhaustion term: 291 rejected them on K2 rows.
      - **Replaces:** Decision 340 in part (Trackers shows TOL itself, not TOL Spent with a "TOL left" line, AEQ26). Decision 315 in part (TOL's buttons are words, not − and +; the amount stays). Decision 106 in part (the Arcanist's tracker is shown as Tolerance; its id stays).
      - **Revisit if:** an NCI holder's capacity (CH2a, CH3) needs TOL drawn in a way this one control can't carry, or players want "Exhausted" linked in sentences.
-     - **Built:** app 0.100.0, no game-data or schema move, PR (this one), log 2026-12-18.
+     - **Built:** app 0.100.0, no game-data or schema move, PR #483, log 2026-12-18.
 
 ## 5. Open Flags
 
