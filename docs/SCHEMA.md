@@ -6496,7 +6496,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Integration for a Mod or Feature: it slots into a Frame's Mod Slot rather than being grafted (Ken, CHQ46).
      - **Replaces:** nothing. Extends 152 (a classification says what it may take) and 282 (Loadout holds what you carry). The Cyborg's `augments` table (277) stays as it is.
      - **Revisit if:** Ken's catalog (CH6) needs a row field this shape lacks, or Magical beings become an archetype of their own (CHQ44).
-     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #PRNUM, log 2026-12-18.
+     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
 
 348. **An NCI is a second way to have TOL's tracker: `tol: true` marks it, and the Cascade stays the caster's.**
      *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, archPanels, tol, overMax, cyberwareRules.tolPanel, tol-spent, Trackers' Tolerance block, Main's TOL card, the strip's TOL pill, the TOL popover, gearRowsHtml's Spellcasting line, Decision 340, Decision 346, CH1, CH2a*
@@ -6507,7 +6507,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - An NCI tracker beside the caster's: two counts for one body (the plan's §1).
      - **Replaces:** Decision 340 in part (`tolLeft` read the tracker that declares `overMax: "cascade"`, "for every caster's card and pill": it now reads the `tol` tracker, a caster's or an NCI's). Decision 346 stands: its writers and words are unchanged.
      - **Revisit if:** something else gives TOL a tracker (a power, a drug) and wants different words on it.
-     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #PRNUM, log 2026-12-18.
+     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
 
 ## 5. Open Flags
 
