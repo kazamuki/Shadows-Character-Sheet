@@ -6,7 +6,8 @@ CHQ20, CHQ21, CHQ29–CHQ31. It takes up W90's install half: the NCI and parts o
 later sessions'.
 
 **Status:** drafted 2026-12-18 by Claude (Opus), as orchestrator: CH1's reviewer, from `main` with PR #483 merged.
-**Not yet approved.** Its questions are CHQ42–CHQ52 (§4).
+Ken answered CHQ42–CHQ52 the same day (§4; his words are on PR #484), and the order is revised for them.
+**Not yet approved.**
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. CH2b and CH3 both build on it.
 **Tier:** Rule or shape, with a **character schema bump**. It adds a saved field (`cyberware`), a rule about who may
@@ -24,7 +25,8 @@ install what, and the NCI as a second way to have TOL's tracker.
   (`sheet.js:2680`) offers a Spellcasting line on written-in gear. Once an NCI gives TOL, an Enforcer would be
   offered it. It's a reader the plan didn't name (§5).
 - **The Enforcer** is a Professional specialization (`enforcer`, `shadows-data.js:2857`). Its Interpreter line still
-  reads "Your Energy is your TOL plus the NCI bonus", which 0470 dropped (`crb-catch-up.md` › 0412, open for Ken).
+  reads "Your Energy is your TOL plus the NCI bonus", which 0470 dropped (`crb-catch-up.md` › 0412, open for Ken). With
+  chrome visible, a playtester reads it beside a Class I NCI that gives no bonus (CHQ53).
   Probe on `main`: an Enforcer's `tolLeft` is `null` and its `archPanels` are `focused-skills` and `tweak`.
 - **Lock** is the wizard's `[data-lock]` handler (`wizard.js:1334–1342`): `ch.creation.locked = true`, then
   `Engine.migrate(Engine.buildExport(ch, { lock:true }))`. Nothing in the engine is called "lock".
@@ -34,11 +36,18 @@ install what, and the NCI as a second way to have TOL's tracker.
 - **The schema bump moves 39 literals** (`"0.40"`: 36 in `engine.test.mjs`, 2 in `hostile.test.mjs`, 1 in
   `smoke-sheet-play-hits.test.mjs`), and **regenerates the sample table**. `sample-table.test.mjs:25` compares the
   committed `samples/dead-air.shadows-table.json` with `node tools/sample-table.mjs --stdout`, and its five characters
-  are stamped `0.40`. AE5b's bump regenerated it the same way (`git log -- samples/`).
+  are stamped `0.40`. AE5b's bump regenerated it the same way (`git log -- samples/`). One of them, Hollis Reyes, is an
+  **Enforcer** locked with no NCI; with chrome visible, a GM opening that seat would see a lived-in Enforcer without
+  the Interpreter's NCI (CHQ54).
 - **`phone-check`'s "frame fixture" row fails on `main` already** (18 frames differ: sheet main, character and trackers
-  at 390, 768 and 1300; CH1's reviewer reproduced it in a scratch worktree). This order ships switched off (CHQ42), so
-  with the switch off **no frame should move**. The builder runs `phone-check` on `main` and on the branch and reports
-  that the same 18 differ, and doesn't re-record `tools/frame-fixture.json`.
+  at 390, 768 and 1300; CH1's reviewer reproduced it in a scratch worktree). Chrome shows as soon as it merges (CHQ42),
+  and the fixture's seed is an Arcanist, who now gets a Cybernetics section ("Add your own part"). So the six
+  `sheet: loadout @…` frames (390, 768, 1300, 1300 pinned, 1980, 1980 pinned) **will** move, and nothing else should.
+  The builder runs `phone-check` on `main` and on the branch, in one table: a frame is this order's only if it differs
+  on the branch and not on `main`. Those must be exactly Loadout's. It then records the branch
+  (`npm run phone-check -- --record-fixture`, into a temp copy) and **copies only those frames' entries** into
+  `tools/frame-fixture.json`, leaving the 18 pre-existing ones as `main` has them: unattributed, and not this order's
+  to absorb. With the copy, the branch's `phone-check` reports the same 18, as `main` does.
 - **Print's Loadout page is full** (Decision 290's shared blanks, `sheet.js:3738–3750`), and tests find it as
   `.p-page[2]` and the archetype page as the last `.p-page` (`smoke-sheet-archetypes-cards.test.mjs:262`,
   `smoke-sheet-archetypes-kinds.test.mjs:447`). A page of its own, inserted between them, moves neither (CHQ52).
@@ -50,8 +59,8 @@ install what, and the NCI as a second way to have TOL's tracker.
   change it: a chopshop changes Integration, and a powered part's draw doubles while it integrates. No line here states
   a number another rule moves.
 - **The build's miss:** `sheet.js` used `gm.js`'s `hoursText` (Decision 172). It now lives in `shared.js`. This order names
-  where each new UI helper goes: Loadout's and print's in `sheet.js`, the switch in `shared.js`, the lock call in `wizard.js`.
-  Nothing new goes in `gm.js`.
+  where each new UI helper goes: Loadout's and print's in `sheet.js`, the lock call in `wizard.js`. Nothing new goes in
+  `gm.js` or `shared.js`.
 - **What CH1 built that this order uses:** one TOL count (`trackers.panel["tol-spent"].value`) with two writers
   (`Engine.gainExhaustion`, `Engine.restHours`), `tolLeft` as its one reader (now with `exhaustion`), and
   `tolControlHtml` drawn on Main's popover and Trackers. An NCI holder gets all of it through one more way to have the
@@ -64,19 +73,19 @@ install what, and the NCI as a second way to have TOL's tracker.
 
 ## 1. Goal and Done when
 
-With the switch on, a player installs chrome on Loadout: an NCI from 0470's table, and parts of their own, each at a
+A player installs chrome on Loadout: an NCI from 0470's table, and parts of their own, each at a
 place on the body. Frames hold Mods in their slots. A body that can't take chrome says why, and the engine refuses the
 install, not just the button. An Enforcer locks with their Interpreter's Class I NCI, and an NCI holder works TOL with
 CH1's card.
 
 **Done when:**
-- `?chrome=on` shows Loadout's **Cybernetics** section, and without it nothing of chrome shows (CHQ42).
+- Loadout has a **Cybernetics** section, after Gear, for anyone who may take chrome (CHQ42, CHQ43).
 - **Install an NCI** picks a class from 0470's five, and a body takes one. **Add your own part** installs a part with
   every field the plan's §2 lists. A Mod or Feature goes into a Frame with a free slot.
 - A Vampire, a Werewolf (Forge Fang included) and anyone with Cyber Allergy see one line saying why, and nothing to
   install. An Arcanist installs mechanical and single-use parts but no NCI, and no powered part.
 - Removing a Frame removes its Mods in the same change (CHQ30). Every install, edit and removal is one Undo.
-- An Enforcer locked with the switch on has a Class I NCI (CHQ45). One locked before gets **Install your
+- An Enforcer locks with a Class I NCI (CHQ45). One locked before gets **Install your
   Interpreter's NCI**.
 - An NCI holder has Main's TOL card, the strip's pill, the popover and Trackers' Tolerance block, with no Cascade.
 - Print has a **Cybernetics** page for a character with chrome. The blank sheet is unchanged.
@@ -87,12 +96,11 @@ CH1's card.
 - **Tier:** Rule or shape.
 - **Character schema:** **0.40 → N** (the next free schema version on `origin/main`; 0.41 if nothing else has taken it),
   with a `migrate()` step (§8).
-- **App:** **no bump** while the switch is off (CHQ42). Nothing a player sees changes. This follows GM mode's switched-off
-  sessions (`docs/log/shipped.md`: "The table file, switched off (table schema 0.1; no app, data or character bump)").
-  The change's player-facing lines go to `docs/plans/cybernetics/changelog-pending.md` (§14), and chrome's launch
-  release moves them into `CHANGELOG.md`.
+- **App:** **minor**, the next minor after `main`'s (`npm run bump -- <it>`; 0.101.0 if nothing else has moved it), with
+  `CHANGELOG.md` lines under `[Unreleased]` and `npm run changelog` (CHQ42: no switch; Ken holds releases until the plan
+  is done).
 - **Game data:** **minor bump.** `nciClasses`, `cyberwareRules` and the `chrome` keys are new content that changes a
-  character's available choices (Decision 68), even switched off: the engine refuses an install by them.
+  character's available choices (Decision 68): the engine refuses an install by them.
 - **Table, pack schema:** no change.
 - **Decisions:** two, **N** and **N+1** (the next free numbers on `origin/main` when built), drafted in §3.
 - **Flags:** none opened, none closed (CHQ44 says why Magical beings aren't flagged).
@@ -101,16 +109,17 @@ CH1's card.
 
 ```
 N. **Chrome is installed on the body as `cyberware` rows: one gate says who may install what, a body takes one NCI from 0470's table, a powered part needs it, and Frames hold Mods in their slots.**
-     *2026-12-18 · Ken + Claude · Touches: cyberware, Engine.chromeAllowed, Engine.nci, Engine.cyberware, Engine.installCyberware, Engine.editCyberware, Engine.removeCyberware, Engine.issuedCyberware, nciClasses, cyberwareRules, classifications chrome, archetype chrome, specialization chrome, Cyber Allergy, Enforcer Interpreter, Loadout Cybernetics section, print Cybernetics page, FEATURES.chrome, schema N, Decision 152, Decision 173, Decision 277, Decision 282, CH2a, CHQ42–CHQ52*
-     - **Decided:** A character's `cyberware` holds one row per installed part, with every field a custom part needs (§8). `chrome` on a classification, an archetype, a specialization or a trait says `all`, `unpowered` or `none`: the most specific of classification, archetype and specialization sets it, and a trait only narrows. `Engine.chromeAllowed` is the one reader and says why. An NCI comes from `nciClasses`, one a body, with `all` only. A part with Energy above 0 that isn't single-use is powered and needs a working NCI. A Mod or Feature sits in a Frame with free slots, and removing a Frame removes them. The Enforcer's Interpreter installs a Class I at lock. Everything chrome shows sits behind `FEATURES.chrome`, off (173).
+     *2026-12-18 · Ken + Claude · Touches: cyberware, Engine.chromeAllowed, Engine.nci, Engine.cyberware, Engine.installCyberware, Engine.editCyberware, Engine.removeCyberware, Engine.issuedCyberware, Engine.installIssued, nciClasses, cyberwareRules, classifications chrome, archetype chrome, specialization chrome, Cyber Allergy, Enforcer Interpreter, Integration, Loadout Cybernetics section, print Cybernetics page, schema N, Decision 152, Decision 277, Decision 282, CH2a, CHQ42–CHQ54*
+     - **Decided:** A character's `cyberware` holds one row per installed part, with every field a custom part needs (§8). `chrome` on a classification, an archetype, a specialization or a trait says `all`, `unpowered` or `none`: the most specific of classification, archetype and specialization sets it, and a trait only narrows. `Engine.chromeAllowed` is the one reader and says why. An NCI comes from `nciClasses`, one a body, with `all` only. A part with Energy above 0 that isn't single-use is powered and needs a working NCI. A Mod or Feature sits in a Frame with free slots, and removing a Frame removes them. The Enforcer's Interpreter installs a Class I at lock. A Mod or Feature takes no Integration; an Implant or Upgrade takes 1 session, a Frame or the NCI 2, +1 at a chopshop.
      - **Why:** Ken's plan (2026-12-18): install chrome like gear, with custom rows now and the catalog later in the same shape (CHQ3, CHQ10), and say who can't (CHQ7–CHQ9). One gate in the engine is what keeps a hostile file from running a powered part.
      - **Rejected:**
        - The gate on classification alone: the Arcanist is Mortal and still can't run an NCI (CHQ8), and Custom may break the rules (CHQ9).
        - Chrome as `gear` rows with a flag: gear has no location, side, Frame or Integration, and every gear reader would need to skip it.
-       - A Loadout section shown without the switch: half a system can't ship visible (constraint 9, Decision 173).
+       - A feature switch, off until chrome plays: Ken wants to playtest it locally as each piece lands, and holds releases until the plan is done (CHQ42).
+       - Integration for a Mod or Feature: it slots into a Frame's Mod Slot rather than being grafted (Ken, CHQ46).
      - **Replaces:** nothing. Extends 152 (a classification says what it may take) and 282 (Loadout holds what you carry). The Cyborg's `augments` table (277) stays as it is.
      - **Revisit if:** Ken's catalog (CH6) needs a row field this shape lacks, or Magical beings become an archetype of their own (CHQ44).
-     - **Built:** schema N, game data (bump), PR (this one), log entry. No app bump (switched off).
+     - **Built:** app (minor), schema N, game data (bump), PR (this one), log entry.
 
 N+1. **An NCI is a second way to have TOL's tracker: `tol: true` marks it, and the Cascade stays the caster's.**
      *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, archPanels, tol, overMax, cyberwareRules.tolPanel, tol-spent, Trackers' Tolerance block, Main's TOL card, the strip's TOL pill, the TOL popover, gearRowsHtml's Spellcasting line, Decision 340, Decision 346, CH1, CH2a*
@@ -130,27 +139,30 @@ line saying what changed, and the same mark on its `INDEX.md` §3 line. N's INDE
 
 ## 4. Questions for Ken
 
-**Not yet answered.** Each has a default. A question Ken leaves blank is answered "Default".
+**Answered by Ken 2026-12-18** (his words, verbatim, on PR #484: issuecomment-7852798103). CHQ42 and CHQ46 changed
+the defaults; the rest are Default. CHQ53 and CHQ54 are new, from the revision, and wait on Ken.
 
-| # | Question | Default |
+| # | Question | Answer |
 |---|---|---|
-| CHQ42 | Ship chrome switched off until it plays? | **Yes.** `FEATURES.chrome` is false, `?chrome=on` turns it on (Decision 173). Switched off, nothing of chrome shows: Loadout's section, print's page, the Enforcer's NCI at lock, the Interpreter's button. A file that already carries chrome keeps it untouched. No app bump; the lines wait in `plans/cybernetics/changelog-pending.md`. The release that sets it true is chrome's launch, **after CH3** (installed chrome that costs SAN and runs). Ken may pick CH2b instead |
-| CHQ43 | The section's name, and the Cyborg's | **Cybernetics**, after Gear on Loadout. A saved Cyborg keeps its own "Installed Cybernetics" table under its own title, after it (CHQ12), so the jump bar never shows two sections of one name |
-| CHQ44 | Which `chrome` wins | **Specialization over archetype over classification; a trait only narrows.** So the Arcanist's `unpowered` beats Mortal's `all`, the Forge Fang's `none` carries its own reason, Custom's `all` beats whatever classification a Custom names (Supernatural and Magical being too: CHQ9's "let it ride"), and Cyber Allergy narrows anyone to `none`. Magical beings aren't flagged: as data they exist only as a Custom's classification, where Custom rides. CHQ9's flag waits until they're an archetype |
-| CHQ45 | The Enforcer's NCI | Installed **at Lock**, with the switch on: a Class I, **already integrated** (0 sessions: "years of living with the NCI"), marked as issued, so no price was paid. An Enforcer locked before this gets **Install your Interpreter's NCI** on Loadout, which does the same, once. Its Max SAN (CHQ14: yes) is CH2b's |
-| CHQ46 | Integration for a Mod or Feature (0470 names only Implants and Upgrades, 1, and Frames and NCIs, 2) | A **powered** Mod or Feature takes **1 session**, as an Implant does. An unpowered part takes none: 0470's window is for "every newly installed **powered** cybernetic system". The NCI takes 2. A chopshop adds 1 to any part that has a window |
-| CHQ47 | Show the NCI at half strength while it integrates now? (The plan put it in CH4) | **Yes.** `Engine.nci` is the one reader of its numbers, so it halves them from the start (rounded up, CHQ21), and the card never shows full numbers on half-strength hardware |
-| CHQ48 | Upgrading the NCI | **Change class** on the NCI's card changes the same row's class. Integration starts over (2 sessions, +1 at a chopshop). The new class's price and where the work was done are typed then, as at install. An issued NCI stops being issued once upgraded |
-| CHQ49 | Does adding your own part spend Çredits? | **No**, as adding your own gear doesn't. Its price is stored (what you paid, after any chopshop discount). **Buy**, which pays from your Çredits, comes with the catalog (CH6) |
-| CHQ50 | Removing the NCI while powered parts are installed | **Allowed**, after a confirm that names them. They stay installed and read "Needs an NCI to run". The Chrome panel (CH3) won't run them |
-| CHQ51 | The SAN cost, before CH2b reads it | Asked at install (a rolled cost typed in, 0470's 1d4 or 1d6) and stored on the row, shown in its line. Max SAN starts reading it in CH2b. Switched off, no player sees the gap |
-| CHQ52 | Where print puts chrome | **A page of its own, "Cybernetics", after Loadout**, only for a character with an NCI or any part: the NCI's numbers, then the parts by location. The blank sheet and every other page are unchanged (Decision 96's front page, 290's Loadout blanks) |
+| CHQ42 | Ship chrome switched off until it plays? | **No switch** (Ken: "We want to play test it sooner rather than later. I will cook without releasing until we get this plan done"). Chrome shows as soon as it merges. An app minor bump and `CHANGELOG.md` lines, the usual way |
+| CHQ43 | The section's name, and the Cyborg's | **Default:** **Cybernetics**, after Gear on Loadout. A saved Cyborg keeps its own "Installed Cybernetics" table under its own title, after it (CHQ12). Ken also wants powered chrome reachable on Main "like spells or SFR": that's CH3's Chrome panel (his follow-up: "CH3 is right"), not this order's |
+| CHQ44 | Which `chrome` wins | **Default:** specialization over archetype over classification; a trait only narrows. The Arcanist's `unpowered` beats Mortal's `all`, the Forge Fang's `none` carries its own reason, Custom's `all` beats whatever classification a Custom names (CHQ9's "let it ride"), and Cyber Allergy narrows anyone to `none`. Magical beings aren't flagged until they're an archetype |
+| CHQ45 | The Enforcer's NCI | **Default:** installed **at Lock**: a Class I, **already integrated** (0 sessions), marked as issued, so no price was paid. An Enforcer locked before this gets **Install your Interpreter's NCI** on Loadout, once. Its Max SAN (CHQ14) is CH2b's |
+| CHQ46 | Integration for a Mod or Feature | **None** (Ken: "mods and features are slotted into mod slots, so they would not need integration"), powered or not. An Implant or Upgrade takes 1 session, a Replacement (Frame) or the NCI 2, as 0470 says, +1 at a chopshop |
+| CHQ47 | Show the NCI at half strength while it integrates now? | **Default: yes.** `Engine.nci` halves its numbers from the start (rounded up, CHQ21) |
+| CHQ48 | Upgrading the NCI | **Default:** **Change class** on the same row. Integration starts over (2 sessions, +1 at a chopshop); price and shop typed then; an issued NCI stops being issued |
+| CHQ49 | Does adding your own part spend Çredits? | **Default: no**, as adding your own gear doesn't. The price is stored; **Buy** comes with the catalog (CH6) |
+| CHQ50 | Removing the NCI while powered parts are installed | **Default:** allowed, after a confirm that names them. They stay installed and read "Needs an NCI to run" |
+| CHQ51 | The SAN cost, before CH2b reads it | **Default:** asked at install and stored on the row, shown in its line as the part's cost ("SAN cost 3"). No line says what it does to Maximum SAN until CH2b makes it so (constraint 9: no build state, and no claim the sheet doesn't keep) |
+| CHQ52 | Where print puts chrome | **Default:** a page of its own, "Cybernetics", after Loadout, only for a character with an NCI or any part. The blank sheet and every other page are unchanged |
+| CHQ53 | The Enforcer's Interpreter line still says "Your Energy is your TOL plus the NCI bonus", now beside a Class I NCI that gives no bonus | **Default:** leave the data's text alone in this order, since it quotes 0412 and the rewrite is Ken's (`crb-catch-up.md` › 0412: "You have a **Class I** NCI installed at no cost", Energy clause dropped). If Ken rules that rewrite now, the builder pastes it as worded there, and it's a cross-checked CRB edit (`CLAUDE.md`, *Watch for mechanical drift*) |
+| CHQ54 | The sample table's Enforcer (Hollis Reyes) was locked with no NCI | **Default:** `tools/sample-table.mjs` calls `Engine.installIssued` on its Enforcer, so the lived-in table's Enforcer carries the Interpreter's Class I, as one locked now would be. The alternative is leaving the sample alone, and that seat then shows **Install your Interpreter's NCI** (disabled, as a seat is read-only) |
 
 ## 5. The assumption sweep
 
 Found by grepping `tolLeft(`, `overMax`, `archPanels(`, `"cascade"`, `tol-spent`, `renderShLoadout`, `type!=="table"`,
 `Installed Cybernetics`, `augments`, `classification`, `cyber-allergy`, `enforcer`, `forge-fang`, `[data-lock]`,
-`buildExport(`, `FEATURES`, `featureOn(`, `"0.40"`, `p-page`, `schemaVersion` and `sample-table`.
+`buildExport(`, `"0.40"`, `p-page`, `schemaVersion`, `sample-table` and `frame-fixture`.
 
 | What | Today (where) | After |
 |---|---|---|
@@ -165,18 +177,19 @@ Found by grepping `tolLeft(`, `overMax`, `archPanels(`, `"cascade"`, `tol-spent`
 | The TOL popover | `tolLeft`, `casting`, `archPanels` (`sheet.js:1934–1942`) | **Unchanged in code.** For an NCI holder: no Cast a spell (no Grimoire), no Ask your patron (no Origin), the link "Tolerance on Trackers" |
 | Written-in gear's Spellcasting line | `casts = grimoire panel \|\| tolLeft` (`sheet.js:2680`) | `casts = grimoire panel \|\| (tolLeft's panel declares overMax "cascade")`. An Enforcer is not offered it (N+1) |
 | `casting`, `interventions`, `gainExhaustion`, `restHours`, `restRate` | Read `tolLeft` (`engine.js:5099–5140`, `7368–7390`) | **Unchanged.** `casting` needs a Grimoire, interventions an Origin. Gain and Rest now work for an NCI holder: that's the point |
-| Loadout | Weapons, Armor, Gear, then `table` panels (`sheet.js:3206–3222`) | Weapons, Armor, Gear, **Cybernetics** (switch on), then `table` panels (a Cyborg's after it, CHQ43) |
+| Loadout | Weapons, Armor, Gear, then `table` panels (`sheet.js:3206–3222`) | Weapons, Armor, Gear, **Cybernetics**, then `table` panels (a Cyborg's after it, CHQ43) |
 | The jump bar | `sectionList("lo")` from the sections drawn (`sheet.js:3210`) | Gains "Cybernetics" when it's drawn. `smoke-sheet-archetypes-kinds.test.mjs:275` checks it's one row |
 | Print | Four pages: front, Skills, Loadout, Archetype (`sheet.js:3752`) | A Cybernetics page between Loadout and Archetype for a character with chrome (CHQ52). `.p-page[2]` and the last page stay where tests read them |
 | `newCharacter` | No `cyberware` (`engine.js:143`) | `cyberware: []` beside `gear`, `weapons`, `armor` |
 | `migrate()` | Passes an unknown `cyberware` through (probe above) | The gate (§8). Schema N stamped |
-| Lock | `wizard.js:1334–1342` | With the switch on, `Engine.installIssued(ch)` before `buildExport` (CHQ45). The function is the engine's; the switch is read in `wizard.js` |
-| `FEATURES` | `{ gm:true, crank:true }` (`shared.js:128`) | `{ gm:true, crank:true, chrome:false }`. `applyFeatureQuery` already reads every key |
+| Lock | `wizard.js:1334–1342` | `Engine.installIssued(ch)` before `buildExport` (CHQ45), called from `wizard.js` |
+| The frame fixture | 94 frames; 18 differ on `main` (`tools/frame-fixture.json`) | Loadout's six re-recorded, the 18 left as `main` has them (header) |
+| The Enforcer's Interpreter line | Quotes 0412 (`shadows-data.js:2869`) | **Unchanged** (CHQ53), now read beside a working NCI |
 | Classifications | No chrome (`shadows-data.js:1136–1162`) | `chrome` and `chromeNote` on each (Mortal, Other `all`; Supernatural `none`; Magical being `none`, ridden over by Custom) |
 | Arcanist, Custom, Forge Fang, Cyber Allergy | No chrome keys | Arcanist `unpowered`; Custom `all`; the `forge-fang` specialization `none`; Cyber Allergy `none`; each with its `chromeNote` |
 | The Enforcer | Interpreter line only (`shadows-data.js:2869`) | `issues: [{ "category": "nci", "class": "class-i" }]` on the specialization. Its text is Ken's (`crb-catch-up.md` › 0412) and **isn't edited here** |
 | `canBuyAdvantage` (152) | Reads `classification.advantages` | **Unchanged.** `chrome` is a second field beside it, read only by `chromeAllowed` |
-| Sample table | Five characters at `0.40` (`samples/dead-air.shadows-table.json`) | Regenerated by `node tools/sample-table.mjs`: each gains `cyberware: []` and schema N. No other change. **An expected break**, not a stop |
+| Sample table | Five characters at `0.40` (`samples/dead-air.shadows-table.json`); Hollis Reyes is an Enforcer | Regenerated by `node tools/sample-table.mjs`: each gains `cyberware` and schema N. `tools/sample-table.mjs` calls `Engine.installIssued` on its Enforcer (CHQ54), so Hollis carries the issued Class I. No other change. **An expected break**, not a stop |
 | GM mode | A seat's sheet draws the sheet's renderers, inert (Decision 256) | **Unchanged.** A seat with chrome shows Loadout's section and the TOL card read-only. Nothing new in `gm.js` |
 
 **Which guards read a value this changes?** `tolLeft`'s callers (the rows above). `engine.test.mjs:1813` asserts the
@@ -194,19 +207,21 @@ Installed Cybernetics") gains the section.
 
 - `CLAUDE.md`: constraints 6, 7, 8 and 10, *Versions* (the character and game-data rows), *Change tiers*, *Decisions*.
 - `docs/SCHEMA.md` §3 (the character shape, which gains `cyberware`) and §4: Decisions **68**, **135**, **152**,
-  **172**, **173**, **214**, **256**, **277**, **282**, **290**, **340**, **346**.
+  **172**, **256**, **277**, **282**, **290**, **340**, **346**.
 - `private/crb/0470_Cybernetics.md`: *Categories*, *Body Locations*, the *NCI Tiers* table, *Integration*, *Where the
   Work Gets Done*, *How to Read an Entry*.
 - `src/engine/engine.js`: `newCharacter`, `migrate`, `archPanels`, `tolLeft`, `keepCurrentTOL`, `classification`,
   `specializationIds`, `addCustomLoadout`, `randomChars`.
 - `src/ui/sheet.js`: `renderShLoadout`, `gearRowsHtml`, `renderShTrackers`' tracker loop, the print builder's Loadout
-  page and `pArchetypePage`. `src/ui/shared.js`: `FEATURES`, `featureOn`, `askFirst`. `src/ui/wizard.js`: the
+  page and `pArchetypePage`. `src/ui/shared.js`: `askFirst`. `src/ui/wizard.js`: the
   `[data-lock]` handler.
 
 ## 7. Out of scope
 
 - **No SAN.** Max SAN doesn't read `sanCost` yet; that's CH2b (CHQ51).
-- **No running chrome.** No Chrome panel, no toggles, no draw, no Overdraw, no `trackers.chrome`: CH3.
+- **No running chrome.** No toggles, no draw, no Overdraw, no `trackers.chrome`: CH3.
+- **Nothing on Main but the TOL card.** Main's Chrome panel, where powered chrome is reached like spells and SFR, is
+  CH3's (Ken, CHQ43).
 - **No Integration countdown.** `integrating` is set at install and shown. A logged session and a Downtime check take it
   down in CH3.
 - **No EMS, Aux, System Failure or EM pulse**: CH4. Firewall and NSB are shown, never rolled.
@@ -214,8 +229,8 @@ Installed Cybernetics") gains the section.
 - **No grants from parts.** A part's bonus reaching stats and Skills is CH3's.
 - **No glossary rows** for NCI, Frame or Integration (CH1's carried-over miss). Help's words come with CH3's panel.
 - **No edit to the Enforcer's Interpreter text** or any CRB-quoted line. 0412's rewrite is Ken's.
-- **No change to the Cyborg** (CHQ12, Decision 277), to `gm.js`, or to `tools/sample-table.mjs` (only its output is
-  regenerated).
+- **No change to the Cyborg** (CHQ12, Decision 277) or to `gm.js`. `tools/sample-table.mjs` changes by one call (CHQ54)
+  and nothing else.
 - **No wizard step** (W194).
 
 ## 8. The shapes
@@ -244,7 +259,7 @@ Installed Cybernetics") gains the section.
 "cyberwareRules": {
   "categories": [ { "id": "implant", "name": "Implant", "window": 1 }, { "id": "upgrade", "name": "Upgrade", "window": 1 },
                   { "id": "frame", "name": "Replacement (Frame)", "window": 2, "givesSlots": true },
-                  { "id": "mod", "name": "Mod", "window": 1, "inFrame": true }, { "id": "feature", "name": "Feature", "window": 1, "inFrame": true } ],
+                  { "id": "mod", "name": "Mod", "window": 0, "inFrame": true }, { "id": "feature", "name": "Feature", "window": 0, "inFrame": true } ],
   "nciWindow": 2,
   "locations": [ { "id": "head", "name": "Head" }, { "id": "torso", "name": "Torso" },
                  { "id": "arm", "name": "Arm", "sided": true }, { "id": "hand", "name": "Hand", "sided": true },
@@ -276,7 +291,7 @@ cyberware: [   // one row per installed part; the NCI is a row too
     restorative: false, singleUse: false,
     price: null | whole ≥ 0,       // what was paid, after a discount (CHQ49)
     shop: null | { name: "Doc Ruiz", chopshop: true, discount: 25 },   // name ≤ 80; discount whole 0–100
-    integrating: 0,                // sessions left; set at install (§2, CHQ46), counted down from CH3
+    integrating: 0,                // sessions left; set at install (CHQ46; always 0 for a Mod or Feature), counted down from CH3
     issued: false,                 // the Interpreter's NCI (CHQ45)
     notes: "" },                   // ≤ 2000 chars
   { rid, custom: true, category: "nci", class: "class-i", price, shop, integrating, issued, notes }
@@ -315,8 +330,8 @@ Engine.installIssued(ch)              // installs those, issued and integrated �
   location; a side for a sided location, none otherwise; an NCI needs `all` and no NCI yet ("A body takes one NCI.");
   a powered part needs a working NCI ("A powered part needs an NCI. Install one first, or make it single-use."); a Mod
   or Feature needs a Frame with as many free slots as it needs ("That Frame has 1 Mod Slot free."). `integrating` is
-  set by the engine (category's window, `nciWindow` for an NCI, + `chopshop.window` at a chopshop; 0 for an unpowered
-  part and for an issued one). Install never trusts a caller's `rid` or `integrating`.
+  set by the engine: 0 for a Mod or Feature (CHQ46), for an unpowered part and for an issued NCI; otherwise the
+  category's window (`nciWindow` for an NCI) + `chopshop.window` at a chopshop. Install never trusts a caller's `rid` or `integrating`.
 - **Edit** runs the same checks on the merged row. It can't shrink a Frame's slots below what's in them. On the NCI it
   changes `class` (CHQ48): Integration starts over and `issued` goes false.
 - **Remove** of a Frame removes its Mods and Features in the same call. Remove of the NCI is allowed (CHQ50).
@@ -325,7 +340,7 @@ Engine.installIssued(ch)              // installs those, issued and integrated �
 
 ## 9. The UI
 
-**Loadout › Cybernetics** (switch on), after Gear and before any `table` panel:
+**Loadout › Cybernetics**, after Gear and before any `table` panel:
 
 - **When `chromeAllowed` is `none`:** the section heading and one line, the `why`. Nothing to install. Rows already
   installed (a file, or a trait taken after) still list, each with **Remove**.
@@ -335,7 +350,7 @@ Engine.installIssued(ch)              // installs those, issued and integrated �
   numbers, the `why` ("An NCI would cut your channel to the Aether…") with **Remove**.
 - **Parts by location**, in `cyberwareRules.locations`' order, a location shown only when it has rows. A Frame lists its
   Mods and Features under it, with "2 of 4 Mod Slots used". A row reads its name, then category · location (side) ·
-  Energy n, sustained or per use (or "passive" at 0) · SAN n · where the work was done; "Integrating: 1 session left,
+  Energy n, sustained or per use (or "passive" at 0) · SAN cost n · where the work was done; "Integrating: 1 session left,
   double Energy" while it integrates; "Needs an NCI to run" when powered without one. **Edit** and **Remove**.
 - **Buttons:** **Install an NCI** (with `all` and no NCI), **Add your own part** (unless `none`), **Install your
   Interpreter's NCI** (when `issuedCyberware` has one).
@@ -359,7 +374,7 @@ Engine.installIssued(ch)              // installs those, issued and integrated �
 | Remove (a part with nothing in it) | `removeCyberware` | The next row's **Edit**, else **Add your own part** | "Removed Arm blade" |
 | Remove (a Frame with Mods, or the NCI with powered parts) | after a confirm that names what goes or stops (`askFirst`) | As above | "Removed Cyber arm and 2 Mods" / "Removed the NCI" |
 | Install your Interpreter's NCI | `installIssued` | The NCI card's **Change class** | "Installed your Interpreter's Class I NCI" |
-| Lock, an Enforcer (switch on) | `installIssued` inside the lock | As today | None of its own: it's part of the locked character |
+| Lock, an Enforcer | `installIssued` inside the lock | As today | None of its own: it's part of the locked character |
 
 Each is one `commit()` and one Undo. The dialogs follow the existing modal's focus rules (Escape closes and returns focus
 to the button that opened it).
@@ -384,7 +399,8 @@ Frames' Mods indented under them. No page on the blank sheet or for a character 
 - The NCI's TOL panel: note "Your chrome runs on it. Exhaustion lowers it.", `atMax` "Exhausted." (no rate stated:
   CH1's carried-over miss).
 - Every line with a number reads it from the row or the data: "double Energy" is 0470's rule for any powered part in
-  its window, and no line names a session count it didn't compute.
+  its window, and no line names a session count it didn't compute. A Mod or Feature never shows an Integration line.
+- "SAN cost n" names the part's cost and nothing else. No line says Maximum SAN moved (CHQ51).
 
 No flag ids, no "TBD", no build state (constraint 9).
 
@@ -402,13 +418,15 @@ Write these first and show each failing on `main` (or say why it already passes)
    refused ("A body takes one NCI."). At a chopshop, `integrating` is 3. The table's numbers match the mirror's
    *NCI Tiers* table, read from `private/crb/0470_Cybernetics.md`.
 3. **`tests/engine.test.mjs`: "CH2a: a powered part needs an NCI; an Arcanist carries only mechanical and single-use"**.
-   A Professional with no NCI: a passive implant installs (`integrating` 0); an Energy 2 arm blade is refused with its
-   `why`; the same blade marked single-use installs. With an NCI, the blade installs with `integrating` 1. An Arcanist:
+   A Professional with no NCI: a passive implant installs (`integrating` 0); an Energy 2 implant (an arm blade) is
+   refused with its `why`; the same blade marked single-use installs. With an NCI, the blade installs with
+   `integrating` 1, and at a chopshop 2. An Arcanist:
    the passive implant and the single-use part install; the NCI and the powered blade are refused with the Arcanist's
    note.
 4. **`tests/engine.test.mjs`: "CH2a: Frames hold Mods in their slots, and take them out with them"**. A left-arm Frame
    with 4 slots; a Mod needing 3 goes in; a Mod needing 2 is refused ("That Frame has 1 Mod Slot free."); a Mod needing 1
-   goes in, and both read the Frame's location and side. Shrinking the Frame to 3 slots is refused. Removing the Frame
+   goes in, and both read the Frame's location and side. Every Mod has `integrating` 0, a powered one (Energy 3) too
+   (CHQ46), while the Frame has 2. Shrinking the Frame to 3 slots is refused. Removing the Frame
    returns `removed` with all three names and leaves `cyberware` empty.
 5. **`tests/engine.test.mjs`: "CH2a: an NCI gives TOL's tracker, with no Cascade"**. A Professional's `tolLeft` is
    `null` before and `{ panelId:"tol-spent", … }` after an NCI. `gainExhaustion(ch, 2)` moves the same count. The
@@ -418,17 +436,16 @@ Write these first and show each failing on `main` (or say why it already passes)
    `issuedCyberware` lists one; `installIssued` installs it with `issued: true`, `integrating` 0 and no price;
    `issuedCyberware` is then empty, and a second `installIssued` installs nothing. After Change class to `class-ii`,
    `issued` is false and `integrating` 2. A Professional who isn't an Enforcer is issued nothing.
-7. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: Loadout installs chrome, one Undo each"**. With `?chrome=on`
-   (the harness's storage key), a Professional: Install an NCI (Class I) → the card shows its numbers halved and
-   "2 sessions left"; Add your own part: a left-arm Frame with 4 slots → a Mod in it; each is one audit entry with
+7. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: Loadout installs chrome, one Undo each"**. A Professional: Install an NCI (Class I) → the card shows its numbers halved and
+   "2 sessions left"; Add your own part: a left-arm Frame with 4 slots → a powered Mod in it, with no Integration line; each is one audit entry with
    §9's labels; Undo after each puts it back. Removing the Frame asks first, names the Mod, and removes both.
 8. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: a body that can't take chrome says why"**. A Vampire: the
    section shows Supernatural's note and no Install buttons. An Arcanist: no Install an NCI, Add your own part present;
    a file with an NCI row shows its card with the note in place of numbers and Remove. A Professional with Cyber Allergy
    and an implant: the note, the row and its Remove.
-9. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: switched off, nothing of chrome shows"**. Without the switch: no
-   Cybernetics section, no Install buttons, no print page, and an Enforcer locks with `cyberware` empty. A file carrying
-   rows keeps them through a save untouched.
+9. **`tests/smoke-sheet-play-loadout.test.mjs`: "CH2a: a part's SAN cost is shown, and is only its cost"**. A part
+   installed with SAN cost 3 reads "SAN cost 3" on its row and in print. `derived(ch).SAN` is unchanged (CH2b moves it),
+   and no rendered line on Loadout says Maximum SAN changed.
 10. **`tests/smoke-sheet-strip.test.mjs`: "CH2a: an NCI holder works TOL on the card, the pill, the popover and
     Trackers"**. A Professional with an NCI: Main's card, the strip's pill, the popover (Gain Exhaustion, Rest, no Cast a
     spell) and Trackers' Tolerance block with **Gain Exhaustion**, not the generic − and +. Past zero, no Cascade panel
@@ -439,8 +456,9 @@ Write these first and show each failing on `main` (or say why it already passes)
 12. **`tests/smoke-sheet-archetypes-cards.test.mjs`: "CH2a: print gives chrome a page of its own"**. A character with
     an NCI and two parts: a "Cybernetics" page between Loadout and Archetype with the NCI's line and both parts, a Mod
     under its Frame. The blank sheet and a character with none have four pages, as before.
-13. **`tests/smoke-roster.test.mjs`: "CH2a: an Enforcer locked with the switch on carries its NCI"** (the file that
-    already presses `[data-lock]`): the wizard's Lock with the switch on gives a Class I, issued; with it off, none.
+13. **`tests/smoke-roster.test.mjs`: "CH2a: an Enforcer locks with its Interpreter's NCI"** (the file that already
+    presses `[data-lock]`): the wizard's Lock gives an Enforcer a Class I, issued, integrated; any other Professional
+    locks with `cyberware` empty.
 
 ## 11. Tests beyond the examples
 
@@ -484,24 +502,26 @@ Write these first and show each failing on `main` (or say why it already passes)
 5. Engine: `newCharacter`, the `migrate()` step and schema N, `chromeAllowed`, `nci`, `cyberware`, the writers,
    `issuedCyberware`, `installIssued`; `tolLeft` and `archPanels` (N+1). Update the schema literals and regenerate the
    sample (`node tools/sample-table.mjs`). `npm run test:fast`.
-6. UI: `FEATURES.chrome` (`shared.js`); Loadout's section and dialogs and the print page (`sheet.js`); the Trackers
+6. UI: Loadout's section and dialogs and the print page (`sheet.js`); the Trackers
    gate and `gearRowsHtml`'s `casts` (`sheet.js`); Lock's call (`wizard.js`). `npm run test:fast && npm run test:sheet &&
    npm run test:wizard`.
 7. The rest of §10 and §11, the expected breaks (§13). `npm run test:sheet && npm run test:table` (a seat's sheet
    draws Loadout).
-8. Decisions N and N+1, the mark on 340, INDEX, SCHEMA §3's character shape, `changelog-pending.md`, STATE, the plan's
+8. Decisions N and N+1, the mark on 340, INDEX, SCHEMA §3's character shape, the `CHANGELOG.md` line, `npm run
+   changelog`, the app bump, STATE, the plan's
    CH2a row, the log, `shipped.md`.
-9. Dev preview (`shadows-dev-preview`, `?chrome=on`): a Professional (NCI, a Frame with two Mods, a removal), an
+9. Dev preview (`shadows-dev-preview`): a Professional (NCI, a Frame with two Mods, a removal), an
    Enforcer through Lock, a Vampire, an Arcanist, and the TOL card past zero for the NCI holder, at desktop and 375px.
-   Then without the switch: none of it. `npm run phone-check` on `main` and on the branch (the same 18 frames, §header).
+   `npm run phone-check` on `main` and on the branch; copy only Loadout's frames into the fixture (header), and paste
+   the comparison table in the PR.
 10. `npm run verify`, in **one foreground call**; quote its exit code and `# fail` line in the PR.
 
 ## 13. Stop and ask
 
 **Stop and ask the conductor** if:
 - Any test outside the expected list breaks for a reason the order doesn't cover.
-- The sample table changes in anything but `cyberware: []` and the schema stamp.
-- `phone-check` reports a frame differing that `main` doesn't, with the switch off.
+- The sample table changes in anything but `cyberware` (empty, or Hollis's issued NCI) and the schema stamp.
+- `phone-check` reports a frame differing on the branch and not on `main` that isn't one of Loadout's six.
 - A `chrome` rule would need an archetype id in code (Decision 135).
 - Something other than `gainExhaustion` and `restHours` would write the TOL count (CH1's rule).
 - The data-key guard refuses a key this order needs, and reading it would mean showing something §9 doesn't.
@@ -509,39 +529,41 @@ Write these first and show each failing on `main` (or say why it already passes)
 
 **Expected breaks (not stops; update them in the same change):** the 39 `"0.40"` schema literals (`engine.test.mjs`,
 `hostile.test.mjs`, `smoke-sheet-play-hits.test.mjs`); `samples/dead-air.shadows-table.json`, regenerated; the
-game-data version literals the bump moves; any test that lists `FEATURES`' keys; a docs test pinning SCHEMA §3's
+game-data and app version literals the bumps move; Loadout's six frames in `tools/frame-fixture.json`; a docs test
+pinning SCHEMA §3's
 character shape.
 
 ## 14. Close-out
 
-Follow the `close-the-session` skill for **Rule or shape**, with the switch off:
+Follow the `close-the-session` skill for **Rule or shape**:
 - Decisions N and N+1 with their INDEX lines, and the mark on 340.
-- **No app bump, no `CHANGELOG.md` line** (CHQ42). Instead, `docs/plans/cybernetics/changelog-pending.md`, new, in
-  player voice, for chrome's launch:
+- `CHANGELOG.md` under `## [Unreleased] — app <the minor>`, in player voice, then `npm run changelog` and `npm run bump`:
   "- **Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your
   own on the body, Frames with their Mods in their slots. If your body can't take chrome, it says why. An Enforcer
   starts with their Interpreter's Class I NCI. Running an NCI gives you TOL's card, as a caster has."
-  If a docs test refuses an unknown root or plans file, stop and ask.
 - Game-data bump; character schema N; SCHEMA §3.
-- STATE rewritten where it names CH2a; the plan's CH2a row marked built; a log entry; a `shipped.md` row ("switched
-  off").
-- **PR title:** `CH2a: Chrome on the body, switched off (Decisions N, N+1)`.
+- STATE rewritten where it names CH2a; the plan's CH2a row marked built; a log entry; a `shipped.md` row.
+- **PR title:** `CH2a: Chrome on the body (Decisions N, N+1)`.
 - **PR body:** the template's sections, plus **The strings, as they render** (for the voice pass), **Where the order
-  didn't fit** (empty is fine), and the phone-check comparison with `main`.
+  didn't fit** (empty is fine), and the phone-check comparison with `main` (which frames moved, and that only Loadout's
+  were copied into the fixture).
 
 **Review checklist:**
-- With `?chrome=on` in the browser: install an NCI and a Frame with Mods, edit one, remove the Frame (its Mods go
+- In the browser: install an NCI and a Frame with Mods, edit one, remove the Frame (its Mods go
   too), undo each. Also at 375px, and on a seat's sheet in GM mode (read-only, Decision 256).
-- Without the switch, nothing of chrome on any tab, in print, or at Lock.
+- An Enforcer through Lock has its Class I NCI; one seeded as locked before has **Install your Interpreter's NCI**.
+- A Mod never shows Integration, powered or not.
+- No line says Maximum SAN moved for a part's SAN cost.
+- The fixture's diff is only Loadout's six frames; the 18 pre-existing differences are untouched.
 - A Vampire, a Forge Fang, an Arcanist and a Cyber Allergy holder each say why, and the engine refuses their installs
   (call it, not only the button).
 - An NCI holder's Trackers block draws **Gain Exhaustion**, not − and +; past zero, no Cascade.
 - An Enforcer isn't offered Spellcasting on written-in gear.
 - The tightened writer guard fails on both mutations.
 - `migrate()` on §11's hostile file: every number in range, nothing thrown.
-- The sample table's diff is only `cyberware: []` and the schema stamp.
+- The sample table's diff is only `cyberware` (Hollis's issued NCI, the others empty) and the schema stamp.
 - The "nothing else moves" diff is empty for characters without chrome.
-- No app version moved; game data and schema did.
+- The app moved a minor, and game data and schema moved too.
 
 ## 15. Handing it over
 
@@ -550,10 +572,13 @@ these traps:
 - **Trackers' gate is `overMax`.** Change it to the `tol` panel or the NCI holder gets CH1's old − and + back.
 - **`gearRowsHtml` reads `tolLeft` as "casts".** An Enforcer would be offered Spellcasting.
 - **`archPanels` must never return two `tol` panels.** A Custom with Uses magic and an NCI keeps its own.
-- **The switch lives in the UI, the gate in the engine.** The engine refuses an install whatever the switch says; the
-  switch only hides. Lock reads the switch in `wizard.js` and calls the engine.
+- **The gate is the engine's.** Loadout hiding a button isn't the rule: the engine refuses the install. Lock calls the
+  engine from `wizard.js`.
+- **Mods and Features take no Integration** (CHQ46), powered or not. Don't derive it from Energy.
+- **Re-record the fixture by copying, not wholesale.** A full `--record-fixture` would absorb `main`'s 18 unattributed
+  differences.
 - **Don't edit the Enforcer's Interpreter text or any CRB-quoted line.** 0412's rewrite is Ken's.
 - **Only add data keys this order reads.** Removal's 25%, the System Failure table and Aux's rules are later sessions'.
-- **The schema bump regenerates the sample.** Run `node tools/sample-table.mjs`; its diff is only the new field and the
-  stamp.
-- **New UI helpers go in `sheet.js`** (Loadout, print), `shared.js` (the switch) and `wizard.js` (Lock). Nothing in `gm.js`.
+- **The schema bump regenerates the sample.** Add the one `installIssued` call for its Enforcer, run
+  `node tools/sample-table.mjs`; its diff is only the new field and the stamp.
+- **New UI helpers go in `sheet.js`** (Loadout, print) and `wizard.js` (Lock). Nothing in `gm.js`.
