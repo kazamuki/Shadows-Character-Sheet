@@ -414,9 +414,9 @@ function runningNatural(ch){
   Engine.naturalArmor(ch, []).conditional.forEach(c=>{ if (on.has(c.id)) nat[c.id] = true; });
   return nat;
 }
-// "Iron Hide and Cold Embrace": names as a sentence says them.
 // "1 hour", "3 hours": the sheet's Rest and a session's length.
 const hoursText = n => `${n} hour${n===1 ? "" : "s"}`;
+// "Iron Hide and Cold Embrace": names as a sentence says them.
 const andList = names => names.length>1 ? names.slice(0, -1).join(", ") + " and " + names[names.length-1] : names[0] || "";
 // The same for the ids of powers that stopped (a toast's words).
 function stoppedNames(ch, ids){
