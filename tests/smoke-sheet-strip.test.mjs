@@ -266,3 +266,37 @@ test("CH1: Trackers' Tolerance block reads current over max, as the strip, the c
   assert.match(p.$("#vpop").textContent, new RegExp(`−2 / ${tol}`));
   assert.deepEqual([app.errors, full.errors, p.errors].flat(), []);
 });
+
+test("CH2a: an NCI holder works TOL on the card, the pill, the popover and Trackers", () => {
+  const ch = lockedCharacter(); ch.identity.archetype = "professional";
+  for (const k of ["INT", "BOD", "COOL"]) ch.stats[k].base = 8;
+  assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-i" }).ok, true);
+  const tol = Engine.derived(ch).TOL;
+  Engine.gainExhaustion(ch, 1);
+  const app = openSheet(ch, "main", { width: 1000 });
+  assert.equal(app.$('#main .cond[data-vpop="tol"] .big').textContent, `${tol - 1}/${tol}`, "Main's card");
+  assert.equal(app.$(`${STRIP} .vpill.tol .vv`).textContent, `${tol - 1}`, "the strip's pill");
+  app.click('#main [data-vpop="tol"]');
+  const pop = app.$("#vpop");
+  assert.ok(pop.querySelector("[data-tolgain]") && pop.querySelector("[data-tolrest]"), "Gain Exhaustion and Rest");
+  assert.equal(pop.querySelector("[data-popcast]"), null, "no Cast a spell without a Grimoire");
+  assert.equal(pop.querySelector("[data-askpatron]"), null, "no Ask your patron without an Origin");
+  assert.match(pop.textContent, /Tolerance on Trackers/);
+  app.click('[data-sec="trackers"]');
+  const block = app.$("#main [data-toltrk]");
+  assert.ok(block, "Trackers' Tolerance block");
+  assert.ok(block.querySelector("[data-tolgain]"), "Gain Exhaustion, not the generic minus and plus");
+  assert.equal(block.querySelector("[data-trk]"), null, "no minus and plus");
+  assert.match(block.textContent, /Your chrome runs on it\. Exhaustion lowers it\./);
+  // Past zero: no Cascade panel and no Aberrations section.
+  const past = lockedCharacter(); past.identity.archetype = "professional";
+  for (const k of ["INT", "BOD", "COOL"]) past.stats[k].base = 8;
+  Engine.installCyberware(past, { category: "nci", class: "class-i" });
+  Engine.gainExhaustion(past, tol + 2);
+  const p = openSheet(past, "trackers", { width: 1000 });
+  assert.equal(p.$("#main [data-toltrk] .big").textContent, `\u22122 / ${tol}`);
+  assert.equal(p.$("[data-cascadepanel]"), null, "no Cascade past zero");
+  assert.ok(!p.$$("#main .sect").some(s => /Aberration/.test(s.textContent)), "no Aberrations section");
+  assert.match(p.$("#main [data-toltrk]").textContent, /Exhausted\./);
+  assert.deepEqual([app.errors, p.errors].flat(), []);
+});

@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.67",
+    "gamedataVersion": "0.68",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1132,33 +1132,45 @@ window.SHADOWS_DATA = {
      Magical being, Decision 153); only a write-in archetype offers a pick of classification.
      Disadvantages are open to every classification. Werewolves and Vampires
      start with a great deal of power; the Mortal-only Advantages close some of
-     that gap. */
+     that gap.
+     `chrome` (Decision 347) says what chrome the body takes: "all", "unpowered" (mechanical and single-use parts, no
+     NCI) or "none"; `chromeNote` is the reason a player reads. An archetype, a specialization, an Advantage or a
+     Disadvantage may carry the same two keys. The most specific of classification, archetype and specialization
+     sets it, and a trait only narrows. Read by Engine.chromeAllowed. */
   "classifications": [
     {
       "id": "mortal",
       "name": "Mortal",
       "description": "Human, whatever they've done to themselves. Every Advantage is open to them.",
-      "advantages": "all"
+      "advantages": "all",
+      "chrome": "all",
+      "chromeNote": ""
     },
     {
       "id": "supernatural",
       "name": "Supernatural",
       "description": "Something more than human, and powerful from the first night. Only the Universal Advantages are open to them.",
-      "advantages": "universal"
+      "advantages": "universal",
+      "chrome": "none",
+      "chromeNote": "Supernatural bodies don't take chrome."
     },
     {
       "id": "magical-being",
       "name": "Magical being",
       "description": "Older than the city, or from somewhere beside it: the fae and their kind. Only the Universal Advantages are open to them.",
       "advantages": "universal",
-      "writeIn": true
+      "writeIn": true,
+      "chrome": "none",
+      "chromeNote": "A magical being's body doesn't take chrome."
     },
     {
       "id": "other",
       "name": "Other",
       "description": "None of these, or something the city has no word for. Every Advantage is open to them.",
       "advantages": "all",
-      "writeIn": true
+      "writeIn": true,
+      "chrome": "all",
+      "chromeNote": ""
     }
   ],
   /* Decision 231: how an Advantage's or Disadvantage's computed `grants` row reads as a tag. One template per
@@ -2072,6 +2084,8 @@ window.SHADOWS_DATA = {
     {
       "id": "cyber-allergy",
       "name": "Cyber Allergy",
+      "chrome": "none",
+      "chromeNote": "Cyber Allergy: your body rejects all cybernetics.",
       "pointsGranted": 12,
       "maxRank": 1,
       "description": "The body is hardware. Yours voids the warranty.\n\nYour body rejects all cybernetics and nano-tech. Implants cause rampant illness until removed. Nanites fail automatically, triggering an allergic reaction in the body’s tissues.",
@@ -2437,6 +2451,8 @@ window.SHADOWS_DATA = {
       "gameplayStyle": "Arcanists reshape reality through study and will. You solve problems by bending the rules of the world - rewriting physics, enchanting tools, or unraveling what others do not understand. Your power is immense, but every spell carries risk. Control is everything.",
       "lore": "An Arcanist is what happens when someone looks at the fabric of reality, understands that it can be pulled apart and rewoven, and decides that knowing how is worth whatever it costs them. They have traded normalcy for comprehension. Their spells are not tricks. They are statements made directly to the universe, and the universe listens. The Aether leaves marks. Arcanists wear them.",
       "classification": "mortal",
+      "chrome": "unpowered",
+      "chromeNote": "An NCI would cut your channel to the Aether: mechanical and single-use chrome only.",
       "campaignPowerScaling": {
         "columns": [
           "Focus Stat Bonus Points",
@@ -2672,7 +2688,8 @@ window.SHADOWS_DATA = {
             "max": "TOL",
             "note": "Every Rupture is Exhaustion equal to its degree: Duds minus Hits.",
             "atMax": "Exhausted. No Spellcraft until TOL is back above zero.",
-            "overMax": "cascade"
+            "overMax": "cascade",
+            "tol": true
           },
           {
             "id": "magic-reference",
@@ -2855,6 +2872,7 @@ window.SHADOWS_DATA = {
           },
           {
             "id": "enforcer",
+            "issues": [{ "category": "nci", "class": "class-i" }],
             "name": "Enforcer",
             "description": "Police officer, bodyguard, corporate security, syndicate muscle, or the occasional vigilante. The patch on your shirt changes; the job doesn't. Every Enforcer carries a Neurocybernetic Interpreter (NCI), and almost none of them paid for it.",
             "requires": { "stats": {
@@ -2866,7 +2884,7 @@ window.SHADOWS_DATA = {
               "name": "Duty Grade",
               "description": "Plenty of people in NYTE City carry chrome. You run it. Years of living with the NCI have taught your body to carry hardware the way other people carry an old injury: constantly, and without complaint.",
               "benefits": [
-                "Interpreter. You have an NCI installed at no cost. Your Energy is your TOL plus the NCI bonus, and your systems run at their listed Energy cost.",
+                "Interpreter. You have an NCI installed at no cost.",
                 "Hardwired. Once on each of your turns, when an installed cybernetic system is doing active work in a check, you may choose to add a 1d4 kicker die to that check before you roll: an arm blade in a strike, an optical implant on an Awareness check, a SMARTlink guiding a shot.",
                 "Hardened. When making a TECH Essence check to resist EMP and hardware failure, you may make a BOD Essence Check instead."
               ]
@@ -3508,6 +3526,8 @@ window.SHADOWS_DATA = {
           },
           {
             "id": "forge-fang",
+            "chrome": "none",
+            "chromeNote": "Your chrome is your powers. They're on Character.",
             "name": "Forge Fang",
             "description": "The Wolf is Property. Modern labs set out to isolate what makes the rumored beastkin what they are, to build a super soldier that could hold its own against the horrors in NYTE City's shadows. Only the wolf ever took, and every Forge Fang carries chrome. Regeneration should reject that hardware; Seta-16 suppresses it just enough for the implants to hold, and keeps the wolf fed and under control. The corporations own the supply, which means they own the wolf. Some obey. Others break free.",
             "features": [
@@ -3673,6 +3693,7 @@ window.SHADOWS_DATA = {
       "id": "custom",
       "name": "Custom",
       "status": "written-in",
+      "chrome": "all",
       "summary": "Something the city never catalogued. You and your GM write it: what it is, what it can do, and what it costs you.",
       "writeIn": {
         "mechanics": [
@@ -3708,6 +3729,7 @@ window.SHADOWS_DATA = {
             "note": "Gain Exhaustion as your powers say. Past zero, the Cascade panel opens; whether a spend sets one off is your GM's call.",
             "atMax": "Exhausted. No more TOL to spend until it's back above zero.",
             "overMax": "cascade",
+            "tol": true,
             "flagged": true,
             "flagNote": "F56: the CRB Cascades a Rupture that takes TOL below zero (0480), one Cascade per Rupture. Does a Custom archetype's TOL spent as its powers say (Uses magic) Cascade past zero too? The panel shows the Cascade once, with no roll, until Deighton rules.",
             "when": "magic"
@@ -5072,6 +5094,44 @@ window.SHADOWS_DATA = {
      the Conditions Focused Healing ends (0550 says Injured needs it; 0540's
      table also allows a week of downtime -- plan CQ13, a CRB doc fix). Massive levels come back only
      here, and only with a replacement (Decision 98, CQ6). */
+  /* NCI CLASSES -- 0470's NCI Tiers table, one row a class (Decision 347). A body takes one NCI, and a character's NCI
+     row names one of these by `class`. `ems`, `aux`, `firewall` and `nsb` (a percentage) are what the NCI gives;
+     `sanCost` and `cost` (Çredits) are its price. Read by Engine.nci. A test checks every number against the mirror. */
+  "nciClasses": [
+    { "id": "class-i",   "name": "Class I",   "models": "Commercial / Duty-Issue",         "ems": 1, "aux": 1, "firewall": 1, "nsb": 5,  "sanCost": 2, "cost": 1000 },
+    { "id": "class-ii",  "name": "Class II",  "models": "Raptor Z4",                       "ems": 2, "aux": 2, "firewall": 2, "nsb": 10, "sanCost": 2, "cost": 2500 },
+    { "id": "class-iii", "name": "Class III", "models": "Xenith DS, KoreSpark Series III", "ems": 3, "aux": 3, "firewall": 3, "nsb": 15, "sanCost": 3, "cost": 5500 },
+    { "id": "class-iv",  "name": "Class IV",  "models": "Whitehawk G7, Slipstream X5",     "ems": 4, "aux": 4, "firewall": 4, "nsb": 20, "sanCost": 3, "cost": 8500 },
+    { "id": "class-v",   "name": "Class V",   "models": "MinMax Turbo, X-127 Viper",       "ems": 5, "aux": 5, "firewall": 5, "nsb": 25, "sanCost": 4, "cost": 11000 }
+  ],
+  /* CYBERWARE RULES -- how chrome is installed (Decision 347; 0470's Categories, Body Locations and Integration).
+     `categories`: each part is one; `window` is the sessions of Integration it begins with, `givesSlots` marks the
+     Frame (it holds Mods), `inFrame` marks a Mod or a Feature (it sits in a Frame and takes no Integration).
+     `nciWindow` is the NCI's; `chopshop.window` is added at a chopshop. `locations`: `sided` ones take left or
+     right. `tolPanel` is the Tolerance tracker a character with a working NCI has when its archetype declares none
+     (Decision 348): the same `tol-spent` count, with no `overMax`, so past zero opens no Cascade. */
+  "cyberwareRules": {
+    "categories": [
+      { "id": "implant", "name": "Implant", "window": 1 },
+      { "id": "upgrade", "name": "Upgrade", "window": 1 },
+      { "id": "frame", "name": "Replacement (Frame)", "window": 2, "givesSlots": true },
+      { "id": "mod", "name": "Mod", "window": 0, "inFrame": true },
+      { "id": "feature", "name": "Feature", "window": 0, "inFrame": true }
+    ],
+    "nciWindow": 2,
+    "locations": [
+      { "id": "head", "name": "Head" },
+      { "id": "torso", "name": "Torso" },
+      { "id": "arm", "name": "Arm", "sided": true },
+      { "id": "hand", "name": "Hand", "sided": true },
+      { "id": "leg", "name": "Leg", "sided": true },
+      { "id": "foot", "name": "Foot", "sided": true },
+      { "id": "full", "name": "Full System" }
+    ],
+    "chopshop": { "window": 1, "discountHint": "20–30%" },
+    "tolPanel": { "id": "tol-spent", "type": "tracker", "title": "Tolerance", "max": "TOL", "tol": true,
+                  "note": "Your chrome runs on it. Exhaustion lowers it.", "atMax": "Exhausted." }
+  },
   "recoveryRules": {
     "naturalHealing": {
       "stat": "BOD",

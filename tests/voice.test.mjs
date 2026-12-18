@@ -44,6 +44,9 @@ function visibleText(app) {
   return clone.textContent;
 }
 
+// CH2a: what chrome rendered, kept apart so a test can read it alone.
+const CHROME_PARTS = [];
+
 /** Every string a player can read: all nine sheet tabs, plus each wizard step. */
 function renderedCorpus() {
   const parts = [];
@@ -79,6 +82,38 @@ function renderedCorpus() {
   if (!notes || notes.textContent.length < 2000) throw new Error("What's new didn't render its notes");
   parts.push(visibleText(sheet));
   sheet.click("#modal [data-modalclose]");
+
+  // CH2a (Decision 347): chrome, on Loadout, in its two dialogs and in print: a Professional with an NCI, a Frame and a Mod, an
+  // Enforcer with its Interpreter's NCI, a Vampire, and an Arcanist whose file holds an NCI.
+  const chrome = [], chromePush = x => { parts.push(x); CHROME_PARTS.push(x); };
+  const pro = lockedCharacter(); pro.identity.archetype = "professional";
+  Engine.installCyberware(pro, { category: "nci", class: "class-ii" });
+  const fr = Engine.installCyberware(pro, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 2, sanCost: 3, shop: { name: "Doc Ruiz", chopshop: true, discount: 25 }, price: 4000 });
+  Engine.installCyberware(pro, { category: "mod", name: "Jolt contacts", frame: fr.rid, modSlots: 1, energy: 3 });
+  Engine.installCyberware(pro, { category: "implant", name: "Pain inhibitor", location: "torso", singleUse: true, energy: 1 });
+  chrome.push(pro);
+  const enf = lockedCharacter(); enf.identity.archetype = "professional"; enf.archetypeChoices.specialization = ["enforcer"];
+  chrome.push(enf);
+  const enfIssued = JSON.parse(JSON.stringify(enf)); Engine.installIssued(enfIssued); chrome.push(enfIssued);
+  const vamp = lockedCharacter(); vamp.identity.archetype = "vampire"; vamp.archetypeChoices.specialization = ["draugur"]; chrome.push(vamp);
+  const filed = lockedCharacter(); filed.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "nci", class: "class-i" }]; chrome.push(filed);
+  const dead = lockedCharacter(); dead.identity.archetype = "professional";
+  dead.cyberware = [{ rid: "CY-BBBBBBBB", custom: true, category: "implant", name: "Arm blade", location: "arm", side: "left", energy: 2 }]; chrome.push(dead);
+  for (const ch of chrome) {
+    const app = boot({ storage: { "shadows.active.v1": { ch, section: "loadout" } } });
+    app.$$("#main button").find(b => /Open sheet/.test(b.textContent)).dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+    app.click('[data-sec="loadout"]');
+    chromePush(visibleText(app));
+    for (const sel of ["#main button[data-cy-nci]", "#main [data-cy-add]", "#main [data-cy-class]"]) {
+      const b = app.$(sel);
+      if (!b) continue;
+      b.dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+      chromePush(app.$("#modal").textContent);
+      app.click("#modal [data-modalclose]");
+    }
+    const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(JSON.parse(JSON.stringify(ch)));
+    chromePush(box.textContent);
+  }
 
   // Wizard: resume a draft parked on each step in turn. Every archetype gets a
   // pass, because the draft/tbd copy only renders for the unfinished ones.
@@ -416,4 +451,11 @@ test("CH1: TOL Spent is nowhere a player reads (Decision 346)", () => {
   strings.push(D.derived.find(d => d.id === "TOL").description, D.spellcraftRules.exhaustion);
   for (const a of D.archetypes.filter(x => x.writeIn)) for (const m of a.writeIn.mechanics) strings.push(m.label, m.note);
   for (const s of strings) assert.doesNotMatch(String(s), /TOL Spent/, "the data says TOL Spent: " + s);
+});
+
+test("CH2a: chrome's words carry no flag id, no build state and no ledger number", () => {
+  const text = CHROME_PARTS.join("\n");
+  assert.ok(text.length > 3000 && /Cybernetics/.test(text) && /Install an NCI/.test(text) && /Needs an NCI to run/.test(text), "chrome rendered");
+  for (const re of [/\bF\d{1,3}\b/, /\bTBD\b/, /\bCHQ\d+/, /Decision \d+/i, /\bCH[1-6]\b/, /confirm with D/i, /Maximum SAN (drops|falls|is lowered|moves)/i])
+    assert.doesNotMatch(text, re, String(re));
 });

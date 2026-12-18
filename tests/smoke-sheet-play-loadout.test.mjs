@@ -1750,3 +1750,147 @@ test("CH1: Slow Tide's holder rests two hours a point", () => {
   assert.equal(rest().getAttribute("aria-label"), "Rest 6 hours");
   assert.deepEqual(app.errors, []);
 });
+
+// ── CH2a (Decisions 347, 348): chrome on Loadout ────────────────────────────
+
+const cyPro = (spec = []) => { const ch = lockedCharacter(); ch.identity.archetype = "professional"; ch.archetypeChoices.specialization = spec; return ch; };
+const cyPick = (app, sel, v) => { const el = app.$(sel); assert.ok(el, `no ${sel}`); el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const cyFill = (app, f, v) => { const el = app.$(`#modal [data-cy-f="${f}"]`); assert.ok(el, `no field ${f}`); el.value = v; el.dispatchEvent(new app.window.Event("input", { bubbles: true })); };
+const cyLast = app => activeChar(app).audit[activeChar(app).audit.length - 1];
+const cyUndo = app => app.click("[data-toastundo]");
+
+test("CH2a: Loadout installs chrome, one Undo each", () => {
+  const app = openSheet(cyPro(), "loadout");
+  assert.ok(app.$$("#main .sect").some(s => s.textContent === "Cybernetics"), "no Cybernetics section");
+  assert.match(app.$("#main [data-cysect]").textContent, /Nothing installed\./);
+  // An NCI: Class I, halved while it integrates.
+  app.click("#main button[data-cy-nci]");
+  assert.equal(app.$$('#modal [name="cyclass"]').length, 5, "the five classes are choices");
+  app.click("#modal [data-cy-go]");
+  const card = () => app.$("#main [data-cy-ncicard]").textContent;
+  assert.match(card(), /Class I NCI/);
+  assert.match(card(), /EMS 1 · Aux 1 · Firewall 1 · NSB \+3%/, "the numbers are halved, rounded up, while it integrates");
+  assert.match(card(), /Integrating: half strength, 2 sessions left/);
+  assert.equal(cyLast(app).label, "Installed a Class I NCI");
+  assert.equal(focused(app), app.$("#main [data-cy-class]"), "focus goes to Change class");
+  cyUndo(app);
+  assert.equal(activeChar(app).cyberware.length, 0, "Undo puts the NCI back");
+  app.click("#main button[data-cy-nci]"); app.click("#modal [data-cy-go]");
+  assert.equal(activeChar(app).cyberware.length, 1);
+  // A Frame with 4 slots, then a powered Mod in it.
+  app.click("#main [data-cy-add]");
+  cyFill(app, "name", "Cyber arm"); cyPick(app, '#modal [data-cy-f="category"]', "frame"); cyPick(app, '#modal [data-cy-f="location"]', "arm");
+  cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "modSlots", "4");
+  app.click("#modal [data-cy-go]");
+  assert.equal(cyLast(app).label, "Installed Cyber arm (left arm)");
+  const frame = activeChar(app).cyberware.find(r => r.category === "frame");
+  assert.ok(frame && frame.modSlots === 4);
+  assert.equal(focused(app), app.$(`#main [data-cy-edit="${frame.rid}"]`), "focus goes to the new row's Edit");
+  app.click("#main [data-cy-add]");
+  cyFill(app, "name", "Jolt contacts"); cyPick(app, '#modal [data-cy-f="category"]', "mod"); cyPick(app, '#modal [data-cy-f="frame"]', frame.rid);
+  cyFill(app, "energy", "3"); cyFill(app, "modSlots", "1");
+  app.click("#modal [data-cy-go]");
+  const rows = () => app.$$("#main [data-cyrow]");
+  const jolt = rows().find(r => r.querySelector(".cy-line b").textContent === "Jolt contacts");
+  assert.ok(jolt, "the Mod is listed");
+  assert.doesNotMatch(jolt.textContent, /Integrating/, "a Mod takes no Integration, powered or not");
+  assert.match(jolt.textContent, /Energy 3, sustained/);
+  const fr = rows().find(r => r.querySelector(".cy-line b").textContent === "Cyber arm");
+  assert.match(fr.textContent, /1 of 4 Mod Slots used/);
+  assert.match(fr.querySelector(".lo-sub.cy-integ").textContent, /Integrating: 2 sessions left/);
+  // Edit one: Save is one change.
+  const before = activeChar(app).audit.length;
+  app.click(`#main [data-cy-edit="${frame.rid}"]`);
+  cyFill(app, "name", "Cyber arm II");
+  app.click("#modal [data-cy-go]");
+  assert.equal(activeChar(app).audit.length, before + 1);
+  assert.equal(cyLast(app).label, "Edited Cyber arm II");
+  cyUndo(app);
+  assert.equal(activeChar(app).cyberware.find(r => r.rid === frame.rid).name, "Cyber arm");
+  // Removing the Frame asks first, names the Mod, and takes both.
+  app.click(`#main [data-cy-rm="${frame.rid}"]`);
+  assert.match(app.$("#modal").textContent, /Jolt contacts/);
+  app.click("#modal [data-askyes]");
+  assert.deepEqual(activeChar(app).cyberware.map(r => r.category), ["nci"]);
+  assert.equal(cyLast(app).label, "Removed Cyber arm and 1 Mod");
+  cyUndo(app);
+  assert.equal(activeChar(app).cyberware.length, 3, "one Undo puts the Frame and its Mod back");
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH2a: the dialog shows the engine's refusal in place and keeps what was typed", () => {
+  const app = openSheet(cyPro(), "loadout");
+  app.click("#main [data-cy-add]");
+  cyFill(app, "name", "Arm blade"); cyPick(app, '#modal [data-cy-f="location"]', "arm"); cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "energy", "2");
+  app.click("#modal [data-cy-go]");
+  const why = app.$("#modal [data-cywhy-in]");
+  assert.equal(why.hidden, false);
+  assert.equal(why.textContent, "A powered part needs an NCI. Install one first, or make it single-use.");
+  assert.equal(app.$('#modal [data-cy-f="name"]').value, "Arm blade");
+  assert.equal(activeChar(app).cyberware.length, 0);
+  app.$('#modal [data-cy-f="singleUse"]').checked = true;
+  app.click("#modal [data-cy-go]");
+  assert.equal(activeChar(app).cyberware.length, 1, "single-use installs");
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH2a: a body that can't take chrome says why", () => {
+  const vamp = openSheet(lockedVampire(), "loadout");
+  const sup = D.classifications.find(c => c.id === "supernatural").chromeNote;
+  assert.equal(vamp.$("#main [data-cywhy]").textContent, sup);
+  assert.equal(vamp.$("#main [data-cy-nci]"), null);
+  assert.equal(vamp.$("#main [data-cy-add]"), null);
+  // The engine refuses, not only the button.
+  assert.equal(Engine.installCyberware(lockedVampire(), { category: "implant", name: "x", location: "torso" }).why, sup);
+  // An Arcanist: no NCI, own parts allowed; a file with an NCI plays as absent and says so.
+  const app = openSheet(lockedCharacter(), "loadout");
+  assert.equal(app.$("#main button[data-cy-nci]"), null, "no Install an NCI");
+  assert.ok(app.$("#main [data-cy-add]"), "Add your own part is there");
+  const filed = lockedCharacter(); filed.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "nci", class: "class-i" }];
+  const f = openSheet(filed, "loadout");
+  assert.match(f.$("#main [data-cy-ncicard]").textContent, /cut your channel to the Aether/);
+  assert.doesNotMatch(f.$("#main [data-cy-ncicard]").textContent, /EMS/);
+  f.click('#main [data-cy-rm="CY-AAAAAAAA"]');
+  assert.equal(activeChar(f).cyberware.length, 0);
+  // Cyber Allergy, with an implant already in: the note, the row, its Remove.
+  const al = cyPro(); al.disadvantages = [{ id: "cyber-allergy", rank: 1, notes: "" }];
+  al.cyberware = [{ rid: "CY-BBBBBBBB", custom: true, category: "implant", name: "Pain inhibitor", location: "torso" }];
+  const a = openSheet(al, "loadout");
+  assert.equal(a.$("#main [data-cywhy]").textContent, D.disadvantages.find(d => d.id === "cyber-allergy").chromeNote);
+  assert.match(a.$('#main [data-cyrow="CY-BBBBBBBB"]').textContent, /Pain inhibitor/);
+  assert.ok(a.$('#main [data-cy-rm="CY-BBBBBBBB"]'));
+  assert.equal(a.$("#main [data-cy-add]"), null);
+  for (const x of [vamp, app, f, a]) assert.deepEqual(x.errors, []);
+});
+
+test("CH2a: a part's SAN cost is shown, and is only its cost", () => {
+  const ch = cyPro(), san = Engine.derived(ch).SAN;
+  const app = openSheet(ch, "loadout");
+  app.click("#main [data-cy-add]");
+  cyFill(app, "name", "Dermal plating"); cyPick(app, '#modal [data-cy-f="category"]', "upgrade"); cyPick(app, '#modal [data-cy-f="location"]', "torso"); cyFill(app, "sanCost", "3");
+  app.click("#modal [data-cy-go]");
+  assert.match(app.$("#main [data-cysect]").textContent, /SAN cost 3/);
+  assert.equal(Engine.derived(activeChar(app)).SAN, san, "Maximum SAN doesn't move yet");
+  assert.doesNotMatch(app.$("#main [data-cysect]").textContent, /Maximum SAN|max SAN/i);
+  const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
+  const pages = [...box.querySelectorAll(".p-page")];
+  assert.equal(pages.length, 5, "print has a Cybernetics page");
+  assert.match(pages[3].textContent, /SAN cost 3/, "print shows it too");
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH2a: an Enforcer isn't offered Spellcasting on written-in gear", () => {
+  const plain = { custom: true, name: "Lucky Coin", type: "trinket", notes: "" };
+  const ch = cyPro(["enforcer"]); Engine.installIssued(ch); ch.gear = [plain];
+  const app = openSheet(ch, "loadout");
+  assert.ok(Engine.tolLeft(activeChar(app)), "the Enforcer has TOL's tracker");
+  app.click('[data-loedit="gear|0"]');
+  assert.ok(app.$('#main [data-cell="gear|0|name"]'), "the row didn't open");
+  assert.equal(app.$('#main [data-gearspell-row="0"]'), null, "an NCI's TOL isn't casting");
+  // A caster still gets one (AE4's test stands).
+  const arc = lockedCharacter(); arc.gear = [plain];
+  const c = openSheet(arc, "loadout");
+  c.click('[data-loedit="gear|0"]');
+  assert.ok(c.$('#main [data-gearspell-row="0"]'), "an Arcanist keeps its Spellcasting line");
+  assert.deepEqual([app.errors, c.errors].flat(), []);
+});

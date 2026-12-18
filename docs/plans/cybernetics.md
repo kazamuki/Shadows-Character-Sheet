@@ -2,7 +2,7 @@
 
 **Status:** **approved 2026-12-18** by Ken, proposed that day by Claude (Opus) from a planning talk with him. Every question in §6
 is answered: Ken's two rounds, and Deighton's answers that Ken relayed from their talk on 2026-12-17. CH1's work order
-([`cybernetics/CH1-tol-one-way.md`](cybernetics/CH1-tol-one-way.md)) is approved and built (app 0.100.0, Decision 346). CH2a's ([`cybernetics/CH2a-chrome-on-the-body.md`](cybernetics/CH2a-chrome-on-the-body.md)) is approved (Ken, 2026-12-18), not yet built.
+([`cybernetics/CH1-tol-one-way.md`](cybernetics/CH1-tol-one-way.md)) is approved and built (app 0.100.0, Decision 346). CH2a's ([`cybernetics/CH2a-chrome-on-the-body.md`](cybernetics/CH2a-chrome-on-the-body.md)) is approved (Ken, 2026-12-18) and built (app 0.101.0, Decisions 347 and 348).
 **Tier of this document:** *Docs*. Each session names its own tier. Every session but CH6's catalog is *Rule or
 shape*.
 

@@ -24,8 +24,9 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.100.0
+## [Unreleased] — app 0.101.0
 
+- **Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods in their slots. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL's card, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.
 - TOL reads one way everywhere: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back, on Main's TOL card and on Trackers. If you have Slow Tide, a point takes two hours, and the button says so.
 
 ## v0.99.0 — 2026-12-13

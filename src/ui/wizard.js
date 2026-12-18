@@ -1336,6 +1336,9 @@ function bindMain(){
     // nothing else is replaced, so nothing is asked. It saves before it
     // exports, so the file holds what's stored and Home shows no marker.
     ch.creation.locked=true;
+    // Decision 347 (CHQ45): what a specialization issues is installed at the lock, by the engine, which also decides whether
+    // this body takes it. It is part of the locked character, so it has no entry of its own.
+    Engine.installIssued(ch);
     S.ch=Engine.migrate(Engine.buildExport(ch, { lock:true }));
     S.screen="sheet"; S.section="main"; S.issued=true;
     scrollPageTop(); update();
