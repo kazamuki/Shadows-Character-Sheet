@@ -2670,8 +2670,8 @@ window.SHADOWS_DATA = {
             "type": "tracker",
             "title": "Tolerance",
             "max": "TOL",
-            "note": "Every Rupture is Exhaustion equal to its degree: Duds minus Hits. Each hour of uninterrupted rest gives back 1.",
-            "atMax": "Exhausted. No Spellcraft until TOL is back above zero. An hour's rest gives back 1.",
+            "note": "Every Rupture is Exhaustion equal to its degree: Duds minus Hits.",
+            "atMax": "Exhausted. No Spellcraft until TOL is back above zero.",
             "overMax": "cascade"
           },
           {
@@ -3706,7 +3706,7 @@ window.SHADOWS_DATA = {
             "title": "Tolerance",
             "max": "TOL",
             "note": "Gain Exhaustion as your powers say. Past zero, the Cascade panel opens; whether a spend sets one off is your GM's call.",
-            "atMax": "Exhausted. No more TOL to spend until it's back above zero. An hour's rest gives back 1.",
+            "atMax": "Exhausted. No more TOL to spend until it's back above zero.",
             "overMax": "cascade",
             "flagged": true,
             "flagNote": "F56: the CRB Cascades a Rupture that takes TOL below zero (0480), one Cascade per Rupture. Does a Custom archetype's TOL spent as its powers say (Uses magic) Cascade past zero too? The panel shows the Cascade once, with no roll, until Deighton rules.",
