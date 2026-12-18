@@ -115,7 +115,7 @@ economics) are in `plans/archive/`.
 - **Loadout and gear** (`plans/loadout-and-gear-v2.md`; the first plan, L1–L5b, is archived): what's left is the natural-weapon follow-ons, each waiting on an answer: L8 the Werewolf's damage (LQ40), L9 a trained weapon as natural (W160), L10 hand cyberware (W90). Bone Spines' grappling waits on Deighton (F55).
 - **Closed plans** are in `plans/archive/`; finding-things left W152–W157 and W159, powers-that-run W132's last two powers (`plans/crb-catch-up.md`), pools-and-numbers (J1–J4, 312–315, released in 0.76.0) F56 for Deighton, motion (I1–I4, 316–319, released in 0.80.0) W124, W129 and W128 once their rules exist, and help-on-the-sheet (K1–K5) W177, removing Burned without Admin mode (with Scott), and Deighton's read of the sheet's Help copy.
 - **The book's TOL for Entries 08 and 10** prints 2 and 3 in `2612`; the Stat Audit, the pack and the book's own formula give 1 and 2 (`audits/2026-11-20_reference-and-codex-pack-vs-mirror.md`). Ken's, in the CRB; the pack test names the pair until it lands.
-- **Cybernetics** (`plans/cybernetics.md`, approved 2026-12-18; CH1, TOL reading one way (Gain Exhaustion, Rest 1 hour), is built; next chrome on the body, its Sanity, the running panel, failure, and Maintenance. Starting loadouts in the wizard are W194, outside it.
+- **Cybernetics** (`plans/cybernetics.md`, approved 2026-12-18): CH1, TOL reading one way (Gain Exhaustion, Rest 1 hour), is built; next chrome on the body, its Sanity, the running panel, failure, and Maintenance. Starting loadouts in the wizard are W194, outside it.
 
 **Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 

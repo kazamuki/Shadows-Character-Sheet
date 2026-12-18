@@ -17274,7 +17274,7 @@ test("AE6: spellNumbers does not know the builder", () => {
 
 // ── CH1 (Decision 346): TOL reads one way ──
 const ch1 = {
-  ch(left = 3, max = 3) { const ch = ae3.ch([], left); return ch; },
+  ch(left = 3) { return ae3.ch([], left); },
   held(ch, id) { assert.equal(Engine.recordAberration(ch, { id, permanence: "permanent" }).ok, true); return ch; },
 };
 
