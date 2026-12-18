@@ -5373,7 +5373,7 @@ const Engine = (() => {
   const cyOpt = (v, max) => (v==null || v==="" || typeof v==="boolean" || !Number.isFinite(Number(v))) ? null : cyInt(v, 0, max);
   const cyShop = raw => {
     if (!isPlainObj(raw)) return null;
-    const s = { name:txt(raw.name).trim().slice(0, 80), chopshop:raw.chopshop===true, discount:cyInt(raw.discount, 0, 100) };
+    const s = { name:txt(raw.name).trim().slice(0, 80), chopshop:raw.chopshop===true, discount:raw.chopshop===true ? cyInt(raw.discount, 0, 100) : 0 };
     return s.name || s.chopshop || s.discount ? s : null;
   };
   // One row, as it may be stored: only the keys it needs, every number in range, text capped. A row that isn't an object, or
@@ -5466,7 +5466,7 @@ const Engine = (() => {
       const place = (id, name, row) => { let g = byLocation.find(x=>x.id===id); if (!g){ g = { id, name, rows:[] }; byLocation.push(g); } g.rows.push(row); };
       const top = rows.filter(r=>!(cyCategory(r.category)||{}).inFrame);
       for (const l of cyRules().locations||[]) for (const r of top) if (r.location===l.id) place(l.id, l.name, r);
-      for (const r of rows){ const inF = (cyCategory(r.category)||{}).inFrame; if (inF ? !r.frame : !r.location) place("unplaced", "Not placed", r); }
+      for (const r of rows){ const inF = (cyCategory(r.category)||{}).inFrame; if (inF ? !r.frame : !r.location) place("unplaced", "Not in a Frame", r); }
       for (const g of byLocation) for (const r of g.rows) if (cyCategory(r.category) && cyCategory(r.category).givesSlots) r.mods = rows.filter(m=>m.frame===r.rid);
       return { allowed, nci:n, rows, byLocation, extraNci:list.filter(r=>r.category==="nci").slice(1).map(r=>r.rid) };
     } catch (e) { return empty; }

@@ -17641,3 +17641,11 @@ test("CH2a: the writer guard: only gainExhaustion and restHours write the TOL co
     assert.ok(decls.length && /sfrTrackerPanel\(ch\)/.test(decls[decls.length - 1][1]), "a caller's panel isn't the SFR tracker: " + m[0]);
   }
 });
+
+test("CH2a: a Clinic carries no discount, in a file or a write; an unplaced Mod's group is Not in a Frame", () => {
+  const ch = ch2a.pro();
+  const r = ch2a.ok(Engine.installCyberware(ch, { category: "nci", class: "class-i", shop: { name: "Clinic", chopshop: false, discount: 30 } }));
+  assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 0);
+  const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose", frame: null, modSlots: 1 }] })));
+  assert.equal(Engine.cyberware(m).byLocation.find(g => g.id === "unplaced").name, "Not in a Frame");
+});

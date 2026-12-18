@@ -1900,3 +1900,18 @@ test("CH2a: an Enforcer isn't offered Spellcasting on written-in gear", () => {
   assert.ok(c.$('#main [data-gearspell-row="0"]'), "an Arcanist keeps its Spellcasting line");
   assert.deepEqual([app.errors, c.errors].flat(), []);
 });
+
+test("CH2a: the Discount field shows only for a Chopshop, and a Clinic install keeps no discount; an unplaced Mod's group reads Not in a Frame", () => {
+  const app = openSheet(cyPro(), "loadout");
+  app.click("#main button[data-cy-nci]");
+  const disc = () => app.$("#modal [data-cy-discount]");
+  assert.equal(disc().hidden, true, "Discount shows for Clinic");
+  const pick = v => { const r = app.$(`#modal [name="cyshop"][value="${v}"]`); r.checked = true; r.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+  pick("chop"); assert.equal(disc().hidden, false, "Discount hidden for Chopshop");
+  cyFill(app, "discount", "25"); pick("clinic");
+  assert.equal(disc().hidden, true, "Discount stays after switching back to Clinic");
+  app.click("#modal [data-cy-go]");
+  const nci = activeChar(app).cyberware.find(r => r.category === "nci");
+  assert.equal(nci.shop === null || !nci.shop.discount, true, "a Clinic install kept a discount");
+  assert.deepEqual(app.errors, []);
+});

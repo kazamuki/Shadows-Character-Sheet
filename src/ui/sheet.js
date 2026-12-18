@@ -3267,18 +3267,20 @@ function cyberwareHtml(ch){
 }
 const cyOpt = (value, label, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(label)}</option>`;
 // The "where was the work done" fields, shared by both dialogs: a clinic or a chopshop, its name, the discount.
+// A Clinic carries no discount: the field shows only for a Chopshop, and what is typed is read only then.
 function cyShopFields(shop){
   const s = shop || { name:"", chopshop:false, discount:0 }, hint = ((D.cyberwareRules||{}).chopshop||{}).discountHint || "";
   return `<fieldset class="cy-fs"><legend>Where the work was done</legend>
     <label class="check"><input type="radio" name="cyshop" value="clinic" ${s.chopshop ? "" : "checked"}> Clinic</label>
     <label class="check"><input type="radio" name="cyshop" value="chop" ${s.chopshop ? "checked" : ""}> Chopshop</label>
     <label class="field"><span>Name</span><input type="text" data-cy-f="shopName" maxlength="80" value="${esc(s.name||"")}"></label>
-    <label class="field"><span>Discount %</span><input type="text" inputmode="numeric" data-cy-f="discount" value="${s.discount ? esc(s.discount) : ""}" placeholder="${esc(hint)}"></label></fieldset>`;
+    <label class="field" data-cy-discount${s.chopshop ? "" : " hidden"}><span>Discount %</span><input type="text" inputmode="numeric" data-cy-f="discount" value="${s.discount ? esc(s.discount) : ""}" placeholder="${esc(hint)}"></label></fieldset>`;
 }
 const cyVal = (body, f) => { const el = body.querySelector(`[data-cy-f="${f}"]`); return el ? el.value : ""; };
 function cyReadShop(body){
   const chop = body.querySelector('[name="cyshop"]:checked');
-  return { name: cyVal(body, "shopName"), chopshop: !!chop && chop.value==="chop", discount: cyVal(body, "discount") };
+  const isChop = !!chop && chop.value==="chop";
+  return { name: cyVal(body, "shopName"), chopshop: isChop, discount: isChop ? cyVal(body, "discount") : "" };
 }
 // The save path both dialogs share: the engine's dry run on a copy shows its refusal in place; a pass commits once.
 function cyTry(body, run, label, focusSel){
@@ -3310,11 +3312,13 @@ function openNciDialog(rid){
       const price = body.querySelector('[data-cy-f="price"]');
       const fill = () => {
         if (typed) return;
-        const c = classes.find(x=>x.id===(body.querySelector('[name="cyclass"]:checked')||{}).value), d = Number(cyVal(body, "discount"));
+        const c = classes.find(x=>x.id===(body.querySelector('[name="cyclass"]:checked')||{}).value), d = Number(cyReadShop(body).discount);
         price.value = c ? String(Math.round(c.cost * (100 - (Number.isFinite(d) ? Math.min(100, Math.max(0, d)) : 0)) / 100)) : "";
       };
       price.addEventListener("input", ()=>{ typed = true; });
-      body.addEventListener("input", fill); body.addEventListener("change", fill); fill();
+      const disc = body.querySelector("[data-cy-discount]");
+      const show = () => { const c = body.querySelector('[name="cyshop"]:checked'); disc.hidden = !(c && c.value==="chop"); };
+      body.addEventListener("input", fill); body.addEventListener("change", ()=>{ show(); fill(); }); show(); fill();
       foot.querySelector("[data-cy-go]").onclick = ()=>{
         const c = (body.querySelector('[name="cyclass"]:checked')||{}).value, shop = cyReadShop(body), p = cyVal(body, "price");
         if (rid) cyTry(body, x=>Engine.editCyberware(x, rid, { class:c, price:p, shop }), r=>`Upgraded the NCI to ${(classes.find(k=>k.id===c)||{}).name}`, "#main [data-cy-class]");
@@ -3365,6 +3369,9 @@ function openPartDialog(rid){
         slots.querySelector("span").textContent = inFrame ? "Mod Slots it needs" : "Mod Slots it gives";
       };
       sel.addEventListener("change", show); loc.addEventListener("change", show); show();
+      const disc = body.querySelector("[data-cy-discount]");
+      const showDisc = () => { const c = body.querySelector('[name="cyshop"]:checked'); disc.hidden = !(c && c.value==="chop"); };
+      body.addEventListener("change", showDisc); showDisc();
       foot.querySelector("[data-cy-go]").onclick = ()=>{
         const c = cat(sel.value), f = k => cyVal(body, k), chk = k => body.querySelector(`[data-cy-f="${k}"]`).checked;
         const data = { name:f("name"), location:f("location"), side:f("side"), energy:f("energy"), draws:f("draws"), modSlots:f("modSlots"),
