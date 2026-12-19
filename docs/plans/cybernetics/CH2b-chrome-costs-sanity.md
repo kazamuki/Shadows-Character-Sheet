@@ -11,8 +11,8 @@ cut); §5 (*Max SAN and current SAN drifting*); and Ken's CHQ4, CHQ14, CHQ28, CH
 - buying the ceiling back for 5 IP a point, as a journaled IP buy;
 - removal giving the ceiling back.
 
-**Status:** **Drafted 2026-12-19, not yet approved.** Drafted by Claude (Opus), CH4's reviewer, from `main` with
-PR #489 merged. Ken approves it in the conductor session.
+**Status:** **Approved by Ken 2026-12-19**, in the conductor session ("Approve it, all defaults"): CHQ79–CHQ88 all
+Default, so F5 closes (CHQ80). Drafted 2026-12-19 by Claude (Opus), CH4's reviewer, from `main` with PR #489 merged.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. CH4 has merged, so this order is pre-flighted against its `cyRow`, `migrate()`, `cyPartHtml`
 and `sanState` as they stand. CH5 isn't drafted.
