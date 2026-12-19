@@ -828,6 +828,10 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .chbar .chb-ceil-at{position:absolute; top:-1px; width:2px; height:14px; margin:0}
 .chbar:has(.chb-fill){min-height:14px; border:1px solid var(--chrome-off); border-radius:3px; padding:0}
 .chrome-note, .chrome-hist{margin-top:8px}
+.chrome-tol, .chrome-nci, .chrome-timers{margin-top:8px}   /* Decisions 352, 353: TOL, the NCI's block and the running timers in Chrome's popover */
+.chrome-nci .trk-actions{margin-top:4px}
+.cy-offline, .cy-fried{margin-top:2px}
+.sysfail-fields .hitresult{margin-top:6px}
 .chrome-hist p{margin:2px 0 0}
 .cond.danger{border-color:var(--magenta)}
 .cond.danger .big{color:var(--magenta-text)} .cond.danger .meter i{background:var(--magenta)}

@@ -27,25 +27,27 @@ const pop = app => app.$("#vpop");
 const flat = el => el.textContent.replace(/\s+/g, " ").trim();
 const last = app => { const a = activeChar(app).audit; return a[a.length - 1]; };
 const undo = app => app.click("[data-toastundo]");
-const tolCard = app => flat(app.$('#main [data-vpop="tol"]'));
+// CH4 (Decision 353): the Chrome card carries TOL as its meta; the strip's pill is TOL's own.
+const tolCard = app => flat(card(app));
+const tolPill = app => flat(app.$("header.top [data-vstrip] .vpill.tol"));
 
-test("CH3 16: Main's Chrome card is after TOL, and Switch on moves the draw, not TOL", () => {
+test("CH3 16: Main's Chrome card stands in TOL's place, and Switch on moves the draw, not TOL", () => {
   const app = openSheet(chromeCharacter(), "main");
   const cards = app.$$("#main .cond-grid > .cond").map(c => c.dataset.vpop);
-  assert.ok(cards.indexOf("tol") >= 0 && cards.indexOf("chrome") === cards.indexOf("tol") + 1, cards.join(" "));
-  assert.match(flat(card(app)), /Chrome\s*0\s*\/5\s*Draw/);
+  assert.ok(cards.indexOf("chrome") > cards.indexOf("luck") && cards.indexOf("tol") === -1, cards.join(" "));
+  assert.match(flat(card(app)), /Chrome\s*0\s*\/5\s*TOL 5\/5/);
   app.click('#main [data-vpop="chrome"]');
   assert.match(flat(pop(app)), /Draw 0 \/ 5/);
   assert.doesNotMatch(app.$("#main").textContent + pop(app).textContent, /I've acted|You've acted|didn't act/);
   const booster = rid(app, "Reflex Booster");
   app.click(`#vpop [data-chromesw="${booster}|on"]`);
   assert.match(flat(pop(app)), /Draw 3 \/ 5/);
-  assert.match(tolCard(app), /5\s*\/5/, "TOL didn't move");
+  assert.match(tolCard(app), /TOL 5\/5/, "TOL didn't move");
   assert.equal(last(app).label, "Reflex Booster on");
   assert.equal(focused(app), app.$(`#vpop [data-chromesw="${booster}|off"]`), "focus stays on the same part's button, now Switch off");
   assert.match(flat(card(app)), /3\s*\/5/);
   undo(app);
-  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
   assert.match(flat(pop(app)), /Draw 0 \/ 5/);
   assert.deepEqual(app.errors, []);
 });
@@ -66,9 +68,9 @@ test("CH3 17: the popover's Turn Reset opens the same panel, which bills chrome,
   assert.equal(last(app).label, "Turn Reset: chrome drew 7 of 5, 2 Exhaustion");
   assert.equal(Engine.tolLeft(activeChar(app)).left, 3);
   app.click('[data-sec="main"]');
-  assert.match(tolCard(app), /3\s*\/5/, "Main's TOL card");
-  assert.match(flat(app.$("header.top [data-vstrip]")), /TOL\s*3/, "the strip's pill");
-  app.click('#main [data-vpop="tol"]');
+  assert.match(tolCard(app), /TOL 3\/5/, "Main's Chrome card's meta");
+  assert.match(tolPill(app), /TOL\s*3/, "the strip's pill");
+  app.click('header.top [data-vstrip] [data-vpop="tol"]');
   assert.match(flat(pop(app)), /3 \/ 5/, "the popover");
   app.click('[data-sec="trackers"]');
   assert.match(flat(app.$("#main")), /Tolerance[\s\S]*3/, "Trackers' Tolerance");
@@ -108,11 +110,10 @@ test("CH3 18: the Chrome card counts toward Main's row", () => {
   const alone = app => app.$$("#main .cond.alone").map(c => c.dataset.vpop);
   const order = app => app.$$("#main .cond-grid > .cond").map(c => c.dataset.vpop).filter(k => ["tol", "chrome", "cred", "crank"].includes(k));
   const withChrome = openSheet(chromeCharacter(), "main");
-  assert.deepEqual(order(withChrome), ["tol", "chrome", "cred", "crank"]);
+  assert.deepEqual(order(withChrome), ["chrome", "cred", "crank"]);
+  // CH4 (Decision 353): an NCI with no part still draws Chrome's card, so the pool is one card either way.
   const without = openSheet(chromeCharacter({ parts: false }), "main");
-  assert.equal(without.$('#main [data-vpop="chrome"]'), null, "no powered part, no card");
-  assert.deepEqual(order(without), ["tol", "cred", "crank"]);
-  assert.notDeepEqual(alone(withChrome), alone(without), "the card changes which card is alone");
+  assert.deepEqual(order(without), ["chrome", "cred", "crank"]);
   assert.deepEqual(withChrome.errors, []);
 });
 
@@ -174,6 +175,6 @@ test("CH3 21: a plain Professional and an Arcanist get no Chrome card, and a log
   app.click('[data-sec="progression"]');
   app.click("[data-seslog]");
   assert.match(last(app).label, /Reflex Booster switched off\. Optic Suite integrated\./);
-  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
   assert.deepEqual(app.errors, []);
 });

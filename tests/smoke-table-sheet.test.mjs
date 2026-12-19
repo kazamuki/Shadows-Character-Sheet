@@ -658,3 +658,22 @@ test("CH3: a seat's Chrome card draws, is inert, and writes nothing (Decision 25
   assert.equal(tableJson(app), before, "nothing was written");
   assert.deepEqual(app.errors, []);
 });
+
+test("CH4: a seat's Chrome card is disabled, carries TOL as its meta, and a press writes nothing (Decision 256)", () => {
+  const ch = lockedCharacter();
+  ch.identity.name = "Hired"; ch.identity.archetype = "professional"; ch.meta.id = "TAG-FFFF-FFFF-FFFF";
+  ch.archetypeChoices.specialization = ["enforcer"];
+  assert.ok(Engine.installCyberware(ch, { category: "nci", class: "class-i" }).ok);
+  const app = open([ch]);
+  openSheet(app, "TAG-FFFF-FFFF-FFFF");
+  const card = app.$('[data-rosheet] [data-vpop="chrome"]');
+  assert.ok(card, "the seat's Main draws Chrome");
+  assert.equal(app.$('[data-rosheet] [data-vpop="tol"]'), null, "and no TOL card");
+  assert.match(card.textContent.replace(/\s+/g, " "), /TOL \d+\/\d+/);
+  assert.equal(card.disabled, true);
+  const before = tableJson(app);
+  card.click();
+  assert.equal(app.$("#vpop"), null);
+  assert.equal(tableJson(app), before);
+  assert.deepEqual(app.errors, []);
+});

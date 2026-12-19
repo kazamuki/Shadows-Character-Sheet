@@ -598,13 +598,14 @@ function renderShMain(){
   const poolCards = poolCardsOf(ch);
   const tolNow = Engine.tolLeft(ch);
   const chromeNow = Engine.chromeRun(ch);
-  const cardsAfterLuck = (tolNow?1:0) + (chromeNow.show?1:0) + (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
-  // AE3 (Decision 340): TOL is a card for every caster, between Luck and SFR. Its count is what's left; it opens the TOL popover.
-  if (tolNow) h += cond(`tol${tolNow.left<0?" danger":""}`,"TOL","tab_archetype", `${tolText(tolNow.left)}<small>/${tolNow.max}</small>`,
+  // Decision 353: one card for the TOL pool. A character who runs chrome (any working NCI) has Chrome in TOL's place, its draw over capacity
+  // and TOL as its meta; everyone else with TOL keeps TOL's card. So the pool is one card to the alone-last rule either way.
+  const cardsAfterLuck = ((tolNow || chromeNow.show)?1:0) + (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
+  if (chromeNow.show) h += cond(`chrome${chromeNow.over || chromeNow.aux || (tolNow && tolNow.left<0) ? " danger" : ""}`,"Chrome","tab_loadout", `${chromeNow.draw}<small>/${chromeNow.capacity}</small>`,
+    chromeCardMeta(chromeNow, tolNow), null, chromeBarHtml(chromeNow), "chrome");
+  // AE3 (Decisions 340, 353): TOL is a card for every caster who runs no chrome, between Luck and SFR; for a character who does, Chrome is the pool's one card. Its count is what's left; it opens the TOL popover.
+  else if (tolNow) h += cond(`tol${tolNow.left<0?" danger":""}`,"TOL","tab_archetype", `${tolText(tolNow.left)}<small>/${tolNow.max}</small>`,
     tolNow.left<=0 ? "Exhausted" : "", pct(Math.max(0,tolNow.left), tolNow.max), "", "tol");
-  // Decision 349: chrome runs from a card beside TOL's, after it and before SFR's: the round's draw over what TOL can carry.
-  if (chromeNow.show) h += cond(`chrome${chromeNow.over?" danger":""}`,"Chrome","tab_loadout", `${chromeNow.draw}<small>/${chromeNow.capacity}</small>`,
-    chromeNow.over ? `${chromeNow.over} over` : "Draw", null, chromeBarHtml(chromeNow), "chrome");
   if (hasSfr){
     const sfLeft=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     const turn = sfrTurn(ch);
@@ -614,7 +615,7 @@ function renderShMain(){
   // The pool's name is the player's text: escaped here, since cond() puts its name in unescaped.
   for (const c of poolCards) h += cond("pool", esc(c.panel.title), "tab_trackers", `${countHtml("pool:"+c.panel.id, c.t.shown)}<small>/${c.t.max}</small>`, "", pct(c.t.shown, c.t.max), "", `pool:${c.panel.id}`);
   // W45: whichever card is alone on its row in two columns takes the whole row.
-  // Decision 214: that is the last of [TOL, SFR, Çredits, CRANK, the pools] actually shown, when their count is odd.
+  // Decisions 214, 353 (the pool is one card, TOL or Chrome): that is the last of [TOL, SFR, Çredits, CRANK, the pools] actually shown, when their count is odd.
   const aloneLast = cardsAfterLuck%2===1;
   h += cond(aloneLast && !crankOn() ? "cred alone" : "cred","Çredits","credits", `${CR}${countHtml("cred", numText(ch.trackers.credits.current))}`, "", null, "", "cred");
   // Decision 169, 214: CRANK shows only with its switch on.
@@ -1523,7 +1524,42 @@ function hitPanelHtml(ch, r){
 function newActForm(kind){
   return { kind, sources:{}, atZero:"", dyingCheck:"", days:"1", speed:false, hp:"",
            clear:{}, stop:{}, massive:"", difficulty:"medium", roll:"", shCheck:"", shRoll:"", dose:"1", fromGear:null,
-           sev:"", srcHere:true, source:"", vr:null, san:"" };
+           sev:"", srcHere:true, source:"", vr:null, san:"",
+           chromeCheck:"", sfOut:"", sfRow:"", sfRounds:"", sfLimb:"", pulse:false };
+}
+// The System Failure pick the panel's fields make (Decision 352): Held, or the table's row with the limb and the rounds it asks. Null until it's one.
+function sysFailPick(st){
+  if (st.sfOut==="held") return { held:true };
+  if (st.sfOut!=="broke" || !st.sfRow) return null;
+  const [location, side] = st.sfLimb ? String(st.sfLimb).split("|") : [undefined, undefined];
+  const rounds = st.sfRounds==="" || st.sfRounds==null ? undefined : Number(st.sfRounds);
+  return { row:st.sfRow, rounds, location, side:side || null };
+}
+// The fields both panels share: the target and what it is made of, Held or Broke, and on a break the table's rows with the limb and
+// the rounds a row asks for. The sheet doesn't roll (Decision 11): the player reads the d% and picks.
+function sysFailFieldsHtml(ch, st, pulse){
+  const c = Engine.systemFailureCheck(ch, { pulse });
+  if (!c.ok) return `<p class="hitwhy">${esc(c.why)}</p>`;
+  const pt = c.parts, held = ch.trackers.conditions;
+  const made = [`SAN ${pt.san}`, `+ NSB ${pt.nsb}`, pt.shield ? `+ EMP Shielding ${pt.shield}` : "", pt.pain ? `− Pain ${pt.pain}` : "", pt.cap ? `, capped at ${pt.cap}` : ""].filter(Boolean).join(" ").replace(" ,", ",");
+  const range = r => `${String(r.min).padStart(2, "0")}–${r.max}`;
+  const radio = (name, key, value, on, label) => `<label class="check sanbreak-opt"><input type="radio" name="${name}" data-act="${key}" value="${esc(value)}" ${on ? "checked" : ""}><span>${label}</span></label>`;
+  let h = `<div class="sysfail-fields" data-sysfail><p class="hitresult"><span class="big" data-sfto>System Failure: roll d% — ${c.target}% or under holds</span></p>
+    <p class="hitnote" data-sfparts>${esc(made)}</p>
+    <div class="sanbreak-choices" role="radiogroup" aria-label="System Failure result">${radio("sf-out", "sfOut", "held", st.sfOut==="held", "<b>Held</b>")}${radio("sf-out", "sfOut", "broke", st.sfOut==="broke", "<b>Broke</b>")}</div>`;
+  if (st.sfOut==="broke"){
+    h += `<div class="sanbreak-choices" role="radiogroup" aria-label="Broke" data-sfrows><span class="sanbreak-head">Broke</span>${c.rows.map(r=>radio("sf-row", "sfRow", r.id, st.sfRow===r.id, `<b>${range(r)} ${esc(r.name)}</b>: ${esc(r.effect)}`)).join("")}</div>`;
+    const row = c.rows.find(r=>r.id===st.sfRow);
+    if (row && row.needsLimb) h += `<div class="hitrow"><label class="field"><span>Which limb</span><select data-act="sfLimb">${actOpt("", "Choose a limb", !st.sfLimb)}${c.limbs.map(l=>actOpt(`${l.location}|${l.side}`, l.name, st.sfLimb===`${l.location}|${l.side}`)).join("")}</select></label></div>`;
+    if (row && row.dieRounds) h += `<div class="hitrow"><label class="field"><span>Rounds you rolled</span><input type="number" min="1" max="4" data-act="sfRounds" value="${esc(st.sfRounds)}"></label></div>`;
+    const cid = row && (D.cyberwareRules.systemFailure.rows.find(r=>r.id===row.id)||{}).condition, def = cid && Engine.conditionById(cid);
+    if (def && held.some(e=>e && e.id===cid) && !(row.hasLimb && !c.limbs.length)) h += `<p class="hitnote" data-sfheld>${esc(`You're already ${def.name}; the timer still runs.`)}</p>`;
+  }
+  return h + `</div>`;
+}
+function sysFailPanelHtml(ch, st){
+  const pick = sysFailPick(st), ok = !!pick && Engine.systemFailure(clone(ch), pick).ok;
+  return `<div class="hitpanel" data-actpanel="sysfail"><h3 tabindex="-1" data-sfhead>${st.pulse ? "EM pulse with no EMS left" : "System Failure"}</h3>` + sysFailFieldsHtml(ch, st, !!st.pulse) + actButtons(ok, "Apply") + `</div>`;
 }
 const isSanAct = st => st.kind==="sanbreak" || st.kind==="sanrest";
 const actOpt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
@@ -1532,7 +1568,7 @@ const actPassFail=(st,k)=>`<select data-act="${k}" aria-label="result">${actOpt(
 const actButtons=(ok, label)=>`<div class="hitrow"><button class="btn primary" data-actapply="1" ${ok?"":"disabled"}>${esc(label)}</button>
   <button class="btn" data-actcancel="1">Cancel</button></div>`;
 function actInput(ch, st){
-  if (st.kind==="reset") return { sources: st.sources, stop: Object.keys(st.stop||{}).filter(k=>st.stop[k]) };
+  if (st.kind==="reset") return { sources: st.sources, stop: Object.keys(st.stop||{}).filter(k=>st.stop[k]), sysFail: st.chromeCheck==="fail" ? (sysFailPick(st) || undefined) : undefined };
   if (st.kind==="rest"){
     // Decision 236: the engine's one proposal, with each multiplier named (Rapid Healing, Fast Metabolism, Speed Heal).
     const nh=Engine.naturalHealing(ch, { days: st.days, speed: st.speed });
@@ -1566,11 +1602,13 @@ function resetPanelHtml(ch, st){
     // Decision 266: what is kept running is charged into the new round, so the round does not clear to 0 beside it.
     const kept = r.running.filter(x=>x.payable && !st.stop[x.id]), next = kept.reduce((n, x)=>n + x.sfr, 0);
     r.turnSpend.forEach(t=>lines.push(`${t.title} spent this round: ${t.spent} → ${next}${kept.length ? ` (${andList(kept.map(x=>x.name))} keep${kept.length>1?"":"s"} running)` : ""}.`));
-    // Decision 349: the round's chrome, billed here and nowhere else. Overdraw is Exhaustion, so TOL is said before and after.
+    // Decisions 349, 351: the round's chrome, billed here and nowhere else. Overdraw is Exhaustion, so TOL is said before and after.
     if (r.chrome.draw>0){
       const t=Engine.tolLeft(ch), over=r.chrome.over;
       lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${over ? `: ${over} Exhaustion. TOL ${tolText(t ? t.left : 0)} → ${tolText(t ? t.left-over : 0)}.` : "."}`);
     }
+    // Decision 352: a timer that ends this press takes its Condition off.
+    r.chrome.timers.filter(x=>x.ends).forEach(x=>lines.push(`${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`));
     if (lines.length) h+=`<div class="hitresult">${lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
     r.running.forEach(x=>{ h+= x.payable
@@ -1581,6 +1619,12 @@ function resetPanelHtml(ch, st){
       P.atZero.freePassHeld?" "+esc(P.atZero.freePass.text):""}</p>${actPassFail(st,"atZero")}</div>`;
     if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${esc(P.dyingCheck.check)}${checkStatHtml(ch, "whileDying", "resetStat")}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
+    // Decisions 351 and 352: past zero (or on Aux) the bill's Exhaustion is a BOD check, marked here; a fail on Aux is a System Failure.
+    if (P.chromeCheck){
+      const c=P.chromeCheck;
+      h+=`<div class="hitcheck bad" data-chromecheckrow><b>${c.onAux ? "On Aux" : "Past zero"}</b> · BOD Essence Check, TN 8, TH ${c.th}${c.onAux ? ". A fail is a System Failure." : ""}${actPassFail(st,"chromeCheck")}</div>`;
+      if (c.onAux && st.chromeCheck==="fail") h+=sysFailFieldsHtml(ch, st, false);
+    }
   }
   if (r.recovery.length) h+=`<div class="hitconds"><span>What each Condition needs to end. Your GM calls the checks:</span></div>
     <div class="hitresult">${r.recovery.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.recovery)}</p>`).join("")}</div>`;
@@ -1725,7 +1769,7 @@ function sanRestPanelHtml(ch, st){
 }
 function actPanelHtml(ch){
   const st=S.act;
-  return st.kind==="sanbreak" ? sanBreakPanelHtml(ch, st) : st.kind==="sanrest" ? sanRestPanelHtml(ch, st)
+  return st.kind==="sanbreak" ? sanBreakPanelHtml(ch, st) : st.kind==="sanrest" ? sanRestPanelHtml(ch, st) : st.kind==="sysfail" ? sysFailPanelHtml(ch, st)
        : st.kind==="reset" ? resetPanelHtml(ch, st) : st.kind==="rest" ? restPanelHtml(ch, st)
        : st.kind==="focused" ? focusedPanelHtml(ch, st) : st.kind==="nanomed" ? nanomedPanelHtml(ch, st)
        : st.kind==="wear" ? wearPanelHtml(ch, st) : "";
@@ -1908,6 +1952,12 @@ function movementLineHtml(ch){
   return h + `</p>`;
 }
 
+// The Chrome card's meta (Decision 353): TOL first, then the state, each part readable on its own.
+function chromeCardMeta(run, t){
+  const tol = t ? `TOL ${tolText(t.left)}/${t.max}` : "";
+  const state = run.aux ? "On Aux" : t && t.left<=0 ? "Exhausted" : run.over ? `${run.over} over` : "";
+  return [tol, state].filter(Boolean).join(" · ");
+}
 // The round's draw against what TOL can carry (Decision 349): a pip for each point of capacity, filled by the draw, then a ceiling marker
 // and a hatched pip for each point over. Past 30 pips it is a continuous fill with the same marker. The hatch is a pattern, so it
 // reads without its colour, and the words are on the bar for a screen reader.
@@ -1924,16 +1974,50 @@ function chromeBarHtml(run){
 }
 const chromeUsedText = n => n===1 ? "used once" : n===2 ? "used twice" : `used ${n} times`;
 // What a part says it costs: its Energy a round or a use, doubled while it integrates.
+const roundsText = n => `${n} round${n===1 ? "" : "s"}`;
+// What a part a timer holds offline says: "Standby, 2 rounds" or "Offline: DeSynced (Arm, left), 2 rounds" (Decision 352).
+const offlineText = o => o.why==="Standby" ? `Standby, ${roundsText(o.rounds)}` : `Offline: ${o.why}, ${roundsText(o.rounds)}`;
 function chromePartHtml(run, p){
-  const dis = run.locked ? "" : ` disabled title="${esc("Chrome runs once the character is locked.")}"`;
+  const off = p.offline && !p.on;
+  const dis = !run.locked ? ` disabled title="${esc("Chrome runs once the character is locked.")}"`
+    : off ? ` disabled title="${esc(`${p.name} is offline: ${p.offline.why}, ${roundsText(p.offline.rounds)}.`)}"` : "";
+  const offLine = p.offline ? `<br><span data-chromeoffline>${esc(offlineText(p.offline))}</span>` : "";
   if (p.draws==="use"){
-    return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}</span>
+    return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}${offLine}</span>
       <button type="button" class="btn sm" data-chromeuse="${esc(p.rid)}" aria-label="Use ${esc(p.name)}"${dis}>Use</button></div>`;
   }
   const word = p.on ? "off" : "on";
-  return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a round"}${p.carried ? `<br>On from last round. Switching it off now costs nothing.` : ""}</span>
+  return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a round"}${p.carried ? `<br>On from last round. Switching it off now costs nothing.` : ""}${offLine}</span>
     <button type="button" class="btn sm" data-chromesw="${esc(p.rid)}|${word}" aria-label="Switch ${word} ${esc(p.name)}"${dis}>Switch ${word}</button></div>`;
 }
+// The NCI's block in Chrome's popover (Decision 353): EMS left, a pulse and EMS +1, half strength while it integrates, the Firewall's check named
+// with its dice, and the System Failure check on its own.
+function chromeNciHtml(run){
+  const n = run.nci;
+  if (!n) return "";
+  const dice = `${n.firewall} ${n.firewall===1 ? "die" : "dice"}`;
+  return `<div class="chrome-nci" data-chromenci><p class="sub" data-chromeems>EMS ${n.emsLeft} / ${n.ems}</p>
+    <div class="trk-actions"><button type="button" class="btn sm" data-empulse>Hit by an EM pulse</button><button type="button" class="btn sm" data-emsplus${n.emsLeft>=n.ems ? " disabled" : ""}>EMS +1</button></div>` +
+    (n.half ? `<p class="sub" data-chromehalf>Half strength while it integrates</p>` : "") +
+    `<p class="sub" data-chromefirewall>Firewall ${n.firewall}: a Hijack is an Opposed Essence Check (TN 8), your ${dice} against the attacker's pool.</p>
+    <div class="trk-actions"><button type="button" class="btn sm" data-sysfailopen>System Failure check</button></div></div>`;
+}
+// What a System Failure put on a count, each with what it does and how long is left; a Limb DeSync clears early with its TECH Essence Check (Decision 352).
+function chromeTimersHtml(run){
+  if (!run.timers.length) return "";
+  return `<div class="chrome-timers" data-chrometimers>` + run.timers.map(t=>
+    `<div class="run-row" data-chrometimer="${t.index}"><span class="sub"><b>${esc(t.name)}</b>: ${esc(t.effect)}${t.where ? ` · ${esc(t.where)}` : ""} · ${roundsText(t.rounds)} left</span>` +
+    (t.early ? `<button type="button" class="btn sm" data-clearearly="${t.index}" aria-label="Cleared early: TECH Essence Check passed">Cleared early</button>` : "") + `</div>`).join("") + `</div>`;
+}
+// TOL's controls, one helper for both popovers that hold them (Decision 353): Gain Exhaustion and Rest 1 hour, Cast a spell (or why it can't)
+// for a character who keeps a Grimoire, and Ask your patron. Chrome's popover holds the same block, read from the same readers.
+function tolBlockHtml(ch){
+  const cs=Engine.casting(ch);
+  return `<div class="trk-row">${tolControlHtml(ch)}</div>` +
+    (cs ? (cs.can ? `<div class="trk-actions"><button class="btn sm primary" data-popcast>Cast a spell</button></div>` : `<p class="sub why" data-castwhy>${esc(cs.why)}</p>`) : "") +
+    (askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : "");
+}
+const tolLinkHtml = p => `<div class="trk-actions"><button class="btn sm" data-popgo="trackers">${esc(p.title)} on Trackers</button></div>`;
 // W2/W3: what each vital's popover holds. The same five on the vitals bar
 // and on Main's cards, plus SFR on Main's card only (Decision 225); `null`
 // when the key isn't one (the popover closes).
@@ -1966,27 +2050,31 @@ function vitalPopover(ch, key){
         `<div class="trk-row">${trkControlHtml(p.id, p.title, p.counts==="down")}</div>` +
         (line ? `<p class="sub sfr-round" data-sfrround>${esc(line)}</p>` : "") + runHtml +
         (turn && turn.spent ? `<div class="trk-actions"><button class="btn sm" data-popreset>Turn Reset</button></div>` : "") }; }
-  // Decision 349: Chrome's popover, from Main's card only (CHQ58): the round's draw, each part to switch or use, and Turn Reset.
+  // Decisions 349, 353: Chrome's popover, from Main's card only (CHQ58): the round's draw, each part to switch or use, and Turn Reset.
   if (key==="chrome"){ const run=Engine.chromeRun(ch);
     if (!run.show) return null;
-    const bill=Engine.chromeBill(ch), hist=run.history;
+    const bill=Engine.chromeBill(ch), hist=run.history, t=Engine.tolLeft(ch), tp=t && Engine.archPanels(ch).find(x=>x.id===t.panelId);
+    const ck=run.check;
+    const checkLine = ck ? `<p class="sub" data-chromecheck>At Turn Reset: ${run.over} Exhaustion and a BOD check, TH ${ck.th}${ck.onAux ? ". A fail is a System Failure." : ""}</p>` : "";
+    const auxLine = run.aux ? `<p class="sub" data-chromeaux>On Aux (${run.auxValue}). Back on TOL when rest brings it to ${run.auxValue}.</p>` : "";
     return { title:"Chrome",
-      html: now(`Draw ${run.draw} / ${run.capacity}`, run.over ? "bad" : "", run.over ? `${run.over} Exhaustion at Turn Reset` : "") +
+      html: now(`Draw ${run.draw} / ${run.capacity}`, run.over ? "bad" : "", run.over ? `${run.over} Exhaustion at Turn Reset` : "") + auxLine + checkLine +
         chromeBarHtml(run) +
+        (t ? `<p class="sub chrome-tol" data-chrometol>TOL ${tolText(t.left)} / ${t.max}${t.left<=0 ? " · Exhausted" : ""}</p>` : "") + tolBlockHtml(ch) + (tp ? tolLinkHtml(tp) : "") +
         `<div class="pop-runs" data-popchrome>${run.parts.map(p=>chromePartHtml(run, p)).join("")}</div>` +
+        chromeTimersHtml(run) + chromeNciHtml(run) +
         run.reminders.map(r=>`<p class="sub chrome-note"><b>${esc(r.name)}</b> · ${esc(r.text)}</p>`).join("") +
         (hist.length ? `<div class="chrome-hist" data-chromehist><span class="sub">Last rounds</span>${hist.map(x=>`<p class="sub">Drew ${x.draw} of ${x.capacity}${x.exhaustion ? `: ${x.exhaustion} Exhaustion` : ""}</p>`).join("")}</div>` : "") +
-        `<div class="trk-actions">${bill.draw>0 || bill.clears ? `<button class="btn sm" data-popreset>Turn Reset</button>` : ""}<button class="btn sm" data-popgo="loadout">Cybernetics on Loadout</button></div>` }; }
-  // AE3 (Decision 340): TOL's popover, from Main's card or the strip's pill. Cast a spell is for a character who keeps a Grimoire;
+        waitingLinesHtml(ch, "trackers") +
+        (run.aux ? `<p class="sub chrome-note" data-chromeauxnote>Exhaustion from anything else is a BOD check too: your GM calls it.</p>` : "") +
+        `<div class="trk-actions">${bill.draw>0 || bill.clears || run.timers.length ? `<button class="btn sm" data-popreset>Turn Reset</button>` : ""}<button class="btn sm" data-popgo="loadout">Cybernetics on Loadout</button></div>` }; }
+  // AE3 (Decisions 340, 353): TOL's popover, from Main's card or the strip's pill. Cast a spell is for a character who keeps a Grimoire;
   // while Exhausted the reason stands in its place, on the page.
-  if (key==="tol"){ const t=Engine.tolLeft(ch), cs=Engine.casting(ch), p=t && Engine.archPanels(ch).find(x=>x.id===t.panelId);
+  if (key==="tol"){ const t=Engine.tolLeft(ch), p=t && Engine.archPanels(ch).find(x=>x.id===t.panelId);
     if (!t || !p) return null;
     return { title:"TOL",
       html: now(`${tolText(t.left)} / ${t.max}`, t.left<=0 ? "bad" : "", t.left<=0 ? "Exhausted" : "") +
-        `<div class="trk-row">${tolControlHtml(ch)}</div>` +
-        (cs ? (cs.can ? `<div class="trk-actions"><button class="btn sm primary" data-popcast>Cast a spell</button></div>` : `<p class="sub why" data-castwhy>${esc(cs.why)}</p>`) : "") +
-        (askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : "") + waitingLinesHtml(ch, "trackers") +
-        `<div class="trk-actions"><button class="btn sm" data-popgo="trackers">${esc(p.title)} on Trackers</button></div>` }; }
+        tolBlockHtml(ch) + waitingLinesHtml(ch, "trackers") + tolLinkHtml(p) }; }
   if (key==="cred") return { title:"Çredits",
     html: now(`${CR} ${countHtml("cred", numText(ch.trackers.credits.current))}`, "gold", "", "cred") + `<div class="trk-row pop-cred">${creditControlsHtml()}</div>
       <button class="btn sm" data-popgo="trackers">Ledger on Trackers</button>` };
@@ -3288,6 +3376,8 @@ function cyPartHtml(r, depth, none){
     ${!isMod && r.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: ${cySessions(r.integrating)} left${r.powered ? ", double Energy" : ""} ${cyCalHtml(r.rid, r.name)}</div>` : ""}
     ${r.grantText && r.grantText.length ? `<div class="lo-sub cy-gives">${r.grantText.map(esc).join(" · ")}</div>` : ""}
     ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
+    ${r.spent ? `<div class="lo-sub cy-fried" data-cyfried><span class="chip pain">Fried</span></div>` : ""}
+    ${r.offline ? `<div class="lo-sub cy-offline" data-cyoffline><span class="chip pain">${esc(offlineText(r.offline))}</span></div>` : ""}
     ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
     ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
     ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1, none)).join("")}</div>`;
@@ -3319,6 +3409,9 @@ function cyberwareHtml(ch){
   if (!none) can.push(`<button class="btn sm" data-cy-add>Add your own part</button>`);
   if (issued.length) can.push(`<button class="btn sm primary" data-cy-issued>Install your Interpreter's NCI</button>`);
   if (can.length) h += `<div class="lo-add">${can.join("")}</div>`;
+  // Decision 353: with no working NCI a pulse fries every unused single-use part; mechanical chrome ignores it.
+  if (!Engine.chromeRun(ch).show && v.rows.some(r=>r.singleUse && !r.spent && !r.missing))
+    h += `<div class="lo-add" data-cypulserow><button type="button" class="btn sm" data-cypulse>Hit by an EM pulse</button><span class="sub">Mechanical chrome ignores it. Unused single-use parts are fried.</span></div>`;
   return h + `</div>`;
 }
 const cyOpt = (value, label, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(label)}</option>`;
@@ -3476,6 +3569,13 @@ function bindCyberware(main, ch){
     if (!dry.ok){ notice(dry.why); return; }
     commit("cyberware", `${dry.name} calibrated`, ()=>{ Engine.calibrateCyberware(ch, rid); });
     takeFocus(document.querySelector(`#main ${attrSel("data-cy-cal", rid)}`) || document.querySelector(`#main ${attrSel("data-cy-edit", rid)}`) || document.querySelector("#main [data-cy-class]"));
+  });
+  main.querySelectorAll("[data-cypulse]").forEach(b=>b.onclick = ()=>{
+    const dry = Engine.emPulse(clone(ch));
+    if (!dry.ok || !dry.fried){ notice(dry.why || "Nothing here answers a pulse."); return; }
+    commit("cyberware", `EM pulse: ${andList(dry.names)} fried`, ()=>{ Engine.emPulse(ch); });
+    const sect = document.querySelector("#main [data-cysect]");
+    takeFocus(sect && sect.previousElementSibling);
   });
   main.querySelectorAll("[data-cy-issued]").forEach(b=>b.onclick = ()=>{
     const dry = Engine.installIssued(clone(ch));
@@ -4068,7 +4168,7 @@ function pCyberwarePage(ch){
   const add = (r, depth) => {
     const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
     rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}`,
-      notes:[r.dead ? "Needs an NCI to run" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
+      notes:[r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
     (r.mods||[]).forEach(m=>add(m, depth+1));
   };
   for (const g of v.byLocation) for (const r of g.rows) add(r, 0);
@@ -5042,7 +5142,7 @@ function castLiveSel(st){
   const c = [st.returnTo, st.pick!=null && !(l && l.custom) ? `[data-castopen="${st.pick}"]:not(:disabled)` : "",
     st.pick!=null && l && l.custom ? `[data-castopen="${st.pick}"]:not(:disabled)` : "",
     st.pick!=null && l && l.custom ? `[data-spelledit="${st.pick}"]` : "", st.pick!=null && !(l && l.custom) ? `[data-spellcard="${st.pick}"]` : "",
-    `[data-vpop="tol"]`, `[data-castopen]:not(:disabled)`].filter(Boolean);
+    `[data-vpop="tol"]`, `[data-vpop="chrome"]`, `[data-castopen]:not(:disabled)`].filter(Boolean);
   return c.find(x=>document.querySelector(x)) || "";
 }
 function openCast(o){
@@ -5123,9 +5223,9 @@ function bindVitalControls(root){
   const num = el => el && el.value!=="" ? Number(el.value) : null;
   // Decision 343: Ask your patron opens the interventions; Used clears a waiting one. Neither is ever drawn for a seat.
   root.querySelectorAll("[data-askpatron]").forEach(b=>b.onclick=()=>{
-    const pop = !!b.closest(".pop-body");
+    const pop = !!b.closest(".pop-body"), card = pop && popState ? popState.key : "tol";    // the card whose popover it was opened from (Decision 353)
     if (pop) closePopover(false);
-    openAskPatron({ returnTo: pop ? `[data-vpop="tol"]` : "[data-askpatron]" });
+    openAskPatron({ returnTo: pop ? `[data-vpop="${card}"]` : "[data-askpatron]" });
   });
   root.querySelectorAll("[data-ivused]").forEach(b=>b.onclick=()=>{
     const id = b.dataset.ivused, dry = Engine.useIntervention(clone(ch), id);
@@ -5284,7 +5384,7 @@ function bindVitalControls(root){
     setTrkAmount(pid, 1);
     if (f) f.value = "1";
     const home = b.closest(".pop-body") ? popEl() : document.getElementById("main");
-    commit("tracker", gain ? `Gained ${dry.moved} Exhaustion` : `Rested ${hoursText(dry.hours)}`, ()=>{ if (gain) Engine.gainExhaustion(ch, amt); else Engine.restHours(ch, hours); });
+    commit("tracker", gain ? `Gained ${dry.moved} Exhaustion` : `Rested ${hoursText(dry.hours)}${dry.ems ? `, EMS +${dry.ems}` : ""}${dry.auxOff ? ", off Aux" : ""}`, ()=>{ if (gain) Engine.gainExhaustion(ch, amt); else Engine.restHours(ch, hours); });
     const next = home && (home.querySelector(attrSel(gain ? "data-tolgain" : "data-tolrest", pid)));
     if (next) takeFocus(next.disabled ? home.querySelector(attrSel("data-tolgain", pid)) : next);
   };
@@ -5329,6 +5429,37 @@ function bindVitalControls(root){
     commit("chrome", `${dry.name} used`, ()=>{ Engine.chromeUse(ch, rid); });
     const next=popEl() && popEl().querySelector(attrSel("data-chromeuse", rid));
     if (next) takeFocus(next);
+  });
+
+  // Decisions 352 and 353: the System Failure panel, opened from Chrome's popover or by a pulse at 0 EMS; Hit by an EM pulse and EMS +1 are
+  // one commit each. A pulse with no EMS left writes nothing: it opens the panel with the pulse's shielding. Cleared early takes a DeSync off.
+  const openSysFail = pulse => {
+    closePopover(false); S.hit=null; S.act=Object.assign(newActForm("sysfail"), { owner:S.ch, pulse:!!pulse });
+    S.section=normSection("trackers"); scrollPageTop(); update();
+    takeFocus(document.querySelector('#main [data-sfhead]'));
+  };
+  root.querySelectorAll("[data-sysfailopen]").forEach(b=>b.onclick=()=>openSysFail(false));
+  root.querySelectorAll("[data-empulse]").forEach(b=>b.onclick=()=>{
+    const dry=Engine.emPulse(clone(ch));
+    if (!dry.ok){ notice(dry.why); return; }
+    if (dry.failure){ openSysFail(true); return; }
+    const was=Engine.chromeRun(ch).nci.emsLeft;
+    commit("chrome", `EM pulse: EMS ${was} → ${dry.emsLeft}`, ()=>{ Engine.emPulse(ch); });
+    takeFocus(popEl() && popEl().querySelector("[data-empulse]"));
+  });
+  root.querySelectorAll("[data-emsplus]").forEach(b=>b.onclick=()=>{
+    const dry=Engine.emsRestore(clone(ch), 1);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("chrome", "EMS +1", ()=>{ Engine.emsRestore(ch, 1); });
+    const pop=popEl(), next=pop && pop.querySelector("[data-emsplus]:not(:disabled)");
+    takeFocus(next || (pop && pop.querySelector("[data-empulse]")));
+  });
+  root.querySelectorAll("[data-clearearly]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.clearearly), dry=Engine.clearTimer(clone(ch), i);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("chrome", `${dry.name} cleared early`, ()=>{ Engine.clearTimer(ch, i); });
+    const pop=popEl();
+    takeFocus(pop && (pop.querySelector("[data-popreset]") || pop.querySelector("[data-chromesw],[data-chromeuse]")));
   });
 
   // Decision 268: Vitality Surge. The picker only redraws the button's words; the press is one commit (damage and SFR together).
@@ -5509,11 +5640,21 @@ function bindSheet(){
       if (!r.ok){ notice(r.why); return; }
       if (r.prompts.atZero && !st.atZero){ notice("Mark the check at zero as passed or failed first."); return; }
       if (r.prompts.dyingCheck && !st.dyingCheck){ notice("Mark the Dying check as passed or failed first."); return; }
+      if (r.prompts.chromeCheck && !st.chromeCheck){ notice("Mark the BOD check as passed or failed first."); return; }
+      const sfDue = !!(r.chrome.check && r.chrome.check.sysFail && st.chromeCheck==="fail");
+      if (sfDue && !(input.sysFail && Engine.systemFailure(clone(ch), input.sysFail, { noDamage:true }).ok)){ notice("Finish the System Failure check first."); return; }
+      const ckBits = [], ck = r.chrome.check;
+      if (ck && st.chromeCheck){
+        ckBits.push(`BOD check ${st.chromeCheck==="pass" ? "passed" : "failed"} (TH ${ck.th})`);
+        if (st.chromeCheck==="fail" && !ck.onAux) ckBits.push("on Aux");
+        if (sfDue){ const row = input.sysFail.held ? null : D.cyberwareRules.systemFailure.rows.find(x=>x.id===input.sysFail.row); ckBits.push(`System Failure: ${row ? row.name : "held"}`); }
+      }
+      r.chrome.timers.filter(x=>x.ends).forEach(x=>ckBits.push(`${x.name} ended`));
       const marks = r.marks + (r.prompts.dyingCheck && st.dyingCheck==="fail" ? 1 : 0);
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
-      const bits=[r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome)].filter(Boolean);
+      const bits=[r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
       S.act=null;
-      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, stop:input.stop }); });
+      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); });
     } else if (st.kind==="rest" || st.kind==="focused" || st.kind==="nanomed"){
       const r=Engine.heal(clone(ch), input);
       if (!r.ok){ notice(r.why); return; }
@@ -5539,6 +5680,13 @@ function bindSheet(){
       S.act=null;
       commit("san", sanBreakWords(ch, r, sev), ()=>{ Engine.sanBreak(ch, bi); });
       focusSanButton("sanbreak");
+    } else if (st.kind==="sysfail"){
+      // Decision 352: Held writes nothing but says so; a Break lands its row. One commit, so one Undo; focus goes back to Main's Chrome card.
+      const pick=sysFailPick(st), dry=pick ? Engine.systemFailure(clone(ch), pick) : { ok:false, why:"Mark Held, or the row it broke on." };
+      if (!dry.ok){ notice(dry.why); return; }
+      S.act=null; S.section=normSection("main");
+      commit("chrome", dry.held ? "System Failure: held" : `System Failure: ${dry.row.name}`, ()=>{ Engine.systemFailure(ch, pick); });
+      takeFocus(document.querySelector('#main [data-vpop="chrome"]'));
     } else if (st.kind==="sanrest"){
       const { rec, vr, n }=sanRestInput(ch, st);
       if (!(n>0)){ notice(rec.lost>0 ? "Say how many days." : "No SAN is lost."); return; }
@@ -5726,9 +5874,9 @@ function bindSheet(){
     };
     // The Milestone Point may be the one a training waits for: logging lands it in the same commit (Decision 230).
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
-    // Decision 349: it also switches chrome off and counts Integration down, and the log says which.
+    // Decisions 349, 352: it also switches chrome off and counts Integration down, and the log says which.
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
-    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`].filter(Boolean);
+    const timers = andList(dry.timersEnded || []), said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`].filter(Boolean);
     commit("session", `Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });

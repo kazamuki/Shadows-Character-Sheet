@@ -4110,3 +4110,38 @@ test("CH3 20: Overdraw, Integration and Energy Capacity are Vocab words, quoted 
   // The Downtime sentence is the one Calibrated in Downtime records.
   assert.match(D.gameTerms.find(r => r.id === "integration").description, /Spending Downtime calibrating the hardware/);
 });
+
+// ── CH4 (Decisions 351 to 353): the System Failure table and the Lexicon's words ──
+test("CH4 17: the System Failure table is 0470's, row for row, with no gap or overlap", () => {
+  const md = crb("0470_Cybernetics.md").replace(/\r/g, "");
+  const book = crbTableAfter(md, "### System Failure Table").map(r => r.map(c => flat(c.replace(/\*/g, ""))));
+  const rows = D.cyberwareRules.systemFailure.rows;
+  assert.equal(book.length, 8);
+  assert.equal(rows.length, 8);
+  rows.forEach((r, i) => {
+    const [roll, name, effect] = book[i];
+    const [min, max] = roll.replace(/%/g, "").split("–").map(x => Number(x.trim()));
+    assert.deepEqual([r.min, r.max, flat(r.name), flat(r.effect)], [min, max, name, effect], `row ${i + 1}: ${r.name}`);
+  });
+  let next = 1;
+  for (const r of rows) { assert.equal(r.min, next, `${r.id} starts where the last ended`); next = r.max + 1; }
+  assert.equal(next, 101);
+  assert.equal(new Set(rows.map(r => r.id)).size, rows.length);
+  for (const r of rows) assert.ok(!(("rounds" in r) && ("roundsDie" in r)), `${r.id}: rounds and roundsDie are exclusive`);
+  assert.doesNotMatch(JSON.stringify(rows), /…|\.\.\./, "no row carries an ellipsis");
+});
+
+test("CH4 18: the Lexicon's words are in Vocab, with no forms", () => {
+  const ids = ["auxiliary-power", "system-failure", "standby", "fragmentation", "electromagnetic-sheath", "firewall", "neurostatic-buffer"];
+  const md = crb("0470_Cybernetics.md").replace(/\r/g, "").replace(/\*/g, "");
+  for (const id of ids) {
+    const t = D.gameTerms.find(x => x.id === id);
+    assert.ok(t, id);
+    assert.ok(/^0470 Cybernetics, Lexicon$/.test(t.bookSource), id);
+    assert.equal("forms" in t, false, `${id} carries forms`);
+    assert.ok(md.split("\n").some(l => l.endsWith(t.description)), `${id}: the description is a whole Lexicon line`);
+  }
+  assert.equal(new Set(D.gameTerms.map(x => x.id)).size, D.gameTerms.length);
+  const titles = Engine.words(null).map(w => w.title || w.term || "");
+  for (const id of ids) assert.ok(JSON.stringify(Engine.words(null)).includes(D.gameTerms.find(x => x.id === id).title), `${id} is in Vocab`);
+});

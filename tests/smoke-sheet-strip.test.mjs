@@ -274,9 +274,11 @@ test("CH2a: an NCI holder works TOL on the card, the pill, the popover and Track
   const tol = Engine.derived(ch).TOL;
   Engine.gainExhaustion(ch, 1);
   const app = openSheet(ch, "main", { width: 1000 });
-  assert.equal(app.$('#main .cond[data-vpop="tol"] .big').textContent, `${tol - 1}/${tol}`, "Main's card");
+  // CH4 (Decision 353): a character who runs chrome has Chrome's card on Main, not TOL's; it names TOL as its meta.
+  assert.equal(app.$('#main .cond[data-vpop="tol"]'), null, "no TOL card beside Chrome's");
+  assert.match(app.$('#main .cond[data-vpop="chrome"]').textContent, new RegExp(`TOL ${tol - 1}/${tol}`), "Main's Chrome card names TOL");
   assert.equal(app.$(`${STRIP} .vpill.tol .vv`).textContent, `${tol - 1}`, "the strip's pill");
-  app.click('#main [data-vpop="tol"]');
+  app.click(`${STRIP} [data-vpop="tol"]`);
   const pop = app.$("#vpop");
   assert.ok(pop.querySelector("[data-tolgain]") && pop.querySelector("[data-tolrest]"), "Gain Exhaustion and Rest");
   assert.equal(pop.querySelector("[data-popcast]"), null, "no Cast a spell without a Grimoire");
