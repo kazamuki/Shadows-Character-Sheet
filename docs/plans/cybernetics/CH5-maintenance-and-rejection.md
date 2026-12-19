@@ -10,7 +10,8 @@ builds:
 - the Rejected mark on a part;
 - Cyber Psion skipping both.
 
-**Status:** **Not yet approved.** Drafted 2026-12-19 by Claude (Opus), CH2b's reviewer, from `main` with PR #491 merged.
+**Status:** **Approved by Ken 2026-12-19**, in the conductor session ("Approve it, all defaults"): CHQ89–CHQ98 all
+Default. Drafted 2026-12-19 by Claude (Opus), CH2b's reviewer, from `main` with PR #491 merged.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. CH6 waits on Ken's catalog.
 **Tier:** Rule or shape, with a **character schema bump**:
