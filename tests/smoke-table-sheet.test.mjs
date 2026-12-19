@@ -638,3 +638,23 @@ test("AE6: the seat sheet never draws the builder", () => {
   assert.doesNotMatch(body.textContent, /Suggest TN and TH/);
   assert.deepEqual(app.errors, []);
 });
+
+test("CH3: a seat's Chrome card draws, is inert, and writes nothing (Decision 256)", () => {
+  const ch = lockedCharacter();
+  ch.identity.name = "Wired"; ch.identity.archetype = "professional"; ch.meta.id = "TAG-EEEE-EEEE-EEEE";
+  ch.stats.INT.base = 7; ch.stats.BOD.base = 8; ch.stats.COOL.base = 7;
+  assert.ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok);
+  const b = Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 });
+  assert.ok(b.ok);
+  const app = open([ch]);
+  openSheet(app, "TAG-EEEE-EEEE-EEEE");
+  const card = app.$('[data-rosheet] [data-vpop="chrome"]');
+  assert.ok(card, "the seat's Main draws the Chrome card");
+  assert.match(card.textContent.replace(/\s+/g, " "), /Chrome\s*0\s*\/5/);
+  assert.equal(card.disabled, true, "a seat's card is inert, as SFR's is");
+  const before = tableJson(app);
+  card.click();
+  assert.equal(app.$("#vpop"), null, "nothing opens");
+  assert.equal(tableJson(app), before, "nothing was written");
+  assert.deepEqual(app.errors, []);
+});

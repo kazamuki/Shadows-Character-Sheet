@@ -4094,3 +4094,19 @@ test("AE6: the Lightning Line comes out at its book tiers (0480)", () => {
     assert.equal(r.capped, id === "focused-lightning", `${id}: capped`);
   }
 });
+
+// ── CH3 (Decision 349): Help knows chrome ─────────────────────────────
+test("CH3 20: Overdraw, Integration and Energy Capacity are Vocab words, quoted from 0470, with no forms", () => {
+  for (const [id, title] of [["overdraw", "Overdraw"], ["integration", "Integration"], ["energy-capacity", "Energy Capacity"]]) {
+    const row = D.gameTerms.find(r => r.id === id);
+    assert.ok(row, id);
+    assert.equal(row.title, title);
+    assert.match(row.bookSource, /^0470 /);
+    assert.equal("forms" in row, false, `${id} carries forms, so a sentence on the sheet would change`);
+    assert.ok(row.description.length > 40);
+  }
+  const titles = Engine.words(null).map(w => w.title);
+  for (const t of ["Overdraw", "Integration", "Energy Capacity"]) assert.ok(titles.includes(t), t);
+  // The Downtime sentence is the one Calibrated in Downtime records.
+  assert.match(D.gameTerms.find(r => r.id === "integration").description, /Spending Downtime calibrating the hardware/);
+});

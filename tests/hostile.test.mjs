@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.41");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.42");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.41");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.42");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2100,4 +2100,55 @@ test("CH2a: an NCI whose class the rules don't list plays as absent: no TOL trac
   assert.equal(Engine.archPanels(m).some(p => p.tol === true), false);
   const blade = Engine.cyberware(m).byLocation.flatMap(g => g.rows).find(r => r.name === "Arm blade");
   assert.ok(blade && blade.powered === true && blade.dead === "Needs an NCI to run.", "a powered part reads dead without a working NCI");
+});
+
+test("CH3: a hostile trackers.chrome comes out of migrate() safe (Decision 349)", () => {
+  const rows = () => [{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-ii" },
+    { rid: "CY-BOOSTER1", custom: true, category: "implant", name: "Booster", location: "torso", energy: 3 },
+    { rid: "CY-LAZCANN1", custom: true, category: "mod", name: "Laz", frame: "CY-FRAME001", modSlots: 1, energy: 2, draws: "use" },
+    { rid: "CY-FRAME001", custom: true, category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }];
+  const junk = JSON.parse('{"on":["CY-XXXXXXXX",5,"CY-BOOSTER1","CY-BOOSTER1","CY-LAZCANN1","CY-NNNNNNNN"],"billed":"x","uses":{"__proto__":1,"CY-LAZCANN1":500,"CY-BOOSTER1":2},"acted":"yes"}');
+  const ch = hostileCharacter({ archetype: "professional" }); ch.cyberware = rows(); ch.trackers.chrome = junk;
+  const m = Engine.migrate(ch);
+  same(m.trackers.chrome, { on: ["CY-BOOSTER1"], billed: ["CY-BOOSTER1"], uses: { "CY-LAZCANN1": 99 } });
+  assert.equal(Object.prototype.polluted, undefined);
+  same(Engine.migrate(JSON.parse(JSON.stringify(m))).trackers.chrome, m.trackers.chrome, "migrating twice changes nothing");
+  // Another character's part, a number for the whole tracker, and a character with no NCI.
+  for (const bad of [7, "x", null, [], { on: "CY-BOOSTER1" }, { uses: [1, 2] }]) {
+    const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows(); c.trackers.chrome = bad;
+    const out = Engine.migrate(c).trackers.chrome;
+    same(Object.keys(out), ["on", "billed", "uses"], JSON.stringify(bad));
+    same(out.on, []);
+  }
+  const stranger = hostileCharacter({ archetype: "professional" }); stranger.cyberware = rows(); stranger.trackers.chrome = { on: ["CY-OTHER001"], billed: ["CY-OTHER001"], uses: { "CY-OTHER001": 3 } };
+  same(Engine.migrate(stranger).trackers.chrome, { on: [], billed: [], uses: {} }, "a part of another character's is dropped");
+  const none = hostileCharacter({ archetype: "professional" }); none.cyberware = rows().slice(1); none.trackers.chrome = JSON.parse(JSON.stringify(junk));
+  const nm = Engine.migrate(none);
+  assert.equal(Engine.chromeRun(nm).show, false);
+  assert.doesNotThrow(() => { Engine.chromeBill(nm); Engine.chromeGrants(nm); Engine.resolveReset(nm, {}); Engine.logSession(nm, {}); });
+});
+
+test("CH3: hostile grants come out of migrate() safe, the part kept (Decision 350)", () => {
+  const ok = n => ({ type: "checkMod", skills: ["awareness"], amount: n });
+  const grants = ["x", { type: "stat", stat: "XYZ", plus: 2 }, { type: "stat", stat: "BOD", plus: 40 }, { type: "checkMod", skills: ["nope"], amount: 2 }, { type: "kicker" }, null,
+    ok(1), ok(2), ok(3), ok(4), ok(5), ok(6), ok(7)];
+  for (const archetype of ["professional", "arcanist"]) {
+    const ch = hostileCharacter({ archetype });
+    ch.cyberware = [{ rid: "CY-PART0001", custom: true, category: "implant", name: "Lace", location: "torso", grants }];
+    const out = Engine.migrate(ch).cyberware[0];
+    assert.equal(out.name, "Lace", `${archetype}: the part is kept`);
+    same(out.grants, [{ type: "stat", stat: "BOD", plus: 10 }, ok(1), ok(2), ok(3), ok(4), ok(5)], archetype);
+  }
+  for (const bad of ["x", 5, { a: 1 }, null, true]) {
+    const ch = hostileCharacter({ archetype: "professional" });
+    ch.cyberware = [{ rid: "CY-PART0001", custom: true, category: "implant", name: "Lace", location: "torso", grants: bad }];
+    assert.equal("grants" in Engine.migrate(ch).cyberware[0], false, JSON.stringify(bad));
+  }
+  // Skills: junk ids dropped, at most three kept; a catalog row and the NCI keep none.
+  const ch = hostileCharacter({ archetype: "professional" });
+  ch.cyberware = [{ rid: "CY-PART0001", custom: true, category: "implant", name: "Lace", location: "torso", grants: [{ type: "checkMod", skills: ["awareness", "awareness", "investigation", 4, "stealth", "athletics"], amount: 2.9 }] },
+    { rid: "CY-NCI00001", custom: true, category: "nci", class: "class-i", grants: [ok(1)] }, { id: "catalog", grants: [ok(1)] }];
+  const m = Engine.migrate(ch).cyberware;
+  same(m[0].grants, [{ type: "checkMod", skills: ["awareness", "investigation", "stealth"], amount: 2 }]);
+  assert.equal("grants" in m[1], false); assert.equal("grants" in m[2], false);
 });

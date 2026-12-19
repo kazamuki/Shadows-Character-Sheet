@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.41";
+  const SCHEMA_VERSION = "0.42";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -136,6 +136,9 @@ const Engine = (() => {
                  crank:{rep:0, ledger:[]},     // schema 0.17 (Decision 169); the tier is derived, never stored
                  heldSpells:[],                // schema 0.26 (Decision 224): ids of the Concentration spells being held
                  interventions:[],             // schema 0.40 (Decision 343): { id } of each Cosmic Intervention whose effect waits (Nudge's +3), until the player marks it used
+                 // Schema 0.42 (Decision 349): the round's chrome. `on` is the sustained parts switched on, `billed` the ones the round bills however they end it,
+                 // `uses` the per-use parts' uses. The free window and the draw are read from these, never stored.
+                 chrome:{ on:[], billed:[], uses:{} },
                  running:[],                   // schema 0.33 (Decision 266): { id, used? } of each power the player has started; schema 0.34 (Decision 267): `used` is what Null Field has absorbed
                  adjustments:[],               // manual adjustments ledger
                  panel:{} },                   // generic archetype tracker panels
@@ -763,13 +766,15 @@ const Engine = (() => {
     return out;
   }
   // The stats as played: the stored values plus whatever the form the
-  // character is in adds (Werewolf form's +2 REF, +2 MOB, +4 BOD). Skills,
-  // Health Levels and weapon damage read this. `form` is what the form added.
+  // character is in adds (Werewolf form's +2 REF, +2 MOB, +4 BOD) and whatever the chrome that is working adds (Decision 350).
+  // Skills, Health Levels and weapon damage read this. `form` is what the form added, `chrome` what the chrome did.
   function statTable(ch){
-    const out = baseStatTable(ch), lift = (formState(ch)||{}).stats || {};
-    for (const id of Object.keys(lift)) if (out[id]){
-      const v = out[id].value + lift[id];
-      out[id] = { value:v, mod:statMod(v), form:lift[id] };
+    const out = baseStatTable(ch), lift = (formState(ch)||{}).stats || {}, cl = chromeLift(ch);
+    for (const id of new Set([...Object.keys(lift), ...Object.keys(cl)])) if (out[id]){
+      const v = out[id].value + (lift[id]||0) + (cl[id]||0), o = { value:v, mod:statMod(v) };
+      if (id in lift) o.form = lift[id];
+      if (cl[id]) o.chrome = cl[id];
+      out[id] = o;
     }
     return out;
   }
@@ -1345,7 +1350,7 @@ const Engine = (() => {
     // A Cosmic Intervention whose effect waits (Decision 343) is a source only while it waits, and only when the chosen
     // Origin still carries it (waitingEntries). It is never one of grantSources: that would be always.
     const waiting = waitingEntries(ch).filter(w=>w.def).map(w=>({ def:w.def, rank:1, waits:true }));
-    for (const { def, rank, kind, id, waits } of [...grantSources(ch, true), ...wornGrants(ch), ...waiting]){
+    for (const { def, rank, kind, id, waits } of [...grantSources(ch, true), ...wornGrants(ch), ...waiting, ...chromeGrants(ch)]){
       if (!isPlainObj(def) || !Array.isArray(def.grants) || !(rank >= 1)) continue;
       for (const g of def.grants){
         if (!isPlainObj(g) || !TRAIT_TYPES.includes(g.type)) continue;
@@ -3537,9 +3542,11 @@ const Engine = (() => {
     });
     // a flagged rule says it is unsettled (F50, F51), only where it has damage to act on: not every round at full health
     heals.forEach(h=>{ if (h.note && h.from>0 && !notes.includes(h.note)) notes.push(h.note); });
+    // Decision 349: Turn Reset bills chrome, every part on and every use (CHQ56).
+    const chrome = chromeBill(ch);
     return { ok:true, ticks, total, before, after, dying:d.dying, marks,
-             prompts: { atZero:d.atZero, dyingCheck, concentration:d.concentration }, recovery, notes, turnSpend, running, heals, ends, final,
-             hasEffect: total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 };
+             prompts: { atZero:d.atZero, dyingCheck, concentration:d.concentration }, recovery, notes, turnSpend, running, heals, ends, final, chrome,
+             hasEffect: total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 || chrome.draw>0 || chrome.clears };
   }
   // The one writer, re-resolving from its inputs like applyHit. `choices`:
   //   { atZero: "pass"|"fail", dyingCheck: "pass"|"fail", stop: [power ids to stop rather than keep running] }
@@ -3564,7 +3571,11 @@ const Engine = (() => {
     }
     // Decision 268: Conditions an Aberration ends go last, highest index first, after anything this press added.
     r.ends.map(x=>x.index).sort((a,b)=>b-a).forEach(i=>removeCondition(ch, i));
-    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends };
+    // Decision 349: the chrome bill goes last. Overdraw is Exhaustion, through the one TOL writer, then the round clears.
+    let exhaustion = null;
+    if (r.chrome.over>0){ const g = gainExhaustion(ch, r.chrome.over); if (g.ok) exhaustion = { before:g.before, after:g.after }; }
+    chromeClear(ch);
+    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion } };
   }
 
   function luckState(ch){
@@ -4307,6 +4318,11 @@ const Engine = (() => {
   function logSession(ch, s){
     const stopped = runningPowers(ch).map(r=>r.id);   // Decision 266 (HQ3): a session ending stops every running power
     ch.trackers.running = [];
+    // Decision 349: it switches every system off and clears the round, and takes one off each Integration count. It bills nothing:
+    // Turn Reset is the only thing that bills.
+    const chromeOff = chromeStored(ch, chromeParts(ch)).on;
+    ch.trackers.chrome = { on:[], billed:[], uses:{} };
+    const integrated = integrate(ch);
     ch.sessions.push({
       id: newLogSessionId(new Set((ch.sessions||[]).map(e=>e && e.id))),
       date: s.date || localDay(),
@@ -4317,7 +4333,7 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped};
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated};
   }
 
   // ── Çredits ──────────────────────────────────────────────────────────
@@ -5371,6 +5387,43 @@ const Engine = (() => {
   const CY_RID = /^CY-[A-Za-z0-9]{8}$/;
   const cyInt = (v, min, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min; };
   const cyOpt = (v, max) => (v==null || v==="" || typeof v==="boolean" || !Number.isFinite(Number(v))) ? null : cyInt(v, 0, max);
+  // A part's bonuses (Decision 350), as stored: a stat bonus or a Skill check bonus, each from 1 to 10, up to six. A row that
+  // isn't one of the two, names a stat or Skill the rules don't hold, or has no number is dropped, never the part; a number
+  // out of range is clamped. `cyGrantsCheck` is the same rule with words, for a write.
+  const CY_GRANT_MAX = 6, CY_GRANT_SKILLS = 3;
+  const cyAmount = v => {
+    const n = typeof v==="number" ? v : (typeof v==="string" && v.trim()!=="" ? Number(v) : NaN);
+    return Number.isFinite(n) ? Math.min(10, Math.max(1, Math.floor(n))) : null;
+  };
+  const cyStatId = v => typeof v==="string" && (D().stats||[]).some(s=>s.id===v) ? v : null;
+  const cySkillIds = v => [...new Set((Array.isArray(v) ? v : []).filter(x=>typeof x==="string" && skillById(x)))];
+  function cyGrant(g){
+    if (!isPlainObj(g)) return null;
+    if (g.type==="stat"){
+      const stat = cyStatId(g.stat), plus = cyAmount(g.plus);
+      return stat && plus ? { type:"stat", stat, plus } : null;
+    }
+    if (g.type==="checkMod"){
+      const skills = cySkillIds(g.skills).slice(0, CY_GRANT_SKILLS), amount = cyAmount(g.amount);
+      return skills.length && amount ? { type:"checkMod", skills, amount } : null;
+    }
+    return null;
+  }
+  const cyGrants = raw => (Array.isArray(raw) ? raw : []).map(cyGrant).filter(Boolean).slice(0, CY_GRANT_MAX);
+  function cyGrantsCheck(raw){
+    if (raw==null) return { v:[] };
+    if (!Array.isArray(raw)) return { why:"A part's bonuses are a list." };
+    if (raw.length>CY_GRANT_MAX) return { why:`A part can give up to ${CY_GRANT_MAX} bonuses.` };
+    for (const g of raw){
+      if (!isPlainObj(g) || (g.type!=="stat" && g.type!=="checkMod")) return { why:"A bonus is a stat or a Skill's checks." };
+      if (g.type==="stat" && !cyStatId(g.stat)) return { why:"Choose which stat a bonus adds to." };
+      if (g.type==="checkMod" && !cySkillIds(g.skills).length) return { why:"Choose which Skill a bonus adds to." };
+      if (g.type==="checkMod" && cySkillIds(g.skills).length>CY_GRANT_SKILLS) return { why:`A bonus names up to ${CY_GRANT_SKILLS} Skills.` };
+      const n = g.type==="stat" ? g.plus : g.amount;
+      if (!(typeof n==="number" ? Number.isInteger(n) : typeof n==="string" && /^\d+$/.test(n.trim())) || cyAmount(n)!==Number(n)) return { why:"A bonus is a whole number from 1 to 10." };
+    }
+    return { v:cyGrants(raw) };
+  }
   const cyShop = raw => {
     if (!isPlainObj(raw)) return null;
     const s = { name:txt(raw.name).trim().slice(0, 80), chopshop:raw.chopshop===true, discount:raw.chopshop===true ? cyInt(raw.discount, 0, 100) : 0 };
@@ -5393,12 +5446,16 @@ const Engine = (() => {
     if (!name) return null;
     const inFrame = cat.inFrame===true, loc = cyLocation(r.location);
     const sided = !inFrame && !!loc && loc.sided===true;
-    return { ...base, name, location:!inFrame && loc ? loc.id : null, side:sided && (r.side==="left" || r.side==="right") ? r.side : null,
+    const row = { ...base, name, location:!inFrame && loc ? loc.id : null, side:sided && (r.side==="left" || r.side==="right") ? r.side : null,
              frame:inFrame && typeof r.frame==="string" && frames.has(r.frame) ? r.frame : null,
              energy:cyInt(r.energy, 0, 99), draws:r.draws==="use" ? "use" : "sustained",
              modSlots:inFrame ? Math.max(1, cyInt(r.modSlots, 0, 9)) : cat.givesSlots===true ? cyInt(r.modSlots, 0, 9) : 0,
              sanCost:cyOpt(r.sanCost, 20), restorative:r.restorative===true, singleUse:r.singleUse===true,
              integrating:inFrame ? 0 : base.integrating };
+    // Schema 0.42 (Decision 350): what the part gives, kept only when there is something to keep. A catalog row and the NCI keep none.
+    const grants = cyGrants(r.grants);
+    if (grants.length) row.grants = grants;
+    return row;
   }
   // The whole list: `mint` makes a row id when one is missing or taken. migrate() gives it a random one; a reader gives
   // a stable one from the row's place, so reading never changes what it reads.
@@ -5421,6 +5478,19 @@ const Engine = (() => {
   }
   const cyMintRandom = () => `CY-${randomChars(8)}`;
   const cyMintStable = (i, n) => `CY-${String(i).padStart(4, "0")}${String(n).padStart(4, "0")}`.slice(0, 11);
+  // The gate for `trackers.chrome` (migrate()): what is kept is exactly what chromeStored would read.
+  function chromeMigrate(raw, rows){
+    const src = isPlainObj(raw) ? raw : {};
+    const can = r => r.custom===true && r.category!=="nci" && r.energy>0 && !r.singleUse;
+    const sus = new Set(rows.filter(r=>can(r) && r.draws==="sustained").map(r=>r.rid)), per = new Set(rows.filter(r=>can(r) && r.draws==="use").map(r=>r.rid));
+    const list = a => [...new Set((Array.isArray(a) ? a : []).filter(x=>typeof x==="string" && sus.has(x)))];
+    const on = list(src.on);
+    let billed = list(src.billed);
+    const uses = {};
+    if (isPlainObj(src.uses)) for (const k of Object.keys(src.uses)) if (per.has(k)) uses[k] = cyInt(src.uses[k], 1, 99);
+    if (billed.length || Object.keys(uses).length) billed = [...new Set([...billed, ...on])];
+    return { on, billed, uses };
+  }
   // What a reader sees: the list as it would be stored, in order.
   const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable);
   const cyPowered = r => !!r && r.energy>0 && !r.singleUse;
@@ -5452,13 +5522,14 @@ const Engine = (() => {
       const rows = list.filter(r=>r.category!=="nci").map(r=>{
         if (r.id!==undefined) return { rid:r.rid, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
           energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, restorative:false, singleUse:false, price:null, shop:null,
-          integrating:0, issued:false, notes:r.notes, missing:true };
+          integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[] };
         const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
         const powered = cyPowered(r), side = f ? f.side : r.side;
         const out = { rid:r.rid, name:r.name, category:r.category, categoryName:cat.name, location:loc ? loc.id : null, locationName:loc ? loc.name : "", side,
           frame:r.frame, frameName:f ? f.name : "", energy:r.energy, draws:r.draws, powered, modSlots:r.modSlots,
           slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, restorative:r.restorative, singleUse:r.singleUse,
-          price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes };
+          price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes, grants:r.grants || [] };
+        out.grantText = cyGrantText(out, out.grants);
         if (powered && !works) out.dead = "Needs an NCI to run.";
         return out;
       });
@@ -5514,6 +5585,8 @@ const Engine = (() => {
     const slots = cyNum(raw.modSlots, 0, 0, 9, "Mod Slots");
     if (slots.why) return slots;
     const draws = raw.draws==="use" ? "use" : "sustained", singleUse = raw.singleUse===true;
+    const gives = cyGrantsCheck(raw.grants);
+    if (gives.why) return gives;
     let modSlots = 0;
     if (inFrame){ modSlots = slots.v; if (modSlots<1) return { why:"A Mod or Feature needs at least 1 Mod Slot." }; }
     else if (cat.givesSlots) modSlots = slots.v;
@@ -5530,7 +5603,7 @@ const Engine = (() => {
       if (modSlots>free) return { why:chromeFree(Math.max(0, free)) };
     }
     return { row:{ rid:raw.rid, custom:true, category:raw.category, name, location:loc ? loc.id : null, side, frame:frame ? frame.rid : null, energy:energy.v, draws,
-      modSlots, sanCost:san.v, restorative:raw.restorative===true, singleUse, price:price.v, shop, integrating:0, issued:false, notes } };
+      modSlots, sanCost:san.v, restorative:raw.restorative===true, singleUse, price:price.v, shop, integrating:0, issued:false, notes, grants:gives.v } };
   }
   // Integration is the engine's: 0 for a Mod or Feature (CHQ46), an unpowered part of any kind and an issued NCI; else the
   // category's window (the NCI's own) and a chopshop's extra session.
@@ -5559,7 +5632,7 @@ const Engine = (() => {
     } catch (e) { return { ok:false, why:"That part couldn't be installed." }; }
   }
   // The fields a player may change. Category and Frame can't (remove it and install another); on the NCI, `class` can.
-  const CY_EDITABLE = ["name", "location", "side", "energy", "draws", "modSlots", "sanCost", "restorative", "singleUse", "price", "shop", "notes", "class"];
+  const CY_EDITABLE = ["name", "location", "side", "energy", "draws", "modSlots", "sanCost", "restorative", "singleUse", "price", "shop", "notes", "class", "grants"];
   function editCyberware(ch, rid, patch){
     try {
       if (!isPlainObj(ch) || !isPlainObj(patch)) return { ok:false, why:"Nothing to change." };
@@ -5627,6 +5700,187 @@ const Engine = (() => {
       }
       return { ok:true, installed };
     } catch (e) { return { ok:false, installed:[], why:"That couldn't be installed." }; }
+  }
+
+  // ── Running chrome (Decisions 349, 350) ──
+  // `trackers.chrome` is { on, billed, uses } and `chromeRun` is its one reader. A powered part is switched on (sustained) or
+  // used (per use); Turn Reset is the round's end and bills them (Decisions 225, 266), so nothing here writes TOL
+  // but `applyReset`, through `gainExhaustion`. The free window (a part carried from last round switches off at no cost)
+  // is read from what is stored: open while `billed` and `uses` are both empty. The first switch-on or Use closes it by putting every
+  // `on` part into `billed`, and a switch-off never takes a part out of `billed`. There is no flag for it.
+  const CHROME_USES_MAX = 99;
+  const chromeLocked = ch => isPlainObj(ch) && isPlainObj(ch.creation) && ch.creation.locked===true;
+  // The powered parts that can run: a working NCI, and a part that draws Energy, isn't marked `dead` and isn't a catalog row.
+  function chromeParts(ch){
+    try {
+      if (!isPlainObj(ch) || !nciWorks(ch)) return [];
+      return cyberware(ch).rows.filter(r=>r.powered && !r.dead && !r.missing);
+    } catch (e) { return []; }
+  }
+  // What is stored, read tolerantly: rids that name a part that can run, `on` and `billed` for a sustained part, `uses` for a per-use one.
+  function chromeStored(ch, parts){
+    const t = isPlainObj(ch) && isPlainObj(ch.trackers) && isPlainObj(ch.trackers.chrome) ? ch.trackers.chrome : {};
+    const sus = new Set(parts.filter(p=>p.draws==="sustained").map(p=>p.rid)), per = new Set(parts.filter(p=>p.draws==="use").map(p=>p.rid));
+    const list = a => [...new Set((Array.isArray(a) ? a : []).filter(x=>typeof x==="string" && sus.has(x)))];
+    const uses = {};
+    if (isPlainObj(t.uses)) for (const k of Object.keys(t.uses)) if (per.has(k)){ const n = Number(t.uses[k]); if (Number.isFinite(n) && n>=1) uses[k] = Math.min(CHROME_USES_MAX, Math.floor(n)); }
+    return { on:list(t.on), billed:list(t.billed), uses };
+  }
+  const chromeCost = p => p.integrating>0 ? p.energy*2 : p.energy;
+  // The round's bill as it stands: every part billed or on, at its cost, and every use. Capacity is current TOL, never below 0 (CHQ57).
+  function chromeBillOf(ch, parts, st){
+    const t = tolLeft(ch), capacity = t ? Math.max(0, t.left) : 0, billedSet = new Set([...st.billed, ...st.on]);
+    const rows = [];
+    for (const p of parts){
+      if (p.draws==="sustained" && billedSet.has(p.rid)) rows.push({ rid:p.rid, name:p.name, cost:chromeCost(p), uses:0 });
+      else if (p.draws==="use" && st.uses[p.rid]) rows.push({ rid:p.rid, name:p.name, cost:chromeCost(p), uses:st.uses[p.rid] });
+    }
+    const draw = rows.reduce((a, r)=>a + (r.uses || 1) * r.cost, 0);
+    return { draw, capacity, over:Math.max(0, draw - capacity), parts:rows, clears:st.billed.length>0 || Object.keys(st.uses).length>0 };
+  }
+  const chromeBill = ch => { const parts = chromeParts(ch); return chromeBillOf(ch, parts, chromeStored(ch, parts)); };
+  // A data key on a trait, read by its key and never an id (Decision 135): { name, text }, two non-empty strings.
+  function chromeReminders(ch){
+    try {
+      const out = [], from = [archetype(ch), ...specializationChosen(ch)];
+      for (const d of from){
+        const r = isPlainObj(d) ? d.chromeReminder : null;
+        if (isPlainObj(r) && typeof r.name==="string" && r.name.trim() && typeof r.text==="string" && r.text.trim() && !out.some(x=>x.name===r.name)) out.push({ name:r.name, text:r.text });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // The last three bills, newest first, read from the Activity Log: the numbers in the label of a Turn Reset that billed chrome (CHQ25).
+  // Only the numbers are used; an entry whose label doesn't parse is skipped, and an Undo that took the entry away took the line.
+  const CHROME_LABEL = /chrome drew (\d{1,6}) of (\d{1,6})(?:, (\d{1,6}) Exhaustion)?/;
+  function chromeHistory(ch){
+    try {
+      const out = [];
+      const log = isPlainObj(ch) && Array.isArray(ch.audit) ? ch.audit : [];
+      for (let i = log.length - 1; i>=0 && out.length<3; i--){
+        const e = log[i], m = isPlainObj(e) && e.kind==="damage" && typeof e.label==="string" ? CHROME_LABEL.exec(e.label) : null;
+        if (m) out.push({ draw:Number(m[1]), capacity:Number(m[2]), exhaustion:m[3]!==undefined ? Number(m[3]) : 0 });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  const chromeBillText = bill => isPlainObj(bill) && bill.draw>0 ? `chrome drew ${bill.draw} of ${bill.capacity}${bill.over>0 ? `, ${bill.over} Exhaustion` : ""}` : "";
+  const CHROME_EMPTY = () => ({ show:false, capacity:0, draw:0, over:0, freeOff:true, locked:false, parts:[], history:[], reminders:[] });
+  function chromeRun(ch){
+    try {
+      if (!isPlainObj(ch)) return CHROME_EMPTY();
+      const parts = chromeParts(ch), st = chromeStored(ch, parts), b = chromeBillOf(ch, parts, st);
+      const freeOff = st.billed.length===0 && Object.keys(st.uses).length===0, on = new Set(st.on), billed = new Set(st.billed);
+      return { show:parts.length>0, capacity:b.capacity, draw:b.draw, over:b.over, freeOff, locked:chromeLocked(ch),
+        parts:parts.map(p=>({ rid:p.rid, name:p.name, draws:p.draws, energy:p.energy, cost:chromeCost(p), integrating:p.integrating,
+          on:on.has(p.rid), billed:billed.has(p.rid), uses:st.uses[p.rid] || 0, carried:on.has(p.rid) && freeOff })),
+        history:chromeHistory(ch), reminders:chromeReminders(ch) };
+    } catch (e) { return CHROME_EMPTY(); }
+  }
+  // The checks a switch or a Use runs, in the order the order gives them. Returns { why } or { part, parts, st }.
+  function chromeGate(ch, rid, wantUse){
+    if (!chromeLocked(ch)) return { why:"Chrome runs once the character is locked." };
+    const row = cyberware(ch).rows.find(r=>r.rid===rid && !r.missing);
+    if (!row) return { why:"That part isn't installed." };
+    if (!row.powered) return { why:`${row.name} doesn't draw Energy.` };
+    if (!wantUse && row.draws==="use") return { why:"That part is used, not switched on." };
+    if (row.dead) return { why:row.dead };
+    const ca = chromeAllowed(ch);
+    if (ca.level!=="all") return { why:ca.why || "This body doesn't run powered chrome." };
+    if (wantUse && row.draws!=="use") return { why:"That part switches on; it isn't used." };
+    const parts = chromeParts(ch);
+    return { row, parts, st:chromeStored(ch, parts) };
+  }
+  const chromeWrite = (ch, st) => { ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses }; };
+  // Switch a sustained part on or off. On closes the free window (every part on is now billed); off takes it out of `on` and
+  // leaves `billed` alone, so a part switched off after the window closed is still billed. Never touches TOL.
+  function chromeSwitch(ch, rid, on){
+    try {
+      const g = chromeGate(ch, rid, false);
+      if (g.why) return { ok:false, why:g.why };
+      const { row, parts, st } = g, isOn = st.on.includes(rid);
+      if (on && isOn) return { ok:false, why:`${row.name} is already on.` };
+      if (!on && !isOn) return { ok:false, why:`${row.name} is already off.` };
+      if (on){ st.on.push(rid); st.billed = [...new Set([...st.billed, ...st.on])]; }
+      else st.on = st.on.filter(x=>x!==rid);
+      chromeWrite(ch, st);
+      const b = chromeBillOf(ch, parts, st);
+      return { ok:true, name:row.name, draw:b.draw, capacity:b.capacity };
+    } catch (e) { return { ok:false, why:"That part couldn't be switched." }; }
+  }
+  // Use a per-use part once: the round bills it at Turn Reset. Closes the free window as a switch-on does.
+  function chromeUse(ch, rid){
+    try {
+      const g = chromeGate(ch, rid, true);
+      if (g.why) return { ok:false, why:g.why };
+      const { row, st } = g, n = st.uses[rid] || 0;
+      if (n>=CHROME_USES_MAX) return { ok:false, why:`That's ${CHROME_USES_MAX} uses this round.` };
+      st.uses[rid] = n + 1;
+      st.billed = [...new Set([...st.billed, ...st.on])];
+      chromeWrite(ch, st);
+      return { ok:true, name:row.name, cost:chromeCost({ energy:row.energy, integrating:row.integrating }), uses:n + 1 };
+    } catch (e) { return { ok:false, why:"That part couldn't be used." }; }
+  }
+  // What a Turn Reset does to chrome after its bill: the round clears, and what is on carries into the next one with the window open.
+  function chromeClear(ch){
+    const parts = chromeParts(ch), st = chromeStored(ch, parts);
+    if (!isPlainObj(ch.trackers)) return;
+    if (st.billed.length || Object.keys(st.uses).length || st.on.length || isPlainObj(ch.trackers.chrome)) ch.trackers.chrome = { on:st.on, billed:[], uses:{} };
+  }
+  // Integration counts down: a logged session takes one off every part still integrating.
+  function integrate(ch, rids){
+    const rows = Array.isArray(ch && ch.cyberware) ? ch.cyberware : [], reached = [];
+    for (const r of rows){
+      if (!isPlainObj(r) || !(r.integrating>0) || (rids && !rids.includes(r.rid))) continue;
+      r.integrating = r.integrating - 1;
+      if (r.integrating===0) reached.push(r.rid);
+    }
+    return reached;
+  }
+  // **Calibrated in Downtime** (0470:226): one session off a part's Integration. The sheet doesn't roll (Decision 11).
+  function calibrateCyberware(ch, rid){
+    try {
+      if (!isPlainObj(ch)) return { ok:false, why:"That part isn't installed." };
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), r = rows.find(x=>x.rid===rid);
+      if (!r) return { ok:false, why:"That part isn't installed." };
+      const name = r.id!==undefined ? String(r.id) : cyRowName(r);
+      if (!(r.integrating>0)) return { ok:false, why:`${name} is already integrated.` };
+      r.integrating -= 1;
+      return { ok:true, name, integrating:r.integrating };
+    } catch (e) { return { ok:false, why:"That part couldn't be calibrated." }; }
+  }
+  // What a working part gives: a passive part's always, a powered part's while it's on, a single-use part's never (CHQ62). A
+  // missing row, a dead one and one the body won't take give nothing.
+  function chromeGrants(ch){
+    try {
+      if (!isPlainObj(ch) || !Array.isArray(ch.cyberware) || !ch.cyberware.length) return [];
+      const ca = chromeAllowed(ch);
+      if (ca.level==="none") return [];
+      const rows = cyberware(ch).rows, on = new Set(chromeStored(ch, chromeParts(ch)).on), out = [];
+      const stored = new Map(cyRows(ch).map(r=>[r.rid, r]));
+      for (const r of rows){
+        const raw = stored.get(r.rid);
+        if (r.missing || r.dead || r.singleUse || !raw || !Array.isArray(raw.grants) || !raw.grants.length) continue;
+        if (r.powered && (ca.level!=="all" || !on.has(r.rid))) continue;
+        out.push({ def:{ name:r.name, grants:raw.grants }, rank:1, from:"cyberware", rid:r.rid });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // The stat lift from chrome, per stat id: the sum of every working part's `stat` bonuses.
+  function chromeLift(ch){
+    const out = {};
+    for (const s of chromeGrants(ch)) for (const g of s.def.grants) if (g.type==="stat" && cyStatId(g.stat)) out[g.stat] = (out[g.stat]||0) + g.plus;
+    return out;
+  }
+  // "+2 BOD", "+2 to Awareness checks", with " while on" for a part that draws Energy.
+  function cyGrantText(row, grants){
+    const tail = row.powered ? " while on" : "";
+    return grants.map(g=>{
+      if (g.type==="stat") return `+${g.plus} ${g.stat}${tail}`;
+      const names = g.skills.map(id=>{ const sk = skillById(id); return sk ? txt(sk.name) : ""; }).filter(Boolean);
+      return `+${g.amount} to ${joinList(names, "and")} checks${tail}`;
+    });
   }
 
   // ── Archetype sheet panels (declared in data; rendered generically) ──
@@ -7094,6 +7348,10 @@ const Engine = (() => {
     // name or an unknown category, is dropped; every number comes out a number in range, text is capped, an id that is
     // missing or taken is reissued, and a Mod naming no Frame is kept, not in a Frame. Nothing is computed into a row.
     c.cyberware = cyNormList(c.cyberware, cyMintRandom);
+    // Schema 0.42 (Decision 349): `trackers.chrome` is this gate's. It is exactly { on, billed, uses }: rids that name a part of this
+    // character's that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), uses whole numbers from 1 to 99, and
+    // every part on in `billed` once the round has one. Any other key is dropped.
+    t.chrome = chromeMigrate(t.chrome, c.cyberware);
     // Schema 0.16 (Decision 153): a power is the player's own row, every
     // field text, with an id local to the character. A row with no id, or one
     // another row already holds, gets a new one, so a spend names one row.
@@ -12423,7 +12681,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, nci, cyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, nci, cyberware, chromeRun, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

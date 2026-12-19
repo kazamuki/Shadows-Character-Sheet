@@ -39,7 +39,7 @@ test("engine loads without a DOM", () => {
 
 test("newCharacter matches the documented character schema", () => {
   const ch = Engine.newCharacter();
-  assert.equal(ch.meta.schemaVersion, "0.41");
+  assert.equal(ch.meta.schemaVersion, "0.42");
   assert.equal(ch.meta.gamedataVersion, D.meta.gamedataVersion);
   for (const k of ["identity", "creation", "archetypeChoices", "stats", "skills",
                    "advantages", "disadvantages", "trackers"]) {
@@ -161,7 +161,7 @@ test("migrate upgrades an older save in place", () => {
   old.meta.schemaVersion = "0.3";
   delete old.audit;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.41");
+  assert.equal(old.meta.schemaVersion, "0.42");
   assert.ok(Array.isArray(old.audit), "audit was not seeded");
 });
 
@@ -173,7 +173,7 @@ test("migrate drops the retired exhaustion tracker (schema 0.7, Decision 93)", (
   old.meta.schemaVersion = "0.6";
   old.trackers.exhaustion = 3;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.41");
+  assert.equal(old.meta.schemaVersion, "0.42");
   assert.equal(old.trackers.exhaustion, undefined);
 });
 
@@ -613,7 +613,7 @@ test("migrate tags a pre-0.6 weapons entry as custom and seeds armor (schema 0.6
   old.weapons = [{ name: "Old Reliable", type: "Pistol", damage: "2d6", notes: "" }];
   delete old.armor;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.41");
+  assert.equal(old.meta.schemaVersion, "0.42");
   assert.equal(old.weapons[0].custom, true, "a legacy free-typed weapon should be tagged custom, not silently reinterpreted");
   assert.equal(old.weapons[0].name, "Old Reliable", "migrate must not lose what the player already typed");
   assert.ok(Array.isArray(old.armor), "armor was not seeded");
@@ -733,7 +733,7 @@ test("migrate() returns every field newCharacter() has (B6)", () => {
   // version must still surface as an issue rather than silently matching.
   const bare = Engine.migrate({});
   assert.equal(bare.meta.gamedataVersion, undefined);
-  assert.equal(bare.meta.schemaVersion, "0.41");
+  assert.equal(bare.meta.schemaVersion, "0.42");
   assert.ok(Engine.versionCheck(bare).some(i => /older rules/.test(i)));
 });
 
@@ -981,7 +981,7 @@ test("migrate folds the three old specialization fields into one array (A3)", ()
     assert.equal(c.archetypeChoices.aberrations, undefined);
     assert.equal(c.archetypeChoices.subtype, undefined);
     assert.equal(c.identity.specialization, undefined);
-    assert.equal(c.meta.schemaVersion, "0.41");
+    assert.equal(c.meta.schemaVersion, "0.42");
   }
   // Idempotent: migrating twice must not empty what the first pass moved.
   assert.deepEqual([...Engine.migrate(arc).archetypeChoices.specialization],
@@ -1255,7 +1255,7 @@ test("migrate brings a 0.7 file to 0.8: conditions, damage inputs, armor fields"
   delete old.trackers.conditions; delete old.trackers.massiveLevels; delete old.trackers.witheringDamage;
   old.armor = [{ id: "kevlar-vest", integrityLoss: 3, notes: "" }, { custom: true, name: "Coat", integrityLoss: 0 }];
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.41");
+  assert.equal(old.meta.schemaVersion, "0.42");
   assert.ok(Array.isArray(old.trackers.conditions));
   assert.equal(old.trackers.massiveLevels, 0);
   assert.equal(old.trackers.witheringDamage, 0);
@@ -1335,7 +1335,7 @@ test("schema 0.13 moves the natural-advantage marker out of notes, undo history 
     { path: ["advantages"], type: "array", op: "set", before: [{ id: "favored-skill", rank: 2, notes: "natural" }] },
     { path: ["advantages"], type: "array", op: "removeAt", index: 0, item: { id: "favored-skill", rank: 1, notes: "natural" } }] }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.equal(m.advantages[0].source, "natural");
   assert.equal(m.advantages[0].notes, "", "the marker stayed in the player's notes");
   assert.equal(m.advantages[1].source, undefined);
@@ -2493,7 +2493,7 @@ test("P9b 8: roundsLeft survives migrate and a hostile file, in both passes", ()
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.gear.map(g => g.roundsLeft), [0, 0, 2, 0, 18]);
   same(Engine.migrate(JSON.parse(JSON.stringify(m))).gear, m.gear, "a round trip changed the rows");
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   // The second place: undo restores what a file's audit says, and holds it to the same numbers.
   m.audit.push({ seq: 1, date: "x", kind: "edit", label: "crafted", patch: [{ path: ["gear", 4, "roundsLeft"], type: "scalar", before: "<i>9</i>" }] });
   Engine.undoLastAction(m);
@@ -2552,7 +2552,7 @@ test("W16: migrate to 0.10 gives a catalog weapon no mods and a full magazine, k
   old.weapons = [{ id: "ads-lp9-viper", notes: "grip tape" }, { custom: true, name: "Zip gun", capacity: "4", mods: ["Scope"] },
                  { id: "ts7-bulldog", notes: "", mods: ["Laser Sight", 7], roundsSpent: "5" }];
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.deepEqual([[...m.weapons[0].mods], m.weapons[0].roundsSpent, m.weapons[0].notes], [[], 0, "grip tape"]);
   assert.equal(m.weapons[1].mods, undefined, "a custom weapon kept a mods list");
   assert.deepEqual([[...m.weapons[2].mods], m.weapons[2].roundsSpent], [["Laser Sight"], 5]);
@@ -2638,7 +2638,7 @@ test("B18: migrate() gives an older file a TAG, keeps a real one, and replaces a
   delete old.meta.id; old.meta.schemaVersion = "0.10";
   const m = Engine.migrate(old);
   assert.ok(Engine.isIntakeId(m.meta.id), "a file from before 0.11 got no TAG");
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   const kept = Engine.migrate(JSON.parse(JSON.stringify(m)));
   assert.equal(kept.meta.id, m.meta.id, "migrate() reissued a TAG a file already had");
   for (const junk of ["", "NCR-0000-0000-000O", "TAG-0000-0000-000O", "<i>x</i>", 42, null, "ncr-abcd-efgh-jkmn", "tag-abcd-efgh-jkmn"]) {
@@ -2655,7 +2655,7 @@ test("Decision 133: a 0.11 NCR- number becomes a TAG with the same twelve charac
   c.meta.id = "NCR-7K2M-Q9XD-4HNB"; c.meta.schemaVersion = "0.11";
   const m = Engine.migrate(c);
   assert.equal(m.meta.id, "TAG-7K2M-Q9XD-4HNB");
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.equal(Engine.migrate(JSON.parse(JSON.stringify(m))).meta.id, "TAG-7K2M-Q9XD-4HNB", "the carried-over TAG didn't hold");
 });
 
@@ -2772,7 +2772,7 @@ test("W41: migrate() makes every older file TAG'd, and only a real true makes on
   const old = subject();
   delete old.identity.tagless; old.meta.schemaVersion = "0.13";
   const m = Engine.migrate(old);
-  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.41"]);
+  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.42"]);
   for (const junk of ["true", 1, "yes", {}, null])
     assert.equal(Engine.migrate(Object.assign(subject(), { identity: { name: "x", tagless: junk } })).identity.tagless, false, `${JSON.stringify(junk)} made a TAGless character`);
   const t = subject(); t.identity.tagless = true;
@@ -2997,7 +2997,7 @@ test("schema 0.15: an older file keeps rolling if it rolled, and a locked one is
   const a = Engine.migrate(old(true, 15));
   assert.equal(a.creation.statMethod, "rolled");
   assert.equal(a.creation.earlierTable, true);
-  assert.equal(a.meta.schemaVersion, "0.41");
+  assert.equal(a.meta.schemaVersion, "0.42");
   const b = Engine.migrate(old(false, null));
   assert.equal(b.creation.statMethod, "flat");
   assert.equal("earlierTable" in b.creation, false, "a draft was marked as built under the earlier table");
@@ -3464,7 +3464,7 @@ test("CRANK: a schema-0.16 character with no tracker migrates to rep 0", () => {
   delete old.trackers.crank; old.meta.schemaVersion = "0.16";
   const m = Engine.migrate(old);
   assert.deepEqual(JSON.parse(JSON.stringify(m.trackers.crank)), { rep: 0, ledger: [] });
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
 });
 
 test("CRANK: crankState reads the tier at every boundary", () => {
@@ -5797,7 +5797,7 @@ test("schema 0.19: newCharacter has basePowers and optionPicks; migrate keeps wh
   delete old.archetypeChoices.basePowers; delete old.archetypeChoices.optionPicks;
   old.trackers.panel = { "blood-pool": { value: 3, max: 20 }, "sfr": { value: 1 } };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.41", {}, {}, ["sfr"]]);
+  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.42", {}, {}, ["sfr"]]);
   const junk = vampire("draugur");
   junk.archetypeChoices.basePowers = { "battleborn-instinct": "2", "hels-dread": -1, "odins-aegis": 1.7, "spectral-veil": "x", "blood-of-valhalla": 1e9, "x": null };
   junk.archetypeChoices.optionPicks = { "ancient-weapon": "blade", "code": { hunt: "the guilty", bond: 7, word: "<b>kept</b>" }, "n": 5, "a": ["blade"] };
@@ -6034,14 +6034,14 @@ test("Decision 215: migrate() 0.20 normalizes powerCp, gives a Vampire's Innate 
   old.archetypeChoices.basePowers = { "bestial-blessings": 2, "shadow-play": 1 };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.archetypeChoices.basePowers, { "shadow-play": 1 });
-  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.41", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
+  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.42", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
   // A saved Werewolf: untouched but for the stamp, its IP in an Origin power still on file.
   const w = werewolf("trueborn"); w.meta.schemaVersion = "0.19"; delete w.archetypeChoices.powerCp;
   assert.ok(Engine.placeBasePower(w, "apex-fury", 1).ok);
   assert.ok(Engine.spendIP(w, "power", "apex-fury").ok && Engine.spendIP(w, "power", "apex-fury").ok);
   w.archetypeChoices.basePowers = {};   // a 0.19 Werewolf held the kit with nothing placed
   const wm = Engine.migrate(JSON.parse(JSON.stringify(w)));
-  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.41", {}, {}, { "apex-fury": 2 }]);
+  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.42", {}, {}, { "apex-fury": 2 }]);
   // Decision 216 (PQ2): the IP is held again, at the ranks it bought, and versionCheck stops naming it.
   same(Engine.archetypePowers(wm).map(p => p.id), [...WWD().powers.filter(p => !p.origin).map(p => p.id), "apex-fury"]);
   assert.equal(Engine.archetypePowers(wm).find(p => p.id === "apex-fury").rank, 2, "the IP's two ranks");
@@ -8057,7 +8057,7 @@ test("schema 0.21: a 0.20 file's written power gets boughtWithCp false, and only
   old.meta.schemaVersion = "0.20";
   old.powers = [{ id: "pw-AAAAAAAA", custom: true, name: "Fade", uses: "", effect: "", notes: "" }, { id: "pw-BBBBBBBB", name: "Paid", boughtWithCp: true }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.41", [false, true]]);
+  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.42", [false, true]]);
   for (const v of ["yes", 1, {}, [], null, "true"]) {
     const c = Engine.migrate(Object.assign(JSON.parse(JSON.stringify(old)), { powers: [{ id: "pw-CCCCCCCC", name: "X", boughtWithCp: v }] }));
     assert.equal(c.powers[0].boughtWithCp, false, JSON.stringify(v));
@@ -8245,7 +8245,7 @@ test("Decision 217: a Major can be written in; it uses a slot, Admin needs none,
     assert.equal("custom" in e, false, JSON.stringify(v));
     assert.equal("name" in e, false);
   }
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
 });
 
 // ── P6 review fixes (Decision 217) ──────────────────────────────────────
@@ -8567,7 +8567,7 @@ test("P8b 12: house rules survive migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().houseRules.keepDamagePastZero, false);
   const old = Engine.newCharacter(); delete old.houseRules; old.meta.schemaVersion = "0.22";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   eq(m.houseRules, { keepDamagePastZero: false, training: false });
   for (const junk of ["yes", 1, [], null, "true", { keepDamagePastZero: "yes" }, { keepDamagePastZero: 1 }]) {
     const c = Engine.newCharacter(); c.houseRules = junk;
@@ -8777,13 +8777,13 @@ test("P17 8: a gained Bloodline doesn't count for a Bloodline's Majors", () => {
 
 test("P17 9: the Major's power and the gained Bloodlines survive migrate and a hostile file", () => {
   same(Engine.newCharacter().progression.specializationsGained, []);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.41");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.42");
   const ch = vMaj();
   Engine.takeMajorChoice(ch, "splice", { power: "iron-hide" });
   Engine.gainSpecialization(ch, "draugur");
   const round = Engine.migrate(clone17(ch));
   eq(round.progression, ch.progression);
-  assert.equal(round.meta.schemaVersion, "0.41");
+  assert.equal(round.meta.schemaVersion, "0.42");
   const junk = clone17(ch);
   junk.progression.milestones.major = [{ id: "splice", power: 7 }, { id: "x", power: { a: 1 } }, { id: "y", power: "" }, { id: "z", power: "<b>x</b>" }];
   junk.progression.specializationsGained = [1, {}, null, "upyr", "upyr", "strigoi", "no-such", "<img src=x>"];
@@ -9065,12 +9065,12 @@ test("P11 7: a Custom pool's max is read by the engine, and it has no Rate of Us
 
 test("P11 8: the round's count survives migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().trackers.sfr.turn, 0);
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.41");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.42");
   for (const [label, sfrVal] of [["a string", "x"], ["turn text", { spent: 2, turn: "x" }], ["negative", { turn: -3 }], ["null", null], ["fraction", { turn: 2.7 }], ["infinite", { turn: 1e999 }]]) {
     const m = Engine.migrate({ identity: { archetype: "vampire" }, trackers: { sfr: sfrVal } });
     assert.equal(typeof m.trackers.sfr.turn, "number", label);
     assert.ok(Number.isInteger(m.trackers.sfr.turn) && m.trackers.sfr.turn >= 0, `${label}: turn is ${m.trackers.sfr.turn}`);
-    same(m.meta.schemaVersion, "0.41");
+    same(m.meta.schemaVersion, "0.42");
   }
   same(Engine.migrate({ trackers: { sfr: { turn: -3 } } }).trackers.sfr.turn, 0);
   const ch = rou11(); Engine.adjustPanelTracker(ch, "sfr", 3);
@@ -10730,7 +10730,7 @@ test("L2 6 (engine): migrate to 0.30 keeps a saved type as text, shows it until 
   const old = zipGun({ type: "pistol", name: "Old iron" });
   old.meta.schemaVersion = "0.28";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.equal(m.weapons[0].type, "pistol");
   for (const k of ["category", "damageType", "range", "acc"]) assert.ok(!Object.hasOwn(m.weapons[0], k), `migrate added ${k}`);
   assert.equal(Engine.weaponLine(m, 0).typeText, "pistol");
@@ -10986,7 +10986,7 @@ test("L3 8 (engine): migrate to 0.30 keeps inUse only where it's true on a catal
   old.gear.push({ custom: true, name: "Rig", type: "tech", notes: "" }, { id: "smart-brace", qty: 1, notes: "" });
   old.meta.schemaVersion = "0.29";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.ok(m.gear.every(r => !Object.hasOwn(r, "inUse")), "migrate added inUse");
   old.gear[0].inUse = true;
   const k = Engine.migrate(JSON.parse(JSON.stringify(old)));
@@ -11149,7 +11149,7 @@ test("L2b 9 (engine): migrate to 0.31 keeps a typed rof, adds nothing, and keeps
     const old = l2bGun({ rof, loaded: "silver-rounds" });
     old.meta.schemaVersion = "0.30";
     const m = Engine.migrate(old);
-    assert.equal(m.meta.schemaVersion, "0.41");
+    assert.equal(m.meta.schemaVersion, "0.42");
     assert.equal(m.weapons[0].rof, rof);
     assert.ok(!Object.hasOwn(m.weapons[0], "rofModes"), "migrate added rofModes");
     assert.equal(m.weapons[0].loaded, "silver-rounds");
@@ -12524,7 +12524,7 @@ test("L5 6 (engine): migrate to 0.32 keeps a well-formed majors list and drops t
     return ch;
   };
   const clean = (w, a) => Engine.migrate(plain(mk(w, a)));
-  assert.equal(clean([]).meta.schemaVersion, "0.41");
+  assert.equal(clean([]).meta.schemaVersion, "0.42");
   const w = clean(["tuned-edge", ["tuned-edge", "tuned-edge"], [5, null, "nope", "custom-fit"], ["iconic-weapon"], ["tuned-edge", "weapon-expert"]]).weapons;
   assert.ok(!Object.hasOwn(w[0], "majors"), "a string");
   assert.deepEqual(w[1].majors, ["tuned-edge"], "once");
@@ -12970,7 +12970,7 @@ test("Decision 266: trackers.running round-trips through migrate(), and junk is 
   old.meta.schemaVersion = "0.32";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.trackers.running, []);
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   const junk = Engine.newCharacter();
   junk.trackers.running = ["x", { id: 3 }, { id: "iron-hide", used: 2 }, { id: "iron-hide" }, null, { id: "" }];
   same(Engine.migrate(JSON.parse(JSON.stringify(junk))).trackers.running, [{ id: "iron-hide", used: 2 }]);
@@ -13157,7 +13157,7 @@ test("Decision 267: a running entry keeps a whole used through migrate(), and ju
   ch.trackers.running = [{ id: "null-field", used: 3.7 }, { id: "a", used: -2 }, { id: "b", used: "x" }, { id: "c", used: 5000 }, { id: "d", used: NaN }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.trackers.running, [{ id: "null-field", used: 3 }, { id: "a", used: 0 }, { id: "b" }, { id: "c", used: 999 }, { id: "d" }]);
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
 });
 
 test("Decision 267: hitAnswers, resolveHit and applyHit are total on junk powers, react and silver", () => {
@@ -14633,7 +14633,7 @@ test("J2: migrate gives pools [] and keeps a file's own", () => {
   old.meta.schemaVersion = "0.34";
   delete old.archetypeChoices.writeIn.pools;
   const m = Engine.migrate(old);
-  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.41", []]);
+  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.42", []]);
   const two = writtenIn({ mechanics: ["pools"] });
   two.archetypeChoices.writeIn.pools = [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }];
   same(Engine.migrate(two).archetypeChoices.writeIn.pools, [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }]);
@@ -14978,7 +14978,7 @@ test("324: an older character opens with no listed notes, its free notes and ses
     { date: "2026-11-08", title: "The Listener", ipEarned: 6, milestonePoint: false, notes: "b" },
   ];
   const m = plain324(Engine.migrate(plain324(old)));
-  assert.equal(m.meta.schemaVersion, "0.41");
+  assert.equal(m.meta.schemaVersion, "0.42");
   assert.deepEqual(plain324(m.noteCards), []);
   assert.equal(m.notes, "Contacts");
   assert.equal(m.sessions.length, 2);
@@ -16242,7 +16242,7 @@ test("AE4: migrate keeps a well-formed modifier and In use on a written-in row, 
   };
   const good = ae4.charm(ae4.fire);
   same(run(good), good, "a well-formed row survives whole");
-  same(run(good, "0.41"), good);
+  same(run(good, "0.42"), good);
   for (const j of [{ to: "hits", amount: 2 }, { to: "th", amount: -1, domain: ["elements"] }, { to: "tn", amount: -3, discipline: ["evocation"] }, { to: "tn", amount: -1, glyph: ["Nope"] }]) {
     same(run(ae4.charm(j)), ae4.charm(j), JSON.stringify(j));
   }
@@ -16554,7 +16554,7 @@ test("AE5: migrate keeps an Origin and drops junk", () => {
   assert.equal(Engine.originChosen(orph).missing, true);
   const once = Engine.migrate(file("blood"));
   same(Engine.migrate(JSON.parse(JSON.stringify(once))).archetypeChoices, once.archetypeChoices, "idempotent");
-  assert.equal(once.meta.schemaVersion, "0.41");
+  assert.equal(once.meta.schemaVersion, "0.42");
 });
 
 test("AE5: the Origin readers and writers are total", () => {
@@ -16797,7 +16797,7 @@ test("AE5b: a waiting Nudge survives a save, and junk doesn't", () => {
   const old = JSON.parse(JSON.stringify(ae5b.ch(6)));
   delete old.trackers.interventions; old.meta.schemaVersion = "0.39";
   const m = Engine.migrate(old);
-  same(m.trackers.interventions, []); assert.equal(m.meta.schemaVersion, "0.41");
+  same(m.trackers.interventions, []); assert.equal(m.meta.schemaVersion, "0.42");
   const ch = ae5b.ch(6); Engine.intervene(ch, "nudge");
   const amount = Engine.skillLine(ch, "awareness").checkBonus;
   const back = Engine.migrate(JSON.parse(JSON.stringify(ch)));
@@ -17599,8 +17599,8 @@ test("CH2a: cyberware round-trips through migrate(), and a file from before gets
   same(again.cyberware, ch.cyberware);
   const old = JSON.parse(JSON.stringify(ch)); delete old.cyberware; old.meta.schemaVersion = "0.40";
   same(Engine.migrate(old).cyberware, []);
-  assert.equal(Engine.migrate(old).meta.schemaVersion, "0.41");
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.41");
+  assert.equal(Engine.migrate(old).meta.schemaVersion, "0.42");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.42");
   same(Engine.newCharacter().cyberware, []);
 });
 
@@ -17660,4 +17660,285 @@ test("CH2a: a Clinic shop with a discount of 25 comes out with 0 from install, e
   assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 0, "edit");
   const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ ...ch.cyberware[1], shop: { name: "Clinic", chopshop: false, discount: 25 } }] })));
   assert.equal(m.cyberware[0].shop.discount, 0, "migrate");
+});
+
+// ── CH3 (Decisions 349, 350): running chrome ──
+// The example character: a locked Professional, INT 7, BOD 8, COOL 7 (TOL 5), a Class II NCI and three custom parts.
+// Reflex Booster costs 3 (integrating set to 0), Optic Suite 2 doubled to 4 (left at integrating 1), Laz Cannon 2 a use (a Mod never integrates).
+const ch3 = {
+  make(parts = true) {
+    const ch = ch2a.pro(["enforcer"]);
+    ch.stats.INT.base = 7; ch.stats.BOD.base = 8; ch.stats.COOL.base = 7;
+    ch.cyberware = [];
+    ch2a.nci(ch, "class-ii");
+    const out = { ch };
+    if (!parts) return out;
+    out.booster = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 })).rid;
+    ch.cyberware.find(r => r.rid === out.booster).integrating = 0;
+    out.optic = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Optic Suite", location: "head", energy: 2 })).rid;
+    const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
+    out.laz = ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, modSlots: 1, energy: 2, draws: "use" })).rid;
+    return out;
+  },
+  on(ch, ...rids) { for (const r of rids) ch2a.ok(Engine.chromeSwitch(ch, r, true)); },
+  tol: ch => Engine.tolLeft(ch).left,
+  reset(ch) { const r = Engine.applyReset(ch, {}, {}); assert.equal(r.ok, true); return r; },
+  // As the sheet does: one commit, with the Turn Reset handler's label.
+  commit(ch, kind, label, fn) { const before = JSON.parse(JSON.stringify(ch)); fn(); return Engine.recordAction(ch, kind, label, before); },
+};
+
+test("CH3: switching a system on leaves current TOL unchanged", () => {
+  const { ch, booster, optic } = ch3.make();
+  assert.equal(ch3.tol(ch), 5);
+  ch3.on(ch, booster);
+  const t = Engine.tolLeft(ch);
+  assert.equal(t.left, 5);
+  const run = Engine.chromeRun(ch);
+  same([run.draw, run.capacity, run.over, run.freeOff], [3, 5, 0, false]);
+  assert.equal(run.parts.find(p => p.rid === booster).billed, true);
+  // Every switch on and off in turn: TOL never moves, and nothing but the chrome tracker is written.
+  const snap = JSON.stringify(ch.trackers.panel);
+  for (const rid of [booster, optic, booster, optic]) { Engine.chromeSwitch(ch, rid, !ch.trackers.chrome.on.includes(rid)); assert.equal(JSON.stringify(ch.trackers.panel), snap); assert.equal(ch3.tol(ch), 5); }
+  Engine.chromeUse(ch, "CY-NOPENOPE");
+  assert.equal(JSON.stringify(ch.trackers.panel), snap);
+});
+
+test("CH3: Overdraw at Turn Reset is Exhaustion, through gainExhaustion", () => {
+  const { ch, booster, optic } = ch3.make();
+  ch3.on(ch, booster, optic);
+  const run = Engine.chromeRun(ch);
+  same([run.draw, run.over], [7, 2]);
+  const r = ch3.reset(ch);
+  assert.equal(ch3.tol(ch), 3);
+  same(r.chrome, { draw: 7, capacity: 5, over: 2, exhaustion: { before: 5, after: 3 } });
+  same(ch.trackers.chrome, { on: [booster, optic], billed: [], uses: {} });
+  assert.equal(Engine.chromeRun(ch).freeOff, true);
+  assert.equal(ch.trackers.panel["tol-spent"].value, 2, "the count is Exhaustion");
+});
+
+test("CH3: on from last round and switched off before anything else costs nothing", () => {
+  const { ch, booster, optic } = ch3.make();
+  ch3.on(ch, booster, optic); ch3.reset(ch);
+  assert.equal(ch3.tol(ch), 3);
+  ch2a.ok(Engine.chromeSwitch(ch, optic, false));
+  const run = Engine.chromeRun(ch);
+  same([run.draw, run.capacity, run.over, run.freeOff], [3, 3, 0, true]);
+  assert.equal(run.parts.find(p => p.rid === booster).carried, true);
+  ch3.reset(ch);
+  assert.equal(ch3.tol(ch), 3);
+});
+
+test("CH3: switched off after the round's first Use costs its draw", () => {
+  const { ch, booster, optic, laz } = ch3.make();
+  ch3.on(ch, booster, optic); ch3.reset(ch);
+  ch2a.ok(Engine.chromeUse(ch, laz));
+  same(ch.trackers.chrome, { on: [booster, optic], billed: [booster, optic], uses: { [laz]: 1 } });
+  ch2a.ok(Engine.chromeSwitch(ch, optic, false));
+  const run = Engine.chromeRun(ch);
+  same([run.draw, run.capacity, run.over], [9, 3, 6]);
+  ch3.reset(ch);
+  assert.equal(ch3.tol(ch), -3);
+});
+
+test("CH3: a per-use part used twice costs twice", () => {
+  const { ch, booster, laz } = ch3.make();
+  ch2a.ok(Engine.chromeUse(ch, laz)); ch2a.ok(Engine.chromeUse(ch, laz));
+  let run = Engine.chromeRun(ch);
+  same([run.draw, run.freeOff, run.parts.find(p => p.rid === laz).uses], [4, false, 2]);
+  ch3.on(ch, booster);
+  run = Engine.chromeRun(ch);
+  same([run.draw, run.over], [7, 2]);
+});
+
+test("CH3: a round with nothing pressed bills what's on, and Undo takes back a mistaken switch-on", () => {
+  const { ch, booster, optic } = ch3.make();
+  ch3.on(ch, booster, optic); ch3.reset(ch);
+  const r = Engine.resolveReset(ch, {});
+  same([r.chrome.draw, r.chrome.capacity, r.chrome.over, r.hasEffect], [7, 3, 4, true]);
+  const sw = (rid, on) => ch3.commit(ch, "chrome", "switch", () => ch2a.ok(Engine.chromeSwitch(ch, rid, on)));
+  sw(optic, false);
+  let run = Engine.chromeRun(ch);
+  same([run.draw, run.freeOff], [3, true]);
+  sw(optic, true);
+  run = Engine.chromeRun(ch);
+  same([run.draw, run.freeOff, ch.trackers.chrome.billed], [7, false, [booster, optic]]);
+  assert.equal(Engine.undoLastAction(ch).ok, true);
+  run = Engine.chromeRun(ch);
+  same([run.draw, run.freeOff, ch.trackers.chrome.on, ch.trackers.chrome.billed], [3, true, [booster], []]);
+});
+
+test("CH3: capacity is never below zero", () => {
+  const { ch, booster } = ch3.make();
+  Engine.gainExhaustion(ch, 6);
+  assert.equal(ch3.tol(ch), -1);
+  ch3.on(ch, booster);
+  same([Engine.chromeRun(ch).capacity, Engine.chromeRun(ch).over], [0, 3]);
+  ch3.reset(ch);
+  assert.equal(ch3.tol(ch), -4);
+});
+
+test("CH3: a logged session switches everything off and counts Integration down", () => {
+  const { ch, booster, optic } = ch3.make();
+  ch3.on(ch, booster);
+  const r = Engine.logSession(ch, { title: "t" });
+  same(ch.trackers.chrome, { on: [], billed: [], uses: {} });
+  same([r.chromeOff, r.integrated], [[booster], [optic]]);
+  const by = rid => ch.cyberware.find(x => x.rid === rid).integrating;
+  same([by(optic), by(ch.cyberware[0].rid)], [0, 1]);
+  // It bills nothing.
+  assert.equal(ch3.tol(ch), 5);
+});
+
+test("CH3: Calibrated in Downtime takes a session off, and never off a Mod", () => {
+  const { ch, laz } = ch3.make();
+  const nci = ch.cyberware[0].rid;
+  same(Engine.calibrateCyberware(ch, nci), { ok: true, name: "Class II NCI", integrating: 1 });
+  same(Engine.calibrateCyberware(ch, nci), { ok: true, name: "Class II NCI", integrating: 0 });
+  same(Engine.calibrateCyberware(ch, nci), { ok: false, why: "Class II NCI is already integrated." });
+  same(Engine.calibrateCyberware(ch, laz), { ok: false, why: "Laz Cannon is already integrated." });
+  same(Engine.calibrateCyberware(ch, "CY-NOPENOPE"), { ok: false, why: "That part isn't installed." });
+});
+
+test("CH3: a powered part's bonus counts only while it's on; a passive part's always", () => {
+  const { ch, optic } = ch3.make();
+  ch2a.ok(Engine.editCyberware(ch, optic, { grants: [{ type: "checkMod", skills: ["awareness"], amount: 2 }] }));
+  const lace = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Muscle Lace", location: "torso", grants: [{ type: "stat", stat: "BOD", plus: 2 }] })).rid;
+  const aware = () => Engine.skillLine(ch, "awareness").checkBonus;
+  const off = aware();
+  ch3.on(ch, optic);
+  assert.equal(aware(), off + 2);
+  ch2a.ok(Engine.chromeSwitch(ch, optic, false));
+  assert.equal(aware(), off);
+  const st = Engine.statTable(ch).BOD, base = Engine.baseStatTable(ch).BOD;
+  same([st.value, st.chrome, base.value], [10, 2, 8]);
+  assert.equal(Engine.derived(ch).TOL, 5, "a BOD part doesn't raise TOL");
+  assert.equal(Engine.cyberware(ch).rows.find(r => r.rid === lace).grantText[0], "+2 BOD");
+  assert.equal(Engine.cyberware(ch).rows.find(r => r.rid === optic).grantText[0], "+2 to Awareness checks while on");
+  // A single-use part gives nothing, and neither does a dead one.
+  ch2a.ok(Engine.editCyberware(ch, lace, { singleUse: true }));
+  assert.equal(Engine.statTable(ch).BOD.value, 8);
+  ch2a.ok(Engine.editCyberware(ch, lace, { singleUse: false }));
+  ch.cyberware = ch.cyberware.filter(r => r.category !== "nci");
+  assert.equal(Engine.statTable(ch).BOD.value, 10, "a passive part needs no NCI");
+});
+
+test("CH3: a chrome stat bonus goes past 10 on the curve, and a requirement reads the base", () => {
+  const { ch } = ch3.make(false);
+  ch.stats.REF.base = 9;
+  ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Wired Reflexes", location: "torso", grants: [{ type: "stat", stat: "REF", plus: 3 }] }));
+  const st = Engine.statTable(ch).REF;
+  same([st.value, st.mod, Engine.baseStatTable(ch).REF.value], [12, 5, 9]);
+  assert.equal(Engine.statMod(12), 5);
+  // A requirement reads the stored stat: the fixture asks REF 6, the character has 4 and the part adds 3, and it is still unmet.
+  withFixture(() => {
+    const c = subject({ base: 4 });
+    c.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "implant", name: "Lace", location: "torso", grants: [{ type: "stat", stat: "REF", plus: 3 }] }];
+    c.advantages = [{ id: "__fixture-a", rank: 1, notes: "" }];
+    assert.equal(Engine.statTable(c).REF.value, 7);
+    const bad = Engine.requirementState(c, "advantage", "__fixture-a");
+    assert.equal(bad.ok, false);
+    assert.ok(bad.unmet.some(u => /REF 6 \(you have 4\)/.test(u)), bad.unmet.join(" | "));
+  });
+});
+
+test("CH3: the last three bills come from the Activity Log, and Undo takes one away", () => {
+  const { ch, booster, optic } = ch3.make();
+  ch3.on(ch, booster, optic);
+  const bill = () => {
+    const before = JSON.parse(JSON.stringify(ch));
+    const r = Engine.applyReset(ch, {}, {});
+    Engine.recordAction(ch, "damage", `Turn Reset: ${Engine.chromeBillText(r.result.chrome)}`, before);
+    ch.trackers.panel["tol-spent"].value = 0;       // rest, outside the log's concern
+  };
+  for (let i = 0; i < 4; i++) { bill(); }
+  // Rest between bills isn't an audit entry here; the capacity stays 5.
+  const h = Engine.chromeHistory(ch);
+  assert.equal(h.length, 3);
+  assert.equal(Engine.chromeBillText({ draw: 7, capacity: 5, over: 2 }), "chrome drew 7 of 5, 2 Exhaustion");
+  assert.equal(Engine.chromeBillText({ draw: 3, capacity: 5, over: 0 }), "chrome drew 3 of 5");
+  assert.equal(Engine.chromeBillText({ draw: 0, capacity: 5, over: 0 }), "");
+  const before = Engine.chromeHistory(ch)[0];
+  assert.equal(before.draw, 7);
+  Engine.undoLastAction(ch);
+  assert.equal(Engine.chromeHistory(ch).length, 3, "the fourth-newest returns");
+  assert.equal(ch.audit.length, 3);
+  // A label that doesn't parse is skipped, and a forged one reads only its numbers.
+  ch.audit.push({ seq: 99, date: "", kind: "damage", label: "Turn Reset: chrome drew x of y", patch: [] });
+  ch.audit.push({ seq: 100, date: "", kind: "edit", label: "chrome drew 1 of 1", patch: [] });
+  assert.equal(Engine.chromeHistory(ch).length, 3);
+});
+
+test("CH3: Hardwired is named for a character whose specialization carries it", () => {
+  const { ch } = ch3.make();
+  same(Engine.chromeRun(ch).reminders.map(r => r.name), ["Hardwired"]);
+  const plain = ch2a.pro(); ch2a.nci(plain);
+  same(Engine.chromeRun(plain).reminders, []);
+  // A reminder that isn't two non-empty strings is ignored.
+  const opt = D.archetypes.find(a => a.id === "professional").specialization.options.find(o => o.id === "enforcer"), was = opt.chromeReminder;
+  try { for (const bad of [{ name: "", text: "x" }, { name: "x" }, "x", 5, null]) { opt.chromeReminder = bad; same(Engine.chromeRun(ch).reminders, []); } }
+  finally { opt.chromeReminder = was; }
+});
+
+test("CH3: every chrome reader and writer is total", () => {
+  const { ch, booster } = ch3.make();
+  for (const bad of [null, undefined, {}, [], "x", 5, { trackers: null }, { trackers: { chrome: 5 }, cyberware: 5 }]) {
+    same(Engine.chromeRun(bad).show, false);
+    for (const f of [() => Engine.chromeSwitch(bad, booster, true), () => Engine.chromeUse(bad, booster), () => Engine.calibrateCyberware(bad, booster)])
+      assert.equal(f().ok, false);
+    same([Engine.chromeGrants(bad), Engine.chromeHistory(bad), Engine.chromeBill(bad).draw], [[], [], 0]);
+  }
+  const unlocked = JSON.parse(JSON.stringify(ch)); unlocked.creation.locked = false;
+  same(Engine.chromeSwitch(unlocked, booster, true), { ok: false, why: "Chrome runs once the character is locked." });
+  same(Engine.chromeSwitch(ch, "CY-NOPENOPE", true), { ok: false, why: "That part isn't installed." });
+  same(Engine.chromeSwitch(ch, ch.cyberware.find(r => r.name === "Laz Cannon").rid, true), { ok: false, why: "That part is used, not switched on." });
+  same(Engine.chromeUse(ch, booster), { ok: false, why: "That part switches on; it isn't used." });
+  same(Engine.chromeSwitch(ch, booster, false), { ok: false, why: "Reflex Booster is already off." });
+  ch3.on(ch, booster);
+  same(Engine.chromeSwitch(ch, booster, true), { ok: false, why: "Reflex Booster is already on." });
+  // No NCI: the parts are dead, and the writers say why.
+  const bare = JSON.parse(JSON.stringify(ch)); bare.cyberware = bare.cyberware.filter(r => r.category !== "nci");
+  same(Engine.chromeSwitch(bare, booster, true), { ok: false, why: "Needs an NCI to run." });
+  same(Engine.chromeRun(bare).show, false);
+  // 99 uses is the cap.
+  const laz = ch.cyberware.find(r => r.name === "Laz Cannon").rid;
+  for (let i = 0; i < 99; i++) ch2a.ok(Engine.chromeUse(ch, laz));
+  same(Engine.chromeUse(ch, laz), { ok: false, why: "That's 99 uses this round." });
+});
+
+test("CH3: the chrome tracker has exactly three keys, and no round marker exists", () => {
+  const { ch, booster, laz } = ch3.make();
+  ch3.on(ch, booster); Engine.chromeUse(ch, laz);
+  same(Object.keys(ch.trackers.chrome), ["on", "billed", "uses"]);
+  ch3.reset(ch);
+  same(Object.keys(ch.trackers.chrome), ["on", "billed", "uses"]);
+  Engine.logSession(ch, {});
+  same(Object.keys(ch.trackers.chrome), ["on", "billed", "uses"]);
+  const src = readFileSync(join(ROOT, "src/engine/engine.js"), "utf8") + readFileSync(join(ROOT, "src/ui/sheet.js"), "utf8");
+  for (const w of ["chromeActed", "chromeIdle", "idleOffered", "I've acted", "I didn't act"]) assert.equal(src.includes(w), false, w);
+});
+
+test("CH3: applyReset bills Overdraw through gainExhaustion, never a direct panel write", () => {
+  const src = readFileSync(join(ROOT, "src/engine/engine.js"), "utf8");
+  const i = src.indexOf("function applyReset("), j = src.indexOf("\n  }\n", i), body = src.slice(i, j);
+  assert.match(body, /gainExhaustion\(ch, r\.chrome\.over\)/);
+  assert.doesNotMatch(body, /adjustPanelTracker/);
+});
+
+test("CH3: an install and an edit keep a part's bonuses, and a bad one is refused with words", () => {
+  const { ch } = ch3.make(false);
+  const r = ch2a.ok(Engine.installCyberware(ch, ch2a.part({ grants: [{ type: "stat", stat: "BOD", plus: 2 }, { type: "checkMod", skills: ["awareness", "investigation"], amount: 3 }] })));
+  same(ch.cyberware.find(x => x.rid === r.rid).grants, [{ type: "stat", stat: "BOD", plus: 2 }, { type: "checkMod", skills: ["awareness", "investigation"], amount: 3 }]);
+  for (const [bad, why] of [
+    [[{ type: "stat", stat: "XYZ", plus: 2 }], "Choose which stat a bonus adds to."],
+    [[{ type: "stat", stat: "BOD", plus: 40 }], "A bonus is a whole number from 1 to 10."],
+    [[{ type: "stat", stat: "BOD", plus: 0 }], "A bonus is a whole number from 1 to 10."],
+    [[{ type: "checkMod", skills: ["nope"], amount: 2 }], "Choose which Skill a bonus adds to."],
+    [["x"], "A bonus is a stat or a Skill's checks."],
+    [Array(7).fill({ type: "stat", stat: "BOD", plus: 1 }), "A part can give up to 6 bonuses."],
+    ["x", "A part's bonuses are a list."],
+  ]) same(Engine.editCyberware(ch, r.rid, { grants: bad }), { ok: false, why });
+  ch2a.ok(Engine.editCyberware(ch, r.rid, { grants: [] }));
+  assert.equal("grants" in ch.cyberware.find(x => x.rid === r.rid), false);
+  // An old file's row, and a catalog row, keep none.
+  assert.equal("grants" in Engine.migrate(JSON.parse(JSON.stringify(ch))).cyberware[0], false);
 });
