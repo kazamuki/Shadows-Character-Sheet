@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.103.0",
+    "version": "0.104.0",
     "date": null,
     "intro": [],
     "items": [
@@ -13,7 +13,10 @@ window.SHADOWS_CHANGELOG = [
       "**When chrome fails.** Past zero TOL, Turn Reset names the BOD check. Fail it and your NCI's Aux takes over, until a fail on Aux crashes you into a System Failure. Its check names your target, you pick what the table gave you, and the sheet puts DeSynced, Standby and the rest on and counts them down.",
       "**EM pulses.** Your Chrome card shows your EMS. Hit by an EM pulse spends it, and with none left it's a System Failure check. Without an NCI, a pulse fries unused single-use parts.",
       "**One card for chrome.** If you run chrome, Main's Chrome card takes TOL's place: your draw, with TOL beside it, and Gain Exhaustion and Rest in its popover.",
-      "**Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's Vocab, in the book's words."
+      "**Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's Vocab, in the book's words.",
+      "**Chrome costs Sanity.** Each part you install lowers your Maximum SAN by its SAN cost, and your NCI by its class's. Your current SAN stays put unless it's now over the top. A restorative Frame costs half. Take a part out and the ceiling comes back.",
+      "**Buy your ceiling back.** Restore on Progression buys back Maximum SAN that chrome took, 5 IP a point.",
+      "**Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play."
     ]
   },
   {

@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.43";
+  const SCHEMA_VERSION = "0.44";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -152,6 +152,8 @@ const Engine = (() => {
       // power id: a Discipline's data id or a written power's row id.
       progression:{ ip:{earned:0, log:[]}, milestonePoints:0,
                     milestones:{minor:[], major:[]}, powerIpe:{},
+                    // Schema 0.44 (Decision 355): Maximum SAN bought back from chrome, in points. An input: points paid for.
+                    sanBought:0,
                     // Schema 0.25 (Decision 223): the other specializations a held power opened.
                     specializationsGained:[],
                     // Schema 0.28 (Decision 230): the training under way, { skill, mp, credits, date }, or null.
@@ -355,13 +357,24 @@ const Engine = (() => {
 
   // What moves a derived stat, by name, in data order: [{ name, amount }]. `amount` is a flat number and `perRank`
   // is times the rank held. A derived stat the data lacks, or a row that isn't a number, is skipped.
-  function derivedParts(ch, id){
+  function traitParts(ch, id){
     if (typeof id!=="string" || !(D().derived||[]).some(d=>d.id===id)) return [];
     const out = [];
     for (const { g, name, rank } of traitGrants(ch, "derivedMod")){
       if (g.stat!==id) continue;
       const n = goodNum(g.amount) ? g.amount : goodNum(g.perRank) ? g.perRank * rank : null;
       if (n!=null && n!==0) out.push({ name, amount:n });
+    }
+    return out;
+  }
+  // Decision 354: Max SAN's parts are a held trait's (above), then what chrome takes and what was bought back (chromeSan), in that order.
+  // derived() reads the trait rows alone, since the chrome's cut comes after their modFloor; its sum of both is the same value.
+  function derivedParts(ch, id){
+    const out = traitParts(ch, id);
+    if (id==="SAN"){
+      const c = chromeSan(ch), names = (D().cyberwareRules||{}).sanParts || {};
+      if (c.charged>0) out.push({ name:txt(names.chrome) || "Chrome", amount:-c.charged });
+      if (c.back>0) out.push({ name:txt(names.back) || "Bought back", amount:c.back });
     }
     return out;
   }
@@ -556,6 +569,8 @@ const Engine = (() => {
         out.push({ computed:false, text: text || g.ruleText });
         continue;
       }
+      // Decision 354: Cyber-Prophetical is computed (chromeSan reads it), so its chip is too.
+      if (g.type==="chromeSanFree"){ if (typeof T.chromeSanFree==="string" && T.chromeSanFree) out.push({ computed:true, text:T.chromeSanFree }); continue; }
       // Decision 233: a trait on a Skill's check, written from the row's own numbers.
       if (TRAIT_TYPES.includes(g.type)){
         for (const t of traitTags(def, g, h, T)) out.push({ computed:true, text:t });
@@ -943,7 +958,8 @@ const Engine = (() => {
 
   // Derived attributes read the stats as stored: the book's shift enhances
   // skills, speed and Health Levels, not WILL or TOL (Decision 195).
-  function derived(ch){
+  // `derived` is derivedCore (the stats' formulas, then a held trait's parts with their modFloor) less chrome's cut (Decision 354).
+  function derivedCore(ch){
     const t = baseStatTable(ch), out = {};
     for (const d of D().derived){
       if (d.type === "sumOfModifiers"){
@@ -964,11 +980,18 @@ const Engine = (() => {
     // A held trait's cut or bonus (Decision 235) comes after the stat's own floor and cap, and before the manual
     // adjustments, which still read last. `modFloor` is the lowest a stat can be cut to (max SAN is never 0).
     for (const d of D().derived){
-      const parts = typeof out[d.id]==="number" ? derivedParts(ch, d.id) : [];
+      const parts = typeof out[d.id]==="number" ? traitParts(ch, d.id) : [];
       if (!parts.length) continue;
       const v = out[d.id] + parts.reduce((n, p)=>n + p.amount, 0);
       out[d.id] = typeof d.modFloor==="number" ? Math.max(d.modFloor, v) : v;
     }
+    return out;
+  }
+  function derived(ch){
+    const out = derivedCore(ch);
+    // Decision 354: installed chrome lowers Max SAN after a trait's cut, and never takes it under the row's modFloor (Decision 331).
+    // chromeSan reads the same derivedCore, so what it says it cut is what is cut here.
+    if (typeof out.SAN==="number") out.SAN -= chromeSan(ch).cut;
     // Manual adjustments (flat, post-compute)
     out.TOL += adjFor(ch,"TOL"); out.WILL += adjFor(ch,"WILL"); out.SAN += adjFor(ch,"SAN");
     // 0300: SAN "never drops below 10%", and Ken ruled it holds for an adjustment too (O1, OQ6): the row's own floor,
@@ -3854,7 +3877,8 @@ const Engine = (() => {
       return {ok:true, cost:points*times, from:rank, to:rank-1, name:def.name};
     }
     // Lost SAN at sanPerPoint a point, or a Health Level lost to a maiming at healthLevel.
-    // Both are clamped to what was lost: nothing here adds past the maximum. Withering isn't a maiming.
+    // Decision 355 adds a third, "sanCeiling": it raises the maximum chrome lowered, and current SAN stays.
+    // The first two are clamped to what was lost: nothing here adds past the maximum. Withering isn't a maiming.
     if (targetType==="restore"){
       const R = (D().ip||{}).restore || {};
       if (targetId==="san"){
@@ -3871,6 +3895,15 @@ const Engine = (() => {
         if (!(price>0)) return {ok:false, why:"A Health Level has no restore price."};
         if (!massive) return {ok:false, why:"No Health Level is lost to a maiming."};
         return {ok:true, cost:price, from:massive, to:massive-1};
+      }
+      // Decision 355: Maximum SAN chrome took, bought back at sanCeilingPerPoint, never past what chrome took (chromeSan.room).
+      if (targetId==="sanCeiling"){
+        const per = Number(R.sanCeilingPerPoint), c = chromeSan(ch);
+        if (!(per>0)) return {ok:false, why:"Maximum SAN has no buy-back price."};
+        if (!c.room) return {ok:false, why: c.charged>0 ? "Everything chrome took is bought back." : "Chrome hasn't lowered your Maximum SAN."};
+        if (typeof n!=="number" || !Number.isInteger(n) || n<1) return {ok:false, why:"Choose a whole number of points."};
+        if (n>c.room) return {ok:false, why:`Only ${c.room} can be bought back.`};
+        return {ok:true, cost:n*per, from:c.bought, to:c.bought+n, count:n};
       }
       return {ok:false, why:"That can't be restored."};
     }
@@ -3928,6 +3961,11 @@ const Engine = (() => {
     }
     else if (targetType==="restore"){
       if (targetId==="san") setSanLost(ch, c.to);             // through the one writer (Decision 331); c.to is what stays lost, whole
+      else if (targetId==="sanCeiling"){
+        const before = sanState(ch).current;
+        ch.progression.sanBought = c.to;                      // Decision 355: points paid for; Max SAN reads them, current SAN stays
+        chromeHold(ch, before);
+      }
       else ch.trackers.massiveLevels = Math.max(0, hlState(ch).massive - 1);
     }
     else { if (!ch.skills[targetId]) ch.skills[targetId]={rank:0, ipe:0}; ch.skills[targetId].ipe += 1; }
@@ -5482,7 +5520,7 @@ const Engine = (() => {
              frame:inFrame && typeof r.frame==="string" && frames.has(r.frame) ? r.frame : null,
              energy:cyInt(r.energy, 0, 99), draws:r.draws==="use" ? "use" : "sustained",
              modSlots:inFrame ? Math.max(1, cyInt(r.modSlots, 0, 9)) : cat.givesSlots===true ? cyInt(r.modSlots, 0, 9) : 0,
-             sanCost:cyOpt(r.sanCost, 20), restorative:r.restorative===true, singleUse:r.singleUse===true,
+             sanCost:cyOpt(r.sanCost, 20), restorative:r.restorative===true && cat.restorative===true, singleUse:r.singleUse===true,
              integrating:inFrame ? 0 : base.integrating };
     // Schema 0.42 (Decision 350): what the part gives, kept only when there is something to keep. A catalog row and the NCI keep none.
     const grants = cyGrants(r.grants);
@@ -5568,6 +5606,50 @@ const Engine = (() => {
   const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable);
   const cyPowered = r => !!r && r.energy>0 && !r.singleUse;
   const slotsUsedIn = (rows, frameRid) => rows.filter(r=>r.frame===frameRid).reduce((a, r)=>a + r.modSlots, 0);
+  // ── Chrome costs Sanity (Decisions 354, 355) ──
+  // What one stored row takes off Max SAN, before a floor. A catalog row takes nothing (CH6 gives it a cost); the NCI takes its
+  // class's `sanCost`; a part takes its typed `sanCost` (blank is 0), halved (rounded down, at least 1) when it is restorative, which
+  // cyRow keeps only on a category the data marks `restorative`. `free` (a `chromeSanFree` grant held) takes it all away.
+  function chargeOf(r, free){
+    if (!isPlainObj(r) || (r.custom!==true && r.id!==undefined)) return { cost:null, charge:0, why:"" };
+    let cost = r.category==="nci" ? (nciClassById(r.class) || {}).sanCost : r.sanCost;
+    cost = goodNum(cost) && cost>0 ? Math.floor(cost) : 0;
+    const half = r.category!=="nci" && r.restorative===true && cost>0, base = half ? Math.max(1, Math.floor(cost/2)) : cost;
+    if (free && base>0) return { cost, charge:0, why:"free" };
+    return { cost, charge:base, why:half ? "restorative" : "" };
+  }
+  // A whole number from 0 to the breaker cap, read the way migrate() reads it: a number (floored) or a string of digits.
+  const SAN_BOUGHT_MAX = 95;
+  function sanBoughtRead(v){
+    const n = typeof v==="number" ? v : typeof v==="string" && /^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : NaN;
+    return Number.isFinite(n) && n>0 ? Math.min(SAN_BOUGHT_MAX, Math.floor(n)) : 0;
+  }
+  const CHROME_SAN_EMPTY = () => ({ take:0, charged:0, bought:0, back:0, cut:0, room:0, free:"", rows:[] });
+  const chromeFreeName = ch => { const g = traitGrants(ch, "chromeSanFree")[0]; return g ? g.name : ""; };
+  // What chrome takes off Max SAN, and what IP bought back (Decisions 354, 355). Total: any character, and null, reads the empty shape.
+  function chromeSan(ch){
+    try {
+      if (!isPlainObj(ch)) return CHROME_SAN_EMPTY();
+      const list = cyRows(ch), bought = sanBoughtRead(isPlainObj(ch.progression) ? ch.progression.sanBought : 0);
+      if (!list.length && !bought) return CHROME_SAN_EMPTY();
+      const free = chromeFreeName(ch);
+      const rows = list.map(r=>{ const c = chargeOf(r, !!free); return { rid:r.rid, name:r.category==="nci" || r.id===undefined ? cyRowName(r) : r.id, cost:c.cost, charge:c.charge, why:c.why }; });
+      const take = rows.reduce((n, r)=>n + r.charge, 0);
+      // `pre` is Max SAN after a trait's cut: derived() reads the same one, so they can't disagree. The cut stops at the row's modFloor.
+      const row = D().derived.find(d=>d.id==="SAN"), pre = derivedCore(ch).SAN;
+      const lowest = row && typeof row.modFloor==="number" ? row.modFloor : 0;
+      const charged = typeof pre==="number" ? Math.min(take, Math.max(0, pre - lowest)) : 0;
+      const back = Math.min(bought, charged);
+      return { take, charged, bought, back, cut:charged - back, room:Math.max(0, charged - bought), free, rows };
+    } catch (e) { return CHROME_SAN_EMPTY(); }
+  }
+  // Current SAN stays where it was unless it is now over the new maximum (0470, Decision 354): one line, after a write that succeeded,
+  // through the one writer. `before` is current SAN taken before the write.
+  function chromeHold(ch, before){
+    if (!isPlainObj(ch.trackers)) ch.trackers = {};
+    const max = sanState(ch).max;
+    setSanLost(ch, max - Math.min(max, before));
+  }
   // The NCI: what it gives, from 0470's table, halved (rounded up) while it integrates. `off` says a body that doesn't take
   // an NCI has one on file (a file's, or a trait taken after): it plays as absent and says why.
   function nci(ch){
@@ -5575,13 +5657,13 @@ const Engine = (() => {
       const r = cyRows(ch).find(x=>x.category==="nci");
       if (!r) return null;
       const ca = chromeAllowed(ch);
-      if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why };
+      if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why, charge:chargeOf(r, !!chromeFreeName(ch)).charge };
       const cls = nciClassById(r.class), half = r.integrating>0, h = n => half ? Math.ceil(n/2) : n;
       // A class the rules don't list plays as absent: no tracker, no powered parts (the card names it and keeps Change class and Remove).
       if (!cls) return { off:true, missing:true, rid:r.rid, id:r.class, name:r.class || "NCI", why:"" };
       const c = cls;
       return { rid:r.rid, id:c.id, name:c.name, models:c.models, ems:h(c.ems), aux:h(c.aux), firewall:h(c.firewall), nsb:h(c.nsb),
-               sanCost:c.sanCost, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes };
+               sanCost:c.sanCost, charge:chargeOf(r, !!chromeFreeName(ch)).charge, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes };
     } catch (e) { return null; }
   }
   const nciWorks = ch => { const n = nci(ch); return !!n && n.off!==true; };
@@ -5591,16 +5673,16 @@ const Engine = (() => {
     try {
       if (!isPlainObj(ch)) return empty;
       const list = cyRows(ch), allowed = chromeAllowed(ch), n = nci(ch), works = !!n && n.off!==true, offline = chromeOffline(ch, list);
-      const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null;
+      const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null, free = !!chromeFreeName(ch);
       const rows = list.filter(r=>r.category!=="nci").map(r=>{
         if (r.id!==undefined) return { rid:r.rid, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
-          energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, restorative:false, singleUse:false, price:null, shop:null,
+          energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, charge:0, chargeWhy:"", restorative:false, singleUse:false, price:null, shop:null,
           integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[], spent:false, offline:null };
         const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
         const powered = cyPowered(r), side = f ? f.side : r.side;
         const out = { rid:r.rid, name:r.name, category:r.category, categoryName:cat.name, location:loc ? loc.id : null, locationName:loc ? loc.name : "", side,
           frame:r.frame, frameName:f ? f.name : "", energy:r.energy, draws:r.draws, powered, modSlots:r.modSlots,
-          slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, restorative:r.restorative, singleUse:r.singleUse,
+          slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, charge:chargeOf(r, free).charge, chargeWhy:chargeOf(r, free).why, restorative:r.restorative, singleUse:r.singleUse,
           price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes, grants:r.grants || [],
           spent:r.spent===true, offline:offline.get(r.rid) || null };
         out.grantText = cyGrantText(out, out.grants);
@@ -5700,8 +5782,9 @@ const Engine = (() => {
       if (!c.row) return { ok:false, why:c.why };
       c.row.rid = cyNewRid(rows);
       c.row.integrating = cyIntegration(c.row, false);
-      const stored = cyStore(c.row, rows);
+      const stored = cyStore(c.row, rows), before = sanState(ch).current;
       rows.push(stored);
+      chromeHold(ch, before);   // Decision 354: the part's cost lowers the maximum, current SAN stays unless it's over it
       return { ok:true, rid:stored.rid, name:cyRowName(stored), where:cyWhere(stored) };
     } catch (e) { return { ok:false, why:"That part couldn't be installed." }; }
   }
@@ -5729,10 +5812,11 @@ const Engine = (() => {
       else c.row.frame = old.frame;
       if ((cyCategory(old.category)||{}).inFrame) c.row.integrating = 0;
       const was = old.category==="nci" ? nciClassById(old.class) : null;
-      const stored = cyStore(c.row, rows);
+      const stored = cyStore(c.row, rows), before = sanState(ch).current;
       rows[at] = stored;
       // Decisions 351, 353: a different class is a different NCI, so Aux, its TH and spent EMS start over.
       if (old.category==="nci" && stored.class!==old.class && isPlainObj(ch.trackers)) chromeSet(ch, { aux:false, auxTH:0, emsSpent:0 });
+      chromeHold(ch, before);   // Decision 354, CHQ83: a cost, a restorative tick or a class changes the maximum; current SAN stays
       return { ok:true, name:cyRowName(stored), changedClass:old.category==="nci" && stored.class!==old.class, from:was ? was.name : "" };
     } catch (e) { return { ok:false, why:"That part couldn't be changed." }; }
   }
@@ -5745,10 +5829,12 @@ const Engine = (() => {
       if (!r) return { ok:false, why:"That part isn't installed." };
       const gone = new Set([r.rid]);
       if (r.category==="frame") for (const m of rows) if (m.frame===r.rid) gone.add(m.rid);
+      const before = sanState(ch).current;
       const removed = rows.filter(x=>gone.has(x.rid)).sort((a, b)=>(a.rid===r.rid ? 0 : 1) - (b.rid===r.rid ? 0 : 1)).map(cyRowName);
       ch.cyberware = rows.filter(x=>!gone.has(x.rid));
       // Decisions 351, 353: with the NCI gone there is no Aux to be on and no EMS to have spent.
       if (r.category==="nci" && isPlainObj(ch.trackers)) chromeSet(ch, { aux:false, auxTH:0, emsSpent:0 });
+      chromeHold(ch, before);   // Decision 354: the ceiling comes back, current SAN doesn't (0470, Removal)
       return { ok:true, removed };
     } catch (e) { return { ok:false, why:"That part couldn't be removed." }; }
   }
@@ -5768,7 +5854,7 @@ const Engine = (() => {
   // Installed already integrated, marked issued, no price paid.
   function installIssued(ch){
     try {
-      const installed = [];
+      const installed = [], before = sanState(ch).current;
       for (const i of issuedCyberware(ch)){
         const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
         const c = cyCheck(ch, rows, { category:i.category, class:i.class, issued:true }, null);
@@ -5776,6 +5862,7 @@ const Engine = (() => {
         c.row.rid = cyNewRid(rows); c.row.integrating = 0; c.row.issued = true;
         rows.push(cyStore(c.row, rows)); installed.push(i.name);
       }
+      if (installed.length) chromeHold(ch, before);   // Decision 354, CHQ14: the Interpreter's NCI costs its class's SAN
       return { ok:true, installed };
     } catch (e) { return { ok:false, installed:[], why:"That couldn't be installed." }; }
   }
@@ -7627,6 +7714,8 @@ const Engine = (() => {
     pr.milestones = Object.assign({minor:[], major:[]}, pr.milestones);
     // Schema 0.18 (Decision 194): ranks IP bought, per power id. A file from
     // before has none; a file's own keeps only whole, finite, positive counts.
+    // Schema 0.44 (Decision 355): Maximum SAN bought back, a whole number from 0 to the breaker cap; anything else is 0.
+    pr.sanBought = sanBoughtRead(pr.sanBought);
     pr.powerIpe = Object.fromEntries(Object.entries(isPlainObj(pr.powerIpe) ? pr.powerIpe : {})
       .map(([k, v])=>[k, nonNegInt(_num(v, 0))]).filter(([, v])=>v > 0));
     // Decision 104: a held entry that isn't an object with an id was reaching
@@ -13000,7 +13089,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

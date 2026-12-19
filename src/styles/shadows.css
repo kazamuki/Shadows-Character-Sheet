@@ -1683,6 +1683,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 button.x{display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px}
 .tags .tag{display:inline-flex; align-items:center; min-height:24px}
 label.check{display:inline-flex; align-items:center; gap:6px; min-height:24px}
+label.check[hidden]{display:none}   /* the part dialog hides Restorative for a category that has none (Decision 354); .check's own display would show it anyway */
 .ses-mp{font-size:.84rem}
 @media (pointer:coarse){
   .skill-q::after, .deriv-q::after, .wn-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,

@@ -110,7 +110,7 @@ test("CH4 21: Hit by an EM pulse spends EMS, then opens the System Failure panel
   assert.ok(app.$("#vpop").hidden, "the popover closes for the panel");
   const panel = flat(app.$("#main"));
   assert.match(panel, /EM pulse with no EMS left/);
-  assert.match(panel, /60% or under/);
+  assert.match(panel, /58% or under/);
   assert.deepEqual(app.errors, []);
 });
 

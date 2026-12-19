@@ -2305,7 +2305,7 @@ function renderShProgression(){
     <button class="btn" data-raiseopen="power">Buy or Raise a Power</button>
     <button class="btn" data-ipopen="advantage">Buy an Advantage</button>
     ${(ch.disadvantages||[]).some(r=>r && Engine.disById(r.id)) ? `<button class="btn" data-ipopen="disadvantage">Buy off a Disadvantage</button>` : ""}
-    ${Engine.ipCost(ch, "restore", "san", 1).ok || Engine.hlState(ch).massive>0 ? `<button class="btn" data-ipopen="restore">Restore</button>` : ""}</div>`;
+    ${Engine.ipCost(ch, "restore", "san", 1).ok || Engine.hlState(ch).massive>0 || Engine.chromeSan(ch).room>0 ? `<button class="btn" data-ipopen="restore">Restore</button>` : ""}</div>`;
 
   // IP journal
   h += `<details class="group"><summary>IP Journal (${ip.log.length})</summary>`;
@@ -2314,7 +2314,7 @@ function renderShProgression(){
       e.targetType==="spell" ? `Mastered ${(Engine.spellById(e.targetId)||{name:e.targetId}).name}` :
       e.targetType==="advantage" ? `Advantage: ${ipTraitName(e, Engine.advById, "an Advantage")} ${ipMove(e)}` :
       e.targetType==="disadvantage" ? `Bought off: ${ipTraitName(e, Engine.disById, "a Disadvantage")}${e.to>0 ? " "+ipMove(e) : ""}` :
-      e.targetType==="restore" ? (e.targetId==="massiveLevel" ? `Restored a Health Level` : `Restored ${Number.isFinite(e.from) && Number.isFinite(e.to) && e.from>e.to ? e.from-e.to+" " : ""}SAN`) :
+      e.targetType==="restore" ? (e.targetId==="massiveLevel" ? `Restored a Health Level` : e.targetId==="sanCeiling" ? `Bought back ${Number.isFinite(e.from) && Number.isFinite(e.to) && e.to>e.from ? e.to-e.from+" " : ""}Maximum SAN` : `Restored ${Number.isFinite(e.from) && Number.isFinite(e.to) && e.from>e.to ? e.from-e.to+" " : ""}SAN`) :
       e.targetType==="power" ? (typeof e.to==="number" ? `${typeof e.name==="string" && e.name ? e.name : "A power"} ${e.from} → ${e.to}`
                                                      : `Power: ${typeof e.name==="string" && e.name ? e.name : "unnamed"}`) :
       `${e.via==="training" ? "Trained: " : ""}${e.targetType==="stat"?e.targetId:(Engine.skillById(e.targetId)||{name:e.targetId}).name} ${e.from} → ${e.to}`;
@@ -3364,9 +3364,19 @@ function cyShopText(r){
 }
 // Edit is offered only where a save could pass: not on a body that takes no chrome (its rows keep Remove alone, as the order
 // says), not on a catalog row the rules no longer hold, and not on a Mod left outside a Frame (Edit can't move it into one).
-function cyPartHtml(r, depth, none){
+// What a part's SAN cost reads as (Decision 354, CHQ82): the cost, what it takes when that differs, or "No SAN cost" for a blank.
+function cySanText(r, free){
+  if (r.missing) return "";
+  if (r.sanCost==null) return "No SAN cost";
+  if (r.chargeWhy==="restorative") return `SAN cost ${r.sanCost} · takes ${r.charge} (restorative)`;
+  if (r.chargeWhy==="free") return `SAN cost ${r.sanCost} · takes 0 (${free || "Cyber-Prophetical"})`;
+  return `SAN cost ${r.sanCost}`;
+}
+// A write's Undo label, with how Maximum SAN moved when it did (Decision 354).
+const sanTail = (was, now) => was!==now ? `, Maximum SAN ${was} → ${now}` : "";
+function cyPartHtml(r, depth, none, free){
   const loc = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
-  const sub = [r.categoryName, loc, cyEnergyText(r), r.sanCost!=null ? `SAN cost ${r.sanCost}` : "", r.restorative ? "restorative" : "", cyShopText(r)].filter(Boolean);
+  const sub = [r.categoryName, loc, cyEnergyText(r), cySanText(r, free), cyShopText(r)].filter(Boolean);
   const isMod = r.category==="mod" || r.category==="feature", canEdit = !none && !r.missing && !(isMod && !r.frame);
   return `<div class="cy-row${depth ? " cy-mod" : ""}" data-cyrow="${esc(r.rid)}"><div class="cy-line"><b>${esc(r.name)}</b>
     <span class="cy-ctl">${canEdit ? `<button class="btn sm" data-cy-edit="${esc(r.rid)}" aria-label="Edit ${esc(r.name)}">Edit</button>` : ""}
@@ -3380,9 +3390,9 @@ function cyPartHtml(r, depth, none){
     ${r.offline ? `<div class="lo-sub cy-offline" data-cyoffline><span class="chip pain">${esc(offlineText(r.offline))}</span></div>` : ""}
     ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
     ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
-    ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1, none)).join("")}</div>`;
+    ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1, none, free)).join("")}</div>`;
 }
-function cyNciHtml(v){
+function cyNciHtml(v, free){
   const n = v.nci;
   if (!n) return "";
   const rm = `<button class="btn sm danger" data-cy-rm="${esc(n.rid)}" aria-label="Remove the NCI">Remove</button>`;
@@ -3391,7 +3401,7 @@ function cyNciHtml(v){
   const paid = n.issued ? "Issued by your Interpreter" : cyShopText(n);
   return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>${esc(n.name)} NCI</b> <span class="lo-sub">${esc(n.models)}</span>
     <span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div>
-    <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}</div>
+    <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}${n.sanCost>0 && n.charge===0 ? ` · takes 0 (${free || "Cyber-Prophetical"})` : ""}</div>
     ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left ${cyCalHtml(n.rid, `${n.name} NCI`)}</div>` : ""}
     ${paid ? `<div class="lo-sub">${esc(paid)}</div>` : ""}
     ${n.notes ? `<div class="lo-sub cy-notes">${esc(n.notes)}</div>` : ""}</div>`;
@@ -3400,9 +3410,15 @@ function cyberwareHtml(ch){
   const v = Engine.cyberware(ch), a = v.allowed, issued = Engine.issuedCyberware(ch), none = a.level==="none";
   let h = `<div class="cy-sect" data-cysect>`;
   if (none) h += `<p class="step-note" data-cywhy>${esc(a.why || "This body doesn't take chrome.")}</p>`;
-  h += cyNciHtml(v);
+  // Decision 354: what chrome takes off Maximum SAN, computed, with the way back while any is left to buy.
+  const cs = Engine.chromeSan(ch), nothing = !!cs.free && (cs.rows.length>0);
+  if (cs.take>0 || nothing){
+    const line = cs.take>0 ? `Chrome takes ${cs.charged} Maximum SAN${cs.back>0 ? ` · ${cs.back} bought back` : ""}.${cs.room>0 ? " Buy it back with IP on Progression." : ""}` : `Chrome takes no Maximum SAN: ${cs.free}.`;
+    h += `<p class="lo-sub" data-cysan>${esc(line)}</p>`;
+  }
+  h += cyNciHtml(v, cs.free);
   h += v.extraNci.map(rid=>`<div class="cy-nci" data-cy-extra><div class="cy-line"><b>A second NCI</b><span class="cy-ctl"><button class="btn sm danger" data-cy-rm="${esc(rid)}" aria-label="Remove the second NCI">Remove</button></span></div><p class="step-note">A body takes one NCI.</p></div>`).join("");
-  for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0, none)).join("")}</div>`;
+  for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0, none, cs.free)).join("")}</div>`;
   if (!v.nci && !v.rows.length && !v.extraNci.length && !none) h += `<p class="step-note">Nothing installed.</p>`;
   const can = [];
   if (a.level==="all" && !v.nci) can.push(`<button class="btn sm primary" data-cy-nci>Install an NCI</button>`);
@@ -3434,10 +3450,10 @@ function cyReadShop(body){
 // The save path both dialogs share: the engine's dry run on a copy shows its refusal in place; a pass commits once.
 function cyTry(body, run, label, focusSel){
   const why = body.querySelector("[data-cywhy-in]");
-  const dry = run(clone(S.ch));
+  const probe = clone(S.ch), dry = run(probe);
   if (!dry.ok){ why.textContent = dry.why; why.hidden = false; return; }
   closeModal();
-  const text = typeof label==="function" ? label(dry) : label;
+  const text = (typeof label==="function" ? label(dry) : label) + sanTail(Engine.sanState(S.ch).max, Engine.sanState(probe).max);
   let real = dry;                                       // the dry run's row id is its own: focus follows the committed one
   commit("cyberware", text, ()=>{ real = run(S.ch); });
   takeFocus(document.querySelector(typeof focusSel==="function" ? focusSel(real) : focusSel));
@@ -3496,8 +3512,8 @@ function openPartDialog(rid){
       ${text("energy", "Energy", r.energy ? r.energy : "", 'inputmode="numeric" placeholder="0"')}
       <label class="field"><span>Draws</span><select data-cy-f="draws">${cyOpt("sustained", "Sustained", r.draws!=="use")}${cyOpt("use", "Per use", r.draws==="use")}</select></label>
       <div data-cy-slots>${text("modSlots", "Mod Slots", r.modSlots ? r.modSlots : "", 'inputmode="numeric" data-cy-slotslabel')}</div>
-      ${text("sanCost", "SAN cost", r.sanCost, 'inputmode="numeric"')}
-      <label class="check"><input type="checkbox" data-cy-f="restorative" ${r.restorative ? "checked" : ""}> Restorative</label>
+      ${text("sanCost", "SAN cost", r.sanCost, `inputmode="numeric" placeholder="${esc(cat(r.category).sanHint || "")}"`)}
+      <label class="check" data-cy-restorative><input type="checkbox" data-cy-f="restorative" ${r.restorative ? "checked" : ""}> Restorative</label>
       <label class="check"><input type="checkbox" data-cy-f="singleUse" ${r.singleUse ? "checked" : ""}> Single-use</label>
       ${text("price", "Price paid (Ç)", r.price, 'inputmode="numeric"')}
       ${cyShopFields(r.shop)}
@@ -3518,6 +3534,9 @@ function openPartDialog(rid){
         const slots = body.querySelector("[data-cy-slots]");
         slots.hidden = !(inFrame || c.givesSlots);
         slots.querySelector("span").textContent = inFrame ? "Mod Slots it needs" : "Mod Slots it gives";
+        // Decision 354 (CHQ81, CHQ82): the book's guide for the category, and the tick only where the data says a part can be restorative.
+        body.querySelector('[data-cy-f="sanCost"]').placeholder = c.sanHint || "";
+        body.querySelector("[data-cy-restorative]").hidden = c.restorative!==true;
       };
       sel.addEventListener("change", show); loc.addEventListener("change", show); show();
       // What it gives: up to six lines of [a stat | a Skill's checks] [which] [+n] [Remove]. The engine says what is wrong with one.
@@ -3549,7 +3568,7 @@ function openPartDialog(rid){
       foot.querySelector("[data-cy-go]").onclick = ()=>{
         const c = cat(sel.value), f = k => cyVal(body, k), chk = k => body.querySelector(`[data-cy-f="${k}"]`).checked;
         const data = { name:f("name"), location:f("location"), side:f("side"), energy:f("energy"), draws:f("draws"), modSlots:f("modSlots"),
-          sanCost:f("sanCost"), restorative:chk("restorative"), singleUse:chk("singleUse"), price:f("price"), shop:cyReadShop(body), notes:f("notes"), grants:readGives() };
+          sanCost:f("sanCost"), restorative:c.restorative===true && chk("restorative"), singleUse:chk("singleUse"), price:f("price"), shop:cyReadShop(body), notes:f("notes"), grants:readGives() };
         if (c.inFrame) { data.location = ""; data.side = ""; }
         if (rid) return cyTry(body, x=>Engine.editCyberware(x, rid, data), `Edited ${data.name.trim() || (row && row.name) || "a part"}`, "#main " + attrSel("data-cy-edit", rid));
         const add = { ...data, category:sel.value, frame:f("frame") };
@@ -3578,9 +3597,9 @@ function bindCyberware(main, ch){
     takeFocus(sect && sect.previousElementSibling);
   });
   main.querySelectorAll("[data-cy-issued]").forEach(b=>b.onclick = ()=>{
-    const dry = Engine.installIssued(clone(ch));
+    const probe = clone(ch), dry = Engine.installIssued(probe);
     if (!dry.ok || !dry.installed.length){ notice("There's nothing to install."); return; }
-    commit("cyberware", `Installed your Interpreter's ${dry.installed[0].replace(/ NCI$/, "")} NCI`, ()=>{ Engine.installIssued(ch); });
+    commit("cyberware", `Installed your Interpreter's ${dry.installed[0].replace(/ NCI$/, "")} NCI${sanTail(Engine.sanState(ch).max, Engine.sanState(probe).max)}`, ()=>{ Engine.installIssued(ch); });
     takeFocus(document.querySelector("#main [data-cy-class]"));
   });
   main.querySelectorAll("[data-cy-rm]").forEach(b=>b.onclick = ()=>{
@@ -3588,9 +3607,9 @@ function bindCyberware(main, ch){
     const row = v.rows.find(r=>r.rid===rid), isNci = !!v.nci && v.nci.rid===rid || v.extraNci.includes(rid);
     const mods = row && row.category==="frame" ? v.rows.filter(m=>m.frame===rid) : [];
     const powered = isNci && v.nci && v.nci.rid===rid ? v.rows.filter(r=>r.powered) : [];
-    const dry = Engine.removeCyberware(clone(ch), rid);
+    const probe = clone(ch), dry = Engine.removeCyberware(probe, rid);
     if (!dry.ok){ notice(dry.why); return; }
-    const label = isNci ? "Removed the NCI" : mods.length ? `Removed ${row.name} and ${mods.length} ${mods.every(m=>m.category==="mod") ? "Mod" : "part"}${mods.length===1 ? "" : "s"}` : `Removed ${row.name}`;
+    const label = (isNci ? "Removed the NCI" : mods.length ? `Removed ${row.name} and ${mods.length} ${mods.every(m=>m.category==="mod") ? "Mod" : "part"}${mods.length===1 ? "" : "s"}` : `Removed ${row.name}`) + sanTail(Engine.sanState(ch).max, Engine.sanState(probe).max);
     const go = () => {
       commit("cyberware", label, ()=>{ Engine.removeCyberware(ch, rid); });
       const now = edits();
@@ -4163,11 +4182,11 @@ function pCyberwarePage(ch){
   let h = pHead(ch, "Cybernetics");
   const n = v.nci;
   if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
-    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}`)}</p>`;
+    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.charge!==n.sanCost ? ` (takes ${n.charge})` : ""}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}`)}</p>`;
   const rows = [];
   const add = (r, depth) => {
     const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
-    rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}`,
+    rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}${r.charge!==r.sanCost ? ` (takes ${r.charge})` : ""}`,
       notes:[r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
     (r.mods||[]).forEach(m=>add(m, depth+1));
   };
@@ -4474,7 +4493,7 @@ function ipBuyStatusHtml(ch, kind){
   const ip = Engine.ipState(ch).available, P = D.ip;
   if (kind==="advantage") return `You have <b>${numText(ip)} IP</b> · an Advantage costs its points × ${P.advantageCost.timesPoints} IP a rank, the same at every rank`;
   if (kind==="disadvantage") return `You have <b>${numText(ip)} IP</b> · a Disadvantage comes off at its points × ${P.disadvantageBuyOff.timesPoints} IP, a rank at a time`;
-  return `You have <b>${numText(ip)} IP</b> · SAN ${P.restore.sanPerPoint} IP a point · a Health Level lost to a maiming ${P.restore.healthLevel} IP`;
+  return `You have <b>${numText(ip)} IP</b> · SAN ${P.restore.sanPerPoint} IP a point · Maximum SAN ${P.restore.sanCeilingPerPoint} IP a point · a Health Level lost to a maiming ${P.restore.healthLevel} IP`;
 }
 // The pick a new rank asks for, drawn in its row. What's chosen waits in S.ipBuy until Buy.
 function ipPickHtml(ch, id, ask){
@@ -4557,6 +4576,16 @@ function ipSanButton(ch){
   const short = c.ok && ip < c.cost ? `Needs ${c.cost} IP; you have ${numText(ip)}.` : "";
   return { text: c.ok ? `Restore ${n} SAN · ${c.cost} IP` : "Restore SAN", why: c.ok ? short : c.why, off: !c.ok || !!short };
 }
+// Maximum SAN chrome took and isn't bought back (Decision 355): a number of points, clamped to what's left.
+function ipSanMaxN(ch){
+  const room = Engine.chromeSan(ch).room, n = S.ipBuy.sanMax;
+  return Math.max(1, Math.min(room, Number.isInteger(n) ? n : room));
+}
+function ipSanMaxButton(ch){
+  const n = ipSanMaxN(ch), c = Engine.ipCost(ch, "restore", "sanCeiling", n), ip = Engine.ipState(ch).available;
+  const short = c.ok && ip < c.cost ? `Needs ${c.cost} IP; you have ${numText(ip)}.` : "";
+  return { text: c.ok ? `Buy back ${n} · ${c.cost} IP` : "Buy back Maximum SAN", why: c.ok ? short : c.why, off: !c.ok || !!short };
+}
 function ipRestoreHtml(ch){
   const loss = ipSanLost(ch), massive = Engine.hlState(ch).massive, ip = Engine.ipState(ch).available;
   let h = "";
@@ -4571,6 +4600,13 @@ function ipRestoreHtml(ch){
     h += `<div class="ip-restore"><div class="ip-what"><b>Health Levels</b><div class="sub">${massive} lost to a maiming</div>${short?`<div class="why">${esc(short)}</div>`:""}</div>
       <button class="btn sm primary" data-ipbuy="restore|massiveLevel" ${!c.ok||short?"disabled":""}>Restore a Health Level · ${c.ok ? c.cost : ""} IP</button></div>`;
   }
+  const cs = Engine.chromeSan(ch);
+  if (cs.room>0){
+    const b = ipSanMaxButton(ch);
+    h += `<div class="ip-restore"><div class="ip-what"><b>Maximum SAN</b><div class="sub">Chrome took ${cs.charged}${cs.back>0 ? ` · ${cs.back} bought back` : ""} · In Downtime</div><div class="why" data-sanmaxwhy>${esc(b.why)}</div></div>
+      <input type="number" min="1" max="${cs.room}" step="1" inputmode="numeric" data-sanmaxn value="${ipSanMaxN(ch)}" aria-label="Maximum SAN to buy back">
+      <button class="btn sm primary" data-ipbuy="restore|sanCeiling" data-sanmaxbtn ${b.off?"disabled":""}>${esc(b.text)}</button></div>`;
+  }
   return h || `<p class="step-note">Nothing is lost.</p>`;
 }
 function ipBuyResultsHtml(ch, kind){
@@ -4578,7 +4614,7 @@ function ipBuyResultsHtml(ch, kind){
 }
 function openIpBuy(kind){
   const ch = S.ch; if (!ch || !IPBUY_TITLE[kind]) return;
-  S.ipBuy = { kind, q:"", picks:{}, san:null };
+  S.ipBuy = { kind, q:"", picks:{}, san:null, sanMax:null };
   const search = kind==="advantage" ? `<div class="hitrow"><input type="search" data-ipq placeholder="Search Advantages" aria-label="Search Advantages"></div>` : "";
   openModal({ title: IPBUY_TITLE[kind],
     html: `<div class="spell-pick raise-pick"><div class="pick-head">${search}<p class="pick-status" data-ipstatus aria-live="polite">${ipBuyStatusHtml(ch, kind)}</p></div>
@@ -4602,7 +4638,7 @@ function openIpBuy(kind){
         refresh();
       };
       results.oninput = e => {
-        const t = e.target.closest("[data-ippick]"), s = e.target.closest("[data-sann]");
+        const t = e.target.closest("[data-ippick]"), s = e.target.closest("[data-sann]"), m = e.target.closest("[data-sanmaxn]");
         if (t && t.tagName==="INPUT"){
           const mine = S.ipBuy.picks[t.dataset.ipfor] = S.ipBuy.picks[t.dataset.ipfor] || {};
           mine[t.dataset.ippick] = t.value;
@@ -4611,6 +4647,11 @@ function openIpBuy(kind){
           const v = s.value.trim();
           S.ipBuy.san = v==="" ? null : Number(v);
           const b = ipSanButton(S.ch), btn = results.querySelector("[data-sanbtn]"), why = results.querySelector("[data-sanwhy]");
+          btn.textContent = b.text; btn.disabled = b.off; why.textContent = b.why;
+        } else if (m){
+          const v = m.value.trim();
+          S.ipBuy.sanMax = v==="" ? null : Number(v);
+          const b = ipSanMaxButton(S.ch), btn = results.querySelector("[data-sanmaxbtn]"), why = results.querySelector("[data-sanmaxwhy]");
           btn.textContent = b.text; btn.disabled = b.off; why.textContent = b.why;
         }
       };
@@ -4626,16 +4667,17 @@ function openIpBuy(kind){
 }
 // One purchase: tried on a copy first, so a refusal leaves the sheet and the typed picks as they were.
 function buyIP(ch, type, id){
-  const c = Engine.ipCost(ch, type, id, type==="restore" && id==="san" ? ipSanN(ch) : 1);
-  const extra = type==="advantage" ? { picks: ipPicksFor(id, c.ok ? c.picks : []) } : type==="restore" && id==="san" ? { count: ipSanN(ch) } : {};
+  const count = type==="restore" && id==="san" ? ipSanN(ch) : type==="restore" && id==="sanCeiling" ? ipSanMaxN(ch) : 1;
+  const c = Engine.ipCost(ch, type, id, count);
+  const extra = type==="advantage" ? { picks: ipPicksFor(id, c.ok ? c.picks : []) } : type==="restore" && (id==="san" || id==="sanCeiling") ? { count } : {};
   const pre = Engine.spendIP(clone(ch), type, id, "", extra);
   if (!pre.ok){ notice(pre.why); return false; }
   const label = type==="advantage" ? `IP: ${c.name} ${c.from}→${c.to} (−${c.cost})`
     : type==="disadvantage" ? `IP: bought off ${c.name} (−${c.cost})`
-    : id==="san" ? `IP: restored ${c.count} SAN (−${c.cost})` : `IP: restored a Health Level (−${c.cost})`;
+    : id==="san" ? `IP: restored ${c.count} SAN (−${c.cost})` : id==="sanCeiling" ? `IP: bought back ${c.count} Maximum SAN (−${c.cost})` : `IP: restored a Health Level (−${c.cost})`;
   commit("ip", label, ()=>{ Engine.spendIP(ch, type, id, "", extra); });
   delete S.ipBuy.picks[id];
-  S.ipBuy.san = null;
+  S.ipBuy.san = null; S.ipBuy.sanMax = null;
   return true;
 }
 
