@@ -1771,7 +1771,7 @@ test("CH2a: Loadout installs chrome, one Undo each", () => {
   assert.match(card(), /Class I NCI/);
   assert.match(card(), /EMS 1 · Aux 1 · Firewall 1 · NSB \+3%/, "the numbers are halved, rounded up, while it integrates");
   assert.match(card(), /Integrating: half strength, 2 sessions left/);
-  assert.equal(cyLast(app).label, "Installed a Class I NCI");
+  assert.equal(cyLast(app).label, "Installed a Class I NCI, Maximum SAN 50 → 48");
   assert.equal(focused(app), app.$("#main [data-cy-class]"), "focus goes to Change class");
   cyUndo(app);
   assert.equal(activeChar(app).cyberware.length, 0, "Undo puts the NCI back");

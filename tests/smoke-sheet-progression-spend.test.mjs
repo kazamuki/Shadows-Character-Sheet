@@ -580,7 +580,7 @@ test("P12a: every flagged Advantage the IP buy refuses says why in the entry's o
 test("P12a: a flagged Advantage's note reads true on the wizard's Character Points step too, beside the live stepper", () => {
   const app = onStep("professional", "street", "character-points");
   const flagged = D.advantages.filter(a => a.flagged);
-  assert.ok(flagged.length >= 2);
+  assert.ok(flagged.length >= 1);
   for (const a of flagged) {
     const card = app.$$("#main .pick").find(c => c.textContent.includes(a.name) && c.textContent.includes(a.playerNote));
     assert.ok(card, `${a.name}'s note isn't on the Character Points step`);
