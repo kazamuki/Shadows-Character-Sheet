@@ -17649,3 +17649,15 @@ test("CH2a: a Clinic carries no discount, in a file or a write; an unplaced Mod'
   const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose", frame: null, modSlots: 1 }] })));
   assert.equal(Engine.cyberware(m).byLocation.find(g => g.id === "unplaced").name, "Not in a Frame");
 });
+
+test("CH2a: a Clinic shop with a discount of 25 comes out with 0 from install, edit and migrate()", () => {
+  const ch = ch2a.pro(); ch2a.nci(ch);
+  const r = ch2a.ok(Engine.installCyberware(ch, ch2a.blade({ shop: { name: "Clinic", chopshop: false, discount: 25 } })));
+  assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 0, "install");
+  ch2a.ok(Engine.editCyberware(ch, r.rid, { shop: { name: "Doc", chopshop: true, discount: 25 } }));
+  assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 25, "a chopshop keeps it");
+  ch2a.ok(Engine.editCyberware(ch, r.rid, { shop: { name: "Doc", chopshop: false, discount: 25 } }));
+  assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 0, "edit");
+  const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ ...ch.cyberware[1], shop: { name: "Clinic", chopshop: false, discount: 25 } }] })));
+  assert.equal(m.cyberware[0].shop.discount, 0, "migrate");
+});

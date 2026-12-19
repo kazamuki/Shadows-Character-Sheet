@@ -1915,3 +1915,11 @@ test("CH2a: the Discount field shows only for a Chopshop, and a Clinic install k
   assert.equal(nci.shop === null || !nci.shop.discount, true, "a Clinic install kept a discount");
   assert.deepEqual(app.errors, []);
 });
+
+test("CH2a: a Mod outside a Frame renders under the heading Not in a Frame", () => {
+  const ch = cyPro(); ch.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose mod", frame: null, modSlots: 1 }];
+  const app = openSheet(ch, "loadout");
+  const heads = app.$$("#main [data-cysect] .subsect").map(e => e.textContent);
+  assert.deepEqual(heads, ["Not in a Frame"]);
+  assert.deepEqual(app.errors, []);
+});
