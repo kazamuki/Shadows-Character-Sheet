@@ -938,6 +938,7 @@ It renders on the Character tab (Decision 158).
     // tracked value (Decision 93).
     credits: { current: 800, ledger: [ { date, amount, note } ] },
     crank: { rep: 0, ledger: [ { date, amount, note } ] },          // (0.17) CRANK rep (Decision 169); tier is derived
+    chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 } },   // (0.42, Decision 349) the round's chrome, exactly these three keys: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
     running: [ { id: "iron-hide" }, { id: "null-field", used: 3 } ],   // (0.33, Decision 266; `used` 0.34, Decision 267: what Null Field has absorbed, a whole number 0 to 999, kept only where a number was) the powers the player started: { id } and that `used`, nothing else, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the character no longer holds. Whether one is running is runningPowers (held, with run, in its archetype's runsIn form unless it is a starter row), never this list
     interventions: [ { id: "nudge" } ],   // (0.40, Decision 343) the Cosmic Interventions whose effect waits (Nudge's +3 to the next Skill Check) until the player marks it used: { id } only, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the data no longer holds. Whether one still adds anything is waitingInterventions (the chosen Origin carries it and it `lasts`), read every time
     heldSpells: [ "fog-shroud" ],    // (0.26, Decision 224) ids of Concentration spells the player is holding. migrate keeps strings, each once, at most 20, 120 characters each; heldSpells() keeps only Grimoire book spells with the tag, the first Evocation-rank of them as held, and deletes nothing
@@ -1022,6 +1023,10 @@ It renders on the Character tab (Decision 158).
                  price: null, shop: { name, chopshop, discount }, integrating: 2, issued: false, notes: "" },
                { rid, custom: true, category: "mod", name, location: null, side: null, frame: "CY-XXXXXXXX", energy: 3, draws: "use", modSlots: 1, ... },
                { rid, custom: true, category: "nci", class: "class-i", price, shop, integrating, issued, notes } ],
+  // (0.42, Decision 350) A custom part (not the NCI, not a catalog row) may carry `grants`, up to six, kept only when there is one:
+  // { type: "stat", stat: "BOD", plus: 1..10 } or { type: "checkMod", skills: ["awareness", ...up to 3], amount: 1..10 }. A powered part's
+  // counts while it's on, a passive part's always, a single-use part's never. migrate() (cyRow) drops a row that isn't one of the two or
+  // names a stat or Skill the rules don't hold, and clamps a number; it never drops the part.
   // (0.6) A weapon entry is EITHER a catalog reference (`id` into the new
   // `weapons` game-data array, `notes` only — stats read from the catalog)
   // OR freeform (`custom: true`, every field preserved as typed, same shape
@@ -5335,6 +5340,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** Deighton rules F49; L5 or L7 needs a stat modifier or another source.
      - **Built:** app 0.56.0, game data 0.50, character schema 0.30, PR #257. Log 2026-10-28 (L3).
     → **Superseded in part by Decision 341** — a written-in gear row carrying a `spellMod` can be In use; LQ6 still holds for `checkMod` and `weaponBonus`.
+    → **Superseded in part by Decision 350** — a custom chrome part carries typed `grants` (a stat bonus or a Skill's checks); written-in gear still doesn't.
 
 249. **A written-in weapon ticks its fire modes, and one with a weapon type reloads from carried ammunition as a catalog weapon of that type does.**
      *2026-10-28 · Ken + Claude · Touches: customWeaponPick, customWeaponLine, setCustomWeapon, weaponLine, fireModesOf, reloadSource, ammoFor, putBack, reloadWeapon, weapons[i].rofModes, weapons[i].rof, weapons[i].loaded, weapons[i].ammo, weaponRules.rofModes, WEAPON_COLS, reloadFrom, part-used magazine, Reload anyway, Loadout's custom weapon row, Main's Weapons, the print sheet's weapons, character schema 0.31, W109, LQ14, LQ23–LQ28*
@@ -6508,6 +6514,32 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 340 in part (`tolLeft` read the tracker that declares `overMax: "cascade"`, "for every caster's card and pill": it now reads the `tol` tracker, a caster's or an NCI's). Decision 346 stands: its writers and words are unchanged.
      - **Revisit if:** something else gives TOL a tracker (a power, a drug) and wants different words on it.
      - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
+
+349. **Running chrome: Main's Chrome card switches powered parts and Turn Reset bills their draw, with Overdraw landing as Exhaustion through the one TOL writer.**
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome, Engine.chromeRun, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, calibrateCyberware, chromeReminder, gameTerms, resolveReset, applyReset, logSession, gainExhaustion, Turn Reset, Undo, Main's Chrome card, cardsAfterLuck, Integration, Overdraw, Hardwired, schema 0.42, CH3*
+     - **Decided:** `trackers.chrome` stores `{ on, billed, uses }`; `chromeRun` is its one reader. Main's Chrome card switches a powered part on or off, free; a per-use part has **Use**. Turn Reset bills every part on and every use, at its Energy, doubled while integrating. A part on from last round switches off free until the round's first Use or switch-on; then anything on that round is billed. Timing is the player's word: a mistaken click is one Undo, and TOL stays editable by hand. Capacity is current TOL, never below 0; each point over is 1 Exhaustion through `gainExhaustion`. Logging a session switches everything off and takes 1 off each Integration count; **Calibrated in Downtime** takes 1 more. The last three bills are read from the Activity Log. Vocab gains three words, with no forms.
+     - **Why:** 0470, CHQ17, CHQ23 as Ken amended it (CHQ56). Ken (CHQ43): reached on Main as SFR is. Turn Reset already ends the round (225, 266).
+     - **Rejected:**
+       - **I've acted**, or an "I didn't act" tick: a tick lets a carried part go unbilled (CHQ56).
+       - A separate End round: two buttons would end one round (CHQ55).
+       - TOL counting down as parts switch on: the older model (the plan's §5).
+       - Storing the history: the Activity Log has it (CHQ25).
+       - A Chrome section on Main: a new pattern beside SFR's card (CHQ43).
+     - **Replaces:** nothing. Extends 225 and 266 (Turn Reset bills chrome), 214 (the card joins the count), 291 (three words) and 347 (Integration counts down).
+     - **Revisit if:** CH4's Aux changes what capacity is, or W128 lets the sheet know an encounter.
+     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
+
+350. **A part's bonus is a grant: a stat bonus lifts the played stat as a form does, a Skill bonus joins the check, and a powered part's counts only while it's on.**
+     *2026-12-18 · Ken + Claude · Touches: cyberware[].grants, chromeGrants, statTable, baseStatTable, traitRows, skillLine checkBonus, health, derived, requirements, Focus caps, statMod past 10, Loadout's part dialog, the stat cell, print Stats, Decision 98, Decision 195, Decision 248, CHQ10, CHQ22, CHQ60–CHQ62*
+     - **Decided:** A custom part's `grants` holds up to six rows, `{ type: "stat", stat, plus }` or `{ type: "checkMod", skills, amount }`, each from 1 to 10. `chromeGrants` reads a working part's: a passive part's always, a powered part's while it's on, a single-use part's never. A stat bonus lifts `statTable` as a form does, so Skills, Health Levels, weapon damage, movement and healing read it, past 10 on Decision 98's curve. `baseStatTable`, derived stats (WILL, TOL, SAN), prices, requirements and Focus caps read the stored stat. A Skill bonus joins `traitRows` as a worn piece's does.
+     - **Why:** The plan's §1: a part is data, one shape for catalog and custom (CHQ10). Ken (CHQ22): take the part out, and a requirement met shouldn't fall.
+     - **Rejected:**
+       - The bonus on the base stat: requirements and TOL would follow it, and a BOD part would raise its own capacity.
+       - Weapon bonuses and kickers on a custom part: CH6's catalog can carry them (CHQ60).
+       - A powered part's bonus while it's off.
+     - **Replaces:** Decision 248 in part (LQ6 rejected typed modifiers on a custom row: a custom part now carries them, CHQ10; written-in gear still doesn't). Extends 195.
+     - **Revisit if:** CH6's catalog needs another grant type.
+     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
 
 ## 5. Open Flags
 

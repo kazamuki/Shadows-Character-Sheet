@@ -23,6 +23,8 @@
   --mono:'Roboto Mono',ui-monospace,monospace;
   --numeric:'Oxanium','Roboto Mono',ui-monospace,monospace;   /* big numbers; --display is for headers */
   --rail-w:218px; --vitals-w:248px; --header-h:56px;
+  /* Chrome's draw bar (Decision 349): each state at 3:1 or better against the card, and the over pips are hatched, so no state is colour alone. */
+  --chrome-on:var(--cyan); --chrome-off:var(--toggle-ring); --chrome-ceil:var(--text); --chrome-over:var(--magenta);
 }
 /* ── Light theme (Decision 90) ──────────────────────────────────────────
    --frame (Deep Circuit) and --violet (Aether Pulse) already pass WCAG text
@@ -50,6 +52,7 @@
   --magenta-text:var(--violet);
   --toggle-ring:var(--frame);
   --toggle-on:var(--violet);
+  --chrome-on:var(--frame); --chrome-over:var(--violet);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scrollbar-color:var(--frame) var(--ground)}
@@ -811,6 +814,21 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 /* Decision 225: the card reserves two lines for "RoU 4 · N this round", so the popover's +1 never moves under the finger. */
 .cond.sfr .meta{min-height:3.1em}
 .cond.cred .big{color:var(--gold)}
+/* Decision 349: Chrome's card, and its bar in the card and the popover. Pips for capacity, a ceiling marker, then hatched pips for Overdraw. */
+.cond.chrome .big{color:var(--chrome-on)}
+.cond.chrome.danger .big{color:var(--magenta-text)}
+.chbar{display:flex; align-items:center; gap:2px; margin-top:9px; min-height:12px; position:relative}
+.pop-body .chbar{margin:8px 0 12px; gap:3px}
+.chb-pip{display:block; flex:1 1 0; min-width:4px; max-width:22px; height:10px; border:1px solid var(--chrome-off); border-radius:2px; background:transparent}
+.chb-pip.on{background:var(--chrome-on); border-color:var(--chrome-on)}
+.chb-pip.chb-over{border-color:var(--chrome-over); background:repeating-linear-gradient(135deg, var(--chrome-over) 0 2px, transparent 2px 5px)}
+.chb-ceil{display:block; flex:0 0 2px; align-self:stretch; min-height:14px; background:var(--chrome-ceil); border-radius:1px; margin:0 1px}
+.chbar .chb-fill{position:absolute; left:0; top:1px; height:10px; background:var(--chrome-on); border-radius:2px}
+.chbar .chb-hatch{position:absolute; top:1px; height:10px; border:1px solid var(--chrome-over); background:repeating-linear-gradient(135deg, var(--chrome-over) 0 2px, transparent 2px 5px)}
+.chbar .chb-ceil-at{position:absolute; top:-1px; width:2px; height:14px; margin:0}
+.chbar:has(.chb-fill){min-height:14px; border:1px solid var(--chrome-off); border-radius:3px; padding:0}
+.chrome-note, .chrome-hist{margin-top:8px}
+.chrome-hist p{margin:2px 0 0}
 .cond.danger{border-color:var(--magenta)}
 .cond.danger .big{color:var(--magenta-text)} .cond.danger .meter i{background:var(--magenta)}
 .cond .corner{position:absolute; top:9px; right:11px; opacity:.16; width:34px; height:34px; color:var(--text)}
@@ -980,6 +998,10 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .cy-fs{border:1px solid var(--frame); border-radius:5px; margin:0 0 14px; padding:8px 12px}
 .cy-fs legend{font-family:var(--mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:0 4px}
 .cy-dlg input[type=text], .cy-dlg select, .cy-dlg textarea{max-width:100%}
+.cy-give{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px}
+.cy-give input[type=text]{width:3.2rem}
+.cy-gives{color:var(--violet-text)}
+.cy-integ .btn{margin-left:6px}
 .subsect{font-family:var(--mono); font-size:.7rem; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin:16px 0 6px}
 /* W14: the add palette. Catalog chips are outlined until picked; one you
    already have is greyed out. Active chips on Main open their details. */

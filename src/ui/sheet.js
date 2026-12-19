@@ -305,8 +305,10 @@ function statCellHtml(ch, id){
   if (t[id]){
     const m=t[id].mod;
     // A form's lift (Decision 195) is in the value, and said under it.
-    return `<div class="statcell${t[id].form?" shifted":""}" data-tip="stat" data-term="${esc(id)}" tabindex="0">${statIco(id)}<div class="sid">${id}</div><div class="sv">${t[id].value}</div>
-      <div class="sm2 ${m>0?"pos":m<0?"neg":""}">${modText(m)}</div>${t[id].form?`<div class="sform">${t[id].form>0?"+":"−"}${Math.abs(t[id].form)} form</div>`:""}</div>`;
+    // Chrome that is working lifts it the same way (Decision 350), and says so under the value.
+    const lift = (n, word) => n ? `<div class="sform">${n>0?"+":"−"}${Math.abs(n)} ${word}</div>` : "";
+    return `<div class="statcell${t[id].form||t[id].chrome?" shifted":""}" data-tip="stat" data-term="${esc(id)}" tabindex="0">${statIco(id)}<div class="sid">${id}</div><div class="sv">${t[id].value}</div>
+      <div class="sm2 ${m>0?"pos":m<0?"neg":""}">${modText(m)}</div>${lift(t[id].form, "form")}${lift(t[id].chrome, "chrome")}</div>`;
   }
   // derived (TOL/WILL): value only, with a "?" that reveals how it's derived
   const der=Engine.derived(ch), open=!!(S.openDerived && S.openDerived.has(id)), bd=derivedBreakdownStr(ch,id);
@@ -595,10 +597,14 @@ function renderShMain(){
   // A named pool with a max is a card too (Decision 313), after SFR and before Çredits: its count is what's left of its max.
   const poolCards = poolCardsOf(ch);
   const tolNow = Engine.tolLeft(ch);
-  const cardsAfterLuck = (tolNow?1:0) + (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
+  const chromeNow = Engine.chromeRun(ch);
+  const cardsAfterLuck = (tolNow?1:0) + (chromeNow.show?1:0) + (hasSfr?1:0) + 1 + (crankOn()?1:0) + poolCards.length;
   // AE3 (Decision 340): TOL is a card for every caster, between Luck and SFR. Its count is what's left; it opens the TOL popover.
   if (tolNow) h += cond(`tol${tolNow.left<0?" danger":""}`,"TOL","tab_archetype", `${tolText(tolNow.left)}<small>/${tolNow.max}</small>`,
     tolNow.left<=0 ? "Exhausted" : "", pct(Math.max(0,tolNow.left), tolNow.max), "", "tol");
+  // Decision 349: chrome runs from a card beside TOL's, after it and before SFR's: the round's draw over what TOL can carry.
+  if (chromeNow.show) h += cond(`chrome${chromeNow.over?" danger":""}`,"Chrome","tab_loadout", `${chromeNow.draw}<small>/${chromeNow.capacity}</small>`,
+    chromeNow.over ? `${chromeNow.over} over` : "Draw", null, chromeBarHtml(chromeNow), "chrome");
   if (hasSfr){
     const sfLeft=Math.max(0,sf.value-(ch.trackers.sfr.spent||0));
     const turn = sfrTurn(ch);
@@ -1560,6 +1566,11 @@ function resetPanelHtml(ch, st){
     // Decision 266: what is kept running is charged into the new round, so the round does not clear to 0 beside it.
     const kept = r.running.filter(x=>x.payable && !st.stop[x.id]), next = kept.reduce((n, x)=>n + x.sfr, 0);
     r.turnSpend.forEach(t=>lines.push(`${t.title} spent this round: ${t.spent} → ${next}${kept.length ? ` (${andList(kept.map(x=>x.name))} keep${kept.length>1?"":"s"} running)` : ""}.`));
+    // Decision 349: the round's chrome, billed here and nowhere else. Overdraw is Exhaustion, so TOL is said before and after.
+    if (r.chrome.draw>0){
+      const t=Engine.tolLeft(ch), over=r.chrome.over;
+      lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${over ? `: ${over} Exhaustion. TOL ${tolText(t ? t.left : 0)} → ${tolText(t ? t.left-over : 0)}.` : "."}`);
+    }
     if (lines.length) h+=`<div class="hitresult">${lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
     r.running.forEach(x=>{ h+= x.payable
@@ -1897,6 +1908,32 @@ function movementLineHtml(ch){
   return h + `</p>`;
 }
 
+// The round's draw against what TOL can carry (Decision 349): a pip for each point of capacity, filled by the draw, then a ceiling marker
+// and a hatched pip for each point over. Past 30 pips it is a continuous fill with the same marker. The hatch is a pattern, so it
+// reads without its colour, and the words are on the bar for a screen reader.
+function chromeBarHtml(run){
+  const cap=run.capacity, over=run.over, filled=Math.min(run.draw, cap), words=`Draw ${run.draw} of ${cap}${over?`, ${over} over`:""}`;
+  const open=`<span class="chbar" role="img" aria-label="${esc(words)}">`;
+  if (cap+over<=30){
+    let pips=""; for (let i=0;i<cap;i++) pips+=`<i class="chb-pip${i<filled?" on":""}"></i>`;
+    let hatch=""; for (let i=0;i<over;i++) hatch+=`<i class="chb-pip chb-over"></i>`;
+    return open + pips + `<i class="chb-ceil"></i>` + hatch + `</span>`;
+  }
+  const span=Math.max(cap+over, 1), pc=n=>(n/span*100).toFixed(2);
+  return open + `<i class="chb-fill" style="width:${pc(filled)}%"></i><i class="chb-ceil chb-ceil-at" style="left:${pc(cap)}%"></i><i class="chb-hatch" style="left:${pc(cap)}%;width:${pc(over)}%"></i></span>`;
+}
+const chromeUsedText = n => n===1 ? "used once" : n===2 ? "used twice" : `used ${n} times`;
+// What a part says it costs: its Energy a round or a use, doubled while it integrates.
+function chromePartHtml(run, p){
+  const dis = run.locked ? "" : ` disabled title="${esc("Chrome runs once the character is locked.")}"`;
+  if (p.draws==="use"){
+    return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}</span>
+      <button type="button" class="btn sm" data-chromeuse="${esc(p.rid)}" aria-label="Use ${esc(p.name)}"${dis}>Use</button></div>`;
+  }
+  const word = p.on ? "off" : "on";
+  return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a round"}${p.carried ? `<br>On from last round. Switching it off now costs nothing.` : ""}</span>
+    <button type="button" class="btn sm" data-chromesw="${esc(p.rid)}|${word}" aria-label="Switch ${word} ${esc(p.name)}"${dis}>Switch ${word}</button></div>`;
+}
 // W2/W3: what each vital's popover holds. The same five on the vitals bar
 // and on Main's cards, plus SFR on Main's card only (Decision 225); `null`
 // when the key isn't one (the popover closes).
@@ -1929,6 +1966,17 @@ function vitalPopover(ch, key){
         `<div class="trk-row">${trkControlHtml(p.id, p.title, p.counts==="down")}</div>` +
         (line ? `<p class="sub sfr-round" data-sfrround>${esc(line)}</p>` : "") + runHtml +
         (turn && turn.spent ? `<div class="trk-actions"><button class="btn sm" data-popreset>Turn Reset</button></div>` : "") }; }
+  // Decision 349: Chrome's popover, from Main's card only (CHQ58): the round's draw, each part to switch or use, and Turn Reset.
+  if (key==="chrome"){ const run=Engine.chromeRun(ch);
+    if (!run.show) return null;
+    const bill=Engine.chromeBill(ch), hist=run.history;
+    return { title:"Chrome",
+      html: now(`Draw ${run.draw} / ${run.capacity}`, run.over ? "bad" : "", run.over ? `${run.over} Exhaustion at Turn Reset` : "") +
+        chromeBarHtml(run) +
+        `<div class="pop-runs" data-popchrome>${run.parts.map(p=>chromePartHtml(run, p)).join("")}</div>` +
+        run.reminders.map(r=>`<p class="sub chrome-note"><b>${esc(r.name)}</b> · ${esc(r.text)}</p>`).join("") +
+        (hist.length ? `<div class="chrome-hist" data-chromehist><span class="sub">Last rounds</span>${hist.map(x=>`<p class="sub">Drew ${x.draw} of ${x.capacity}${x.exhaustion ? `: ${x.exhaustion} Exhaustion` : ""}</p>`).join("")}</div>` : "") +
+        `<div class="trk-actions">${bill.draw>0 || bill.clears ? `<button class="btn sm" data-popreset>Turn Reset</button>` : ""}<button class="btn sm" data-popgo="loadout">Cybernetics on Loadout</button></div>` }; }
   // AE3 (Decision 340): TOL's popover, from Main's card or the strip's pill. Cast a spell is for a character who keeps a Grimoire;
   // while Exhausted the reason stands in its place, on the page.
   if (key==="tol"){ const t=Engine.tolLeft(ch), cs=Engine.casting(ch), p=t && Engine.archPanels(ch).find(x=>x.id===t.panelId);
@@ -3211,6 +3259,13 @@ function grimoireHtml(ch, p){
 // removeCyberware and installIssued: the engine is the gate, so a dialog only shows the refusal in place (the same `why`).
 // Each press is one commit() and so one Undo. Nothing here decides who may take chrome.
 const cySessions = n => `${n} session${n===1 ? "" : "s"}`;
+// The names of the parts a list of row ids names (the NCI included), for a log line.
+function cyPartNames(ch, rids){
+  const v = Engine.cyberware(ch);
+  return (rids||[]).map(rid=>{ const r = v.rows.find(x=>x.rid===rid); return r ? r.name : v.nci && v.nci.rid===rid ? `${v.nci.name} NCI` : ""; }).filter(Boolean);
+}
+// Integration's check, taken in Downtime (0470): the sheet doesn't roll it, and the button records that it was made (Decision 349).
+const cyCalHtml = (rid, name) => `<button class="btn sm" data-cy-cal="${esc(rid)}" aria-label="${esc(`Calibrated ${name} in Downtime: one session less`)}">Calibrated in Downtime</button>`;
 const cyEnergyText = r => r.energy>0 ? (r.singleUse ? `Energy ${r.energy}, single-use` : `Energy ${r.energy}, ${r.draws==="use" ? "per use" : "sustained"}`) : "passive";
 // Where the work was done, with what was paid: "Chopshop: Doc Ruiz, 25% off · Ç4,000".
 function cyShopText(r){
@@ -3230,7 +3285,8 @@ function cyPartHtml(r, depth, none){
     <button class="btn sm danger" data-cy-rm="${esc(r.rid)}" aria-label="Remove ${esc(r.name)}">Remove</button></span></div>
     <div class="lo-sub">${sub.map(esc).join(" · ")}</div>
     ${r.category==="frame" ? `<div class="lo-sub">${r.slotsUsed} of ${r.modSlots} Mod Slots used</div>` : ""}
-    ${!isMod && r.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: ${cySessions(r.integrating)} left${r.powered ? ", double Energy" : ""}</div>` : ""}
+    ${!isMod && r.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: ${cySessions(r.integrating)} left${r.powered ? ", double Energy" : ""} ${cyCalHtml(r.rid, r.name)}</div>` : ""}
+    ${r.grantText && r.grantText.length ? `<div class="lo-sub cy-gives">${r.grantText.map(esc).join(" · ")}</div>` : ""}
     ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
     ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
     ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
@@ -3246,7 +3302,7 @@ function cyNciHtml(v){
   return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>${esc(n.name)} NCI</b> <span class="lo-sub">${esc(n.models)}</span>
     <span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div>
     <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}</div>
-    ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left</div>` : ""}
+    ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left ${cyCalHtml(n.rid, `${n.name} NCI`)}</div>` : ""}
     ${paid ? `<div class="lo-sub">${esc(paid)}</div>` : ""}
     ${n.notes ? `<div class="lo-sub cy-notes">${esc(n.notes)}</div>` : ""}</div>`;
 }
@@ -3352,6 +3408,8 @@ function openPartDialog(rid){
       <label class="check"><input type="checkbox" data-cy-f="singleUse" ${r.singleUse ? "checked" : ""}> Single-use</label>
       ${text("price", "Price paid (Ç)", r.price, 'inputmode="numeric"')}
       ${cyShopFields(r.shop)}
+      <fieldset class="cy-fs" data-cy-gives><legend>What it gives</legend><div data-cy-givelist></div>
+        <button type="button" class="btn sm" data-cy-addgive>Add a bonus</button></fieldset>
       <label class="field"><span>Notes</span><textarea rows="2" data-cy-f="notes" maxlength="2000">${esc(r.notes||"")}</textarea></label>
       <p class="enc-err" role="alert" data-cywhy-in hidden></p></div>`,
     foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn primary" data-cy-go>${rid ? "Save" : "Install"}</button>`,
@@ -3369,13 +3427,36 @@ function openPartDialog(rid){
         slots.querySelector("span").textContent = inFrame ? "Mod Slots it needs" : "Mod Slots it gives";
       };
       sel.addEventListener("change", show); loc.addEventListener("change", show); show();
+      // What it gives: up to six lines of [a stat | a Skill's checks] [which] [+n] [Remove]. The engine says what is wrong with one.
+      const list = body.querySelector("[data-cy-givelist]"), addGive = body.querySelector("[data-cy-addgive]"), maxGives = 6;
+      const giveRow = g => { const isStat = !g || g.type==="stat", which = g ? (isStat ? g.stat : (g.skills||[])[0]) : "", n = g ? (isStat ? g.plus : g.amount) : 1;
+        return `<div class="cy-give" data-cy-give${!isStat && g.skills.length>1 ? ` data-cy-gskills="${esc(JSON.stringify(g.skills))}"` : ""}><select data-cy-gtype aria-label="Bonus to">${cyOpt("stat", "A stat", isStat)}${cyOpt("checkMod", "A Skill's checks", !isStat)}</select>
+          <select data-cy-gwhich aria-label="Which">${isStat ? D.stats.map(x=>cyOpt(x.id, x.id, x.id===which)).join("") : D.skills.map(x=>cyOpt(x.id, x.name, x.id===which)).join("")}</select>
+          <input type="text" inputmode="numeric" data-cy-gnum aria-label="Bonus" size="2" value="${esc(n)}">
+          <button type="button" class="btn sm" data-cy-gdel aria-label="Remove this bonus">Remove</button></div>`; };
+      const syncAdd = () => { addGive.disabled = list.querySelectorAll("[data-cy-give]").length>=maxGives; };
+      const wireGive = row => {
+        const t = row.querySelector("[data-cy-gtype]"), w = row.querySelector("[data-cy-gwhich]");
+        t.onchange = ()=>{ w.innerHTML = t.value==="stat" ? D.stats.map(x=>cyOpt(x.id, x.id, false)).join("") : D.skills.map(x=>cyOpt(x.id, x.name, false)).join(""); };
+        row.querySelector("[data-cy-gdel]").onclick = ()=>{ row.remove(); syncAdd(); addGive.focus(); };
+      };
+      const putGive = g => { list.insertAdjacentHTML("beforeend", giveRow(g)); wireGive(list.lastElementChild); syncAdd(); };
+      for (const g of (raw && raw.grants) || []) putGive(g);
+      addGive.onclick = ()=>{ putGive(null); const last = list.lastElementChild.querySelector("select"); if (last) last.focus(); };
+      const readGives = () => [...list.querySelectorAll("[data-cy-give]")].map(row=>{
+        const t = row.querySelector("[data-cy-gtype]").value, which = row.querySelector("[data-cy-gwhich]").value, n = row.querySelector("[data-cy-gnum]").value.trim();
+        // A part from a file may name several Skills; the dialog shows the first, and keeps the rest while it is left as it was.
+        let kept = null; try { kept = JSON.parse(row.dataset.cyGskills || "null"); } catch (e) { kept = null; }
+        const skills = Array.isArray(kept) && kept[0]===which && t==="checkMod" ? kept : [which];
+        return t==="stat" ? { type:"stat", stat:which, plus:n } : { type:"checkMod", skills, amount:n };
+      });
       const disc = body.querySelector("[data-cy-discount]");
       const showDisc = () => { const c = body.querySelector('[name="cyshop"]:checked'); disc.hidden = !(c && c.value==="chop"); };
       body.addEventListener("change", showDisc); showDisc();
       foot.querySelector("[data-cy-go]").onclick = ()=>{
         const c = cat(sel.value), f = k => cyVal(body, k), chk = k => body.querySelector(`[data-cy-f="${k}"]`).checked;
         const data = { name:f("name"), location:f("location"), side:f("side"), energy:f("energy"), draws:f("draws"), modSlots:f("modSlots"),
-          sanCost:f("sanCost"), restorative:chk("restorative"), singleUse:chk("singleUse"), price:f("price"), shop:cyReadShop(body), notes:f("notes") };
+          sanCost:f("sanCost"), restorative:chk("restorative"), singleUse:chk("singleUse"), price:f("price"), shop:cyReadShop(body), notes:f("notes"), grants:readGives() };
         if (c.inFrame) { data.location = ""; data.side = ""; }
         if (rid) return cyTry(body, x=>Engine.editCyberware(x, rid, data), `Edited ${data.name.trim() || (row && row.name) || "a part"}`, "#main " + attrSel("data-cy-edit", rid));
         const add = { ...data, category:sel.value, frame:f("frame") };
@@ -3389,6 +3470,13 @@ function bindCyberware(main, ch){
   main.querySelectorAll("[data-cy-class]").forEach(b=>b.onclick = ()=>openNciDialog(b.dataset.cyClass));
   main.querySelectorAll("[data-cy-add]").forEach(b=>b.onclick = ()=>openPartDialog(null));
   main.querySelectorAll("[data-cy-edit]").forEach(b=>b.onclick = ()=>openPartDialog(b.dataset.cyEdit));
+  // Calibrated in Downtime: one session off a part's Integration, one Undo. Focus stays on the button, or goes to Edit when the count reaches 0.
+  main.querySelectorAll("[data-cy-cal]").forEach(b=>b.onclick = ()=>{
+    const rid = b.dataset.cyCal, dry = Engine.calibrateCyberware(clone(ch), rid);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("cyberware", `${dry.name} calibrated`, ()=>{ Engine.calibrateCyberware(ch, rid); });
+    takeFocus(document.querySelector(`#main ${attrSel("data-cy-cal", rid)}`) || document.querySelector(`#main ${attrSel("data-cy-edit", rid)}`) || document.querySelector("#main [data-cy-class]"));
+  });
   main.querySelectorAll("[data-cy-issued]").forEach(b=>b.onclick = ()=>{
     const dry = Engine.installIssued(clone(ch));
     if (!dry.ok || !dry.installed.length){ notice("There's nothing to install."); return; }
@@ -5225,6 +5313,24 @@ function bindVitalControls(root){
     if (next) takeFocus(next);
   });
 
+  // Decision 349: a part switched on or off, or a per-use part used, from the Chrome popover. Each is one commit, so one Undo
+  // takes a mistaken click back. A refusal is the engine's words. Focus stays on the same part's button, which now says the other word.
+  root.querySelectorAll("[data-chromesw]").forEach(b=>b.onclick=()=>{
+    const at=b.dataset.chromesw.lastIndexOf("|"), rid=b.dataset.chromesw.slice(0, at), on=b.dataset.chromesw.slice(at+1)==="on";
+    const dry=Engine.chromeSwitch(clone(ch), rid, on);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("chrome", `${dry.name} ${on ? "on" : "off"}`, ()=>{ Engine.chromeSwitch(ch, rid, on); });
+    const next=popEl() && popEl().querySelector(attrSel("data-chromesw", `${rid}|${on ? "off" : "on"}`));
+    if (next) takeFocus(next);
+  });
+  root.querySelectorAll("[data-chromeuse]").forEach(b=>b.onclick=()=>{
+    const rid=b.dataset.chromeuse, dry=Engine.chromeUse(clone(ch), rid);
+    if (!dry.ok){ notice(dry.why); return; }
+    commit("chrome", `${dry.name} used`, ()=>{ Engine.chromeUse(ch, rid); });
+    const next=popEl() && popEl().querySelector(attrSel("data-chromeuse", rid));
+    if (next) takeFocus(next);
+  });
+
   // Decision 268: Vitality Surge. The picker only redraws the button's words; the press is one commit (damage and SFR together).
   root.querySelectorAll("[data-surgehl]").forEach(sel=>sel.onchange=()=>{
     const b=sel.closest("[data-surge]").querySelector("[data-surgego]");
@@ -5405,7 +5511,7 @@ function bindSheet(){
       if (r.prompts.dyingCheck && !st.dyingCheck){ notice("Mark the Dying check as passed or failed first."); return; }
       const marks = r.marks + (r.prompts.dyingCheck && st.dyingCheck==="fail" ? 1 : 0);
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
-      const bits=[r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:""].filter(Boolean);
+      const bits=[r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome)].filter(Boolean);
       S.act=null;
       commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, stop:input.stop }); });
     } else if (st.kind==="rest" || st.kind==="focused" || st.kind==="nanomed"){
@@ -5620,7 +5726,10 @@ function bindSheet(){
     };
     // The Milestone Point may be the one a training waits for: logging lands it in the same commit (Decision 230).
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
-    commit("session", `Log session${title?`: ${title}`:""}${landedLabel(landed)}${off?`. ${off} stopped.`:""}`, ()=>{ Engine.logSession(ch, entry); });
+    // Decision 349: it also switches chrome off and counts Integration down, and the log says which.
+    const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
+    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`].filter(Boolean);
+    commit("session", `Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
   main.querySelectorAll("[data-sesdel]").forEach(b=>b.onclick=()=>{

@@ -172,14 +172,15 @@ chrome cut. `grants()` reads a powered part's bonus only while it's on, and a pa
   cost, where the work was done (a clinic, or a chopshop with its name and discount), and the restorative tick. When `chromeAllowed` says no, the section says why in one line.
 - **Main › Chrome**, the demo's panel: a card per powered part (its Energy, sustained or per use, integrating),
   a segmented bar of the round's draw against capacity with the ceiling marked and Overdraw hatched past it, the
-  big readout **Draw 7 / 10** (never "TOL 3": TOL doesn't fall inside the ceiling), and **End round**. End round
-  is one undoable commit: Overdraw becomes Exhaustion, then the BOD check or System Failure if one is due.
+  big readout **Draw 7 / 10** (never "TOL 3": TOL doesn't fall inside the ceiling), and **Turn Reset** (CHQ55: Turn Reset
+  is the round's end, so there is no End round). Turn Reset is one undoable commit: Overdraw becomes Exhaustion, then the BOD
+  check or System Failure if one is due.
 - **The TOL card and strip pill** (CH1), for casters and NCI holders: current / max, **Gain Exhaustion**, **Rest 1
   hour**, and for chrome the EMS count and **Hit by an EM pulse**.
 - **Print**: the NCI and installed parts on Loadout's page. The front page is full (Decision 96) and stays as it is.
 
 **What carries over from the demo:** the coloured pips filling the capacity, the ceiling marker and the hatching
-past it, cards with their cost, End round, and a few rounds of history. **What doesn't:** the number counting down
+past it, cards with their cost, Turn Reset, and a few rounds of history. **What doesn't:** the number counting down
 as systems switch on, and weapons shutting off by themselves (the older `Cybernetics_Systems` model). The colours
 get an `/impeccable` colorize pass in CH3 (Ken, CHQ16).
 
@@ -190,8 +191,8 @@ get an `/impeccable` colorize pass in CH3 (Ken, CHQ16).
 | **CH1** | **TOL reads one way** (order: [`cybernetics/CH1-tol-one-way.md`](cybernetics/CH1-tol-one-way.md), drafted 2026-12-18, approved by Ken the same day, CHQ34–CHQ41 all Default). One TOL count with one writer for casters and NCI holders. Main's card, the strip's pill, the popover and Trackers say **current / max**, with **Gain Exhaustion** and **Rest 1 hour** (the amount field stays, Decision 315), so no button ever moves the number the other way to its name. TOL's description covers chrome as well as the Aether. The Arcanist's panel and the Custom archetype's keep their ids. Fixes Main's popover, whose + lowers the "TOL left" it shows | Rule or shape | **Built** (app 0.100.0, Decision 346, PR #483). Nothing |
 | **CH2a** | **Chrome on the body** (order: [`cybernetics/CH2a-chrome-on-the-body.md`](cybernetics/CH2a-chrome-on-the-body.md), drafted and approved 2026-12-18; Ken answered CHQ42–CHQ54 (no feature switch; the Interpreter loses its Energy sentence)). `cyberware` rows and `chromeAllowed` (§2's table, Cyber Allergy, the Arcanist's mechanical-only). The NCI row and `nciClasses`. Locations and sides, Frames and their Mod Slots, custom rows with every field, removal. The Enforcer's Interpreter installs a Class I. Loadout's section, and print. Character schema bump | Rule or shape | CH1 (the TOL card it lights up) |
 | **CH2b** | **Chrome costs Sanity.** The SAN cost on install (a rolled one typed in), restorative halving, Cyber-Prophetical (W127), §2's loss moves, buy-back for 5 IP a point (an IP buy, journaled), and removal giving the ceiling back | Rule or shape | CH2a |
-| **CH3** | **Running chrome** (order: [`cybernetics/CH3-running-chrome.md`](cybernetics/CH3-running-chrome.md), drafted and approved 2026-12-18; Ken answered CHQ55–CHQ67 the same day: Default except CHQ56, Turn Reset bills everything on with no **I've acted**, and CHQ67, Help rows): the demo's panel on Main, so powered chrome is reached there the way spells and SFR are (Ken, CHQ43). Toggles and Use, the bar, End round billed as §2 says, Overdraw into Exhaustion, double draw while integrating and the count down (a logged session, a Downtime check). Parts' grants (past 10, base for requirements). Hardwired's 1d4 named on the panel. The colorize pass. Help rows for Overdraw, Integration and Energy Capacity | Rule or shape | CH2a |
-| **CH4** | **When chrome fails.** The BOD check past zero, Aux taking over and the cumulative TH, the System Failure check and table, Standby and DeSynced counted down by End round, EMS and **Hit by an EM pulse**, a single-use part fried with no NCI, the NCI at half strength while it integrates, and the Firewall's opposed check named. Help rows for Aux and System Failure | Rule or shape | CH3 |
+| **CH3** | **Running chrome** (order: [`cybernetics/CH3-running-chrome.md`](cybernetics/CH3-running-chrome.md), drafted and approved 2026-12-18; Ken answered CHQ55–CHQ67 the same day: Default except CHQ56, Turn Reset bills everything on with no **I've acted**, and CHQ67, Help rows): the demo's panel on Main, so powered chrome is reached there the way spells and SFR are (Ken, CHQ43). Toggles and Use, the bar, Turn Reset billing as §2 says (CHQ55), Overdraw into Exhaustion, double draw while integrating and the count down (a logged session, a Downtime check). Parts' grants (past 10, base for requirements). Hardwired's 1d4 named on the panel. The colorize pass. Help rows for Overdraw, Integration and Energy Capacity | Rule or shape | **Built** (app 0.102.0, Decisions 349 and 350, PR #487) |
+| **CH4** | **When chrome fails.** The BOD check past zero, Aux taking over and the cumulative TH, the System Failure check and table, Standby and DeSynced counted down by Turn Reset, EMS and **Hit by an EM pulse**, a single-use part fried with no NCI, the NCI at half strength while it integrates, and the Firewall's opposed check named. Help rows for Aux and System Failure | Rule or shape | CH3 |
 | **CH5** | **Maintenance and Rejection**, as playtest rules with their note. Rejection's check offered at a logged session when it's due. Cyber Psion skips both | Rule or shape | CH2a; CH4 for System Failure as a trigger |
 | **CH6** | **Ken's catalog, as data.** Parts with ids, grants, attacks and slot rules (a Feature that fits only a Cyber Oculus). Hand and arm weapons join Main's natural attacks through a data `kind` (loadout-and-gear-v2's L10, Decision 290). Game-data bump | Content | CH2a's shape; Ken's catalog |
 
@@ -220,7 +221,7 @@ brings.
   install, not just the button. A hostile file with an Arcanist's NCI loads, plays the NCI as absent, and says so.
 - **Max SAN and current SAN drifting.** §2's four cases are tests, and so are a removal after a buy-back and a
   restorative part with Cyber-Prophetical. The loss moves only through its writer.
-- **Billing twice, or never.** End round is one commit, and a test walks the ruling: on from last round and
+- **Billing twice, or never.** Turn Reset is one commit, and a test walks the ruling: on from last round and
   switched off before acting costs nothing; switched off after acting costs its draw; a per-use part used twice
   costs twice.
 - **Two places doing TOL.** Once CH1 lands, an architecture guard fails on a TOL count read outside its reader.

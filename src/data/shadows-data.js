@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.68",
+    "gamedataVersion": "0.69",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1255,6 +1255,12 @@ window.SHADOWS_DATA = {
     { "id": "pain-level", "forms": ["Pain Level {n}"], "from": { "painLevel": "{n}" } },
     { "id": "kicker-die", "title": "Kicker Die", "forms": ["Kicker Die", "Kicker Dice", "Kicker die", "kicker die"], "bookSource": "0300 Core Mechanics, Kicker Die",
       "description": "Sometimes circumstances give you an edge. In these cases, a Skill Check may include Kicker die. You may see it written as an additional die (such as d10+d4). Roll the d10 as normal, then roll the kicker die and add it to the result." },
+    { "id": "overdraw", "title": "Overdraw", "bookSource": "0470 Cybernetics, Overdraw",
+      "description": "You may deliberately activate systems whose combined Energy exceeds your current capacity. Every point of active Energy above your capacity inflicts 1 point of Exhaustion (reducing current TOL by 1) at the end of the round. Powering back down within your capacity on a later turn stops further Exhaustion immediately." },
+    { "id": "integration", "title": "Integration", "bookSource": "0470 Cybernetics, Integration",
+      "description": "The break-in period after installation while nerves and hardware learn to trust each other, during which a newly installed powered system draws double Energy. Spending Downtime calibrating the hardware with a successful Cybernetics skill check (Difficulty 15; +5 with a Cybernetics Maintenance Kit) reduces the remaining Integration window by 1 session." },
+    { "id": "energy-capacity", "title": "Energy Capacity", "bookSource": "0470 Cybernetics, Energy",
+      "description": "Active systems draw their listed Energy cost, and your safe Energy capacity is TOL. When you operate inside your Energy ceiling, TOL does not deplete." },
     { "id": "take-x", "title": "Take X", "forms": ["Take {n}"], "bookSource": "0300 Core Mechanics, Take X",
       "description": "Some abilities let you choose reliability over risk. When a feature says Take X (such as “Take 5”), treat the d10 result as X instead of rolling. Because you don’t roll, the result cannot explode and cannot botch. You can always choose to roll instead. Some moments are worth the risk." },
     { "id": "explode", "title": "Explodes", "forms": ["Explodes", "explodes", "explode"], "from": { "check": "explosion" } },
@@ -2873,6 +2879,7 @@ window.SHADOWS_DATA = {
           {
             "id": "enforcer",
             "issues": [{ "category": "nci", "class": "class-i" }],
+            "chromeReminder": { "name": "Hardwired", "text": "Once on each of your turns, add a 1d4 kicker die to a check a system is doing active work in." },
             "name": "Enforcer",
             "description": "Police officer, bodyguard, corporate security, syndicate muscle, or the occasional vigilante. The patch on your shirt changes; the job doesn't. Every Enforcer carries a Neurocybernetic Interpreter (NCI), and almost none of them paid for it.",
             "requires": { "stats": {
