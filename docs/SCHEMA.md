@@ -6570,15 +6570,15 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
 
 353. **EM pulses and the one card: EMS absorbs a pulse, with no NCI a pulse fries unused single-use parts, and Chrome replaces TOL on Main for a character who runs chrome.**
-     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, cyberware[].spent, Main's Chrome card, Main's TOL card, the Chrome popover, tolControlHtml, Cast a spell, cardsAfterLuck, the strip's TOL pill, Decision 214, Decision 340, Decision 346, Decision 349, CHQ74, CHQ75, W195*
-     - **Decided:** `emsSpent` counts EMS used; EMS left is the NCI's EMS (halved while it integrates) less that. **Hit by an EM pulse** takes 1 while any is left, and at 0 opens the System Failure check with the pulse's shielding. **EMS +1** and **Rest 1 hour** give it back. With no working NCI a pulse marks every unfried single-use part `spent`: Loadout shows it **Fried**. For any working NCI Main shows one **Chrome** card (draw over capacity, `TOL n/n` as its meta) and no TOL card; its popover holds TOL's Gain Exhaustion and Rest, Cast a spell and Ask your patron, and the NCI's controls. A caster with no chrome keeps the TOL card, and the strip's TOL pill stays. Vocab gains seven words, with no forms.
-     - **Why:** 0470's *EMS* and *Electromagnetic Pulse*; Ken, CHQ74: one TOL pool reads from one card.
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, restHours, cyberware[].spent, Firewall, Main's Chrome card, Main's TOL card, the Chrome popover, the TOL popover, tolControlHtml, Cast a spell, Ask your patron, castLiveSel, cardsAfterLuck, the strip's TOL pill, Loadout's Cybernetics section, cyPartHtml, gameTerms, Decision 214, Decision 291, Decision 340, Decision 346, Decision 347, Decision 349, CHQ26, CHQ58, CHQ74, CHQ75, CHQ77, CHQ78*
+     - **Decided:** `emsSpent` counts EMS used; EMS left is the NCI's EMS (halved while it integrates) less that. **Hit by an EM pulse** takes 1, and at 0 opens the System Failure check with the pulse's shielding. **EMS +1** and **Rest 1 hour** give it back. With no working NCI a pulse marks every unfried single-use part `spent`, shown **Fried**. For any working NCI Main shows one **Chrome** card (draw over capacity, `TOL n/n` its meta) and no TOL card; its popover holds TOL's Gain Exhaustion and Rest, Cast a spell and Ask your patron, EMS and the pulse, the System Failure check and the Firewall's check, named with its dice. A caster with no chrome keeps the TOL card; the strip's TOL pill stays. Vocab gains seven words, no forms.
+     - **Why:** 0470's *EMS*, *Firewall* and *Electromagnetic Pulse*; Ken, CHQ74: one TOL pool reads from one card.
      - **Rejected:**
        - EMS on the TOL card: EMS is the NCI's, and TOL is a caster's too.
-       - Chrome beside TOL, two cards for one pool (349): Ken, CHQ74.
-       - Un-frying from the sheet: Undo and Remove cover a mistake (CHQ75).
-       - Restoring EMS at a logged session: the book does it by the hour.
-     - **Replaces:** Decision 340 in part (a caster's TOL card shows only when no chrome runs; Chrome's popover carries Cast a spell) and 349 in part (Chrome replaces the TOL card and shows for any working NCI). Extends 346 and 347.
+       - Chrome beside TOL (349): Ken, CHQ74.
+       - Un-frying: Undo and Remove cover a mistake (CHQ75).
+       - EMS back at a logged session: the book restores it hourly (CHQ78).
+     - **Replaces:** Decision 340 in part (with chrome, Cast a spell is in Chrome's popover) and 349 in part (Chrome replaces the TOL card, for any working NCI). Extends 214, 291, 346 and 347.
      - **Revisit if:** W195 builds a caster card, or CH5's Maintenance restores fried hardware.
      - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
 

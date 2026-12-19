@@ -193,11 +193,21 @@ test("CH4 26: a character who casts and runs chrome casts from Chrome's card", (
     assert.equal(app.$('#main [data-vpop="tol"]'), null);
     app.click('#main [data-vpop="chrome"]');
     assert.ok(app.$("#vpop [data-popcast]"), "Cast a spell stands in Chrome's popover");
-    assert.ok(app.$("#vpop [data-askpatron], #vpop [data-patron]") || /patron/i.test(pop(app).textContent), "Ask your patron too");
+    assert.ok(app.$("#vpop [data-askpatron]"), "Ask your patron too");
     app.click("#vpop [data-popcast]");
-        assert.ok(app.$("#modal[open]"), "the cast panel opens");
+    assert.ok(app.$("#modal[open]"), "the cast panel opens");
     app.click("#modal [data-modalclose], #modal [data-close], #modal .modal-close");
     assert.equal(focused(app), app.$('#main [data-vpop="chrome"]'), "closing it returns focus to Chrome's card");
+    // Exhausted: the why line stands in Cast a spell's place, as on TOL's (the order's example 26).
+    const tired = JSON.parse(JSON.stringify(ch));
+    ok(Engine.gainExhaustion(tired, Engine.tolLeft(tired).left));
+    const t = openSheet(tired, "main");
+    t.window.eval('SHADOWS_DATA.archetypes.find(a => a.id === "arcanist").chrome = "all"');
+    t.click('[data-sec="skills"]'); t.click('[data-sec="main"]');
+    t.click('#main [data-vpop="chrome"]');
+    assert.equal(t.$("#vpop [data-popcast]"), null, "no Cast a spell while Exhausted");
+    assert.match(flat(t.$("#vpop [data-castwhy]")), /Exhausted/);
+    assert.deepEqual(t.errors, []);
     assert.deepEqual(app.errors, []);
   } finally { arcD.chrome = was; }
 });
