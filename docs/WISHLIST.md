@@ -125,6 +125,11 @@ print renderer for a skill row; the line is `Engine.maneuverChecks`, so print on
 
 Main's vitals grid has five tracks at 768 and eight of 142px at 1280, so seven cards leave three empty cells at 768 and one at 1280. At 768 it reads as a tablet layout, not a break. Filling the row (for example `auto-fill` to `auto-fit` with a maximum) would widen the cards and change their heights. *To respect:* Decision 140 (the header) and E3's balance at 1280×860 (measured in the plan's E3 order), so measure Main's Combat top and the fight's bottom before and after, and bring it back to Ken as E3's question.
 
+**W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
+
 ### Rules in play: powers, rounds, encounters, Sanity
 
 **W128 — The sheet knows when an encounter ends.** *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
@@ -373,7 +378,7 @@ buy doesn't change under it). Lands with the Cyborg's retirement, which needs
 its own numbered decision.
 
 **W90 — Cybernetics.** *Ken, from Brogan; rewritten 2026-10-22 with Deighton's system · 🔎 · Rule or shape · raised 2026-10-10 · needs its own plan; Deighton for the questions below*\
-**Plan:** [cybernetics](plans/cybernetics.md), approved 2026-12-18; CH2a's order, chrome on the body, is [`plans/cybernetics/CH2a-chrome-on-the-body.md`](plans/cybernetics/CH2a-chrome-on-the-body.md) (approved and built, app 0.101.0); CH3's, running chrome, is [`plans/cybernetics/CH3-running-chrome.md`](plans/cybernetics/CH3-running-chrome.md) (not yet approved): 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
+**Plan:** [cybernetics](plans/cybernetics.md), approved 2026-12-18; CH2a's order, chrome on the body, is [`plans/cybernetics/CH2a-chrome-on-the-body.md`](plans/cybernetics/CH2a-chrome-on-the-body.md) (approved and built, app 0.101.0); CH3's, running chrome, is [`plans/cybernetics/CH3-running-chrome.md`](plans/cybernetics/CH3-running-chrome.md) (approved and built, app 0.102.0); CH4's, when chrome fails, is [`plans/cybernetics/CH4-when-chrome-fails.md`](plans/cybernetics/CH4-when-chrome-fails.md) (not yet approved): 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
 *Natural weapons (L4, Decision 290):* cyberware on the hands is a natural weapon by the 2026-11-12 ruling, so it joins the natural group through a data `kind`, and a worn melee bonus already reaches it. The tri-claws' ladder is +3 / +6 / +8 (the +12 → +8 change), and stacking adds to BOD once.
 
 Playtesters want chrome, and as of 2026-10-22 there is something to build from. The Cyborg archetype was
@@ -1150,7 +1155,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W195.** Everything above is open. What was built is in
+- **Next free number: W196.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
