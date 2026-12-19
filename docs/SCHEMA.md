@@ -6598,7 +6598,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A `migrate()` step: no released file holds chrome (CHQ84).
      - **Replaces:** nothing. Extends 331 (its *Revisit if* has come; its floor holds), 235 (a cut from parts), 347 (CHQ51's cost counts) and 227 (Cyber-Prophetical is sold).
      - **Revisit if:** CH6's catalog lists a cost as dice; Deighton reads *when you acquire* as later chrome only; a GM needs chrome below the floor.
-     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #TBD, log entry.
+     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #491, log entry.
 
 355. **IP buys back Maximum SAN that chrome took, at 5 a point, never past what installed chrome takes, kept as points in `progression.sanBought`.**
      *2026-12-19 · Ken + Claude · Touches: progression.sanBought, ipCost restore sanCeiling, spendIP, ip.restore.sanCeilingPerPoint, Engine.chromeSan, derived SAN, derivedParts, setSanLost, the Restore dialog, ipRestoreHtml, the IP Journal, versionCheck, migrate, newCharacter, Decision 227, Decision 331, CHQ28, CHQ85, CHQ86*
@@ -6611,7 +6611,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Gating it to Downtime: the sheet doesn't know Downtime (CHQ85).
      - **Replaces:** nothing. Extends 227 (a third restore) and 331 (the loss writer holds current SAN).
      - **Revisit if:** the sheet learns Downtime; Ken prices points differently from current SAN.
-     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #TBD, log entry.
+     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #491, log entry.
 
 ## 5. Open Flags
 
