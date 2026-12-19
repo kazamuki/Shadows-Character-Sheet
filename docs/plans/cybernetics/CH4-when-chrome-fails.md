@@ -7,7 +7,7 @@ check past zero, Aux taking over with its cumulative TH, the System Failure chec
 counted down by Turn Reset, EMS and **Hit by an EM pulse**, a single-use part fried when there's no NCI, the NCI at half
 strength while it integrates, the Firewall's opposed check named, and Help rows for the words it adds.
 
-**Status:** **Not yet approved.** Drafted 2026-12-18 by Claude (Opus), CH3's reviewer, from `main` with PR #487 merged.
+**Status:** **Approved by Ken 2026-12-18**, in the conductor session ("Lets approve this plan and save the caster card update as a wishlist item", recorded on PR #488: issuecomment-7861894199; CHQ74 revised, the rest Default). Drafted 2026-12-18 by Claude (Opus), CH3's reviewer, from `main` with PR #487 merged.
 Revised the same day to Ken's answers on PR #488: CHQ68–CHQ73 and CHQ75–CHQ78 Default; CHQ74 revised, so **Chrome
 replaces TOL on Main** for a character who runs chrome (§4, §9). The caster card update he set aside is W195.
 **Branch:** the builder's own, cut from `main`.
