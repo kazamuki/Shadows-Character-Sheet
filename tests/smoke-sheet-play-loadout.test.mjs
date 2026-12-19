@@ -1901,7 +1901,7 @@ test("CH2a: an Enforcer isn't offered Spellcasting on written-in gear", () => {
   assert.deepEqual([app.errors, c.errors].flat(), []);
 });
 
-test("CH2a: the Discount field shows only for a Chopshop, and a Clinic install keeps no discount; an unplaced Mod's group reads Not in a Frame", () => {
+test("CH2a: the Discount field shows only for a Chopshop, and a Clinic install keeps no discount", () => {
   const app = openSheet(cyPro(), "loadout");
   app.click("#main button[data-cy-nci]");
   const disc = () => app.$("#modal [data-cy-discount]");
