@@ -5679,10 +5679,10 @@ const Engine = (() => {
           energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, charge:0, chargeWhy:"", restorative:false, singleUse:false, price:null, shop:null,
           integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[], spent:false, offline:null };
         const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
-        const powered = cyPowered(r), side = f ? f.side : r.side;
+        const powered = cyPowered(r), side = f ? f.side : r.side, chg = chargeOf(r, free);
         const out = { rid:r.rid, name:r.name, category:r.category, categoryName:cat.name, location:loc ? loc.id : null, locationName:loc ? loc.name : "", side,
           frame:r.frame, frameName:f ? f.name : "", energy:r.energy, draws:r.draws, powered, modSlots:r.modSlots,
-          slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, charge:chargeOf(r, free).charge, chargeWhy:chargeOf(r, free).why, restorative:r.restorative, singleUse:r.singleUse,
+          slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, charge:chg.charge, chargeWhy:chg.why, restorative:r.restorative, singleUse:r.singleUse,
           price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes, grants:r.grants || [],
           spent:r.spent===true, offline:offline.get(r.rid) || null };
         out.grantText = cyGrantText(out, out.grants);

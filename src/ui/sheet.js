@@ -3369,7 +3369,7 @@ function cySanText(r, free){
   if (r.missing) return "";
   if (r.sanCost==null) return "No SAN cost";
   if (r.chargeWhy==="restorative") return `SAN cost ${r.sanCost} · takes ${r.charge} (restorative)`;
-  if (r.chargeWhy==="free") return `SAN cost ${r.sanCost} · takes 0 (${free || "Cyber-Prophetical"})`;
+  if (r.chargeWhy==="free") return `SAN cost ${r.sanCost} · takes 0 (${free})`;   // "free" only when chromeSan names the trait
   return `SAN cost ${r.sanCost}`;
 }
 // A write's Undo label, with how Maximum SAN moved when it did (Decision 354).
@@ -3401,7 +3401,7 @@ function cyNciHtml(v, free){
   const paid = n.issued ? "Issued by your Interpreter" : cyShopText(n);
   return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>${esc(n.name)} NCI</b> <span class="lo-sub">${esc(n.models)}</span>
     <span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div>
-    <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}${n.sanCost>0 && n.charge===0 ? ` · takes 0 (${free || "Cyber-Prophetical"})` : ""}</div>
+    <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}${n.sanCost>0 && n.charge===0 && free ? ` · takes 0 (${free})` : ""}</div>
     ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left ${cyCalHtml(n.rid, `${n.name} NCI`)}</div>` : ""}
     ${paid ? `<div class="lo-sub">${esc(paid)}</div>` : ""}
     ${n.notes ? `<div class="lo-sub cy-notes">${esc(n.notes)}</div>` : ""}</div>`;

@@ -15233,6 +15233,14 @@ test("O1: every write of trackers.san.loss goes through the one writer (Decision
   assert.equal(eng.length, 1, `writes outside sanSetLost: ${eng.map(([n, l]) => `${n}: ${l.trim()}`).join(" | ")}`);
   assert.match(eng[0][1], /ch\.trackers\.san\.loss = next;/);
   for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) assert.deepEqual(at(f), [], f);
+  // Replacing trackers.san whole writes the loss too (CH2b's review): in the engine only the writer's own `{ loss:0 }` and
+  // migrate()'s normalization may assign a `.san`; the UI never assigns trackers.san.
+  const lines = (file, re) => readFileSync(join(ROOT, file), "utf8").replace(/\r/g, "").split("\n").filter(l => re.test(l)).map(l => l.trim());
+  same(lines("src/engine/engine.js", /\.san\s*=(?!=)/), [
+    'if (!ch.trackers.san || typeof ch.trackers.san!=="object") ch.trackers.san = { loss:0 };',
+    "t.san     = Object.assign({loss:0}, t.san);",
+  ]);
+  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) same(lines(f, /trackers\.san\s*=(?!=)/), [], f);
 });
 
 // ── Q2: the stats step knows the archetype (Decision 333) ─────────────────
