@@ -18030,7 +18030,6 @@ test("CH4 4: a failed check on Aux is a System Failure in the same press, and Un
 test("CH4 S1: removing the NCI or changing its class resets Aux, its TH and spent EMS", () => {
   const spent = () => { const { ch } = ch4.make(); Object.assign(ch.trackers.chrome, { aux: true, auxTH: 3, emsSpent: 2 }); return ch; };
   const nciRid = ch => ch.cyberware.find(r => r.category === "nci").rid;
-  const clear = { aux: false, auxTH: 0, emsSpent: 0 };
   let ch = spent();
   ch2a.ok(Engine.editCyberware(ch, nciRid(ch), { class: "class-iii" }));
   same([ch.trackers.chrome.aux, ch.trackers.chrome.auxTH, ch.trackers.chrome.emsSpent], [false, 0, 0]);
@@ -18043,7 +18042,6 @@ test("CH4 S1: removing the NCI or changing its class resets Aux, its TH and spen
   ch = spent();
   ch2a.ok(Engine.removeCyberware(ch, ch.cyberware.find(r => r.name === "Optic Suite").rid));
   same([ch.trackers.chrome.aux, ch.trackers.chrome.auxTH, ch.trackers.chrome.emsSpent], [true, 3, 2]);
-  void clear;
 });
 
 test("CH4 5: inside capacity on Aux, no check", () => {
