@@ -938,7 +938,7 @@ It renders on the Character tab (Decision 158).
     // tracked value (Decision 93).
     credits: { current: 800, ledger: [ { date, amount, note } ] },
     crank: { rep: 0, ledger: [ { date, amount, note } ] },          // (0.17) CRANK rep (Decision 169); tier is derived
-    chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 } },   // (0.42, Decision 349) the round's chrome, exactly these three keys: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
+    chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 }, aux: false, auxTH: 0, emsSpent: 0, timers: [ { from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true } ] },   // (0.42, Decision 349; `aux`, `auxTH`, `emsSpent`, `timers` 0.43, Decisions 351–353) the round's chrome, exactly these seven keys: `aux` true while the character is on the NCI's Auxiliary Power (a bool; anything else is false), `auxTH` the TH the next BOD check on Aux builds from (a whole number 0 to 99, 0 unless `aux`), `emsSpent` the NCI's EMS an EM pulse has used (0 to 9), `timers` up to twelve running System Failure effects, each `{ from, rounds, rid?, rids?, location?, side?, cond? }`: `from` a row id of `cyberwareRules.systemFailure`, `rounds` a whole number 1 to 10, `location` and `side` a body location the row took offline, `rids` the parts a Sensor Drop put on Standby, `cond` true when the timer added a Condition (a timer whose `from` isn't a table row, whose rounds are out of range, or that names only parts that are gone is dropped, and any other key is). The earlier three: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
     running: [ { id: "iron-hide" }, { id: "null-field", used: 3 } ],   // (0.33, Decision 266; `used` 0.34, Decision 267: what Null Field has absorbed, a whole number 0 to 999, kept only where a number was) the powers the player started: { id } and that `used`, nothing else, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the character no longer holds. Whether one is running is runningPowers (held, with run, in its archetype's runsIn form unless it is a starter row), never this list
     interventions: [ { id: "nudge" } ],   // (0.40, Decision 343) the Cosmic Interventions whose effect waits (Nudge's +3 to the next Skill Check) until the player marks it used: { id } only, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the data no longer holds. Whether one still adds anything is waitingInterventions (the chosen Origin carries it and it `lasts`), read every time
     heldSpells: [ "fog-shroud" ],    // (0.26, Decision 224) ids of Concentration spells the player is holding. migrate keeps strings, each once, at most 20, 120 characters each; heldSpells() keeps only Grimoire book spells with the tag, the first Evocation-rank of them as held, and deletes nothing
@@ -6411,6 +6411,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      → **Superseded in part by Decision 344**: the panel's pool, its Charged and Target controls and its Hold follow the Form.
      → **Superseded in part by Decision 346**: Trackers shows TOL itself (current over max), not TOL Spent with a "TOL left" line (AEQ26), and a cast writes its Exhaustion through `Engine.gainExhaustion`.
      → **Superseded in part by Decision 348**: `Engine.tolLeft` reads the tracker that declares `tol: true`, a caster's or an NCI's, not the one that declares `overMax: "cascade"`; the Cascade stays the caster's.
+     → **Superseded in part by Decision 353**: for a character who runs chrome, Main's card is Chrome, not TOL, and Cast a spell is in Chrome's popover. A caster with no chrome keeps the TOL card.
 
 341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
      *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
@@ -6528,6 +6529,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 225 and 266 (Turn Reset bills chrome), 214 (the card joins the count), 291 (three words) and 347 (Integration counts down).
      - **Revisit if:** CH4's Aux changes what capacity is, or W128 lets the sheet know an encounter.
      - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
+     → **Superseded in part by Decision 353**: Chrome replaces the TOL card rather than sitting beside it, and it shows for any working NCI. `trackers.chrome` also gains four keys (351, 353).
 
 350. **A part's bonus is a grant: a stat bonus lifts the played stat as a form does, a Skill bonus joins the check, and a powered part's counts only while it's on.**
      *2026-12-18 · Ken + Claude · Touches: cyberware[].grants, chromeGrants, statTable, baseStatTable, traitRows, skillLine checkBonus, health, derived, requirements, Focus caps, statMod past 10, Loadout's part dialog, the stat cell, print Stats, Decision 98, Decision 195, Decision 248, CHQ10, CHQ22, CHQ60–CHQ62*
@@ -6540,6 +6542,45 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 248 in part (LQ6 rejected typed modifiers on a custom row: a custom part now carries them, CHQ10; written-in gear still doesn't). Extends 195.
      - **Revisit if:** CH6's catalog needs another grant type.
      - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
+
+351. **Past zero: Turn Reset asks the BOD check when its bill leaves TOL at zero or below, a fail hands capacity to Aux, and each check on Aux builds the TH until a fail is a System Failure.**
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.aux, auxTH, chromeRun, chromeBill, chromeCapacity, chromeCheck, resolveReset prompts.chromeCheck, applyReset choices.chromeCheck, restHours, Turn Reset panel, Main's Chrome card, Aux, nci, Decision 220, Decision 346, Decision 349, CHQ18, CHQ19, CHQ27, CH4*
+     - **Decided:** When a Turn Reset's bill takes Overdraw and leaves current TOL at 0 or below, the Reset names a BOD Essence Check (TN 8), TH that bill's Exhaustion, and the player marks it Passed or Failed before Apply. Failed puts the character on Aux: `trackers.chrome.aux` is true, `auxTH` holds the TH, and capacity is the NCI's Aux (halved while it integrates). On Aux, a Reset that bills Exhaustion asks again, TH `auxTH` plus the new Exhaustion, and Failed is a System Failure in the same press. Rest that brings TOL to the Aux value ends Aux. The sheet doesn't roll (11), and a missing answer applies neither outcome, as the Dying check's (220).
+     - **Why:** 0470's *Exhaustion and Auxiliary Power*, as Ken and Deighton read it (CHQ18, CHQ19, CHQ27): the checks stop a player at zero, not a floor on TOL.
+     - **Rejected:**
+       - A floor on TOL: the book has none (CHQ19).
+       - Asking the first check one Reset later: a TH the sheet would have to remember (CHQ69).
+       - Counting Gain Exhaustion toward the TH: the sheet can't tell a round's from an hour's (CHQ70).
+       - Resetting the TH after a System Failure: the book resets nothing (CHQ71).
+     - **Replaces:** nothing. Extends 349 (capacity can be Aux), 346 (Rest ends Aux) and 220 (the prompt pattern).
+     - **Revisit if:** the book rewords *prior turn* or *when it steps back* (crb-catch-up › 0470), or W128 lets the sheet know an encounter.
+     - **Built:** app 0.103.0, character schema 0.43, game data 0.70, PR (this one), log 2026-12-19.
+
+352. **System Failure: the check names its target, the player picks Held or the table's row, and the sheet applies what it can and counts it down at Turn Reset.**
+     *2026-12-18 · Ken + Claude · Touches: cyberwareRules.systemFailure, systemFailureCheck, systemFailure, trackers.chrome.timers, Standby, DeSynced, Disoriented, Power Short, Sensor Drop, sanState breaker, NSB, EMP Shielding, chromeGate, chromeGrants, resolveReset, applyReset, logSession, Main's Chrome card, the System Failure panel, Decision 11, Decision 115, Decision 268, Decision 331, Decision 350, CHQ72, CHQ73*
+     - **Decided:** A System Failure check's target is the SAN Breaker target (331) plus the NCI's NSB, plus EMP Shielding's 10 against a pulse, never above 95. The player marks Held, or Broke and the table's row; the sheet doesn't roll. The table is data (`cyberwareRules.systemFailure`), its effects quoted from 0470. A Break applies DeSynced with a 2-round timer that takes that location's parts offline, Disoriented for Fragmentation's 3 rounds, a Power Short's damage (the NCI's Aux, as raw damage), and Standby on the parts a Sensor Drop names; the rest shows as a timer with the book's words. Turn Reset counts each timer down and ends it at 0 with the Condition it added. A part on Standby or offline can't run and gives no bonus. A logged session clears the timers.
+     - **Why:** 0470's *System Failure* and *Standby and Recovery*, and the plan's §2 ("applies what it can and says the rest").
+     - **Rejected:**
+       - Typing the d100: picking the row is one tap and can't land between rows (CHQ72).
+       - The GM resolving the table, as the Cascade is (115): 0470 has the player roll it.
+       - Adding the timers' penalties to checks: only a Condition's penalty reaches a check today (CHQ73).
+       - Choosing Fragmentation's random part for the player: the sheet doesn't roll (11).
+     - **Replaces:** nothing. Extends 331 (the target), 268 (Turn Reset ends a Condition) and 350 (Standby stops a bonus).
+     - **Revisit if:** Deighton adds an Incapacitated Condition or changes the table; CH6's catalog marks which parts a Sensor Drop takes.
+     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR (this one), log 2026-12-19.
+
+353. **EM pulses and the one card: EMS absorbs a pulse, with no NCI a pulse fries unused single-use parts, and Chrome replaces TOL on Main for a character who runs chrome.**
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, cyberware[].spent, Main's Chrome card, Main's TOL card, the Chrome popover, tolControlHtml, Cast a spell, cardsAfterLuck, the strip's TOL pill, Decision 214, Decision 340, Decision 346, Decision 349, CHQ74, CHQ75, W195*
+     - **Decided:** `emsSpent` counts EMS used; EMS left is the NCI's EMS (halved while it integrates) less that. **Hit by an EM pulse** takes 1 while any is left, and at 0 opens the System Failure check with the pulse's shielding. **EMS +1** and **Rest 1 hour** give it back. With no working NCI a pulse marks every unfried single-use part `spent`: Loadout shows it **Fried**. For any working NCI Main shows one **Chrome** card (draw over capacity, `TOL n/n` as its meta) and no TOL card; its popover holds TOL's Gain Exhaustion and Rest, Cast a spell and Ask your patron, and the NCI's controls. A caster with no chrome keeps the TOL card, and the strip's TOL pill stays. Vocab gains seven words, with no forms.
+     - **Why:** 0470's *EMS* and *Electromagnetic Pulse*; Ken, CHQ74: one TOL pool reads from one card.
+     - **Rejected:**
+       - EMS on the TOL card: EMS is the NCI's, and TOL is a caster's too.
+       - Chrome beside TOL, two cards for one pool (349): Ken, CHQ74.
+       - Un-frying from the sheet: Undo and Remove cover a mistake (CHQ75).
+       - Restoring EMS at a logged session: the book does it by the hour.
+     - **Replaces:** Decision 340 in part (a caster's TOL card shows only when no chrome runs; Chrome's popover carries Cast a spell) and 349 in part (Chrome replaces the TOL card and shows for any working NCI). Extends 346 and 347.
+     - **Revisit if:** W195 builds a caster card, or CH5's Maintenance restores fried hardware.
+     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR (this one), log 2026-12-19.
 
 ## 5. Open Flags
 

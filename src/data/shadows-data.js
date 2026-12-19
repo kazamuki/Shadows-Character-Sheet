@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.69",
+    "gamedataVersion": "0.70",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1261,6 +1261,20 @@ window.SHADOWS_DATA = {
       "description": "The break-in period after installation while nerves and hardware learn to trust each other, during which a newly installed powered system draws double Energy. Spending Downtime calibrating the hardware with a successful Cybernetics skill check (Difficulty 15; +5 with a Cybernetics Maintenance Kit) reduces the remaining Integration window by 1 session." },
     { "id": "energy-capacity", "title": "Energy Capacity", "bookSource": "0470 Cybernetics, Energy",
       "description": "Active systems draw their listed Energy cost, and your safe Energy capacity is TOL. When you operate inside your Energy ceiling, TOL does not deplete." },
+    { "id": "auxiliary-power", "title": "Auxiliary Power", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "A reserve power buffer built into an NCI. When Exhaustion drains the body's Tolerance to zero, Aux steps in long enough to keep your chrome online — until you push it too far." },
+    { "id": "system-failure", "title": "System Failure", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "A live crash triggered by EMP, electrical trauma, physical damage, or pushing past Exhaustion on Auxiliary Power. Resolved with a Sanity Breaker Check and a roll on the System Failure Table." },
+    { "id": "standby", "title": "Standby", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "A forced low-power shutdown triggered by System Failure, Fragmentation, or EMP exposure, taking affected systems offline until they reboot or receive field repair." },
+    { "id": "fragmentation", "title": "Fragmentation", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "Severe neural-hardware feedback triggered by extreme system stress or a bad System Failure roll. While Fragmented, you are Disoriented (−1 to all rolls), suffer an additional −2 penalty to all checks involving cyberware, and one active powered system drops to Standby at random each round." },
+    { "id": "electromagnetic-sheath", "title": "Electromagnetic Sheath (EMS)", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "A nanotech shielding layer woven through NCI-linked hardware. Absorbs EMP bursts and electrical surges automatically until its rating is spent." },
+    { "id": "firewall", "title": "Firewall", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "An NCI's active digital defense against wireless intrusion and Hijacking, rolled as an Opposed Essence Check." },
+    { "id": "neurostatic-buffer", "title": "Neurostatic Buffer (NSB)", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "An NCI damping layer that stabilizes neural feedback during a crash, adding a percentage bonus to System Failure Breaker Checks (never above 95%)." },
     { "id": "take-x", "title": "Take X", "forms": ["Take {n}"], "bookSource": "0300 Core Mechanics, Take X",
       "description": "Some abilities let you choose reliability over risk. When a feature says Take X (such as “Take 5”), treat the d10 result as X instead of rolling. Because you don’t roll, the result cannot explode and cannot botch. You can always choose to roll instead. Some moments are worth the risk." },
     { "id": "explode", "title": "Explodes", "forms": ["Explodes", "explodes", "explode"], "from": { "check": "explosion" } },
@@ -5116,7 +5130,11 @@ window.SHADOWS_DATA = {
      Frame (it holds Mods), `inFrame` marks a Mod or a Feature (it sits in a Frame and takes no Integration).
      `nciWindow` is the NCI's; `chopshop.window` is added at a chopshop. `locations`: `sided` ones take left or
      right. `tolPanel` is the Tolerance tracker a character with a working NCI has when its archetype declares none
-     (Decision 348): the same `tol-spent` count, with no `overMax`, so past zero opens no Cascade. */
+     (Decision 348): the same `tol-spent` count, with no `overMax`, so past zero opens no Cascade.
+     `systemFailure` is 0470's System Failure Table, row for row (Decision 352): `min`/`max` its d% range, `rounds` or `roundsDie` how
+     long it lasts, `condition` the Condition it adds, `offline` what it takes offline (`limb` or `sensors`), `damage` "aux" a
+     Power Short. `sensorSkills` are the Skills a Sensor Drop reads, `empShielding` the armor feature that adds to a pulse's
+     check, `breakerCap` the hard cap on the target. */
   "cyberwareRules": {
     "categories": [
       { "id": "implant", "name": "Implant", "window": 1 },
@@ -5136,6 +5154,18 @@ window.SHADOWS_DATA = {
       { "id": "full", "name": "Full System" }
     ],
     "chopshop": { "window": 1, "discountHint": "20–30%" },
+    "systemFailure": { "die": "1d100", "rows": [
+      { "id": "spike-cleared", "min": 1, "max": 15, "name": "Spike Cleared", "effect": "No penalties. The surge bleeds off harmlessly." },
+      { "id": "power-instability", "min": 16, "max": 30, "name": "Power Instability", "effect": "Suffer −1 to all combat checks for 2 rounds.", "rounds": 2 },
+      { "id": "limb-desync", "min": 31, "max": 50, "name": "Limb DeSync", "effect": "One cybernetic limb (hit location, or random) gains the DeSynced Condition; cybernetics connected to it lose function for 2 rounds.", "rounds": 2, "condition": "desynced", "offline": "limb" },
+      { "id": "power-short", "min": 51, "max": 70, "name": "Power Short", "effect": "Feedback scorches tissue along the housing. Take damage equal to your NCI's Auxiliary Power value, ignoring armor.", "damage": "aux" },
+      { "id": "sensor-drop", "min": 71, "max": 85, "name": "Sensor Drop", "effect": "All Audio, Awareness, and Combat Sense cybernetic bonuses drop to Standby for 2 rounds.", "rounds": 2, "offline": "sensors" },
+      { "id": "cascade-errors", "min": 86, "max": 90, "name": "Cascade Software Errors", "effect": "Conflicting telemetry floods your feed. Suffer −3 to all checks for 1d4 rounds.", "roundsDie": "1d4" },
+      { "id": "io-feedback", "min": 91, "max": 95, "name": "I/O Feedback Loop", "effect": "Suffer Fragmentation for 3 rounds: Disoriented (−1 to all rolls), an additional −2 penalty to all checks involving cyberware, and one active powered system drops to Standby at random each round.", "rounds": 3, "condition": "disoriented" },
+      { "id": "total-shutdown", "min": 96, "max": 100, "name": "Total System Shutdown", "effect": "Hard reboot locks your nervous system. You are Incapacitated (Helpless) for 1d4 rounds.", "roundsDie": "1d4" } ] },
+    "sensorSkills": ["awareness", "combat-sense"],
+    "empShielding": { "feature": "EMP Shielding", "plus": 10 },
+    "breakerCap": 95,
     "tolPanel": { "id": "tol-spent", "type": "tracker", "title": "Tolerance", "max": "TOL", "tol": true,
                   "note": "Your chrome runs on it. Exhaustion lowers it.", "atMax": "Exhausted." }
   },
