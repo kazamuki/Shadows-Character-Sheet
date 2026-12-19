@@ -125,6 +125,11 @@ print renderer for a skill row; the line is `Engine.maneuverChecks`, so print on
 
 Main's vitals grid has five tracks at 768 and eight of 142px at 1280, so seven cards leave three empty cells at 768 and one at 1280. At 768 it reads as a tablet layout, not a break. Filling the row (for example `auto-fill` to `auto-fit` with a maximum) would widen the cards and change their heights. *To respect:* Decision 140 (the header) and E3's balance at 1280×860 (measured in the plan's E3 order), so measure Main's Combat top and the fight's bottom before and after, and bring it back to Ken as E3's question.
 
+**W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
+
 ### Rules in play: powers, rounds, encounters, Sanity
 
 **W128 — The sheet knows when an encounter ends.** *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
@@ -1150,7 +1155,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W195.** Everything above is open. What was built is in
+- **Next free number: W196.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

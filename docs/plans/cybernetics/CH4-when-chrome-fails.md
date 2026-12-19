@@ -8,6 +8,8 @@ counted down by Turn Reset, EMS and **Hit by an EM pulse**, a single-use part fr
 strength while it integrates, the Firewall's opposed check named, and Help rows for the words it adds.
 
 **Status:** **Not yet approved.** Drafted 2026-12-18 by Claude (Opus), CH3's reviewer, from `main` with PR #487 merged.
+Revised the same day to Ken's answers on PR #488: CHQ68–CHQ73 and CHQ75–CHQ78 Default; CHQ74 revised, so **Chrome
+replaces TOL on Main** for a character who runs chrome (§4, §9). The caster card update he set aside is W195.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** **CH2b** (chrome costs Sanity), which isn't drafted yet. Neither waits on the other, and whichever
 merges second rebases. *Running beside CH2b* (below) lists what they share.
@@ -48,6 +50,22 @@ script is in the PR thread's notes, not committed. Findings:
   back 1 EMS, and **EMS +1** covers an hour without rest.
 - **The Chrome card needs a powered part.** `chromeRun(ch).show` is `false` for a Class I NCI with no parts (probed),
   like the sample table's Hollis Reyes.
+- **Main draws TOL and Chrome as two cards** (`renderShMain`, `sheet.js:599–607`). `cardsAfterLuck` counts both, and
+  the alone-last rule (Decisions 214, W45) reads that count. The TOL popover (`vitalPopover` `"tol"`, `sheet.js:1982`)
+  holds `tolControlHtml` (Gain Exhaustion, Rest 1 hour), **Cast a spell** or its why line (`Engine.casting`), **Ask
+  your patron** (`askPatronOn`), the waiting lines, and the panel's Trackers link. The strip's TOL pill
+  (`sheet.js:370`) opens the same popover, and the strip shows on Main too whenever there's no vitals column
+  (`stripShown`, `app.js:120`).
+- **Two focus paths name the TOL card:** the cast panel's `castLiveSel` falls back to `[data-vpop="tol"]`
+  (`sheet.js:5045`), and **Ask your patron** from a popover returns to `[data-vpop="tol"]` (`sheet.js:5128`).
+- **No character casts and runs chrome today.** `Engine.casting` needs a Grimoire, which only the Arcanist has (F56),
+  and the Arcanist's `chrome` is `"none"`. Chrome's Cast a spell and Ask your patron are drawn from the same readers
+  as TOL's, so a future body that does both gets them with no app change. Their tests use a fixture whose data lets
+  the Arcanist take chrome.
+- **Tests that open Main's TOL card:** `smoke-sheet-chrome` (TOL beside Chrome), `smoke-sheet-strip`,
+  `smoke-sheet-skills-grid`, `smoke-sheet-play-hits`, `smoke-sheet-play-loadout` (CH1's), `smoke-table-sheet` (AE3's
+  seat test) and `voice.test.mjs`. Every one but `smoke-sheet-chrome` uses a caster with no NCI, so only
+  `smoke-sheet-chrome`'s card-order tests break, plus any test whose fixture is an Enforcer and counts Main's cards.
 - **The table check is reusable.** `crbTableAfter(md, heading)` (`rules.test.mjs:1270`) reads a 0470 table. The NCI
   table is pinned from the mirror at `engine.test.mjs:17425`.
 - **Versions on `main`:** app 0.102.0, game data 0.69, character schema 0.42. The phone-check frame fixture is an
@@ -90,7 +108,8 @@ script is in the PR thread's notes, not committed. Findings:
   (`chromeRun`, `chromeBillOf`, `chromeGate`, `chromeGrants`, `chromeClear`, `chromeMigrate`), `resolveReset`,
   `applyReset`, `restHours`, `logSession`, `newCharacter` and `migrate()`, and adds an EM-pulse and System Failure block.
   **Both edit `cyRow`** (CH4 adds `spent`) **and `migrate()`**.
-- **`src/ui/sheet.js`:** CH2b's Loadout SAN lines and install dialog. CH4's Chrome card and popover, the Turn Reset
+- **`src/ui/sheet.js`:** CH2b's Loadout SAN lines and install dialog. CH4's Main cards (Chrome in TOL's place), Chrome
+  popover, the Turn Reset
   panel, a System Failure panel, and Loadout's row (**Fried**, **Offline**) and section (**Hit by an EM pulse** for a body
   with no NCI). **Both edit `cyPartHtml`.** CH4's System Failure target also reads `sanState`, which CH2b's Max SAN
   moves. The target is computed when it's read, so it's right either way, but a test that pins a target number has to
@@ -135,6 +154,10 @@ single-use parts. An integrating NCI plays at half strength. The Firewall's chec
   mechanical parts alone.
 - An integrating NCI's halved numbers are what Aux capacity, EMS, NSB, Power Short and the Firewall line read.
 - The Chrome popover names the Firewall's opposed check with its dice.
+- **Chrome replaces TOL on Main** for a character who runs chrome (any working NCI, CHQ74). Main shows one card,
+  Chrome, reading draw over capacity, with `TOL 5/7` (current over max) as its meta. Its popover holds TOL's Gain
+  Exhaustion and Rest 1 hour, and, for a character who also casts, Cast a spell (or its why line) and Ask your patron.
+  A caster with no chrome keeps the TOL card as it is. The strip's TOL pill is unchanged.
 - A hostile `trackers.chrome` (each new field) or row `spent` comes out of `migrate()` safe.
 - Help's Vocab has the new words, quoted from 0470, with no `forms` (CHQ77).
 
@@ -181,25 +204,33 @@ N+1. **System Failure: the check names its target, the player picks Held or the 
      - **Revisit if:** Deighton adds an Incapacitated Condition or changes the table; CH6's catalog marks which parts a Sensor Drop takes.
      - **Built:** app (minor), game data (bump), schema N, PR (this one), log entry.
 
-N+2. **EM pulses: EMS absorbs a pulse and comes back an hour at a time, an empty EMS makes it a System Failure check, and with no NCI the pulse fries unused single-use parts.**
-     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, restHours, cyberware[].spent, nci half strength, Firewall, Main's Chrome card, Loadout's Cybernetics section, cyPartHtml, gameTerms, Decision 291, Decision 346, Decision 347, CHQ21, CHQ26, CHQ74, CHQ75, CHQ77*
-     - **Decided:** `trackers.chrome.emsSpent` counts EMS used; EMS left is the NCI's EMS (halved while it integrates) less that. **Hit by an EM pulse** takes 1 while any is left, and at 0 opens the System Failure check with the pulse's shielding. **EMS +1** and **Rest 1 hour** give it back (CHQ26). With no working NCI, a pulse marks every single-use part not yet fried `spent`: Loadout shows it **Fried**, and mechanical parts ignore it. The Chrome card shows for any working NCI and holds EMS, the pulse, the System Failure check and the Firewall's opposed check, named with its dice. Help's Vocab gains the words CH4 puts on the sheet, quoted from 0470, with no forms.
-     - **Why:** 0470's *EMS*, *Firewall* and *Electromagnetic Pulse*; Ken's CHQ21 (half strength) and CHQ26 (EMS back with rest).
+N+2. **EM pulses and the one card: EMS absorbs a pulse and comes back an hour at a time, an empty EMS makes it a System Failure check, with no NCI the pulse fries unused single-use parts, and Chrome replaces TOL on Main for a character who runs chrome.**
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, restHours, cyberware[].spent, nci half strength, Firewall, Main's Chrome card, Main's TOL card, the Chrome popover, the TOL popover, tolControlHtml, Cast a spell, Ask your patron, cardsAfterLuck, the strip's TOL pill, castLiveSel, Loadout's Cybernetics section, cyPartHtml, gameTerms, Decision 214, Decision 291, Decision 340, Decision 346, Decision 347, Decision 349, CHQ21, CHQ26, CHQ58, CHQ74, CHQ75, CHQ77, W195*
+     - **Decided:** `trackers.chrome.emsSpent` counts EMS used; EMS left is the NCI's EMS (halved while it integrates) less that. **Hit by an EM pulse** takes 1 while any is left, and at 0 opens the System Failure check with the pulse's shielding. **EMS +1** and **Rest 1 hour** give it back (CHQ26). With no working NCI, a pulse marks every unfried single-use part `spent`: Loadout shows it **Fried**, and mechanical parts ignore it. For any working NCI, Main shows one card, **Chrome** (draw over capacity, `TOL n/n` as its meta), and no TOL card. Its popover holds TOL's Gain Exhaustion and Rest, Cast a spell and Ask your patron where the character has them, EMS, the pulse, the System Failure check and the Firewall's check, named with its dice. A caster with no chrome keeps the TOL card, and the strip's TOL pill stays (CHQ58). Help's Vocab gains CH4's words, quoted from 0470, with no forms.
+     - **Why:** 0470's *EMS*, *Firewall* and *Electromagnetic Pulse*; Ken's CHQ21 and CHQ26; and Ken on CHQ74: one TOL pool reads from one card, and for chrome that card is the draw.
      - **Rejected:**
-       - EMS on the TOL card, as the plan's §3 drafted: TOL is a caster's too, and EMS is the NCI's (CHQ74).
+       - EMS on the TOL card, as the plan's §3 drafted: EMS is the NCI's, and TOL is a caster's too.
+       - Two cards for one pool, Chrome beside TOL (349): Ken, on CHQ74.
+       - Casting as the caster's card, with TOL second: set aside as W195.
        - Un-frying from the sheet: the book's fried part won't fire again, and Undo and Remove cover a mistake (CHQ75).
        - Restoring EMS at a logged session: the book restores it by the hour (CHQ78).
-     - **Replaces:** nothing. Extends 346 (Rest gives EMS back), 347 (the halved NCI plays), 349 (the card shows for any working NCI) and 291 (the words).
-     - **Revisit if:** W128 lets the sheet know an encounter's end; CH5's Maintenance restores fried hardware.
+     - **Replaces:** Decision 340 in part (Main's TOL card is a caster's only when no chrome runs; the Chrome card carries Cast a spell for one who does) and Decision 349 in part (Chrome is the only card for its TOL, not one beside TOL's, and it shows for any working NCI). Extends 346 (Rest gives EMS back), 347 (the halved NCI plays) and 291 (the words).
+     - **Revisit if:** W195 builds a caster card; W128 lets the sheet know an encounter's end; CH5's Maintenance restores fried hardware.
      - **Built:** app (minor), game data (bump), schema N, PR (this one), log entry.
 ```
 
-**Supersession marks:** none. Each decision extends an earlier one without overriding it. The builder checks that again
-by grepping §4's Touches lines for every field and control named above, and says so in the PR.
+**Supersession marks** (N+2), per `CLAUDE.md`'s *Mark what it replaces*:
+- **Decision 340**: `→ **Superseded in part by Decision N+2**: for a character who runs chrome, Main's card is Chrome, not TOL, and Cast a spell is in Chrome's popover.` Its INDEX line gains `→ **superseded in part by N+2**`.
+- **Decision 349**: `→ **Superseded in part by Decision N+2**: Chrome replaces the TOL card rather than sitting beside it, and it shows for any working NCI.` Its INDEX line gains `→ **superseded in part by N+2**`.
+
+N and N+1 extend earlier decisions without overriding them. The builder checks that by grepping §4's Touches lines
+for every field and control named above, and says so in the PR.
 
 **Searched** (`CLAUDE.md`, *Search before you propose*): Touches lines for `restHours`, `Rest 1 hour`, `EMS`,
 `EM pulse`, `Aux`, `DeSynced`, `Standby`, `Breaker`, `addCondition`, `Hurt`, `chromeRun`, `Turn Reset`, `nci`,
-`System Failure`, `Firewall`. Hits: 151, 225, 236, 266, 268, 331, 336, 346, 347, 349. 115 (the GM runs the Cascade) is
+`System Failure`, `Firewall`, `Main's TOL card`, `the TOL popover`, `cardsAfterLuck`, `Cast a spell`. Hits: 151, 214,
+225, 236, 266, 268, 331, 335, 336, 340, 346, 347, 349. 340 and 349 are superseded in part by N+2 (§3's marks). 335
+(the strip) and 214 (alone-last) stand: the strip is unchanged and the rule only recounts. 115 (the GM runs the Cascade) is
 the nearest precedent for a d100 table, and N+1 rejects it on 0470's own text. 282 ("Main is the only home of a
 toggle") stands: the pulse and EMS controls live on Main's Chrome popover. The exception is the no-NCI pulse on
 Loadout, which is a one-shot write, not a toggle.
@@ -216,7 +247,7 @@ Each has a default, and an unanswered question means Default. Where I'd push for
 | CHQ71 | After a System Failure on Aux, what happens to Aux and the TH? | **Aux stays on and the TH keeps building.** 0470 resets nothing, and only rest ends Aux (CHQ27) |
 | CHQ72 | How is the System Failure result entered? | **Picked, not typed:** **Held** / **Broke**, then the table's eight rows as radio choices, each with its range and effect (as the SAN Breaker Check picks a severity). A row that needs a die's rounds (Cascade Software Errors, Total System Shutdown: 1d4) asks for 1–4. Limb DeSync asks which limb, from the body's chromed limbs |
 | CHQ73 | What does the sheet apply from the table? | **Applied:** Limb DeSync (the DeSynced Condition, noted with the limb, and a 2-round timer that takes that location's parts offline), Power Short (raw damage equal to the NCI's Aux, armor ignored, as **Hurt** is), Sensor Drop (Standby for 2 rounds on parts whose bonus names a Skill in `cyberwareRules.sensorSkills`: Awareness and Combat Sense), I/O Feedback Loop (Disoriented for 3 rounds). **Shown as a timer with the book's words:** Power Instability, Cascade Software Errors, Fragmentation's −2 and its random Standby, Total System Shutdown (Helpless: the book's Incapacitated isn't one of our Conditions). A timer's penalty isn't added to checks (only a Condition's is today). A DeSynced while one is held is refused by the Condition rule, so the panel says so and applies the timer alone |
-| CHQ74 | Where does the NCI's play live: EMS, **Hit by an EM pulse**, **EMS +1**, **System Failure check**, the Firewall line? The plan's §3 drafted EMS on the TOL card | **The Chrome popover, and the Chrome card shows for any working NCI**, with or without a powered part. TOL is a caster's card too, and these are the NCI's. The card already reads capacity and will read Aux. *This changes Decision 349's `show` rule: an Enforcer with only the issued Class I now gets the card, which reads `0/5` with EMS below it.* The alternative is the TOL popover, as the plan drafted |
+| CHQ74 | Where does the NCI's play live: EMS, **Hit by an EM pulse**, **EMS +1**, **System Failure check**, the Firewall line? The plan's §3 drafted EMS on the TOL card | **Revised by Ken on PR #488: Chrome replaces TOL on Main.** For any working NCI (the issued Class I included), Main shows one card, Chrome, and no TOL card. It reads draw over capacity, with `TOL 5/7` (current over max) as its meta, and keeps "Exhausted" and the over count readable. Its popover gains TOL's controls (`tolControlHtml`), Cast a spell or its why line and Ask your patron for a character who has them, and the NCI controls. Casters with no chrome keep the TOL card unchanged. The strip's TOL pill stays (CHQ58). The caster card update (casting reached from Main's card, with TOL second) is W195 |
 | CHQ75 | With no NCI: where is **Hit by an EM pulse**, and can a fried part be un-fried? | **Loadout's Installed Cybernetics section**, shown when there's no working NCI and at least one single-use part not yet fried. It fries every one in one press. **No un-fry control:** Undo, or Remove the part. The book's fried part "won't fire" |
 | CHQ76 | A Sensor Drop with no part that names Awareness or Combat Sense | **The row still lands** (its timer shows "nothing to drop"). The sheet can't see "Audio" (0470), since no Skill carries it. CH6's catalog can mark parts with a data key instead |
 | CHQ77 | Help's new words. CHQ67 named Aux and System Failure; Ken's rule is a row for every game word a session puts on the sheet | **Seven rows, each quoted whole from 0470's Lexicon:** Auxiliary Power, System Failure, Standby, Fragmentation, Electromagnetic Sheath (EMS), Firewall and Neurostatic Buffer (NSB). The last three have been on Loadout since CH2a, which shipped before the rule. DeSynced is a Condition and is already in Help. *Fewer means just the plan's two* |
@@ -251,9 +282,13 @@ and `tests/`. **The builder greps again at its own `main`** and adds a row for a
 | `nci` | Halved while integrating (`5500`) | **Unchanged.** Every play reader (Aux capacity, EMS, NSB, Power Short, Firewall) reads it, never `nciClassById` |
 | `armorState` | Worn pieces and features (`1733`) | **Unchanged.** Read for EMP Shielding by `cyberwareRules.empShielding.feature` |
 | `addCondition` / `removeCondition` | One writer each (`1574`, `1591`) | Called by `systemFailure` and the timer count. Never bypassed |
-| Main's Chrome card | After TOL, when `chromeRun.show` (`sheet.js:600`) | Shows for any working NCI. Big number is `draw/capacity`; meta `On Aux` (danger) while on Aux, else as now. `cardsAfterLuck` is unchanged in code (it reads `show`) |
-| The Chrome popover | `vitalPopover(ch, "chrome")` (`1970`) | Gains the Aux line, the check line, timers (with **Cleared early** on a DeSync), the NCI block (EMS, **Hit by an EM pulse**, **EMS +1**, half-strength line, Firewall line) and **System Failure check** (§9) |
-| The TOL popover and card | `sheet.js:1982`; Main's card | **Unchanged in code.** TOL moves with Overdraw as before |
+| Main's TOL card | Every character with `tolLeft`, between Luck and SFR (`sheet.js:603`) | Drawn only when `chromeRun.show` is false: a caster with no chrome sees it exactly as today |
+| Main's Chrome card | After TOL, when `chromeRun.show` (`sheet.js:606`) | Takes TOL's place, between Luck and SFR, for any working NCI. Big number `draw/capacity`; meta `TOL 5/7`, then `· Exhausted` at 0 or below, `· 2 over` with Overdraw, or `· On Aux` (§9). `danger` with Overdraw, on Aux, or at TOL below 0 |
+| `cardsAfterLuck` and the alone-last rule | `(tolNow?1:0) + (chromeNow.show?1:0) + …` (`sheet.js:601`) | One card for the pool: `((tolNow || chromeNow.show)?1:0) + …`. The alone-last parity flips for every character who had both, so Çredits (or CRANK) takes the whole row where it didn't. Pinned by a test (§10, 24) |
+| The Chrome popover | `vitalPopover(ch, "chrome")` (`1970`) | Gains, in §9's order: the TOL line and `tolControlHtml`, Cast a spell or its why line and Ask your patron (read exactly as the TOL popover reads them), the Aux and check lines, timers (with **Cleared early** on a DeSync), the NCI block (EMS, **Hit by an EM pulse**, **EMS +1**, half-strength line, Firewall line), **System Failure check**, and the waiting lines |
+| The TOL popover | `vitalPopover(ch, "tol")` (`sheet.js:1982`), from Main's card or the strip's pill | **Unchanged.** For a character who runs chrome it's reached only from the strip's pill, which stays (CHQ58) |
+| Focus back to the TOL card | `castLiveSel` (`sheet.js:5045`); Ask your patron's `returnTo` (`5128`) | Both also accept `[data-vpop="chrome"]`, so a cast or an ask opened from Chrome's popover returns there. Ask your patron's `returnTo` names whichever card opened the popover (`popState`), not a fixed `tol` |
+| `bindVitalControls` | Binds Gain Exhaustion and Rest in `#vpop` (`5121`) | **Unchanged**: it binds by `data-tolgain`/`data-tolrest` wherever the popover is. The builder confirms a press from Chrome's popover redraws Chrome's popover (not TOL's) |
 | `cyPartHtml` | CH3's row (`3279`) | Gains **Fried** (a chip) and **Offline: <why>, n rounds** |
 | Loadout's Cybernetics section | `bindCyberware` (`3467`) | Gains **Hit by an EM pulse** when there's no working NCI and an unfried single-use part (CHQ75) |
 | `cyNciHtml` | Loadout's NCI card (`3295`) | **Unchanged.** Its numbers are already the halved ones |
@@ -262,9 +297,10 @@ and `tests/`. **The builder greps again at its own `main`** and adds a row for a
 | Guards on `gameTerms` | E8 3 (`rules.test.mjs:3603`), K2's forms list, Vocab's computed count | **Unchanged** |
 | CH3's tests | "exactly three keys" (`engine.test.mjs`); examples 4 and 7 run Overdraw below 0 | The keys test becomes seven keys (**expected break**). Examples 4 and 7 now prompt a check, and with no answer the Reset applies neither outcome, so they pass unchanged |
 | The data-key guard (135) | Every data key read | `cyberwareRules.systemFailure` and each row key, `sensorSkills`, `empShielding`, `breakerCap`: each must be read |
-| GM mode | A seat's sheet is inert (`inertSheet`, Decision 256) | **Unchanged.** The seat's Chrome card is a **disabled** button, as SFR's is. The sample's Enforcer seat now draws a Chrome card (CHQ74) |
-| Sample table | Five characters at 0.42 | Regenerated: each `trackers.chrome` gains the four keys, plus the schema stamp and the game data stamp. Hollis Reyes's seat now shows a Chrome card (**expected**) |
-| Frame fixture | Arcanist, no NCI | **No change** |
+| GM mode | A seat's sheet is inert (`inertSheet`, Decision 256) | **Unchanged.** The seat's Chrome card is a **disabled** button, as SFR's is. The sample's Enforcer seat now draws a Chrome card and no TOL card (CHQ74). AE3's seat test (`smoke-table-sheet:543`) uses an Arcanist, so it still finds the TOL card |
+| Sample table | Five characters at 0.42 | Regenerated: each `trackers.chrome` gains the four keys, plus the schema stamp and the game data stamp. Hollis Reyes's seat now shows Chrome in TOL's place (**expected**) |
+| Frame fixture | Arcanist, no NCI | **No change**: the Arcanist keeps the TOL card |
+| Print | Reads no Main card | **No change** (grepped: no `vpop` or `tol` card in print) |
 
 **Which guards read a value this changes?**
 - The TOL writer guard (CH1, tightened in CH2a and CH3): `restHours` stays one of its two writers. Ending Aux writes
@@ -280,7 +316,14 @@ Trackers; Loadout's part rows and section; print's Cybernetics page (`fried`); H
 render where Conditions already do (Main's Conditions, Trackers, the strip's Cond pill).
 **Where it doesn't:** the strip (no new pill, CHQ58 stands), the TOL popover, the wizard, GM mode's own panels.
 **What text points at what this changes?**
-- The plan's §2 and §3 say EMS sits on the TOL card. CHQ74 moves it, and the plan is amended at close-out.
+- The plan's §3 (*On the page*) put EMS on the TOL card and Chrome beside it. This order's PR already amends it to
+  CHQ74's revision.
+- Comments naming TOL's card: `renderShMain`'s "AE3 (Decision 340): TOL is a card for every caster" and "Decision 349:
+  chrome runs from a card beside TOL's", the "Decision 214" alone-last comment, `vitalPopover`'s `tol` comment,
+  `castLiveSel`'s. Each gains N+2.
+- Decision 340's and 349's ledger entries and INDEX lines (the supersession marks in §3).
+- Help text or `appCopy` that says Cast a spell is on "Main's TOL card": the builder greps `TOL card` in `src/` and
+  `docs/` and fixes any that's now only half true.
 - These comments each gain CH4's part: `chromeRun`'s and `chromeMigrate`'s, the chrome block's header comment
   ("Running chrome (Decisions 349, 350)"), `restHours`', `logSession`'s and `resolveReset`'s.
 - The Lexicon's DeSynced line ("1d4 rounds of automatic reboot") differs from the table's "2 rounds". The sheet uses
@@ -483,29 +526,55 @@ Refusals: "That's not running." and "Only a DeSync clears early."
 
 ## 9. The UI
 
-**Main's Chrome card.** It shows when `chromeRun.show`.
-- While on Aux: the big number is `${draw}<small>/${auxValue}</small>`, the meta reads `On Aux`, and the card takes
-  `danger`. Otherwise it's as CH3 drew it.
-- A card with no powered part reads `0/<capacity>` with meta `EMS 2/2` in place of `Draw`.
+**Main's one card for TOL** (CHQ74, revised). When `chromeRun.show` is true, Main draws **Chrome** in TOL's place
+(between Luck and SFR) and no TOL card. Otherwise it draws TOL's card exactly as today. Either way it's one card, so
+`cardsAfterLuck` counts 1 for it.
+- **Big number:** `${draw}<small>/${capacity}</small>`. On Aux, capacity is the Aux value.
+- **Meta:** TOL first, then the state, each part readable on its own at 375px:
+  - `TOL 5/7` in plain running;
+  - `TOL 1/7 · 2 over` with Overdraw;
+  - `TOL −1/7 · Exhausted` at 0 or below, not on Aux;
+  - `TOL −3/7 · On Aux` on Aux (the over count goes to the popover's readout).
+
+  TOL's minus is the sheet's (`tolText`).
+- **Tone:** `danger` with Overdraw, on Aux, or with TOL below 0.
+- **The bar:** CH3's draw bar, unchanged.
+- A body with an NCI and no powered part reads `0/<capacity>`, meta `TOL 5/5`.
 
 **The Chrome popover**, in this order:
-1. **Readout.** As CH3's, plus:
+1. **Readout.** As CH3's (`Draw 3 / 1`, and its over line), plus:
    - While on Aux, the sub reads `On Aux (2). Back on TOL when rest brings it to 2.`
    - When `check` is due, a second sub reads `At Turn Reset: n Exhaustion and a BOD check, TH n` (on Aux: `…TH n. A fail
      is a System Failure.`).
 2. The bar.
-3. The parts. An offline part's button is disabled with the engine's why as its title, and its sub line reads
+3. **TOL**, the block TOL's popover has today, read from the same readers:
+   - the line `TOL 5 / 7` (with `Exhausted` at 0 or below);
+   - `tolControlHtml(ch)`: Gain Exhaustion and Rest 1 hour;
+   - for a character `Engine.casting` names, **Cast a spell** or its why line;
+   - **Ask your patron** where `askPatronOn` holds;
+   - the panel's link, `<panel> on Trackers`.
+
+   Write it as one helper both popovers call (`tolBlockHtml(ch)`, in `sheet.js`), so the two can't drift.
+4. The parts. An offline part's button is disabled with the engine's why as its title, and its sub line reads
    `Standby, 2 rounds` or `Offline: DeSynced (Arm, left), 2 rounds`.
-4. **Timers**, when any are running: one line each, `<name>: <effect> · n round(s) left`. A Limb DeSync's line ends
+5. **Timers**, when any are running: one line each, `<name>: <effect> · n round(s) left`. A Limb DeSync's line ends
    with **Cleared early** (aria-label `Cleared early: TECH Essence Check passed`).
-5. **The NCI.**
+6. **The NCI.**
    - `EMS 1 / 2`, with **Hit by an EM pulse** and **EMS +1** (disabled at full).
    - While integrating: `Half strength while it integrates`.
    - The Firewall line: `Firewall 2: a Hijack is an Opposed Essence Check (TN 8), your 2 dice against the attacker's
      pool.`
    - **System Failure check**.
-6. Reminders, history, then **Turn Reset** (also shown while a timer runs) and **Cybernetics on Loadout**, as in CH3.
-7. While on Aux, the CHQ70 line: `Exhaustion from anything else is a BOD check too: your GM calls it.`
+7. Reminders, history, the waiting lines (`waitingLinesHtml`, as TOL's has), then **Turn Reset** (also shown while a
+   timer runs) and **Cybernetics on Loadout**, as in CH3.
+8. While on Aux, the CHQ70 line: `Exhaustion from anything else is a BOD check too: your GM calls it.`
+
+The popover is long for a body with many parts. At 375px it scrolls inside `#vpop` as TOL's and SFR's do. The
+builder reports its height for §10's fixture with three parts, and stops and asks if it's past one screen with TOL's
+block hidden below the fold. A fold for the parts is the fallback, not a guess to build.
+
+**The strip's TOL pill** opens TOL's popover as today, on every tab (CHQ58). A character who runs chrome reaches the
+draw from Main's card and TOL from either place.
 
 **The Turn Reset panel** (`resetPanelHtml`). When `prompts.chromeCheck` is set, it adds a line naming the check
 `Past zero: BOD Essence Check, TN 8, TH 2` (on Aux: `On Aux: BOD Essence Check, TN 8, TH 4. A fail is a System
@@ -540,6 +609,8 @@ Failure.`), with **Passed** / **Failed** as a radio pair, as the Dying check is 
 
 | Action | Commit (kind, label) | Focus after |
 |---|---|---|
+| Gain Exhaustion / Rest 1 hour (Chrome's popover) | As CH1 | The same button, in Chrome's popover |
+| Cast a spell / Ask your patron (Chrome's popover) | As AE3 and AE5b | Back to Chrome's card when the dialog closes |
 | Hit by an EM pulse (EMS left) | `chrome`, `EM pulse: EMS 2 → 1` | The same button |
 | Hit by an EM pulse (no EMS) | none; opens the System Failure panel | The panel's heading |
 | Hit by an EM pulse (no NCI) | `cyberware`, `EM pulse: <names> fried` | Loadout's section heading |
@@ -557,7 +628,7 @@ Every press is one Undo. A GM seat's card is disabled (inert, Decision 256).
 `chip pain`, as CH2a's dead chip does. Run the `/impeccable` skill's audit on the popover's new blocks at 375px for
 spacing only. No colorize pass.
 
-**Copy, all marked for a voice pass:** `On Aux`; the Aux and check subs; the timer lines; **Cleared early** and its
+**Copy, all marked for a voice pass:** the card's meta (`TOL 5/7 · 2 over`, `· Exhausted`, `· On Aux`); `On Aux`; the Aux and check subs; the timer lines; **Cleared early** and its
 aria-label; `EMS n / n`; **Hit by an EM pulse**; **EMS +1**; `Half strength while it integrates`; the Firewall line;
 **System Failure check**; the Reset lines; every field label; every refusal in §8; `Fried`; `Offline: …`; Loadout's
 pulse sub; the CHQ70 line; the labels' additions.
@@ -675,8 +746,34 @@ In a new `tests/smoke-sheet-chrome-fail.test.mjs` (or `smoke-sheet-chrome.test.m
 21. **"CH4: Hit by an EM pulse spends EMS, then opens the System Failure panel"**. `EMS 2 / 2` → `1 / 2` → `0 / 2`.
     The next press opens the panel, with heading `EM pulse with no EMS left` and `60% or under`.
 22. **"CH4: with no NCI, Loadout's pulse fries the single-use part"**. The row reads `Fried`. Undo clears it.
-23. **"CH4: a seat's Chrome card is disabled"** (in `smoke-table-sheet.test.mjs`). The sample's Enforcer seat draws the
-    card, `disabled` is true, and the table JSON is unchanged after a click.
+23. **"CH4: a seat's Chrome card is disabled"** (in `smoke-table-sheet.test.mjs`). The sample's Enforcer seat draws
+    Chrome and no TOL card, `disabled` is true, and the table JSON is unchanged after a click.
+24. **"CH4: Chrome replaces TOL on Main, and the row count follows"** (in `smoke-sheet-chrome.test.mjs`, replacing CH3's
+    card-order tests):
+    - §10's character: Main's cards after Luck are `chrome, cred, …`, with no `tol`. `#main [data-vpop="tol"]` is null.
+    - The Chrome card's meta reads `TOL 5/5` at full; after Gain Exhaustion ×4 with Booster on, `TOL 1/5 · 2 over`.
+    - A plain Enforcer (issued Class I, no parts) draws Chrome, `0/<TOL>`, with `TOL n/n` as its meta.
+    - An Arcanist draws TOL, exactly as before, and no Chrome.
+    - **Alone-last** (`cardsAfterLuck` counts the pool's card, SFR, Çredits, CRANK and the pools). With no SFR or
+      pools:
+      - CRANK off: on `main` the count was TOL + Chrome + Çredits = 3, odd, so Çredits took `alone`. Now it's
+        Chrome + Çredits = 2, even, so Çredits is **not** `alone`.
+      - CRANK on: on `main` it was 4, nothing alone. Now it's 3, so CRANK takes `alone`.
+      - CH3's order test expected `["tol","chrome","cred","crank"]`; it becomes `["chrome","cred","crank"]`.
+
+      An Arcanist's counts are unchanged.
+25. **"CH4: Chrome's popover carries TOL's controls"**. Open Chrome's card:
+    - Gain Exhaustion lowers the popover's TOL line, the card's meta and the strip's pill alike, with one Undo.
+    - Rest 1 hour gives it back. Rest is disabled at full TOL, as in CH1.
+    - Focus stays on the pressed button, inside Chrome's popover.
+26. **"CH4: a character who casts and runs chrome casts from Chrome's card"**. A fixture whose data lets the Arcanist
+    take chrome (`chrome: "all"` on a cloned `SHADOWS_DATA`), with a Grimoire, a working NCI and a Bound Origin:
+    - Main shows Chrome and no TOL card.
+    - Chrome's popover has **Cast a spell** and **Ask your patron**. Cast a spell opens the cast panel, and closing it
+      returns focus to `#main [data-vpop="chrome"]`.
+    - Exhausted: the why line stands in Cast a spell's place, as on TOL's.
+27. **"CH4: the strip's TOL pill still opens TOL's popover for chrome"**. On §10's character, `#hdrstrip
+    [data-vpop="tol"]` opens TOL's popover, unchanged.
 
 ## 11. Tests beyond the examples
 
@@ -720,7 +817,8 @@ In a new `tests/smoke-sheet-chrome-fail.test.mjs` (or `smoke-sheet-chrome.test.m
    schema literals and regenerate the sample (`node tools/sample-table.mjs`). `npm run test:fast`.
 6. Help rows (CHQ77), quoted whole. `npm run test:fast` (E8 3).
 7. UI (`sheet.js`):
-   - the card's show rule and Aux meta;
+   - Chrome in TOL's place on Main (the show rule, `cardsAfterLuck`, the meta) and `tolBlockHtml` shared by both popovers;
+   - the focus paths that name `[data-vpop="tol"]` (`castLiveSel`, Ask your patron's `returnTo`);
    - the popover's new blocks and bindings;
    - the Turn Reset panel and handler;
    - `sysFailFieldsHtml` and the `sysfail` panel;
@@ -745,11 +843,13 @@ In a new `tests/smoke-sheet-chrome-fail.test.mjs` (or `smoke-sheet-chrome.test.m
    - A plain Professional with no NCI and a single-use part: Loadout's pulse fries it, and Undo.
    - **An Arcanist** with a single-use part: no Chrome card, and Loadout's pulse.
    - **A GM seat** (the sample table, `?gm=on`): the Enforcer's Chrome card is disabled, and a click writes nothing.
+   - On Main for §10's character: one card, Chrome, its meta reading TOL; Gain Exhaustion and Rest from its popover; the
+     strip's TOL pill still opening TOL's popover. Example 26's fixture: Cast a spell from Chrome's popover.
    - All at desktop and 375px, light and dark.
 
    Then `npm run phone-check` on `main` and on the branch.
-10. Decisions N, N+1 and N+2, INDEX, SCHEMA §3, `CHANGELOG.md`, `npm run changelog`, the app bump, STATE, the plan's CH4
-    row and its §2/§3 EMS wording per CHQ74, the log, and `shipped.md`.
+10. Decisions N, N+1 and N+2 with 340's and 349's supersession marks, INDEX, SCHEMA §3, `CHANGELOG.md`, `npm run
+    changelog`, the app bump, STATE, the plan's CH4 row (its §3 was amended with this order), the log, and `shipped.md`.
 11. `npm run verify` in **one foreground call**. Quote its exit code and `# fail` line in the PR.
 
 ## 13. Stop and ask
@@ -773,8 +873,11 @@ In a new `tests/smoke-sheet-chrome-fail.test.mjs` (or `smoke-sheet-chrome.test.m
 - the game data literals its bump moves;
 - `docs.test.mjs`'s pin of SCHEMA §3;
 - CH3's "the chrome tracker has exactly three keys" (now seven; keep its no-round-marker grep);
-- any smoke test that counts Main's cards for a fixture with an NCI and no powered part (CHQ74), including the table
-  seat of the sample's Enforcer.
+- `smoke-sheet-chrome.test.mjs`'s card tests: `tolCard` and "Chrome sits right after TOL" (line 35), the TOL-card
+  click at line 71, and the card order at 109–114. Each is rewritten as example 24, not deleted;
+- any smoke test that counts Main's cards, or opens `#main [data-vpop="tol"]`, for a fixture with a working NCI
+  (CHQ74), including the table seat of the sample's Enforcer. The tests named in the pre-flight use casters with no
+  NCI and should pass unchanged; one that breaks is a stop unless its fixture has an NCI.
 
 ## 14. Close-out
 
@@ -788,10 +891,12 @@ Follow the `close-the-session` skill for **Rule or shape**:
     the sheet puts DeSynced, Standby and the rest on and counts them down."
   - "- **EM pulses.** Your Chrome card shows your EMS. Hit by an EM pulse spends it, and with none left it's a System
     Failure check. Without an NCI, a pulse fries unused single-use parts."
+  - "- **One card for chrome.** If you run chrome, Main's Chrome card takes TOL's place: your draw, with TOL beside it, and Gain
+    Exhaustion and Rest in its popover."
   - "- **Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's
     Vocab, in the book's words."
 - Character schema N and SCHEMA §3. Game data bumped by hand (`meta.gamedataVersion`).
-- STATE rewritten where it names CH4. The plan's CH4 row marked built, and its §2/§3 EMS placement amended per CHQ74.
+- STATE rewritten where it names CH4. The plan's CH4 row marked built (its §3 already says CHQ74's one card).
   A log entry and a `shipped.md` row. W90's Plan line names CH4 as built.
 - **PR title:** `CH4: When chrome fails (Decisions N, N+1, N+2)`.
 - **PR body:** the template's sections, plus:
@@ -814,6 +919,10 @@ Follow the `close-the-session` skill for **Rule or shape**:
   (E8 3), with no `forms`.
 - **In the UI:** offline parts are disabled with the engine's why, and a fried row has no Use.
 - **In GM mode:** the seat's card is disabled.
+- **On Main:** one card for TOL, never two. Chrome for any working NCI, TOL for a caster without one; the alone-last
+  rule recounted (example 24); the strip's pill unchanged; Cast a spell reachable from Chrome's popover for the
+  fixture in example 26. TOL's block in both popovers comes from one helper.
+- **In the ledger:** Decisions 340 and 349 and their INDEX lines carry N+2's supersession marks.
 - **In the diff:** nothing outside *CH4 keeps to*.
 - **Versions:** the app moved a minor, the schema moved, and game data moved once.
 - **The sample table's diff** is only `trackers.chrome`'s keys and the two stamps. The "nothing else moves" diff is
