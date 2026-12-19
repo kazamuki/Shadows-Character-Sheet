@@ -5731,6 +5731,8 @@ const Engine = (() => {
       const was = old.category==="nci" ? nciClassById(old.class) : null;
       const stored = cyStore(c.row, rows);
       rows[at] = stored;
+      // Decisions 351, 353: a different class is a different NCI, so Aux, its TH and spent EMS start over.
+      if (old.category==="nci" && stored.class!==old.class && isPlainObj(ch.trackers)) chromeSet(ch, { aux:false, auxTH:0, emsSpent:0 });
       return { ok:true, name:cyRowName(stored), changedClass:old.category==="nci" && stored.class!==old.class, from:was ? was.name : "" };
     } catch (e) { return { ok:false, why:"That part couldn't be changed." }; }
   }
@@ -5745,6 +5747,8 @@ const Engine = (() => {
       if (r.category==="frame") for (const m of rows) if (m.frame===r.rid) gone.add(m.rid);
       const removed = rows.filter(x=>gone.has(x.rid)).sort((a, b)=>(a.rid===r.rid ? 0 : 1) - (b.rid===r.rid ? 0 : 1)).map(cyRowName);
       ch.cyberware = rows.filter(x=>!gone.has(x.rid));
+      // Decisions 351, 353: with the NCI gone there is no Aux to be on and no EMS to have spent.
+      if (r.category==="nci" && isPlainObj(ch.trackers)) chromeSet(ch, { aux:false, auxTH:0, emsSpent:0 });
       return { ok:true, removed };
     } catch (e) { return { ok:false, why:"That part couldn't be removed." }; }
   }
