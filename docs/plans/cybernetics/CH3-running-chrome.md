@@ -7,12 +7,14 @@ W90's running half: switching powered chrome on, the round's bill, Overdraw, Int
 gives. Failure (past zero, Aux, System Failure, EMS) is CH4's.
 
 **Status:** **Not yet approved.** Drafted 2026-12-18 by Claude (Opus), CH2a's reviewer, from `main` with PR #485 merged.
-Its questions (§4, CHQ55–CHQ67) wait on Ken.
+Ken answered its questions (§4, CHQ55–CHQ67) on 2026-12-18, in PR #486's thread: CHQ55 and CHQ57–CHQ66 at their
+defaults, CHQ56 and CHQ67 changed. The order is revised to match.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** **CH2b** (chrome costs Sanity). Neither waits on the other; whichever merges second rebases. What they share
 and where each keeps to is in *Running beside CH2b*, below.
 **Tier:** Rule or shape, with a **character schema bump**. It adds saved play state (`trackers.chrome`), a saved row field
-(`cyberware[].grants`), a rule for when chrome is billed, and a new source of stat and Skill bonuses.
+(`cyberware[].grants`), a rule for when chrome is billed, and a new source of stat and Skill bonuses. Its three Help
+rows move game data (§2).
 
 **Pre-flight:** against `efc58f9` (`origin/main`, 2026-12-18, CH2a merged). Probes run in this worktree with `private/`
 mounted (the script is in the PR thread's notes, not committed). Findings:
@@ -51,7 +53,7 @@ mounted (the script is in the PR thread's notes, not committed). Findings:
   panel" (CHQ32), so one is added (§8).
 - **The schema bump moves 41 literals** (`"0.41"` in `engine.test.mjs`, `hostile.test.mjs`, `smoke-sheet-play-hits.test.mjs`)
   and regenerates `samples/dead-air.shadows-table.json` (`sample-table.test.mjs:25`): every character gains
-  `trackers.chrome` and the stamp. Hollis Reyes (the Enforcer) carries CH2a's issued Class I and no powered part, so no
+  `trackers.chrome`, the schema stamp and the `gamedataVersion` stamp (5 × `"0.68"`). Hollis Reyes (the Enforcer) carries CH2a's issued Class I and no powered part, so no
   Chrome card shows on that seat.
 - **phone-check:** the frame fixture's seed is an Arcanist, who has no NCI and so no Chrome card. **No frame should move.**
   The builder runs `phone-check` on `main` and on the branch, in one table, as CH2a did; a frame that differs on the branch
@@ -72,7 +74,8 @@ mounted (the script is in the PR thread's notes, not committed). Findings:
   about 230 words each.
 - **Ken's answers since CH1, standing:** no feature switch (Ken holds releases); the issued NCI stays re-issuable; the heading
   is "Not in a Frame"; Discount is Chopshop only. None is reopened here.
-- **From CH1:** no glossary rows with `forms` (the K2 guard, Decision 291), and this order adds none (§7, CHQ67). No copy
+- **From CH1:** no glossary rows with `forms` (the K2 guard, Decision 291). This order adds three Help rows (Overdraw,
+  Integration, chrome capacity), each with **no `forms`**, so no sentence on the sheet changes (§8, CHQ67). No copy
   states a rate another rule moves: Overdraw's 1 Exhaustion a point is 0470's and nothing on the sheet moves it; the
   Downtime check's Difficulty isn't stated (Maintenance, CH5, has its own). Shared UI helpers go in `shared.js`, never
   `gm.js`; this order adds none (§9 names each helper's file). **Overdraw writes through `gainExhaustion`**, the one TOL
@@ -87,7 +90,8 @@ mounted (the script is in the PR thread's notes, not committed). Findings:
   dialog.**
 - Both bump the character schema and the app minor, take decision numbers, and touch the ledger and INDEX, `CHANGELOG.md`,
   STATE, the plan's rows, `docs/log/2026.md`, `shipped.md`, SCHEMA §3 and the sample table.
-- **CH3 keeps to:** `engine.js`, `sheet.js`, `src/styles/shadows.css`, one key in `shadows-data.js`, and tests. It does not
+- **CH3 keeps to:** `engine.js`, `sheet.js`, `src/styles/shadows.css`, in `shadows-data.js` one key and three
+  `gameTerms` rows, and tests. CH2b doesn't touch `gameTerms`. It does not
   touch `wizard.js`, `gm.js`, `app.js` or `shared.js`.
 - **The second to merge:** renumbers its own decisions, takes the next schema version and app minor, regenerates the sample,
   re-runs the snapshot, and resolves `cyRow`, `migrate()` and `cyPartHtml` by keeping both changes.
@@ -97,24 +101,28 @@ mounted (the script is in the PR thread's notes, not committed). Findings:
 ## 1. Goal and Done when
 
 A player with an NCI runs their chrome from Main, the way a Werewolf runs a power from SFR's card: switch systems on, watch
-the round's draw fill their capacity, act, and let Turn Reset bill the round. Overdraw lands as Exhaustion on the TOL they
-already track. Fresh parts draw double until a logged session or a Downtime check integrates them. A part's bonus reaches
-their stats and Skills.
+the round's draw fill their capacity, and let Turn Reset bill the round. Overdraw lands as Exhaustion on the TOL they
+already track. Timing is the player's word: the sheet keeps the battery, and Undo fixes a mistaken click. Fresh parts
+draw double until a logged session or a Downtime check integrates them. A part's bonus reaches their stats and Skills.
+Help's Vocab explains the three new words.
 
 **Done when:**
 - Main has a **Chrome** card, after TOL, for anyone with a working NCI and at least one powered part that can run. It reads
   the round's draw over capacity and opens a popover (CHQ43, CHQ55).
-- The popover switches each sustained part on and off, has **Use** for each per-use part, **I've acted**, the draw bar
-  with the ceiling marked and Overdraw hatched, the last three bills, and **Turn Reset**.
+- The popover switches each sustained part on and off, has **Use** for each per-use part, the draw bar with the ceiling
+  marked and Overdraw hatched, the last three bills, and **Turn Reset**. There is no **I've acted** button (CHQ56).
 - Switching a part on never moves current TOL (plan §5).
-- Turn Reset bills the round as CHQ17 and CHQ23 say, and its Overdraw is Exhaustion through `gainExhaustion`, in the same
-  one Undo as the rest of the Reset.
+- Turn Reset bills every part that's on and every Use (CHQ56), and its Overdraw is Exhaustion through `gainExhaustion`, in
+  the same one Undo as the rest of the Reset. A part on from last round switches off free until the round's first Use or
+  switch-on.
+- Each switch, Use and Turn Reset is one Undo step.
 - A part integrating draws double. Logging a session takes 1 off every Integration count and switches everything off.
   **Calibrated in Downtime** on Loadout takes 1 more off a part.
 - A custom part can give a stat bonus or a Skill check bonus. A powered part's counts only while it's on. Requirements,
   Focus caps and derived stats read the base stat.
 - An Enforcer's Chrome popover names Hardwired.
 - A hostile `trackers.chrome` or `grants` comes out of `migrate()` safe.
+- Help's Vocab has **Overdraw**, **Integration** and **Energy Capacity** (the plan's chrome capacity), quoting 0470, with no `forms` (CHQ67).
 
 ## 2. Tier, versions, numbers
 
@@ -123,8 +131,10 @@ their stats and Skills.
   `migrate()` step (§8).
 - **App:** **minor**, the next after `main`'s (`npm run bump -- <it>`; 0.102.0 unless CH2b moved it), with `CHANGELOG.md`
   lines and `npm run changelog`. No switch (CHQ42 stands).
-- **Game data:** **no bump.** The one data key (`chromeReminder`, §8) is text a player reads, and no computed value or
-  choice moves (Decision 68). If the build finds it needs data that a character's numbers read, stop (§13).
+- **Game data:** **a bump** (0.68 → the next, 0.69 unless something else moved it) for the three `gameTerms` rows. This
+  follows K2, which bumped game data for its Vocab rows (Decision 291, 0.56), and the quote fix after it (0.57). The
+  `chromeReminder` key (§8) is text a player reads, and no computed value or choice moves (Decision 68). If the build finds
+  it needs data that a character's numbers read, stop (§13).
 - **Table, pack schema:** no change.
 - **Decisions:** two, **N** and **N+1** (the next free numbers on `origin/main` when built), drafted in §3.
 - **Flags:** none opened, none closed.
@@ -133,15 +143,16 @@ their stats and Skills.
 
 ```
 N. **Running chrome: Main's Chrome card switches powered parts and Turn Reset bills their draw, with Overdraw landing as Exhaustion through the one TOL writer.**
-     *2026-12-18 · Ken + Claude · Touches: trackers.chrome, Engine.chromeRun, chromeSwitch, chromeUse, chromeActed, chromeHistory, calibrateCyberware, chromeReminder, resolveReset, applyReset, logSession, gainExhaustion, Turn Reset, Main's Chrome card, cardsAfterLuck, Integration, Overdraw, Hardwired, schema N, CH3*
-     - **Decided:** `trackers.chrome` stores `{ on, billed, uses, acted }`, and `chromeRun` is its one reader. A powered part is switched on or off from Main's Chrome card, free; a per-use part has **Use**. Switching on, a Use or **I've acted** marks the round acted; from then every part on is billed. Turn Reset bills each billed part's Energy and each use's, doubled while integrating; with nothing marked, parts still on are billed unless "I didn't act" is ticked. Capacity is current TOL, never below 0, and every point over is 1 Exhaustion through `gainExhaustion`. Logging a session switches everything off and takes 1 off each Integration count; **Calibrated in Downtime** takes 1 more. The last three bills are read from the Activity Log.
-     - **Why:** 0470, CHQ17 and CHQ23: the round's end bills what was on when you acted. Ken (CHQ43): reached on Main as SFR is. Turn Reset already ends the round (225, 266).
+     *2026-12-18 · Ken + Claude · Touches: trackers.chrome, Engine.chromeRun, chromeSwitch, chromeUse, chromeHistory, calibrateCyberware, chromeReminder, gameTerms, resolveReset, applyReset, logSession, gainExhaustion, Turn Reset, Undo, Main's Chrome card, cardsAfterLuck, Integration, Overdraw, Hardwired, schema N, CH3*
+     - **Decided:** `trackers.chrome` stores `{ on, billed, uses }`; `chromeRun` is its one reader. Main's Chrome card switches a powered part on or off, free; a per-use part has **Use**. Turn Reset bills every part on and every use, at its Energy, doubled while integrating. A part on from last round switches off free until the round's first Use or switch-on; then anything on that round is billed. Timing is the player's word: a mistaken click is one Undo, and TOL stays editable by hand. Capacity is current TOL, never below 0; each point over is 1 Exhaustion through `gainExhaustion`. Logging a session switches everything off and takes 1 off each Integration count; **Calibrated in Downtime** takes 1 more. The last three bills are read from the Activity Log. Vocab gains three words, with no forms.
+     - **Why:** 0470, CHQ17, CHQ23 as Ken amended it (CHQ56). Ken (CHQ43): reached on Main as SFR is. Turn Reset already ends the round (225, 266).
      - **Rejected:**
+       - **I've acted**, or an "I didn't act" tick: a tick lets a carried part go unbilled (CHQ56).
        - A separate End round: two buttons would end one round (CHQ55).
        - TOL counting down as parts switch on: the older model (plan §5).
        - Storing the history: the Activity Log has it (CHQ25).
        - A Chrome section on Main: a new pattern beside SFR's card (CHQ43).
-     - **Replaces:** nothing. Extends 225 and 266 (Turn Reset bills chrome), 214 (the card joins the count) and 347 (Integration counts down).
+     - **Replaces:** nothing. Extends 225 and 266 (Turn Reset bills chrome), 214 (the card joins the count), 291 (three words) and 347 (Integration counts down).
      - **Revisit if:** CH4's Aux changes what capacity is, or W128 lets the sheet know an encounter.
      - **Built:** app (minor), schema N, PR (this one), log entry.
 
@@ -171,12 +182,13 @@ live on Main.
 
 ## 4. Questions for Ken
 
-Each has a default. Unanswered means Default.
+Each has a default. Unanswered means Default. **Ken answered on 2026-12-18** (PR #486's thread): CHQ55 and CHQ57–CHQ66
+Default; CHQ56 and CHQ67 changed, and their rows now carry his answers.
 
 | # | Question | Default |
 |---|---|---|
 | CHQ55 | The plan's §3 says **End round**. Turn Reset already ends the round (Decisions 225, 266): damage ticks, heals, SFR's round, running powers. Bill chrome there, or add a separate End round? | **Turn Reset.** The Chrome popover's button is **Turn Reset**, opening the same panel, as SFR's popover does, and the panel gains chrome's bill. Two buttons that both mean "the round's over" would let a player end it twice, and a Custom with SFR and chrome would. The plan's "End round" wording is amended when this is built |
-| CHQ56 | A round ends with systems still on from last round and nothing marked (no switch on, no Use, no **I've acted**). Bill them? | **Yes, unless the player ticks "I didn't act this round"** on Turn Reset. CHQ23 makes them free until you act; leaving them on and never pressing anything would otherwise be free every round |
+| CHQ56 | A round ends with systems still on from last round and nothing marked (no switch on, no Use, no **I've acted**). Bill them? | **Ken's answer** (replacing the drafted "Yes, unless the player ticks *I didn't act this round*"): **Turn Reset bills every part that's on and every Use**, doubled while integrating, with no tick. Parts carried into a new round switch off free until the round's first Use, a switch-on, or the next Turn Reset (CHQ23 without **I've acted**). There's no **I've acted** button: timing is the player's word. A mistaken click is fixed by Undo (each switch, Use and Turn Reset is one step), and TOL stays editable by hand. The plan's CHQ23 is amended to match |
 | CHQ57 | Capacity when current TOL is below zero | **0.** Every point of draw is Overdraw. CH4 adds the BOD check and Aux on top |
 | CHQ58 | Chrome on the strip and the pinned vitals drawer? | **No: Main only**, as SFR's card is (Decision 225). The strip keeps TOL's pill, which Overdraw moves |
 | CHQ59 | A per-use part integrating: double per use? | **Yes.** 0470:220 doubles "every newly installed powered system". Most per-use weapons are Mods, which never integrate (CHQ46) |
@@ -187,13 +199,14 @@ Each has a default. Unanswered means Default.
 | CHQ64 | The Downtime Cybernetics check that takes a session off (0470:226) | **A button on each integrating part's row on Loadout, "Calibrated in Downtime"**, the NCI's card included. It takes 1 off that part, one Undo. The sheet doesn't roll (Decision 11), and the button doesn't say the Difficulty |
 | CHQ65 | The last three bills (CHQ25) | **Newest first, with no round numbers** ("Drew 7 of 5: 2 Exhaustion"), read from the last three Turn Resets in the Activity Log that billed chrome. The sheet doesn't count rounds, so it can't say "Round 3". An Undo takes its line away |
 | CHQ66 | Hardwired (CHQ32) | **A line on the Chrome popover**, from a data key on the Enforcer: "Hardwired: once on each of your turns, add a 1d4 kicker die to a check a system is doing active work in." No roll added |
-| CHQ67 | Help for chrome (Overdraw, Integration, capacity) | **None in CH3**: no glossary rows (the K2 guard) and no Help entries. A wish (W, next free) for chrome's Help once CH4's words (Aux, System Failure) exist |
+| CHQ67 | Help for chrome (Overdraw, Integration, capacity) | **Ken's answer** (replacing the drafted "none in CH3, and a wish"): **Help is part of the plan.** Each chrome session ships Vocab rows for the words it adds: `gameTerms` rows with **no `forms`** (the K2 guard refuses forms only) and their text quoted from the CRB (Decision 291). CH3 adds **Overdraw**, **Integration** (with Calibrated in Downtime) and **Chrome capacity**, from 0470 (§8). CH4 adds Aux and System Failure the same way. No wish |
 
 ## 5. The assumption sweep
 
 Found by grepping `tolLeft(`, `gainExhaustion`, `statTable(`, `baseStatTable`, `traitRows(`, `wornGrants(`, `logSession(`,
 `resolveReset(`, `applyReset(`, `hasEffect`, `cardsAfterLuck`, `aloneLast`, `sheetStripHtml(`, `data-popreset`,
-`vitalPopover`, `integrating`, `cyRow`, `trackers.running`, `"0.41"`, `sample-table` and `frame-fixture`.
+`vitalPopover`, `integrating`, `cyRow`, `trackers.running`, `"0.41"`, `sample-table`, `frame-fixture`, and (for the Help
+rows) `gameTerms` in `src/` and `tests/`.
 
 | What | Today (where) | After |
 |---|---|---|
@@ -208,8 +221,8 @@ Found by grepping `tolLeft(`, `gainExhaustion`, `statTable(`, `baseStatTable`, `
 | The strip | HP, Pain, Cond, SAN, LUCK, TOL, SFR (`sheet.js:357–371`) | **Unchanged** (CHQ58) |
 | `resolveReset` | Ticks, heals, SFR's round, running powers (`engine.js:3493–3543`) | Also `chrome`: the bill (§8). `hasEffect` is also true when the bill has anything to bill or clear |
 | `applyReset` | Writes damage, clears SFR's round, charges running powers, Conditions (`engine.js:3546–3567`) | Then bills chrome: `gainExhaustion(over)` when over > 0, and clears the round. Same commit, one Undo |
-| The Turn Reset panel | `resetPanelHtml` (`sheet.js:1544–1577`) | Gains chrome's lines and the "I didn't act this round" tick (§9) |
-| The Turn Reset handler and label | `sheet.js:5401–5410`, label `Turn Reset: <bits>` | Passes the tick; the label gains the engine's chrome clause, which `chromeHistory` reads back |
+| The Turn Reset panel | `resetPanelHtml` (`sheet.js:1544–1577`) | Gains chrome's line (§9). No tick, no new input (CHQ56) |
+| The Turn Reset handler and label | `sheet.js:5401–5410`, label `Turn Reset: <bits>` | The label gains the engine's chrome clause, which `chromeHistory` reads back. `actInput` is unchanged |
 | `data-popreset` | SFR's popover (`sheet.js:1931`, bound `5264`) | Also the Chrome popover's **Turn Reset**, same binding |
 | `logSession` | Clears `trackers.running`, logs, LUCK (`engine.js:4307`) | Also clears `trackers.chrome` and takes 1 off each `integrating` > 0. Returns `integrated` and `chromeOff` |
 | Log a session's label | `sheet.js:5622–5623`, names stopped powers | Also names parts switched off and parts now integrated |
@@ -224,20 +237,23 @@ Found by grepping `tolLeft(`, `gainExhaustion`, `statTable(`, `baseStatTable`, `
 | `baseStatTable`, `derived` | Stored stats (`engine.js:757`, `930`) | **Unchanged.** A chrome bonus never reaches TOL, WILL, SAN, prices, requirements or caps |
 | `traitRows` | `grantSources`, `wornGrants`, waiting (`engine.js:1343–1348`) | Also `chromeGrants`. Its readers (`skillLine` `1412`, `1492`, `1503`, `2311`) are unchanged in code |
 | `wornGrants` | Armor and gear in use (`engine.js:1294`) | **Unchanged.** Chrome has its own list. `applyBonusesFor` (`2252`) and spell mods (`4717`) read `wornGrants` and get nothing from chrome (CHQ60) |
-| `newCharacter` | No `trackers.chrome` | `trackers.chrome: { on:[], billed:[], uses:{}, acted:false }` |
+| `newCharacter` | No `trackers.chrome` | `trackers.chrome: { on:[], billed:[], uses:{} }` |
+| `gameTerms` (`shadows-data.js:1250`) | No chrome words | Three rows, no `forms` (§8). Read by `termRows`, `Engine.word`/`words` and Help's Vocab, **unchanged in code** |
+| Guards on `gameTerms` | E8 3 (`rules.test.mjs:3603`): each quoted sentence is the book's, word for word. K2's forms list (`smoke-sheet-help-panel.test.mjs:419`). Vocab's row count (`engine.test.mjs:13866–13872`), computed from the data | **Unchanged.** E8 3 checks the new quotes; the forms list holds because the rows carry none; the count follows the data |
 | `migrate()` | Passes it through (probe) | Its gate (§8). Schema N stamped |
 | SCHEMA §3 | `cyberware` rows; `trackers` without `chrome` | Gains `trackers.chrome` and `cyberware[].grants` |
 | GM mode | A seat draws the sheet's renderers, inert (Decision 256); the encounter Reset is NPC-only | **Unchanged.** A seat's Chrome card opens a popover whose buttons write nothing, as SFR's does |
-| Sample table | Five characters at `0.41` | Regenerated: `trackers.chrome` and the stamp, nothing else. **Expected break** |
+| Sample table | Five characters at `0.41` | Regenerated: `trackers.chrome`, the schema stamp and the game data stamp, nothing else. **Expected break** |
 | The frame fixture | Main frames recorded | **No change** (the seed has no NCI) |
 
 **Which guards read a value this changes?** The TOL writer guard (`engine.test.mjs`, "CH1: a cast and a Cosmic
 Intervention gain Exhaustion through the one writer", tightened in CH2a): `applyReset` must call `gainExhaustion`, never
 `adjustPanelTracker` on the TOL panel. The data-key guard (Decision 135): `chromeReminder` must be read, and it is, by
-`chromeRun`. The architecture guard on archetype ids in code: Hardwired is found by the data key, never `enforcer`.
+`chromeRun`. The architecture guard on archetype ids in code: Hardwired is found by the data key, never `enforcer`. E8 3
+and K2's forms list read the new `gameTerms` rows (above).
 `hostile.test.mjs`'s junk files gain two cases. `docs.test.mjs` pins SCHEMA §3's shape.
 **Where does each new line render?** Main's Chrome card and popover; the Turn Reset panel; Loadout's part row and dialog;
-the stat cell; and, through the twins, every TOL reading after a bill.
+the stat cell; Help's Vocab (the three words); and, through the twins, every TOL reading after a bill.
 **Where it doesn't:** the strip, print (beyond the stat values print already reads), the wizard, GM mode's own panels.
 **What text points at what this changes?** The plan's §3 and §5 say "End round" (amended per CHQ55 at close-out). `resolveReset`'s
 comment, `logSession`'s comment, `statTable`'s comment ("plus whatever the form adds") and `traitRows`' comment (its sources)
@@ -268,7 +284,9 @@ half") is rewritten.
   attack half). CH3's per-use part has **Use**, which bills it, and nothing else.
 - **No Maintenance or Rejection** (CH5). **Calibrated in Downtime** is Integration's check only.
 - **No catalog** (CH6). A catalog row (`id`, no `custom`) reads as missing and gives nothing.
-- **No glossary rows, no Help entries** (CHQ67). No strip pill (CHQ58).
+- **No Help words beyond CH3's three** (CHQ67): Aux and System Failure are CH4's rows. No `forms` on any row, and no
+  sentence on the sheet changes. No strip pill (CHQ58).
+- **No I've acted, no "I didn't act" tick** (CHQ56).
 - **No change to** `wizard.js`, `gm.js`, `app.js`, `shared.js`, the Cyborg (Decision 277), print's pages, or the blank sheet.
 
 ## 8. The shapes
@@ -277,21 +295,40 @@ half") is rewritten.
 ```
 trackers.chrome = {
   on:     [rid],        // sustained parts switched on, in the order switched
-  billed: [rid],        // parts that will be billed this round: on at some point since the round was marked acted
-  uses:   { rid: n },   // per-use parts' uses this round, n 1..99
-  acted:  false         // the round is marked acted (a switch on, a Use, or I've acted)
+  billed: [rid],        // parts billed this round however they end it: on at some point since the round's first Use or switch-on
+  uses:   { rid: n }    // per-use parts' uses this round, n 1..99
 }
 cyberware[i].grants = [  // a custom part's, up to 6; absent or [] for none
   { type: "stat",     stat: "<a D.stats id>", plus: 1..10 },
   { type: "checkMod", skills: ["<a D.skills id>", ...up to 3], amount: 1..10 }
 ]
 ```
-Invariant the writers keep: when `acted`, every `on` rid is in `billed`.
+**The free window, derived, never stored.** The round's free window (carried parts switch off at no cost, CHQ56) is
+**open** while `billed` and `uses` are both empty, and closes at the round's first switch-on or Use, each of which puts
+every `on` rid into `billed`. Turn Reset opens it again. So there is no `acted` flag: the window is read from what's
+stored, and an Undo of the switch-on that closed it opens it again by restoring the stored lists. Invariant the writers
+keep: **when `billed` or `uses` is non-empty, every `on` rid is in `billed`.**
 
 **In the data.** One key, on the Enforcer specialization option (`shadows-data.js`, the `enforcer` option):
 `"chromeReminder": { "name": "Hardwired", "text": "Once on each of your turns, add a 1d4 kicker die to a check a system is doing active work in." }`.
 Read by `chromeRun` from the chosen specialization options and the archetype, never by an id. *(Voice pass: the text
 shortens 0412:154; Ken may want the book's sentence whole.)*
+
+Three `gameTerms` rows (CHQ67), in the shape of `kicker-die`'s but with **no `forms`**: `id`, `title`, `bookSource`,
+`description`. Each `description` is whole sentences quoted from `private/crb/0470_Cybernetics.md`, word for word
+(E8 3 checks each sentence against the file, `*` stripped):
+- `{ "id": "overdraw", "title": "Overdraw", "bookSource": "0470 Cybernetics, Overdraw", … }`: from *Overdraw* (0470:155),
+  the paragraph from "You may deliberately activate systems…" to "…stops further Exhaustion immediately."
+- `{ "id": "integration", "title": "Integration", "bookSource": "0470 Cybernetics, Integration", … }`: the glossary line
+  (0470:43, "The break-in period…") and the Downtime sentence (0470:226, "Spending Downtime calibrating…"), which is what
+  **Calibrated in Downtime** records.
+- `{ "id": "energy-capacity", "title": "Energy Capacity", "bookSource": "0470 Cybernetics, Energy", … }`: *Energy*'s
+  "Active systems draw their listed Energy cost, and your safe Energy capacity is TOL." (0470:83) and *Tolerance (TOL)*'s
+  "When you operate inside your Energy ceiling, TOL does not deplete." (0470:73). The title is the book's word for what
+  the plan calls chrome capacity, the number under the Chrome card's draw.
+
+No row names a context, and none is read by code beyond `termRows`, so nothing on the sheet but Vocab changes. The data-key
+guard (Decision 135) passes on the shape `kicker-die` already uses.
 
 **`migrate()`, the step for schema N.**
 - `trackers.chrome` not a plain object → the empty shape.
@@ -300,8 +337,8 @@ shortens 0412:154; Ken may want the book's sentence whole.)*
   billed through `uses`, never `on` or `billed`.) Anything else is dropped.
 - `uses`: a plain object; keep keys naming a row with `draws: "use"`, values whole numbers 1–99 (clamped); drop the rest.
   A key of `__proto__` is dropped.
-- `acted`: `=== true`, else `false`.
-- Then the invariant: if `acted`, `billed` gains every `on` rid not in it.
+- Any other key (an older draft's `acted`, junk) is dropped: the shape is exactly `{ on, billed, uses }`.
+- Then the invariant: if `billed` or `uses` is non-empty, `billed` gains every `on` rid not in it.
 - `cyberware[i].grants` (in `cyRow`, so the writers and readers share it): not an array → absent. Keep at most 6 rows
   that are plain objects with a known `type`; a `stat` row needs a `D.stats` id and a whole `plus` 1–10 (clamped); a
   `checkMod` row keeps up to 3 `D.skills` ids and needs at least one, with a whole `amount` 1–10 (clamped). A row that
@@ -320,41 +357,45 @@ parse is skipped.
   capacity,    // max(0, tolLeft(ch).left); 0 when there's no tolLeft
   draw,        // what the round would bill now (below)
   over,        // max(0, draw − capacity)
-  acted,
+  freeOff,     // the free window is open: billed and uses both empty
   locked,      // ch.creation.locked === true
   parts: [{ rid, name, draws: "sustained"|"use", energy, cost, integrating, on, billed, uses, carried }],
   history,     // chromeHistory(ch)
   reminders: [{ name, text }] }
 ```
 `cost` is `energy × 2` while `integrating > 0`, else `energy`: a round's for a sustained part, a use's for a per-use part.
-`draw` = Σ `cost` over (`acted` ? `billed` : `billed` ∪ `on`) + Σ `cost × uses` over per-use parts. `carried` is
-`on && !acted`. `parts` lists only powered parts that can run, in `cyberware` order. Bad input → `{ show:false, capacity:0,
-draw:0, over:0, acted:false, locked:false, parts:[], history:[], reminders:[] }`.
+`draw` = Σ `cost` over `billed ∪ on` + Σ `cost × uses` over per-use parts: one formula, no idle case. While the window
+is open `billed` is empty, so it's what's on; once closed, `billed` holds everything on. `carried` is `on && freeOff`.
+`parts` lists only powered parts that can run, in `cyberware` order. Bad input → `{ show:false, capacity:0, draw:0,
+over:0, freeOff:true, locked:false, parts:[], history:[], reminders:[] }`.
 
 `chromeSwitch(ch, rid, on)` → `{ ok:true, name, draw, capacity }` | `{ ok:false, why }`. Refusals, in order:
 "Chrome runs once the character is locked."; "That part isn't installed."; "That part is used, not switched on." (a per-use
 part); the row's own `dead` reason ("Needs an NCI to run.") or the body's `chromeAllowed` why; "<name> is already on." /
-"<name> is already off.". **On:** appends to `on`, sets `acted`, and adds every `on` rid to `billed`. **Off:** removes it
-from `on`; `billed` keeps it. Never touches TOL.
+"<name> is already off.". **On:** appends to `on` and adds every `on` rid to `billed` (closing the window). **Off:**
+removes it from `on`; `billed` keeps it, so a part switched off after the window closed is still billed, and one switched
+off while it was open costs nothing. Never touches TOL.
 
 `chromeUse(ch, rid)` → `{ ok:true, name, cost, uses }` | `{ ok:false, why }`: locked, installed, runnable as above,
 "That part switches on; it isn't used." for a sustained part, and "That's 99 uses this round." at the cap. Adds 1 to
-`uses[rid]`, sets `acted`, adds every `on` rid to `billed`.
+`uses[rid]` and adds every `on` rid to `billed` (closing the window).
 
-`chromeActed(ch)` → `{ ok:true }` | `{ ok:false, why }`: locked; "You've already acted this round." Sets `acted`, adds
-every `on` rid to `billed`.
+There is no `chromeActed` (CHQ56): nothing marks the round but a switch-on or a Use.
 
-`chromeBill(ch, idle)` → the bill, read by `resolveReset` (not exported separately unless the build needs it):
-`{ draw, capacity, over, parts:[{ rid, name, cost, uses }], idleOffered, clears }`. With `idle === true` and not `acted`,
-only `billed` and `uses` count (both empty unless a file says otherwise), so carried parts cost nothing. `idleOffered` is
-`!acted && on.length > 0`. `clears` is true when there's anything in `on`, `billed`, `uses` or `acted` to reset.
+`chromeBill(ch)` → the bill, read by `resolveReset` (not exported separately unless the build needs it):
+`{ draw, capacity, over, parts:[{ rid, name, cost, uses }], clears }`, with `draw` as `chromeRun`'s. `clears` is true
+when there's anything in `billed` or `uses` to reset (`on` alone carries into the next round and isn't cleared).
 
-`resolveReset(ch, input)`: `input.chromeIdle` (boolean) → its result gains `chrome: chromeBill(ch, input.chromeIdle===true)`;
-`hasEffect` also when `chrome.draw > 0 || chrome.clears`.
+`resolveReset(ch, input)`: its result gains `chrome: chromeBill(ch)`; `input` gains nothing. `hasEffect` also when
+`chrome.draw > 0 || chrome.clears`.
 
 `applyReset(ch, input, choices)`: after everything it does now, `if (bill.over > 0) gainExhaustion(ch, bill.over)`, then
-`trackers.chrome = { on: <the runnable on rids>, billed: [], uses: {}, acted: false }`. Parts stay on into the next round,
-carried. Its result gains `chrome: { draw, capacity, over, exhaustion: { before, after } | null }`.
+`trackers.chrome = { on: <the runnable on rids>, billed: [], uses: {} }`. Parts stay on into the next round, carried,
+with the window open. Its result gains `chrome: { draw, capacity, over, exhaustion: { before, after } | null }`.
+
+**Undo** (CHQ56). Each of `chromeSwitch`, `chromeUse` and Apply Reset is one `commit`, so one Undo step, restoring
+`trackers.chrome` (and, for a Reset, TOL) as it was. A mistaken switch-on that closed the window is undone with it, and the
+carried parts switch off free again. TOL stays hand-editable on Trackers as today; nothing here locks it.
 
 `chromeBillText(bill)` → the label clause, exactly: `chrome drew ${draw} of ${capacity}` plus `, ${over} Exhaustion` when
 over > 0. `""` when draw is 0. The Turn Reset handler appends it to the label's bits.
@@ -368,7 +409,8 @@ other text is never shown.
 counts.
 
 `logSession(ch, s)`: also takes 1 off each `integrating > 0` and resets `trackers.chrome` to the empty shape. Returns, beside
-`trained` and `stopped`: `chromeOff: [rid]` (what was on) and `integrated: [rid]` (rows that reached 0).
+`trained` and `stopped`: `chromeOff: [rid]` (what was on) and `integrated: [rid]` (rows that reached 0). It bills nothing:
+Turn Reset is the only thing that bills.
 
 `chromeGrants(ch)` → `[{ def:{ name, grants }, rank:1, from:"cyberware", rid }]` for each custom row with grants that is
 not missing, not `dead`, allowed by `chromeAllowed`, not single-use, and either not powered or in `on`. Read by `traitRows`
@@ -393,17 +435,18 @@ after a ceiling marker. Over 30 pips it draws as a continuous fill with the same
 1. The readout: **Draw 7 / 5**, `bad` when over, sub `2 Exhaustion at Turn Reset` when over. Never "TOL n".
 2. The bar.
 3. The parts, in SFR's `pop-runs` list. A sustained part: `Reflex Booster · 3 a round` (with `· 6 while integrating` in its
-   place when integrating), and **Switch on** or **Switch off**; when `carried`, a sub line `On from last round. Switch it
-   off before you act and it costs nothing.` A per-use part: `Laz Cannon · 2 a use`, `· used twice` when it has been, and
-   **Use**. On an unlocked sheet the buttons are disabled with "Chrome runs once the character is locked." as their title.
-4. **I've acted**, when not acted and anything is on; once acted, the line `You've acted. Anything on is billed this round.`
-5. Each reminder: `<b>Hardwired</b> · <text>`.
-6. **Last rounds**, when there's history: one line each, `Drew 7 of 5: 2 Exhaustion` or `Drew 3 of 5`.
-7. **Turn Reset** (`data-popreset`) when `chromeBill(…).clears`, and **Cybernetics on Loadout** (`data-popgo="loadout"`).
+   place when integrating), and **Switch on** or **Switch off**; when `carried`, a sub line `On from last round. Switching
+   it off now costs nothing.` A per-use part: `Laz Cannon · 2 a use`, `· used twice` when it has been, and **Use**. On an
+   unlocked sheet the buttons are disabled with "Chrome runs once the character is locked." as their title. Nothing asks
+   whether the player has acted, and no line says they have (CHQ56): the carried sub line just goes once the window closes.
+4. Each reminder: `<b>Hardwired</b> · <text>`.
+5. **Last rounds**, when there's history: one line each, `Drew 7 of 5: 2 Exhaustion` or `Drew 3 of 5`.
+6. **Turn Reset** (`data-popreset`) when `chromeBill(…).draw > 0 || clears`, and **Cybernetics on Loadout**
+   (`data-popgo="loadout"`).
 
 **The Turn Reset panel** (`resetPanelHtml`). When the bill has anything: one result line, `Chrome drew 7 of 5: 2 Exhaustion.
-TOL 5 → 3.` (or `Chrome drew 3 of 5.`), the TOL numbers from `tolLeft` before and after. When `idleOffered`, a tick
-`I didn't act this round` (`data-act="chromeIdle"`), which recomputes the line. `actInput` passes `chromeIdle`.
+TOL 5 → 3.` (or `Chrome drew 3 of 5.`), the TOL numbers from `tolLeft` before and after. No tick and no new input
+(CHQ56).
 
 **Loadout** (`cyPartHtml`, the part dialog). A part's row shows its `grantText` lines. An integrating row (the NCI's card
 too) gains **Calibrated in Downtime** (`data-cy-cal`), aria-label `Calibrated <name> in Downtime: one session less`. The
@@ -419,22 +462,24 @@ to six; the engine's refusal shows in the dialog's error line as for the dialog'
 | Open the Chrome card | none | Into the popover, as every vital's |
 | Switch on / off | `chrome`, `<name> on` / `<name> off` | The same part's button (now the other word) |
 | Use | `chrome`, `<name> used` | The same **Use** |
-| I've acted | `chrome`, `Acted this round` | The popover's first part button |
 | Turn Reset (popover) | none; opens Trackers' panel | The panel's heading, as SFR's does |
 | Apply Reset | `damage`, `Turn Reset: …, chrome drew 7 of 5, 2 Exhaustion` | As today |
 | Calibrated in Downtime | `cyberware`, `<name> calibrated` | The same button, or the row's **Edit** when the count reaches 0 |
 | Log a session | `session`, gains `<names> switched off` and `<names> integrated` | As today |
 
-Every one is one Undo. A GM seat's popover draws, and binds no writer (Decision 256).
+Every one is one Undo, which is how a mistaken click is put right (CHQ56). A GM seat's popover draws, and binds no writer
+(Decision 256).
+
+**Help's Vocab** lists the three new words with the rest, A–Z, from the data (Decision 291). No new UI.
 
 **The colorize pass** (CHQ16). Once the card and popover work, run the `/impeccable` skill's colorize on the bar: the
 filled pips, the empty ones, the ceiling marker, the hatch, and the card's `danger`. Tokens go in `src/styles/shadows.css`
 beside the vitals' tokens, for both themes. Contrast: each pip state at least 3:1 against the card, checked in both themes.
 Print is untouched.
 
-**Copy, all marked for a voice pass:** the card's `Draw` and `n over`; the popover's readout sub, the carried line, the
-acted line, `Last rounds`, `Drew n of n: n Exhaustion`; the part lines (`3 a round`, `6 while integrating`, `2 a use`,
-`used twice`); every refusal in §8; the Turn Reset line and tick; **Calibrated in Downtime** and its aria-label; **What it
+**Copy, all marked for a voice pass:** the card's `Draw` and `n over`; the popover's readout sub, the carried line,
+`Last rounds`, `Drew n of n: n Exhaustion`; the part lines (`3 a round`, `6 while integrating`, `2 a use`,
+`used twice`); every refusal in §8; the Turn Reset line; the title **Energy Capacity**; **Calibrated in Downtime** and its aria-label; **What it
 gives** and **Add a bonus**; the grant words; `+2 chrome`; the Hardwired text; the Log a session label's additions.
 
 ## 10. Worked examples, as named tests
@@ -446,19 +491,22 @@ Mod never integrates, so it costs 2). Checked against §8 field by field: costs 
 
 In `tests/engine.test.mjs`:
 1. **"CH3: switching a system on leaves current TOL unchanged"**: switch on Reflex Booster. `tolLeft.left` is 5;
-   `chromeRun`: draw 3, capacity 5, over 0, acted true, Booster `billed`.
+   `chromeRun`: draw 3, capacity 5, over 0, `freeOff` false, Booster `billed`.
 2. **"CH3: Overdraw at Turn Reset is Exhaustion, through gainExhaustion"**: switch on Booster and Optic Suite. Draw 7, over 2.
-   `applyReset` → `tolLeft.left` 3; `trackers.chrome` is `{ on:[booster, optic], billed:[], uses:{}, acted:false }`.
-3. **"CH3: on from last round and switched off before acting costs nothing"**: from 2's end, switch Optic Suite off (not
-   acted), then I've acted. Draw 3, capacity 3, over 0. `applyReset` → TOL stays 3.
-4. **"CH3: switched off after acting costs its draw"**: from 2's end, I've acted, then switch Optic Suite off. Draw 7,
-   capacity 3, over 4. `applyReset` → `tolLeft.left` −1.
-5. **"CH3: a per-use part used twice costs twice"**: fresh, Booster off, Laz Cannon used twice. Draw 4 (2 × 2), acted.
-   With Booster on as well: draw 7, over 2.
-6. **"CH3: a round with nothing marked bills what's on, unless the player didn't act"**: from 2's end (Booster and Optic
-   carried, not acted), `resolveReset(ch, {})`: draw 7, over 4 (capacity 3), `idleOffered` true. With `{ chromeIdle:true }`:
-   draw 0, `hasEffect` still true (the round clears).
-7. **"CH3: capacity is never below zero"**: TOL at −1, Booster on and acted: capacity 0, over 3; `applyReset` → −4.
+   `applyReset` → `tolLeft.left` 3; `trackers.chrome` is `{ on:[booster, optic], billed:[], uses:{} }`, `freeOff` true.
+3. **"CH3: on from last round and switched off before anything else costs nothing"**: from 2's end (TOL 3, both carried,
+   window open), switch Optic Suite off. Booster stays on. Draw 3 (Booster), capacity 3, over 0. `applyReset` → TOL stays 3.
+4. **"CH3: switched off after the round's first Use costs its draw"**: from 2's end, use Laz Cannon once (the window closes:
+   `billed` is `[booster, optic]`), then switch Optic Suite off. Draw 3 + 4 + 2 = 9, capacity 3, over 6. `applyReset` →
+   `tolLeft.left` −3.
+5. **"CH3: a per-use part used twice costs twice"**: fresh, Booster off, Laz Cannon used twice. Draw 4 (2 × 2), `freeOff`
+   false. With Booster switched on as well: draw 7, over 2.
+6. **"CH3: a round with nothing pressed bills what's on, and Undo takes back a mistaken switch-on"**: from 2's end (Booster
+   and Optic carried), `resolveReset(ch, {})`: draw 7, capacity 3, over 4, `hasEffect` true; there's no input that makes it
+   less. Then, through `commit`'s `recordAction` as the sheet does: switch Optic Suite off (draw 3, `freeOff` true), switch
+   it on again by mistake (draw 7, `freeOff` false, `billed` `[booster, optic]`), Undo → Optic Suite off, `billed` `[]`,
+   `freeOff` true, draw 3.
+7. **"CH3: capacity is never below zero"**: TOL at −1, Booster switched on: capacity 0, over 3; `applyReset` → −4.
 8. **"CH3: a logged session switches everything off and counts Integration down"**: Booster on, `logSession` → `trackers.chrome`
    empty; Optic Suite `integrating` 0 and the NCI's 1 (from 2); `integrated` holds Optic Suite's rid; `chromeOff` holds
    Booster's.
@@ -477,9 +525,9 @@ In `tests/engine.test.mjs`:
 
 In `tests/hostile.test.mjs`:
 14. **"CH3: a hostile trackers.chrome comes out safe"**: `{ on:["CY-XXXXXXXX", 5, booster, booster, laz], billed:"x",
-    uses:{ __proto__:1, laz:500, booster:2 }, acted:"yes" }` → `on:[booster]` (a per-use rid and a stranger dropped),
-    `billed:[]`, `uses:{ laz:99 }`, `acted:false`. A character with no NCI and the same junk reads `chromeRun.show` false
-    and throws nothing.
+    uses:{ __proto__:1, laz:500, booster:2 }, acted:"yes" }` → exactly `{ on:[booster], billed:[booster], uses:{ laz:99 } }`:
+    a per-use rid and a stranger dropped from `on`, `billed`'s junk dropped and then filled by the invariant (`uses` isn't
+    empty), and `acted` gone. A character with no NCI and the same junk reads `chromeRun.show` false and throws nothing.
 15. **"CH3: hostile grants come out safe"**: grants `[{type:"stat",stat:"XYZ",plus:2}, {type:"stat",stat:"BOD",plus:40},
     {type:"checkMod",skills:["nope"],amount:2}, "x", {type:"kicker"}]` followed by seven valid `checkMod` rows (Awareness
     +1 … +7) → `[{ type:"stat", stat:"BOD", plus:10 }]` and the first five valid rows: six in all, the part itself kept.
@@ -488,7 +536,8 @@ In `tests/hostile.test.mjs`:
 
 In `tests/smoke-sheet-play-loadout.test.mjs` (or a new `smoke-sheet-chrome.test.mjs` if timings want it):
 16. **"CH3: Main's Chrome card opens the popover, and Switch on moves the draw, not TOL"**: the card is after TOL;
-    **Switch on** → the readout reads `Draw 3 / 5`, the TOL card still `5/5`; Undo restores.
+    **Switch on** → the readout reads `Draw 3 / 5`, the TOL card still `5/5`, and no **I've acted** anywhere; Undo restores
+    (the part off, the draw 0).
 17. **"CH3: the popover's Turn Reset opens the same panel, which bills chrome"**: with draw 7, Apply Reset → the TOL card
     reads 3, the strip's pill 3, Trackers' Tolerance 3: all four twins.
 18. **"CH3: the card counts toward Main's row"**: a character with TOL, Chrome and Çredits only: Çredits is `alone`
@@ -496,14 +545,22 @@ In `tests/smoke-sheet-play-loadout.test.mjs` (or a new `smoke-sheet-chrome.test.
 19. **"CH3: Calibrated in Downtime and What it gives on Loadout"**: the button takes the line from `1 session left` to
     gone; a bonus typed in the dialog shows as `+2 to Awareness checks while on`.
 
+In `tests/rules.test.mjs`:
+20. **"CH3: Overdraw, Integration and Energy Capacity are Vocab words, with no forms"**: `D.gameTerms` has `overdraw`,
+    `integration` and `energy-capacity`, each with a `bookSource` in 0470 and no `forms`; `Engine.words(null)` lists all
+    three by title. (E8 3 already checks each quoted sentence against the CRB, and K2's forms list fails if a row gains forms.)
+
 ## 11. Tests beyond the examples
 
 - **Totality:** every new reader and writer on `null`, `{}`, a character with no `trackers`, and each of `migrate()`'s junk
   files, returns its empty shape or a refusal.
 - **The TOL writer guard,** mutation-tested: make `applyReset` write Overdraw with `adjustPanelTracker(ch, t.panelId, over)`
   → the guard fails. Restore by copying the saved file back.
-- **The billing walk,** mutation-tested: drop the "add every `on` rid to `billed`" from `chromeActed` → example 4 fails;
-  make Switch off also drop from `billed` → example 4 fails; bill `on` instead of `billed` when acted → example 3 fails.
+- **The billing walk,** mutation-tested (each restored by copying the saved file back): drop the "add every `on` rid to
+  `billed`" from `chromeUse` → example 4 fails (draw 5, not 9); make Switch off also drop from `billed` → example 4 fails;
+  bill only `on`, ignoring `billed` → example 4 fails; bill only `billed`, ignoring `on` → examples 2 and 6 fail (draw 0).
+- **No round marker survives:** `trackers.chrome` after any writer has exactly the keys `on`, `billed`, `uses`; a grep of
+  the diff finds no `acted`, `chromeActed`, `chromeIdle` or `idleOffered`.
 - **No TOL on a switch:** a test switches every part on and off in turn and asserts `tolLeft` is the same object each time.
 - **"Nothing else moves":** the snapshot over `tests/character-fixtures.mjs` and the sample table, taken on `main` in a
   scratch worktree with its own `npm ci`: `statTable`, `baseStatTable`, `derived`, `health`, every `skillLine`, `tolLeft`,
@@ -522,19 +579,21 @@ In `tests/smoke-sheet-play-loadout.test.mjs` (or a new `smoke-sheet-chrome.test.
    `resolveReset`/`applyReset`, `chromeBillText`, `chromeHistory`, `calibrateCyberware`, `logSession`, `chromeGrants` into
    `statTable` and `traitRows`. Update the schema literals and regenerate the sample (`node tools/sample-table.mjs`).
    `npm run test:fast`.
-5. Data: the `chromeReminder` key. `npm run test:fast` (the data-key guard).
+5. Data: the `chromeReminder` key and the three `gameTerms` rows (§8), quoted word for word, then the game data bump.
+   `npm run test:fast` (the data-key guard, E8 3).
 6. UI (`sheet.js`): the card and `cardsAfterLuck`, the popover and its bindings, the Turn Reset panel and handler, the Log a
    session label, Loadout's row and dialog, the stat cell. `npm run test:fast && npm run test:sheet`.
 7. The rest of §10 and §11; `npm run test:sheet && npm run test:table` (a seat draws Main).
 8. The colorize pass (§9), with the `/impeccable` skill. `npm run test:sheet`.
 9. **The walkthrough, in the dev preview** (`shadows-dev-preview`, seeded through `shadows.active.v1` in localStorage, then **Open sheet**), each step seen,
-   not assumed: the example character's card and popover; switch Booster and Optic on, act, Turn Reset from the popover,
-   Apply, and see TOL drop on the card, the strip, the popover and Trackers; a carried part switched off before acting;
-   Laz Cannon used twice; the history lines, then Undo; **Calibrated in Downtime**; a bonus typed in the dialog and the
+   not assumed: the example character's card and popover; switch Booster and Optic on, Turn Reset from the popover,
+   Apply, and see TOL drop on the card, the strip, the popover and Trackers; a carried part switched off first, free;
+   Laz Cannon used, then a carried part switched off and still billed; a mistaken switch-on put right with Undo; Laz Cannon
+   used twice; the history lines, then Undo; Overdraw, Integration and Energy Capacity in Help's Vocab; **Calibrated in Downtime**; a bonus typed in the dialog and the
    Awareness line moving with Switch on; an Enforcer's Hardwired line; an Arcanist and a plain Professional with no card;
    a GM seat's card, inert; all at desktop and 375px, light and dark. `npm run phone-check` on `main` and on the branch.
 10. Decisions N and N+1, the mark on 248, INDEX, SCHEMA §3, `CHANGELOG.md`, `npm run changelog`, the app bump, STATE, the
-    plan's CH3 row and its §3/§5 wording per CHQ55, the wish for CHQ67, the log, `shipped.md`.
+    plan's CH3 row and its §3/§5 wording per CHQ55, the log, `shipped.md`.
 11. `npm run verify`, in **one foreground call**; quote its exit code and `# fail` line in the PR.
 
 ## 13. Stop and ask
@@ -543,14 +602,18 @@ In `tests/smoke-sheet-play-loadout.test.mjs` (or a new `smoke-sheet-chrome.test.
 - Any test outside the expected breaks fails for a reason the order doesn't cover.
 - Anything but `gainExhaustion` and `restHours` would write the TOL count.
 - A frame differs in `phone-check` on the branch and not on `main`.
-- The sample table changes in anything but `trackers.chrome` and the schema stamp.
+- The sample table changes in anything but `trackers.chrome`, the schema stamp and the game data stamp.
 - The snapshot moves for a character without chrome.
-- The bill needs a number the data would have to hold (a game-data bump) or an archetype id in code.
+- The bill needs a number the data would have to hold or an archetype id in code. (The game data bump for the Help rows
+  is expected, not a stop.)
+- A Help row's text can't be quoted from 0470 word for word, or E8 3 fails on it: quote the book, never rephrase it.
+- The free window seems to need a stored flag: it reads from `billed` and `uses` (§8).
 - `chromeHistory` would need anything stored beyond the Activity Log.
 - CH2b has merged first and `cyRow`, `migrate()` or `cyPartHtml` conflict in a way keeping both changes doesn't settle.
 
 **Expected breaks (not stops; update them in the same change):** the 41 `"0.41"` schema literals; the regenerated sample
-table; the app version literals the bump moves; `docs.test.mjs`'s pin of SCHEMA §3's character shape; a smoke test that
+table; the app version literals the bump moves; the game data version literals its bump moves; `docs.test.mjs`'s pin of
+SCHEMA §3's character shape; a smoke test that
 counts Main's cards for a fixture with an NCI and a powered part (none on `main` has one, so expect none).
 
 ## 14. Close-out
@@ -561,9 +624,10 @@ Follow the `close-the-session` skill for **Rule or shape**:
   "- **Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's
   draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until
   a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on."
-- Character schema N; SCHEMA §3.
+  and "- **Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words."
+- Character schema N; SCHEMA §3. Game data bumped (`npm run bump` doesn't move it: `meta.gamedataVersion` by hand).
 - STATE rewritten where it names CH3; the plan's CH3 row marked built, and its §3/§5 "End round" lines amended per CHQ55;
-  the wish for CHQ67 in `WISHLIST.md`; a log entry; a `shipped.md` row.
+  a log entry; a `shipped.md` row. No wish (CHQ67: Help is part of the plan).
 - **PR title:** `CH3: Running chrome (Decisions N, N+1)`.
 - **PR body:** the template's sections, plus **The strings, as they render** (every string §9 marks, as the sheet shows it),
   **The walkthrough, done** (step 9's list, each with what was seen), **Where the order didn't fit** (empty is fine), and
@@ -575,8 +639,9 @@ Follow the `close-the-session` skill for **Rule or shape**:
 - **In the preview:** step 9's walkthrough, repeated by the reviewer at desktop and 375px. The four TOL twins (Main's card,
   the strip's pill, the popover, Trackers' Tolerance) all read the same after a bill.
 - **In the preview:** switching a part on never moves the TOL card.
-- **In the preview:** the Turn Reset panel's chrome line and the "I didn't act this round" tick; the tick appears only with
-  a carried part on and nothing marked.
+- **In the preview:** the Turn Reset panel's chrome line, and no tick, no **I've acted**, no "You've acted" line anywhere
+  (CHQ56). A carried part switches off free until the first Use or switch-on, and a mistaken switch-on is one Undo.
+- **In Help:** Vocab has Overdraw, Integration and Energy Capacity; each quote is 0470's (E8 3), and no row has `forms`.
 - **In the engine:** `applyReset` calls `gainExhaustion`; the writer guard fails on the direct-write mutation.
 - **In the engine:** `chromeGrants` skips a powered part that's off, a single-use part, a `dead` part and a missing row; the
   stat lift is in `statTable` and not in `baseStatTable` or `derived`.
@@ -585,8 +650,8 @@ Follow the `close-the-session` skill for **Rule or shape**:
 - **In the data:** `chromeReminder` is on the Enforcer option only, and the code finds it by its key.
 - **In GM mode:** a seat's Chrome card opens and its buttons write nothing.
 - **In the diff:** no file outside *CH3 keeps to*; nothing in `gm.js`, `shared.js`, `app.js` or `wizard.js`.
-- **Versions:** the app moved a minor and the schema moved; game data didn't.
-- **The sample table's diff** is only `trackers.chrome` and the stamp; the "nothing else moves" diff is empty.
+- **Versions:** the app moved a minor, the schema moved, and game data moved once, for the Help rows.
+- **The sample table's diff** is only `trackers.chrome` and the two stamps; the "nothing else moves" diff is empty.
 - **The colorize pass:** contrast checked in both themes, the hatch readable without colour, print unchanged.
 
 ## 15. Handing it over
@@ -595,9 +660,11 @@ The two prompts in `WORK-ORDERS.md` with this order's path, `docs/plans/cybernet
 - **Turn Reset is the round's end** (CHQ55). Don't add an End round writer; chrome's bill goes inside `resolveReset` and
   `applyReset`, and Overdraw lands through `gainExhaustion` in the same commit.
 - **Switching on never touches TOL.** Only Turn Reset bills. A test pins it.
-- **`acted` means every `on` rid is in `billed`.** Each writer that sets `acted` adds them; Switch off never removes from
-  `billed`.
-- **Carried parts are billed when nothing is marked** (CHQ56), unless the tick says the player didn't act.
+- **There is no `acted`.** The free window is open while `billed` and `uses` are empty; the round's first switch-on or Use
+  puts every `on` rid into `billed`, and Switch off never removes from `billed`. Don't store a flag for it.
+- **Turn Reset bills everything on and every Use** (CHQ56). No tick, no **I've acted**: timing is the player's word, and
+  Undo is how a mistake is put right.
+- **Help rows quote the book.** Three `gameTerms` rows, no `forms`, each sentence word for word from 0470 (E8 3).
 - **Capacity floors at 0** (CHQ57). CH4 owns what happens past zero; don't start it here.
 - **The chrome lift goes in `statTable`, never `baseStatTable`** (Decision 195, CHQ22). A BOD part must not raise TOL.
 - **`cardsAfterLuck` is hand-summed.** Add the Chrome card to it or the last card's row breaks.
