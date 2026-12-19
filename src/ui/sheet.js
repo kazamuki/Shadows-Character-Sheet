@@ -1976,12 +1976,13 @@ const chromeUsedText = n => n===1 ? "used once" : n===2 ? "used twice" : `used $
 // What a part says it costs: its Energy a round or a use, doubled while it integrates.
 const roundsText = n => `${n} round${n===1 ? "" : "s"}`;
 // What a part a timer holds offline says: "Standby, 2 rounds" or "Offline: DeSynced (Arm, left), 2 rounds" (Decision 352).
+const REJECTED_TEXT = "Rejected: −1 to checks using it";   // Decision 356: told, not applied (CHQ91)
 const offlineText = o => o.why==="Standby" ? `Standby, ${roundsText(o.rounds)}` : `Offline: ${o.why}, ${roundsText(o.rounds)}`;
 function chromePartHtml(run, p){
   const off = p.offline && !p.on;
   const dis = !run.locked ? ` disabled title="${esc("Chrome runs once the character is locked.")}"`
     : off ? ` disabled title="${esc(`${p.name} is offline: ${p.offline.why}, ${roundsText(p.offline.rounds)}.`)}"` : "";
-  const offLine = p.offline ? `<br><span data-chromeoffline>${esc(offlineText(p.offline))}</span>` : "";
+  const offLine = (p.offline ? `<br><span data-chromeoffline>${esc(offlineText(p.offline))}</span>` : "") + (p.rejected ? `<br><span data-chromerejected>${esc(REJECTED_TEXT)}</span>` : "");
   if (p.draws==="use"){
     return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}${offLine}</span>
       <button type="button" class="btn sm" data-chromeuse="${esc(p.rid)}" aria-label="Use ${esc(p.name)}"${dis}>Use</button></div>`;
@@ -2405,6 +2406,20 @@ function renderShProgression(){
 
 // ── Progression's other halves: Log a session, History, the Activity Log ──
 // (Session Log's page until Decision 281.)
+// Decision 356: with Rejection due, Log a session asks how Downtime went for the chrome. The sheet doesn't roll: the player marks each answer.
+function downtimeHtml(ch){
+  const u = Engine.chromeUpkeep(ch);
+  if (!u.show || !u.due) return "";
+  const R = (D.cyberwareRules||{}).rejection || {}, v = Engine.cyberware(ch);
+  const parts = [...(v.nci && v.nci.rid ? [{ rid:v.nci.rid, name:`${v.nci.name} NCI` }] : []), ...v.rows.filter(r=>!r.missing).map(r=>({ rid:r.rid, name:r.name }))];
+  const opt = (value, label) => `<label class="check"><input type="radio" name="sesdown" value="${value}" data-sesdownopt> ${esc(label)}</label>`;
+  return `<div class="cy-down" data-sesdowntime><b>Your chrome in Downtime</b>
+    <p class="sub">${esc(`After ${andList(u.due.names)}, going into Downtime without Maintenance is a ${R.stat} Essence Check, TN ${R.tn}, TH ${R.th}.`)}</p>
+    <p class="sub">${esc(u.note)}</p>
+    <div class="cy-down-opts">${opt("pass", "Maintained: passed")}${opt("fail", "Maintained: failed")}${opt("held", "Skipped: BOD check held")}${opt("rfail", "Skipped: BOD check failed")}</div>
+    <div class="cy-rejlist" data-sesrej hidden>${parts.map(p=>`<label class="check"><input type="checkbox" data-sesrejpart="${esc(p.rid)}"${u.postOp.includes(p.rid) ? " checked" : ""}> ${esc(p.name)}</label>`).join("")}
+      <p class="sub">Rejected hardware takes −1 to checks using it until it's maintained.</p></div></div>`;
+}
 function logSessionHtml(ch, secs){
   let h = secs.sect("Log a session");
   h += `<div class="review-block">
@@ -2417,6 +2432,7 @@ function logSessionHtml(ch, secs){
       <label class="field"><span>IP earned</span><input type="number" min="0" inputmode="numeric" data-sesip></label>
     </div>
     <label class="field"><span>Notes</span><textarea data-sesnotes style="min-height:70px" placeholder="Leads, debts, names to remember"></textarea></label>
+    ${downtimeHtml(ch)}
     <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap">
       <label class="check ses-mp"><input type="checkbox" data-sesmp checked> Milestone Point</label>
       <button class="btn go" data-seslog="1" disabled>Log session</button>
@@ -3387,6 +3403,7 @@ function cyPartHtml(r, depth, none, free){
     ${r.grantText && r.grantText.length ? `<div class="lo-sub cy-gives">${r.grantText.map(esc).join(" · ")}</div>` : ""}
     ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
     ${r.spent ? `<div class="lo-sub cy-fried" data-cyfried><span class="chip pain">Fried</span></div>` : ""}
+    ${r.rejected ? `<div class="lo-sub cy-rejected" data-cyrejected><span class="chip pain">${esc(REJECTED_TEXT)}</span></div>` : ""}
     ${r.offline ? `<div class="lo-sub cy-offline" data-cyoffline><span class="chip pain">${esc(offlineText(r.offline))}</span></div>` : ""}
     ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
     ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
@@ -3404,7 +3421,54 @@ function cyNciHtml(v, free){
     <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}${n.sanCost>0 && n.charge===0 && free ? ` · takes 0 (${free})` : ""}</div>
     ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left ${cyCalHtml(n.rid, `${n.name} NCI`)}</div>` : ""}
     ${paid ? `<div class="lo-sub">${esc(paid)}</div>` : ""}
+    ${n.rejected ? `<div class="lo-sub cy-rejected" data-cyrejected><span class="chip pain">${esc(REJECTED_TEXT)}</span></div>` : ""}
     ${n.notes ? `<div class="lo-sub cy-notes">${esc(n.notes)}</div>` : ""}</div>`;
+}
+// Maintenance and Rejection, as the book tries them out (Decision 356): the note, what's due, and the button. Cyber Psion gets one line.
+function cyUpkeepHtml(ch){
+  const u = Engine.chromeUpkeep(ch);
+  if (u.free) return `<p class="lo-sub" data-cyfree>${esc(`Your chrome needs no Maintenance: ${u.free}.`)}</p>`;
+  if (!u.show) return "";
+  const due = u.due ? `<p class="lo-sub" data-cydue>${esc(`Combat trauma: ${andList(u.due.names)}. Maintain your chrome in Downtime, or it's a BOD check when you log the session.`)}</p>` : "";
+  return `<div class="cy-upkeep" data-cyupkeep><p class="lo-sub" data-cynote>${esc(u.note)}</p>${due}
+    <div class="lo-add"><button type="button" class="btn sm" data-cy-maint>Maintenance</button></div></div>`;
+}
+// The parts that have Integration left to count down, the NCI included (what Maintenance and a logged session take a session off).
+function cyIntegratingRids(ch){
+  const v = Engine.cyberware(ch);
+  return [...(v.nci && v.nci.integrating>0 ? [v.nci.rid] : []), ...v.rows.filter(r=>r.integrating>0 && !r.missing && r.category!=="mod" && r.category!=="feature").map(r=>r.rid)];
+}
+function openMaintenanceDialog(){
+  const ch = S.ch; if (!ch) return;
+  const u = Engine.chromeUpkeep(ch);
+  if (!u.show) return;
+  const c = u.check, names = rids => cyPartNames(ch, rids);
+  const fail = u.cost!=null ? `Failed: twice as long, or parts for ${crText(u.cost)}.` : "Failed: twice as long, or replacement parts.";
+  const lines = [
+    `<p data-cycheck><b>Cybernetics check, Difficulty ${c.difficulty}${c.hard.length ? ` (${esc(andList(c.hard))})` : ""}</b></p>`,
+    ...(c.chopFirst ? names(u.postOp).map(n=>`<p class="lo-sub" data-cychop>${esc(`${c.chopFirst<0 ? "−" : "+"}${Math.abs(c.chopFirst)}: ${n}'s first check after a chopshop install`)}</p>`) : []),
+    `<p class="lo-sub" data-cykit>${esc(`+${c.kit.bonus} with a ${c.skill.name} Maintenance Kit${c.kit.held ? " · you carry one" : ""}`)}</p>`,
+    `<p class="lo-sub" data-cyrank>${esc(`Your ${c.skill.name}: rank ${c.skill.rank}.${c.skill.rank===0 ? " Rank 0 still rolls." : ""}`)}</p>`,
+    `<p class="lo-sub">It clears Rejection, brings Fried parts back and takes a session off Integration.</p>`,
+    `<p class="lo-sub" data-cyfail>${esc(fail)}</p>`,
+    `<p class="lo-sub" data-cynote>${esc(u.note)}</p>`,
+    `<p class="enc-err" role="alert" data-cywhy-in hidden></p>`].join("");
+  openModal({ title:"Maintenance", html:`<div class="cy-dlg" data-cymaint>${lines}</div>`,
+    foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn" data-cy-maintgo="fail">Failed</button><button class="btn primary" data-cy-maintgo="pass">Passed</button>`,
+    returnTo:"[data-cy-maint]",
+    bind:(body, foot)=>{
+      foot.querySelectorAll("[data-cy-maintgo]").forEach(b=>b.onclick = ()=>{
+        const passed = b.dataset.cyMaintgo==="pass", dry = Engine.maintainCyberware(clone(S.ch), { passed });
+        if (!dry.ok){ const why = body.querySelector("[data-cywhy-in]"); why.textContent = dry.why; why.hidden = false; return; }
+        const integ = cyIntegratingRids(S.ch);
+        const tails = [[integ, "integrate a session sooner"], [dry.cleared, "no longer Rejected"], [dry.restored, "no longer Fried"]]
+          .map(([rids, said])=>{ const n = andList(cyPartNames(S.ch, rids)); return n ? `${n} ${said}` : ""; }).filter(Boolean);
+        const head = passed ? "Maintenance passed" : `Maintenance failed${dry.cost!=null ? ` (twice as long, or parts for ${crText(dry.cost)})` : ""}`;
+        closeModal();
+        commit("cyberware", head + (tails.length ? `: ${tails.join("; ")}` : ""), ()=>{ Engine.maintainCyberware(S.ch, { passed }); });
+        takeFocus(document.querySelector("#main [data-cy-maint]"));
+      });
+    } });
 }
 function cyberwareHtml(ch){
   const v = Engine.cyberware(ch), a = v.allowed, issued = Engine.issuedCyberware(ch), none = a.level==="none";
@@ -3420,6 +3484,7 @@ function cyberwareHtml(ch){
   h += v.extraNci.map(rid=>`<div class="cy-nci" data-cy-extra><div class="cy-line"><b>A second NCI</b><span class="cy-ctl"><button class="btn sm danger" data-cy-rm="${esc(rid)}" aria-label="Remove the second NCI">Remove</button></span></div><p class="step-note">A body takes one NCI.</p></div>`).join("");
   for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0, none, cs.free)).join("")}</div>`;
   if (!v.nci && !v.rows.length && !v.extraNci.length && !none) h += `<p class="step-note">Nothing installed.</p>`;
+  h += cyUpkeepHtml(ch);
   const can = [];
   if (a.level==="all" && !v.nci) can.push(`<button class="btn sm primary" data-cy-nci>Install an NCI</button>`);
   if (!none) can.push(`<button class="btn sm" data-cy-add>Add your own part</button>`);
@@ -3581,6 +3646,7 @@ function bindCyberware(main, ch){
   main.querySelectorAll("[data-cy-nci]").forEach(b=>b.onclick = ()=>openNciDialog(null));
   main.querySelectorAll("[data-cy-class]").forEach(b=>b.onclick = ()=>openNciDialog(b.dataset.cyClass));
   main.querySelectorAll("[data-cy-add]").forEach(b=>b.onclick = ()=>openPartDialog(null));
+  main.querySelectorAll("[data-cy-maint]").forEach(b=>b.onclick = ()=>openMaintenanceDialog());
   main.querySelectorAll("[data-cy-edit]").forEach(b=>b.onclick = ()=>openPartDialog(b.dataset.cyEdit));
   // Calibrated in Downtime: one session off a part's Integration, one Undo. Focus stays on the button, or goes to Edit when the count reaches 0.
   main.querySelectorAll("[data-cy-cal]").forEach(b=>b.onclick = ()=>{
@@ -4182,12 +4248,12 @@ function pCyberwarePage(ch){
   let h = pHead(ch, "Cybernetics");
   const n = v.nci;
   if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
-    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.charge!==n.sanCost ? ` (takes ${n.charge})` : ""}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}`)}</p>`;
+    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.charge!==n.sanCost ? ` (takes ${n.charge})` : ""}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}${n.rejected ? " · Rejected" : ""}`)}</p>`;
   const rows = [];
   const add = (r, depth) => {
     const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
     rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}${r.charge!==r.sanCost ? ` (takes ${r.charge})` : ""}`,
-      notes:[r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
+      notes:[r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.rejected ? "Rejected" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
     (r.mods||[]).forEach(m=>add(m, depth+1));
   };
   for (const g of v.byLocation) for (const r of g.rows) add(r, 0);
@@ -5898,7 +5964,20 @@ function bindSheet(){
   const sesHours = main.querySelector("[data-seshours]"), sesIP = main.querySelector("[data-sesip]"), sesGo = main.querySelector("[data-seslog]"), sesWhy = main.querySelector("[data-seswhy]");
   if (sesHours && sesIP && sesGo){
     let typed = false;
-    const settle = () => { const ready = sesIP.value!=="" || sesHours.value!==""; sesGo.disabled = !ready; if (sesWhy) sesWhy.hidden = ready; };
+    // Decision 356: the Downtime block, while Rejection is due, needs an answer too. The hours rule's line wins while it applies.
+    const down = main.querySelector("[data-sesdowntime]"), rej = main.querySelector("[data-sesrej]");
+    const downWhy = () => {
+      if (!down) return "";
+      const pick = down.querySelector('[name="sesdown"]:checked');
+      if (!pick) return "Say how Downtime went for your chrome.";
+      return pick.value==="rfail" && !down.querySelector("[data-sesrejpart]:checked") ? "Tick the hardware that rejected." : "";
+    };
+    const settle = () => {
+      const typedOk = sesIP.value!=="" || sesHours.value!=="", dw = typedOk ? downWhy() : "";
+      sesGo.disabled = !typedOk || !!dw;
+      if (sesWhy){ if (dw) sesWhy.textContent = dw; else if (!typedOk) sesWhy.textContent = "Enter the hours played or the IP earned."; sesWhy.hidden = typedOk && !dw; }
+    };
+    if (down) down.addEventListener("change", ()=>{ const pick = down.querySelector('[name="sesdown"]:checked'); if (rej) rej.hidden = !(pick && pick.value==="rfail"); settle(); });
     sesHours.oninput = () => {
       if (!typed) sesIP.value = sesHours.value==="" ? "" : String(Math.ceil(Math.max(0, Number(sesHours.value)||0) * D.ip.perHour));
       settle();
@@ -5914,11 +5993,16 @@ function bindSheet(){
       milestonePoint:(main.querySelector("[data-sesmp]")||{checked:true}).checked,
       notes:(main.querySelector("[data-sesnotes]")||{}).value
     };
+    const downEl = main.querySelector("[data-sesdowntime]"), pick = downEl && downEl.querySelector('[name="sesdown"]:checked');
+    if (pick) entry.downtime = pick.value==="pass" || pick.value==="fail" ? { maintained:pick.value }
+      : pick.value==="held" ? { rejection:"held" } : { rejection:"fail", rids:[...downEl.querySelectorAll("[data-sesrejpart]:checked")].map(x=>x.dataset.sesrejpart) };
     // The Milestone Point may be the one a training waits for: logging lands it in the same commit (Decision 230).
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
     // Decisions 349, 352: it also switches chrome off and counts Integration down, and the log says which.
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
-    const timers = andList(dry.timersEnded || []), said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`].filter(Boolean);
+    const timers = andList(dry.timersEnded || []), dt = dry.downtime || {},
+      downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
+    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`, downSaid].filter(Boolean);
     commit("session", `Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });

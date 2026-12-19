@@ -2265,3 +2265,34 @@ test("CH2b: migrate() keeps the loss of a 0.43 file with chrome as stored, and a
   c.trackers.san = { loss: "x" };
   assert.doesNotThrow(() => Engine.chromeSan(Engine.migrate(c)));
 });
+
+// ── CH5 (Decision 356): the three stored fields schema 0.45 adds ──
+test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
+  const nci = { rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i" };
+  const part = (rid, extra) => ({ rid, custom: true, category: "implant", name: rid, location: "torso", ...extra });
+  const chop = { name: "Rip", chopshop: true, discount: 20 };
+  const read = (rows, trauma, chrome) => { const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows; c.trackers.chrome = chrome || { trauma }; return Engine.migrate(c); };
+  const rows = m => Object.fromEntries(m.cyberware.map(r => [r.rid, r]));
+  const m = rows(read([{ ...nci, rejected: true }, part("CY-PART0001", { rejected: true }), part("CY-PART0002", { rejected: "yes" }), part("CY-PART0003", { rejected: 1 }), part("CY-PART0004", { rejected: {} }),
+    { rid: "CY-CATALOG1", id: "some-part", rejected: true, postOp: true }, part("CY-PART0005", { shop: chop, postOp: true }), part("CY-PART0006", { shop: { name: "Clinic" }, postOp: true }),
+    part("CY-PART0007", { shop: chop, postOp: "true" }), part("CY-PART0008", { postOp: true }), part("CY-PART0009", { rejected: null, postOp: [] })]));
+  assert.equal(m["CY-NNNNNNNN"].rejected, true, "the NCI");
+  assert.equal(m["CY-PART0001"].rejected, true);
+  for (const id of ["CY-PART0002", "CY-PART0003", "CY-PART0004", "CY-PART0009"]) assert.equal("rejected" in m[id], false, id);
+  assert.equal("rejected" in m["CY-CATALOG1"] || "postOp" in m["CY-CATALOG1"], false, "a catalog row keeps no mark");
+  assert.equal(m["CY-PART0005"].postOp, true);
+  for (const id of ["CY-PART0006", "CY-PART0007", "CY-PART0008", "CY-PART0009"]) assert.equal("postOp" in m[id], false, id);
+  const t = x => read([nci], x).trackers.chrome;
+  same(t(["failure", "massive", "failure", "x", 3]).trauma, ["massive", "failure"]);
+  same(t(["chopshop", null, {}, [], "massive"]).trauma, ["massive", "chopshop"]);
+  for (const bad of ["massive", [], {}, 5, null, ["x"], [1, null]]) assert.equal("trauma" in t(bad), false, JSON.stringify(bad));
+  // A 0.44 file with chrome and no marks round-trips unchanged except the schema stamp, and has no trauma key.
+  const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
+  const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
+  same(b, a, "migrating twice changes nothing");
+  assert.equal(a.meta.schemaVersion, "0.45");
+  assert.equal("trauma" in a.trackers.chrome, false);
+  assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
+  // Totality on the junk.
+  assert.doesNotThrow(() => { Engine.chromeUpkeep(a); Engine.maintainCyberware(a, { passed: true }); Engine.logSession(a, { title: "t", downtime: { rejection: "fail", rids: [5, null, "CY-PART0001"] } }); });
+});

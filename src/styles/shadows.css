@@ -830,7 +830,7 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .chrome-note, .chrome-hist{margin-top:8px}
 .chrome-tol, .chrome-nci, .chrome-timers{margin-top:8px}   /* Decisions 352, 353: TOL, the NCI's block and the running timers in Chrome's popover */
 .chrome-nci .trk-actions{margin-top:4px}
-.cy-offline, .cy-fried{margin-top:2px}
+.cy-offline, .cy-fried, .cy-rejected{margin-top:2px}
 .sysfail-fields .hitresult{margin-top:6px}
 .chrome-hist p{margin:2px 0 0}
 .cond.danger{border-color:var(--magenta)}
@@ -2251,3 +2251,9 @@ h2.city-name{font-size:1.15rem}
 .enc-hurt{font-family:var(--mono); font-size:.8rem; color:var(--magenta-text)}
 /* Printed only on a table page (print.css shows it under body.table-print): an encounter's title as a heading, where its name is a field on screen. */
 .print-only{ display:none }
+/* Maintenance and Rejection (Decision 356): Loadout's block and Log a session's Downtime question. */
+.cy-upkeep{margin:6px 0 10px}
+.cy-down{margin:10px 0 12px; padding:10px 12px; border:1px solid var(--frame); border-radius:6px}
+.cy-down-opts, .cy-rejlist{display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:6px 0}
+.cy-rejlist{margin-left:20px}
+.cy-rejlist[hidden]{display:none}   /* its own display would show it anyway */
