@@ -231,7 +231,7 @@ test("W5: Character jumps to each section it drew, archetype panels included, an
   assert.equal(app.window.document.activeElement, app.$(`#${last.dataset.jump}`), "focus didn't land on the section");
   // Loadout keeps a bar of its own: what you carry.
   app.click('[data-sec="loadout"]');
-  assert.deepEqual(app.$$("#main .jumpbar [data-jump]").map(b => b.textContent), ["Weapons", "Armor", "Gear"]);
+  assert.deepEqual(app.$$("#main .jumpbar [data-jump]").map(b => b.textContent), ["Weapons", "Armor", "Gear", "Cybernetics"]);
   assert.deepEqual(app.errors, []);
 });
 

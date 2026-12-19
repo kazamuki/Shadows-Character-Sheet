@@ -2050,9 +2050,11 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
     const cur = down ? (effMax!=null?Math.max(0,effMax-val):null) : val;
     // Decision 316: the SFR panel and a named pool are numbers that count; any other tracker panel is plain.
     const bk = p.resource==="sfr" ? "sfr" : Engine.poolsOf(ch).some(pl=>pl.id===p.id) ? "pool:"+p.id : null;
-    // Decision 346: the TOL panel (a tracker that declares `overMax: "cascade"`) reads as TOL, current over max, with its own
-    // control; past zero (TOL below zero) the Cascade panel opens below it (Decision 106).
-    const tl = p.overMax==="cascade" ? Engine.tolLeft(ch) : null;
+    // Decision 346: the TOL panel (a tracker that declares `tol: true`, a caster's or an NCI's, Decision 348) reads as TOL, current
+    // over max, with its own control; past zero (TOL below zero) the Cascade panel opens below it (Decision 106), where the
+    // panel declares `overMax: "cascade"`: an NCI's TOL has none. The gate is `tol`, never `overMax`: an NCI holder would
+    // otherwise fall to the generic − and +.
+    const tl = p.tol===true ? Engine.tolLeft(ch) : null;
     if (tl && tl.panelId===p.id){
       h += `<div class="trk" data-toltrk tabindex="-1"><h2>${esc(p.title)}</h2>
       <span class="big ${tl.left<=0?"bad":""}">${tolText(tl.left)} / ${tl.max}</span>
@@ -2061,7 +2063,7 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
       <span class="sub">${p.atMax&&tl.left<=0?esc(p.atMax):p.note?esc(p.note):"Capped by Tolerance (computed)."}</span>
       ${askPatronOn(ch) ? `<div class="trk-actions">${askPatronButton()}</div>` : ""}
       ${waitingLinesHtml(ch, "trackers")}</div>`;
-      if (tl.left<0) h += cascadePanelHtml(ch);
+      if (tl.left<0 && p.overMax==="cascade") h += cascadePanelHtml(ch);
       continue;
     }
     h += `<div class="trk"${bk?` data-float="${esc(bk)}"`:""}><h2>${esc(p.title)}</h2>
@@ -2677,7 +2679,9 @@ function gearSpellRowHtml(l, casts){
 function gearRowsHtml(ch){
   const lines = (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean);
   const cat = lines.filter(l=>!l.custom), mine = lines.filter(l=>l.custom);
-  const casts = !!(Engine.grimoire(ch).panel || Engine.tolLeft(ch));
+  // A caster: a Grimoire, or a TOL tracker that declares the Cascade. An NCI's TOL (Decision 348) isn't casting.
+  const tolP = Engine.tolLeft(ch) ? Engine.archPanels(ch).find(x=>x.tol===true) : null;
+  const casts = !!(Engine.grimoire(ch).panel || (tolP && tolP.overMax==="cascade"));
   const own = mine.filter(l=>loOpen(ch.gear[l.index])), folded = mine.filter(l=>!own.includes(l));
   let h = "";
   if (cat.length || folded.length) h += `<div class="lo-gear">` + cat.map(l=>{
@@ -3202,6 +3206,214 @@ function grimoireHtml(ch, p){
   return h;
 }
 
+// ── Loadout › Cybernetics (Decision 347) ─────────────────────────────
+// Everything here is read from Engine.cyberware / Engine.nci and written through the engine's installCyberware, editCyberware,
+// removeCyberware and installIssued: the engine is the gate, so a dialog only shows the refusal in place (the same `why`).
+// Each press is one commit() and so one Undo. Nothing here decides who may take chrome.
+const cySessions = n => `${n} session${n===1 ? "" : "s"}`;
+const cyEnergyText = r => r.energy>0 ? (r.singleUse ? `Energy ${r.energy}, single-use` : `Energy ${r.energy}, ${r.draws==="use" ? "per use" : "sustained"}`) : "passive";
+// Where the work was done, with what was paid: "Chopshop: Doc Ruiz, 25% off · Ç4,000".
+function cyShopText(r){
+  const s = r.shop, parts = [];
+  if (s){ const where = s.chopshop ? "Chopshop" : "Clinic"; parts.push(s.name ? `${where}: ${s.name}${s.discount ? `, ${s.discount}% off` : ""}` : `${where}${s.discount ? `, ${s.discount}% off` : ""}`); }
+  if (r.price!=null) parts.push(crText(r.price));
+  return parts.join(" · ");
+}
+// Edit is offered only where a save could pass: not on a body that takes no chrome (its rows keep Remove alone, as the order
+// says), not on a catalog row the rules no longer hold, and not on a Mod left outside a Frame (Edit can't move it into one).
+function cyPartHtml(r, depth, none){
+  const loc = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
+  const sub = [r.categoryName, loc, cyEnergyText(r), r.sanCost!=null ? `SAN cost ${r.sanCost}` : "", r.restorative ? "restorative" : "", cyShopText(r)].filter(Boolean);
+  const isMod = r.category==="mod" || r.category==="feature", canEdit = !none && !r.missing && !(isMod && !r.frame);
+  return `<div class="cy-row${depth ? " cy-mod" : ""}" data-cyrow="${esc(r.rid)}"><div class="cy-line"><b>${esc(r.name)}</b>
+    <span class="cy-ctl">${canEdit ? `<button class="btn sm" data-cy-edit="${esc(r.rid)}" aria-label="Edit ${esc(r.name)}">Edit</button>` : ""}
+    <button class="btn sm danger" data-cy-rm="${esc(r.rid)}" aria-label="Remove ${esc(r.name)}">Remove</button></span></div>
+    <div class="lo-sub">${sub.map(esc).join(" · ")}</div>
+    ${r.category==="frame" ? `<div class="lo-sub">${r.slotsUsed} of ${r.modSlots} Mod Slots used</div>` : ""}
+    ${!isMod && r.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: ${cySessions(r.integrating)} left${r.powered ? ", double Energy" : ""}</div>` : ""}
+    ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
+    ${r.missing ? `<div class="lo-sub">${esc(copy("orphanChip"))}</div>` : ""}
+    ${r.notes ? `<div class="lo-sub cy-notes">${esc(r.notes)}</div>` : ""}
+    ${(r.mods||[]).map(m=>cyPartHtml(m, depth+1, none)).join("")}</div>`;
+}
+function cyNciHtml(v){
+  const n = v.nci;
+  if (!n) return "";
+  const rm = `<button class="btn sm danger" data-cy-rm="${esc(n.rid)}" aria-label="Remove the NCI">Remove</button>`;
+  if (n.missing) return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>NCI</b> <span class="chip pain">${esc(copy("orphanChip"))}</span><span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div></div>`;
+  if (n.off) return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>NCI</b><span class="cy-ctl">${rm}</span></div><p class="step-note">${esc(n.why)}</p></div>`;
+  const paid = n.issued ? "Issued by your Interpreter" : cyShopText(n);
+  return `<div class="cy-nci" data-cy-ncicard><div class="cy-line"><b>${esc(n.name)} NCI</b> <span class="lo-sub">${esc(n.models)}</span>
+    <span class="cy-ctl"><button class="btn sm" data-cy-class="${esc(n.rid)}">Change class</button>${rm}</span></div>
+    <div class="lo-sub">EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}%${n.sanCost!=null ? ` · SAN cost ${n.sanCost}` : ""}</div>
+    ${n.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: half strength, ${cySessions(n.integrating)} left</div>` : ""}
+    ${paid ? `<div class="lo-sub">${esc(paid)}</div>` : ""}
+    ${n.notes ? `<div class="lo-sub cy-notes">${esc(n.notes)}</div>` : ""}</div>`;
+}
+function cyberwareHtml(ch){
+  const v = Engine.cyberware(ch), a = v.allowed, issued = Engine.issuedCyberware(ch), none = a.level==="none";
+  let h = `<div class="cy-sect" data-cysect>`;
+  if (none) h += `<p class="step-note" data-cywhy>${esc(a.why || "This body doesn't take chrome.")}</p>`;
+  h += cyNciHtml(v);
+  h += v.extraNci.map(rid=>`<div class="cy-nci" data-cy-extra><div class="cy-line"><b>A second NCI</b><span class="cy-ctl"><button class="btn sm danger" data-cy-rm="${esc(rid)}" aria-label="Remove the second NCI">Remove</button></span></div><p class="step-note">A body takes one NCI.</p></div>`).join("");
+  for (const g of v.byLocation) h += `<div class="cy-loc"><div class="subsect">${esc(g.name)}</div>${g.rows.map(r=>cyPartHtml(r, 0, none)).join("")}</div>`;
+  if (!v.nci && !v.rows.length && !v.extraNci.length && !none) h += `<p class="step-note">Nothing installed.</p>`;
+  const can = [];
+  if (a.level==="all" && !v.nci) can.push(`<button class="btn sm primary" data-cy-nci>Install an NCI</button>`);
+  if (!none) can.push(`<button class="btn sm" data-cy-add>Add your own part</button>`);
+  if (issued.length) can.push(`<button class="btn sm primary" data-cy-issued>Install your Interpreter's NCI</button>`);
+  if (can.length) h += `<div class="lo-add">${can.join("")}</div>`;
+  return h + `</div>`;
+}
+const cyOpt = (value, label, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(label)}</option>`;
+// The "where was the work done" fields, shared by both dialogs: a clinic or a chopshop, its name, the discount.
+// A Clinic carries no discount: the field shows only for a Chopshop, and what is typed is read only then.
+function cyShopFields(shop){
+  const s = shop || { name:"", chopshop:false, discount:0 }, hint = ((D.cyberwareRules||{}).chopshop||{}).discountHint || "";
+  return `<fieldset class="cy-fs"><legend>Where the work was done</legend>
+    <label class="check"><input type="radio" name="cyshop" value="clinic" ${s.chopshop ? "" : "checked"}> Clinic</label>
+    <label class="check"><input type="radio" name="cyshop" value="chop" ${s.chopshop ? "checked" : ""}> Chopshop</label>
+    <label class="field"><span>Name</span><input type="text" data-cy-f="shopName" maxlength="80" value="${esc(s.name||"")}"></label>
+    <label class="field" data-cy-discount${s.chopshop ? "" : " hidden"}><span>Discount %</span><input type="text" inputmode="numeric" data-cy-f="discount" value="${s.discount ? esc(s.discount) : ""}" placeholder="${esc(hint)}"></label></fieldset>`;
+}
+const cyVal = (body, f) => { const el = body.querySelector(`[data-cy-f="${f}"]`); return el ? el.value : ""; };
+function cyReadShop(body){
+  const chop = body.querySelector('[name="cyshop"]:checked');
+  const isChop = !!chop && chop.value==="chop";
+  return { name: cyVal(body, "shopName"), chopshop: isChop, discount: isChop ? cyVal(body, "discount") : "" };
+}
+// The save path both dialogs share: the engine's dry run on a copy shows its refusal in place; a pass commits once.
+function cyTry(body, run, label, focusSel){
+  const why = body.querySelector("[data-cywhy-in]");
+  const dry = run(clone(S.ch));
+  if (!dry.ok){ why.textContent = dry.why; why.hidden = false; return; }
+  closeModal();
+  const text = typeof label==="function" ? label(dry) : label;
+  let real = dry;                                       // the dry run's row id is its own: focus follows the committed one
+  commit("cyberware", text, ()=>{ real = run(S.ch); });
+  takeFocus(document.querySelector(typeof focusSel==="function" ? focusSel(real) : focusSel));
+}
+// Install an NCI, or change the one installed (CHQ48): the five classes as choices, each with its numbers and price.
+function openNciDialog(rid){
+  const ch = S.ch; if (!ch) return;
+  const raw = rid ? (ch.cyberware||[]).find(r=>r && r.rid===rid) : null;
+  const classes = D.nciClasses || [];
+  const pick = raw && raw.class ? raw.class : classes[0].id;
+  const rows = classes.map(c=>`<label class="pick cy-class"><input type="radio" name="cyclass" value="${esc(c.id)}" ${c.id===pick ? "checked" : ""}>
+    <span><b>${esc(c.name)}</b> <span class="lo-sub">${esc(c.models)}</span><br><span class="lo-sub">EMS ${c.ems} · Aux ${c.aux} · Firewall ${c.firewall} · NSB +${c.nsb}% · SAN cost ${c.sanCost} · ${esc(crText(c.cost))}</span></span></label>`).join("");
+  openModal({ title: rid ? "Change the NCI's class" : "Install an NCI",
+    html:`<div class="cy-dlg" data-cydlg><div role="radiogroup" aria-label="Class">${rows}</div>${cyShopFields(raw && raw.shop)}
+      <label class="field"><span>Price paid (Ç)</span><input type="text" inputmode="numeric" data-cy-f="price" value="${raw && raw.price!=null ? esc(raw.price) : ""}"></label>
+      <p class="enc-err" role="alert" data-cywhy-in hidden></p></div>`,
+    foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn primary" data-cy-go>${rid ? "Change class" : "Install"}</button>`,
+    returnTo: rid ? "[data-cy-class]" : "[data-cy-nci]",
+    bind:(body, foot)=>{
+      let typed = !!(raw && raw.price!=null);
+      const price = body.querySelector('[data-cy-f="price"]');
+      const fill = () => {
+        if (typed) return;
+        const c = classes.find(x=>x.id===(body.querySelector('[name="cyclass"]:checked')||{}).value), d = Number(cyReadShop(body).discount);
+        price.value = c ? String(Math.round(c.cost * (100 - (Number.isFinite(d) ? Math.min(100, Math.max(0, d)) : 0)) / 100)) : "";
+      };
+      price.addEventListener("input", ()=>{ typed = true; });
+      const disc = body.querySelector("[data-cy-discount]");
+      const show = () => { const c = body.querySelector('[name="cyshop"]:checked'); disc.hidden = !(c && c.value==="chop"); };
+      body.addEventListener("input", fill); body.addEventListener("change", ()=>{ show(); fill(); }); show(); fill();
+      foot.querySelector("[data-cy-go]").onclick = ()=>{
+        const c = (body.querySelector('[name="cyclass"]:checked')||{}).value, shop = cyReadShop(body), p = cyVal(body, "price");
+        if (rid) cyTry(body, x=>Engine.editCyberware(x, rid, { class:c, price:p, shop }), r=>`Upgraded the NCI to ${(classes.find(k=>k.id===c)||{}).name}`, "#main [data-cy-class]");
+        else cyTry(body, x=>Engine.installCyberware(x, { category:"nci", class:c, price:p, shop }), `Installed a ${(classes.find(k=>k.id===c)||{}).name} NCI`, "#main [data-cy-class]");
+      };
+    } });
+}
+// Add your own part, or edit one: every field of the row. A Mod or Feature takes a Frame with a free slot; a Frame gives slots.
+function openPartDialog(rid){
+  const ch = S.ch; if (!ch) return;
+  const R = D.cyberwareRules || {}, v = Engine.cyberware(ch);
+  const row = rid ? v.rows.find(r=>r.rid===rid) : null;
+  const raw = rid ? (ch.cyberware||[]).find(r=>r && r.rid===rid) : null;
+  const r = raw || { category:"implant", name:"", location:"", side:"", frame:null, energy:0, draws:"sustained", modSlots:0, sanCost:null, restorative:false, singleUse:false, price:null, shop:null, notes:"" };
+  const frames = v.rows.filter(x=>x.category==="frame");
+  const free = f => f.modSlots - f.slotsUsed;
+  const cat = id => (R.categories||[]).find(c=>c.id===id) || {};
+  const text = (f, label, val, extra="") => `<label class="field"><span>${esc(label)}</span><input type="text" data-cy-f="${f}" value="${val==null ? "" : esc(val)}" ${extra}></label>`;
+  openModal({ title: rid ? `Edit ${row ? row.name : "part"}` : "Add your own part",
+    html:`<div class="cy-dlg" data-cydlg>
+      ${text("name", "Name", r.name, 'maxlength="80"')}
+      <label class="field"><span>Category</span><select data-cy-f="category" ${rid ? "disabled" : ""}>${(R.categories||[]).map(c=>cyOpt(c.id, c.name, c.id===r.category)).join("")}</select></label>
+      <div data-cy-where><label class="field"><span>Location</span><select data-cy-f="location">${cyOpt("", "Choose", !r.location)}${(R.locations||[]).map(l=>cyOpt(l.id, l.name, l.id===r.location)).join("")}</select></label>
+        <label class="field" data-cy-sidewrap><span>Side</span><select data-cy-f="side">${cyOpt("", "Choose", !r.side)}${cyOpt("left", "Left", r.side==="left")}${cyOpt("right", "Right", r.side==="right")}</select></label></div>
+      <div data-cy-inframe><label class="field"><span>Frame</span><select data-cy-f="frame" ${rid ? "disabled" : ""}>${frames.some(f=>free(f)>0 || f.rid===r.frame) ? cyOpt("", "Choose", !r.frame) + frames.filter(f=>free(f)>0 || f.rid===r.frame).map(f=>cyOpt(f.rid, `${f.name} (${free(f)} free)`, f.rid===r.frame)).join("") : cyOpt("", "Install a Frame first", true)}</select></label></div>
+      ${text("energy", "Energy", r.energy ? r.energy : "", 'inputmode="numeric" placeholder="0"')}
+      <label class="field"><span>Draws</span><select data-cy-f="draws">${cyOpt("sustained", "Sustained", r.draws!=="use")}${cyOpt("use", "Per use", r.draws==="use")}</select></label>
+      <div data-cy-slots>${text("modSlots", "Mod Slots", r.modSlots ? r.modSlots : "", 'inputmode="numeric" data-cy-slotslabel')}</div>
+      ${text("sanCost", "SAN cost", r.sanCost, 'inputmode="numeric"')}
+      <label class="check"><input type="checkbox" data-cy-f="restorative" ${r.restorative ? "checked" : ""}> Restorative</label>
+      <label class="check"><input type="checkbox" data-cy-f="singleUse" ${r.singleUse ? "checked" : ""}> Single-use</label>
+      ${text("price", "Price paid (Ç)", r.price, 'inputmode="numeric"')}
+      ${cyShopFields(r.shop)}
+      <label class="field"><span>Notes</span><textarea rows="2" data-cy-f="notes" maxlength="2000">${esc(r.notes||"")}</textarea></label>
+      <p class="enc-err" role="alert" data-cywhy-in hidden></p></div>`,
+    foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn primary" data-cy-go>${rid ? "Save" : "Install"}</button>`,
+    returnTo: rid ? attrSel("data-cy-edit", rid) : "[data-cy-add]",
+    bind:(body, foot)=>{
+      const sel = body.querySelector('[data-cy-f="category"]');
+      const loc = body.querySelector('[data-cy-f="location"]');
+      const show = () => {
+        const c = cat(sel.value), inFrame = c.inFrame===true, l = (R.locations||[]).find(x=>x.id===loc.value);
+        body.querySelector("[data-cy-where]").hidden = inFrame;
+        body.querySelector("[data-cy-sidewrap]").hidden = !(l && l.sided);
+        body.querySelector("[data-cy-inframe]").hidden = !inFrame;
+        const slots = body.querySelector("[data-cy-slots]");
+        slots.hidden = !(inFrame || c.givesSlots);
+        slots.querySelector("span").textContent = inFrame ? "Mod Slots it needs" : "Mod Slots it gives";
+      };
+      sel.addEventListener("change", show); loc.addEventListener("change", show); show();
+      const disc = body.querySelector("[data-cy-discount]");
+      const showDisc = () => { const c = body.querySelector('[name="cyshop"]:checked'); disc.hidden = !(c && c.value==="chop"); };
+      body.addEventListener("change", showDisc); showDisc();
+      foot.querySelector("[data-cy-go]").onclick = ()=>{
+        const c = cat(sel.value), f = k => cyVal(body, k), chk = k => body.querySelector(`[data-cy-f="${k}"]`).checked;
+        const data = { name:f("name"), location:f("location"), side:f("side"), energy:f("energy"), draws:f("draws"), modSlots:f("modSlots"),
+          sanCost:f("sanCost"), restorative:chk("restorative"), singleUse:chk("singleUse"), price:f("price"), shop:cyReadShop(body), notes:f("notes") };
+        if (c.inFrame) { data.location = ""; data.side = ""; }
+        if (rid) return cyTry(body, x=>Engine.editCyberware(x, rid, data), `Edited ${data.name.trim() || (row && row.name) || "a part"}`, "#main " + attrSel("data-cy-edit", rid));
+        const add = { ...data, category:sel.value, frame:f("frame") };
+        cyTry(body, x=>Engine.installCyberware(x, add), res=>`Installed ${res.name}${res.where ? ` (${res.where})` : ""}`, res=>"#main " + attrSel("data-cy-edit", res.rid));
+      };
+    } });
+}
+function bindCyberware(main, ch){
+  const edits = () => [...document.querySelectorAll("#main [data-cy-edit]")];
+  main.querySelectorAll("[data-cy-nci]").forEach(b=>b.onclick = ()=>openNciDialog(null));
+  main.querySelectorAll("[data-cy-class]").forEach(b=>b.onclick = ()=>openNciDialog(b.dataset.cyClass));
+  main.querySelectorAll("[data-cy-add]").forEach(b=>b.onclick = ()=>openPartDialog(null));
+  main.querySelectorAll("[data-cy-edit]").forEach(b=>b.onclick = ()=>openPartDialog(b.dataset.cyEdit));
+  main.querySelectorAll("[data-cy-issued]").forEach(b=>b.onclick = ()=>{
+    const dry = Engine.installIssued(clone(ch));
+    if (!dry.ok || !dry.installed.length){ notice("There's nothing to install."); return; }
+    commit("cyberware", `Installed your Interpreter's ${dry.installed[0].replace(/ NCI$/, "")} NCI`, ()=>{ Engine.installIssued(ch); });
+    takeFocus(document.querySelector("#main [data-cy-class]"));
+  });
+  main.querySelectorAll("[data-cy-rm]").forEach(b=>b.onclick = ()=>{
+    const rid = b.dataset.cyRm, v = Engine.cyberware(ch), at = edits().indexOf(main.querySelector(`[data-cy-edit="${rid}"]`));
+    const row = v.rows.find(r=>r.rid===rid), isNci = !!v.nci && v.nci.rid===rid || v.extraNci.includes(rid);
+    const mods = row && row.category==="frame" ? v.rows.filter(m=>m.frame===rid) : [];
+    const powered = isNci && v.nci && v.nci.rid===rid ? v.rows.filter(r=>r.powered) : [];
+    const dry = Engine.removeCyberware(clone(ch), rid);
+    if (!dry.ok){ notice(dry.why); return; }
+    const label = isNci ? "Removed the NCI" : mods.length ? `Removed ${row.name} and ${mods.length} ${mods.every(m=>m.category==="mod") ? "Mod" : "part"}${mods.length===1 ? "" : "s"}` : `Removed ${row.name}`;
+    const go = () => {
+      commit("cyberware", label, ()=>{ Engine.removeCyberware(ch, rid); });
+      const now = edits();
+      takeFocus(now[Math.min(Math.max(at, 0), now.length-1)] || document.querySelector("#main [data-cy-add]") || document.querySelector("#main [data-cy-nci]") || document.querySelector("#main [data-cy-rm]"));
+    };
+    if (mods.length) askFirst({ title:`Remove ${row.name}?`, text:`${andList(mods.map(m=>m.name))} ${mods.length===1 ? "goes" : "go"} with it.`, yes:"Remove it", then:go });
+    else if (powered.length) askFirst({ title:"Remove the NCI?", text:`${andList(powered.map(p=>p.name))} ${powered.length===1 ? "stays" : "stay"} installed, and will need an NCI to run.`, yes:"Remove it", then:go });
+    else go();
+  });
+}
+
 // ── Sheet: loadout ──────────────────────────────────────────
 function renderShLoadout(){
   const ch=S.ch;
@@ -3212,9 +3424,10 @@ function renderShLoadout(){
   let h = secs.sect("Weapons") + weaponRowsHtml(ch);
   h += secs.sect("Armor") + armorRowsHtml(ch);
   h += secs.sect("Gear") + gearRowsHtml(ch);
+  h += secs.sect("Cybernetics") + cyberwareHtml(ch);
 
-  // What you carry: an archetype's `table` panels (a Cyborg's Installed
-  // Cybernetics). What it lets you do is on Character; a form switch is on
+  // What you carry: an archetype's `table` panels (a saved Cyborg's Installed
+  // Cybernetics, after the Cybernetics section above, CHQ43). What it lets you do is on Character; a form switch is on
   // Main (Decision 282).
   for (const p of Engine.archPanels(ch)){
     if (p.type!=="table") continue;
@@ -3750,7 +3963,29 @@ function renderPrintView(ch){
         `<div><div class="p-section">Disadvantages</div>${pTraitsTableHtml(ch&&ch.disadvantages, Engine.disById, "Disadvantage", 5)}</div></div>`;
   p3 += `<div class="p-section">Notes</div>${pNoteCardsHtml(ch)}<div class="p-notes small">${ch&&ch.notes?esc(ch.notes):""}</div>`;
 
-  return `<div class="p-page">${p1}</div><div class="p-page">${p2}</div><div class="p-page">${p3}</div><div class="p-page">${pArchetypePage(ch)}</div>`;
+  return `<div class="p-page">${p1}</div><div class="p-page">${p2}</div><div class="p-page">${p3}</div>${pCyberwarePage(ch)}<div class="p-page">${pArchetypePage(ch)}</div>`;
+}
+
+// Chrome on paper (CHQ52): a page of its own after Loadout, only for a character with an NCI or any part, so the blank sheet and
+// every other page stay as they were. The NCI's line, then one table of parts, a Frame's Mods and Features indented under it.
+function pCyberwarePage(ch){
+  if (!ch) return "";
+  const v = Engine.cyberware(ch);
+  if (!v.nci && !v.rows.length && !v.extraNci.length) return "";
+  let h = pHead(ch, "Cybernetics");
+  const n = v.nci;
+  if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
+    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}`)}</p>`;
+  const rows = [];
+  const add = (r, depth) => {
+    const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
+    rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}`,
+      notes:[r.dead ? "Needs an NCI to run" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
+    (r.mods||[]).forEach(m=>add(m, depth+1));
+  };
+  for (const g of v.byLocation) for (const r of g.rows) add(r, 0);
+  if (rows.length) h += `<div class="p-section">Parts</div>${pRowsTableHtml(rows, ["name","category","where","energy","san","notes"], ["Part","Category","Location","Energy","SAN","Notes"], 0, "p-archtable p-cytable")}`;
+  return `<div class="p-page">${h}</div>`;
 }
 
 // The archetype on paper (Decision 153, XQ4): every archetype, since paper
@@ -5102,6 +5337,7 @@ function bindSheetReaders(main, goTab){
 }
 function bindSheet(){
   const main=$("main"), ch=S.ch;
+  bindCyberware(main, ch);
   // Vitals flyout (the bar's "Vitals" toggle on non-Main tabs)
   main.querySelectorAll("[data-vitals-toggle]").forEach(b=>b.onclick=()=>{ if (S.vitalsOpen) closeVitals(); else openVitals(); });
   main.querySelectorAll("[data-vitals-pin-main]").forEach(b=>b.onclick=()=>{

@@ -684,3 +684,23 @@ test("327: a copy the browser can't save adds nothing and says so", () => {
   assert.match(toastText(app), /This browser couldn't save a copy\. Export or remove a character to make room, then try again\./);
   assert.doesNotMatch(toastText(app), /isn't in this browser any more/);
 });
+
+test("CH2a: an Enforcer locks with its Interpreter's NCI", () => {
+  const lockIt = (name, spec) => {
+    const half = named(name); half.creation.locked = false; half.identity.archetype = "professional"; half.archetypeChoices.specialization = spec;
+    const w = boot({ storage: { "shadows.draft.v1": { ch: half, step: 7, maxReached: 7 } } });
+    withDownloads(w);
+    card(w, name).querySelector("[data-open]").click();
+    w.window.eval("S.ch.creation.rolls.credits = 5; update();");
+    w.click("[data-lock]");
+    assert.equal(w.errors.length, 0, name);
+    return stored(w, { locked: true });
+  };
+  const enf = lockIt("Duty Grade", ["enforcer"]);
+  assert.equal(enf.cyberware.length, 1, "the Enforcer locks with one NCI");
+  const r = enf.cyberware[0];
+  assert.deepEqual([r.category, r.class, r.issued, r.integrating, r.price], ["nci", "class-i", true, 0, null]);
+  assert.equal(enf.audit.length, 0, "installing it is part of the lock, not an entry of its own");
+  const other = lockIt("Plain Job", ["jack-of-all-trades"]);
+  assert.equal(other.cyberware.length, 0, "any other Professional locks with no chrome");
+});

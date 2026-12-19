@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.40";
+  const SCHEMA_VERSION = "0.41";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -141,6 +141,8 @@ const Engine = (() => {
                  panel:{} },                   // generic archetype tracker panels
       panelData:{},                            // archetype table/toggle panel content
       powers:[], gear:[], weapons:[], armor:[],
+      // Schema 0.41 (Decision 347): chrome on the body, one row a part and the NCI. See cyRow for the fields.
+      cyberware:[],
       // Schema 0.18 (Decision 194): `powerIpe` is the ranks IP bought, per
       // power id: a Discipline's data id or a written power's row id.
       progression:{ ip:{earned:0, log:[]}, milestonePoints:0,
@@ -5060,14 +5062,14 @@ const Engine = (() => {
   }
   // ── Casting a spell (Decision 340) ──
   // The app never rolls (Decision 11): the player reads their dice and gives the counts. `tolLeft` is the one reader of
-  // TOL left, the tracker that declares `overMax: "cascade"` (the Arcanist's Tolerance, Custom's Uses magic): the strip,
-  // Main's card, the popover and the panel all read it. `casting` adds who may cast, which is a character with a Grimoire
+  // TOL left, the tracker that declares `tol: true` (the Arcanist's Tolerance, Custom's Uses magic, an NCI's: Decision 348): the
+  // strip, Main's card, the popover and the panel all read it. `casting` adds who may cast, which is a character with a Grimoire
   // panel (read by its `type`, never an archetype id, Decision 135). `spellcraft` says what a roll came to, and `applyCast`
   // writes it, in one function, so one commit can undo it whole (Decision 99).
   function tolLeft(ch){
     try {
       if (!isPlainObj(ch)) return null;
-      const p = archPanels(ch).find(x=>isPlainObj(x) && x.type==="tracker" && x.overMax==="cascade");
+      const p = archPanels(ch).find(x=>isPlainObj(x) && x.type==="tracker" && x.tol===true);
       if (!p) return null;
       const t = panelTracker(ch, p);
       if (!t || t.max==null) return null;
@@ -5335,6 +5337,298 @@ const Engine = (() => {
     return c.ok ? addSpell(ch, spellId) : c;
   }
 
+  // ── Chrome on the body (Decision 347) ──
+  // A character's `cyberware` is one row per installed part, the NCI included. A row stores what was typed or
+  // chosen: what it does, what it costs and what it reads at (halved while it integrates, "Needs an NCI") is computed,
+  // never written (constraint 7). `chromeAllowed` is the one gate and the writers call it, so a hidden button isn't the
+  // rule and a hostile file can't run a part the body wouldn't take. Running chrome (draw, Overdraw, SAN, failure)
+  // isn't here: this is the install half.
+  const CHROME_RANK = { none:0, unpowered:1, all:2 };
+  const chromeLevelOf = v => v==="all" || v==="unpowered" || v==="none" ? v : null;
+  // Who may take what. The most specific of classification, archetype and specialization sets the level (a Custom's
+  // `all` rides over the classification it names); a trait (Advantage or Disadvantage) only narrows. `why` is the note
+  // of whatever set or narrowed it. Total: a character it can't read takes everything.
+  function chromeAllowed(ch){
+    try {
+      if (!isPlainObj(ch)) return { level:"all", why:"" };
+      let level = "all", why = "";
+      const set = def => { const l = isPlainObj(def) ? chromeLevelOf(def.chrome) : null; if (l){ level = l; why = txt(def.chromeNote); } };
+      set(classification(ch)); set(archetype(ch));
+      for (const o of specializationChosen(ch)) set(o);
+      for (const [kind, find] of [["advantages", advById], ["disadvantages", disById]]){
+        for (const r of Array.isArray(ch[kind]) ? ch[kind] : []){
+          const def = isPlainObj(r) && typeof r.id==="string" ? find(r.id) : null, l = def ? chromeLevelOf(def.chrome) : null;
+          if (l && CHROME_RANK[l] < CHROME_RANK[level]){ level = l; why = txt(def.chromeNote); }
+        }
+      }
+      return { level, why };
+    } catch (e) { return { level:"all", why:"" }; }
+  }
+  const cyRules = () => D().cyberwareRules || {};
+  const cyCategory = id => (cyRules().categories||[]).find(c=>c.id===id) || null;
+  const cyLocation = id => (cyRules().locations||[]).find(l=>l.id===id) || null;
+  const nciClassById = id => (D().nciClasses||[]).find(c=>c.id===id) || null;
+  const CY_RID = /^CY-[A-Za-z0-9]{8}$/;
+  const cyInt = (v, min, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min; };
+  const cyOpt = (v, max) => (v==null || v==="" || typeof v==="boolean" || !Number.isFinite(Number(v))) ? null : cyInt(v, 0, max);
+  const cyShop = raw => {
+    if (!isPlainObj(raw)) return null;
+    const s = { name:txt(raw.name).trim().slice(0, 80), chopshop:raw.chopshop===true, discount:raw.chopshop===true ? cyInt(raw.discount, 0, 100) : 0 };
+    return s.name || s.chopshop || s.discount ? s : null;
+  };
+  // One row, as it may be stored: only the keys it needs, every number in range, text capped. A row that isn't an object, or
+  // is a part with no name or an unknown category, is null (dropped). A catalog row ({ id } without `custom`, CH6) is kept
+  // with its id and notes and nothing else, and reads as missing. `frames` is the rids of the list's Frames.
+  function cyRow(r, frames){
+    if (!isPlainObj(r)) return null;
+    const rid = typeof r.rid==="string" && CY_RID.test(r.rid) ? r.rid : "";
+    if (r.custom!==true && typeof r.id==="string") return { rid, id:r.id.slice(0, 80), notes:txt(r.notes).slice(0, 2000) };
+    const category = txt(r.category);
+    const base = { rid, custom:true, category, price:cyOpt(r.price, 999999999), shop:cyShop(r.shop),
+                   integrating:cyInt(r.integrating, 0, 9), issued:r.issued===true, notes:txt(r.notes).slice(0, 2000) };
+    if (category==="nci") return { ...base, class:txt(r.class).slice(0, 40) };
+    const cat = cyCategory(category);
+    if (!cat) return null;
+    const name = txt(r.name).trim().slice(0, 80);
+    if (!name) return null;
+    const inFrame = cat.inFrame===true, loc = cyLocation(r.location);
+    const sided = !inFrame && !!loc && loc.sided===true;
+    return { ...base, name, location:!inFrame && loc ? loc.id : null, side:sided && (r.side==="left" || r.side==="right") ? r.side : null,
+             frame:inFrame && typeof r.frame==="string" && frames.has(r.frame) ? r.frame : null,
+             energy:cyInt(r.energy, 0, 99), draws:r.draws==="use" ? "use" : "sustained",
+             modSlots:inFrame ? Math.max(1, cyInt(r.modSlots, 0, 9)) : cat.givesSlots===true ? cyInt(r.modSlots, 0, 9) : 0,
+             sanCost:cyOpt(r.sanCost, 20), restorative:r.restorative===true, singleUse:r.singleUse===true,
+             integrating:inFrame ? 0 : base.integrating };
+  }
+  // The whole list: `mint` makes a row id when one is missing or taken. migrate() gives it a random one; a reader gives
+  // a stable one from the row's place, so reading never changes what it reads.
+  function cyNormList(raw, mint){
+    const list = Array.isArray(raw) ? raw : [];
+    const frames = new Set(list.filter(r=>isPlainObj(r) && typeof r.rid==="string" && CY_RID.test(r.rid) && r.custom===true && r.category==="frame").map(r=>r.rid));
+    const out = [], used = new Set();
+    list.forEach((r, i)=>{
+      const row = cyRow(r, frames);
+      if (!row) return;
+      if (!row.rid || used.has(row.rid)){ let n = 0, rid; do rid = mint(i, n++); while (used.has(rid)); row.rid = rid; }
+      used.add(row.rid);
+      out.push(row);
+    });
+    // A Frame whose duplicate id was reissued above no longer holds a Mod that named it by the old one, which is the same
+    // as a Mod naming no Frame: kept, "not in a Frame".
+    const kept = new Set(out.filter(r=>r.category==="frame").map(r=>r.rid));
+    for (const r of out) if (r.frame && !kept.has(r.frame)) r.frame = null;
+    return out;
+  }
+  const cyMintRandom = () => `CY-${randomChars(8)}`;
+  const cyMintStable = (i, n) => `CY-${String(i).padStart(4, "0")}${String(n).padStart(4, "0")}`.slice(0, 11);
+  // What a reader sees: the list as it would be stored, in order.
+  const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable);
+  const cyPowered = r => !!r && r.energy>0 && !r.singleUse;
+  const slotsUsedIn = (rows, frameRid) => rows.filter(r=>r.frame===frameRid).reduce((a, r)=>a + r.modSlots, 0);
+  // The NCI: what it gives, from 0470's table, halved (rounded up) while it integrates. `off` says a body that doesn't take
+  // an NCI has one on file (a file's, or a trait taken after): it plays as absent and says why.
+  function nci(ch){
+    try {
+      const r = cyRows(ch).find(x=>x.category==="nci");
+      if (!r) return null;
+      const ca = chromeAllowed(ch);
+      if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why };
+      const cls = nciClassById(r.class), half = r.integrating>0, h = n => half ? Math.ceil(n/2) : n;
+      // A class the rules don't list plays as absent: no tracker, no powered parts (the card names it and keeps Change class and Remove).
+      if (!cls) return { off:true, missing:true, rid:r.rid, id:r.class, name:r.class || "NCI", why:"" };
+      const c = cls;
+      return { rid:r.rid, id:c.id, name:c.name, models:c.models, ems:h(c.ems), aux:h(c.aux), firewall:h(c.firewall), nsb:h(c.nsb),
+               sanCost:c.sanCost, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes };
+    } catch (e) { return null; }
+  }
+  const nciWorks = ch => { const n = nci(ch); return !!n && n.off!==true; };
+  const chromeFree = n => `That Frame has ${n} Mod Slot${n===1 ? "" : "s"} free.`;
+  function cyberware(ch){
+    const empty = { allowed:{ level:"all", why:"" }, nci:null, rows:[], byLocation:[], extraNci:[] };
+    try {
+      if (!isPlainObj(ch)) return empty;
+      const list = cyRows(ch), allowed = chromeAllowed(ch), n = nci(ch), works = !!n && n.off!==true;
+      const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null;
+      const rows = list.filter(r=>r.category!=="nci").map(r=>{
+        if (r.id!==undefined) return { rid:r.rid, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
+          energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, restorative:false, singleUse:false, price:null, shop:null,
+          integrating:0, issued:false, notes:r.notes, missing:true };
+        const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
+        const powered = cyPowered(r), side = f ? f.side : r.side;
+        const out = { rid:r.rid, name:r.name, category:r.category, categoryName:cat.name, location:loc ? loc.id : null, locationName:loc ? loc.name : "", side,
+          frame:r.frame, frameName:f ? f.name : "", energy:r.energy, draws:r.draws, powered, modSlots:r.modSlots,
+          slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, restorative:r.restorative, singleUse:r.singleUse,
+          price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes };
+        if (powered && !works) out.dead = "Needs an NCI to run.";
+        return out;
+      });
+      const byLocation = [];
+      const place = (id, name, row) => { let g = byLocation.find(x=>x.id===id); if (!g){ g = { id, name, rows:[] }; byLocation.push(g); } g.rows.push(row); };
+      const top = rows.filter(r=>!(cyCategory(r.category)||{}).inFrame);
+      for (const l of cyRules().locations||[]) for (const r of top) if (r.location===l.id) place(l.id, l.name, r);
+      for (const r of rows){ const inF = (cyCategory(r.category)||{}).inFrame; if (inF ? !r.frame : !r.location) place("unplaced", "Not in a Frame", r); }
+      for (const g of byLocation) for (const r of g.rows) if (cyCategory(r.category) && cyCategory(r.category).givesSlots) r.mods = rows.filter(m=>m.frame===r.rid);
+      return { allowed, nci:n, rows, byLocation, extraNci:list.filter(r=>r.category==="nci").slice(1).map(r=>r.rid) };
+    } catch (e) { return empty; }
+  }
+  // A number a part's dialog typed: blank is `dflt`, anything that isn't a whole number in range is refused with its words.
+  function cyNum(v, dflt, min, max, label){
+    if (v==null || v==="") return { v:dflt };
+    const n = wholeNum(v);
+    if (n===null || n<min || n>max) return { why:`${label} is a whole number from ${min} to ${max}.` };
+    return { v:n };
+  }
+  // The checks both writers run on a whole row, in the order the order gives them. `rows` is the list without the row
+  // being edited. Returns { why } or { row }, the row as it will be stored (the engine sets Integration, never the caller).
+  function cyCheck(ch, rows, raw, self){
+    const ca = chromeAllowed(ch);
+    if (ca.level==="none") return { why:ca.why || "This body doesn't take chrome." };
+    const nciRow = raw.category==="nci";
+    const cat = nciRow ? null : cyCategory(raw.category);
+    if (!nciRow && !cat) return { why:"Choose a category." };
+    const price = cyNum(raw.price, null, 0, 999999999, "The price"), shopRaw = raw.shop;
+    if (price.why) return price;
+    const shop = cyShop(shopRaw);
+    if (shop && shopRaw.discount!=null && shopRaw.discount!=="" && cyNum(shopRaw.discount, 0, 0, 100, "The discount").why) return { why:"The discount is a whole number from 0 to 100." };
+    const notes = txt(raw.notes);
+    if (notes.length>2000) return { why:"Notes can run to 2000 characters." };
+    if (nciRow){
+      if (ca.level!=="all") return { why:ca.why || "This body doesn't take an NCI." };
+      if (rows.some(r=>r.category==="nci" && r.rid!==self)) return { why:"A body takes one NCI." };
+      if (!nciClassById(raw.class)) return { why:"Choose a class." };
+      return { row:{ rid:raw.rid, custom:true, category:"nci", class:raw.class, price:price.v, shop, integrating:0, issued:raw.issued===true, notes } };
+    }
+    const name = txt(raw.name).trim();
+    if (!name) return { why:"Name the part." };
+    if (name.length>80) return { why:"A name can run to 80 characters." };
+    const inFrame = cat.inFrame===true;
+    let loc = null, side = null;
+    if (!inFrame){
+      loc = cyLocation(raw.location);
+      if (!loc) return { why:"Choose where it goes." };
+      if (loc.sided){ if (raw.side!=="left" && raw.side!=="right") return { why:"Choose left or right." }; side = raw.side; }
+    }
+    const energy = cyNum(raw.energy, 0, 0, 99, "Energy"), san = cyNum(raw.sanCost, null, 0, 20, "SAN cost");
+    if (energy.why) return energy;
+    if (san.why) return san;
+    const slots = cyNum(raw.modSlots, 0, 0, 9, "Mod Slots");
+    if (slots.why) return slots;
+    const draws = raw.draws==="use" ? "use" : "sustained", singleUse = raw.singleUse===true;
+    let modSlots = 0;
+    if (inFrame){ modSlots = slots.v; if (modSlots<1) return { why:"A Mod or Feature needs at least 1 Mod Slot." }; }
+    else if (cat.givesSlots) modSlots = slots.v;
+    const powered = energy.v>0 && !singleUse;
+    if (powered){
+      if (ca.level==="unpowered") return { why:ca.why || "This body takes mechanical and single-use chrome only." };
+      if (!rows.some(r=>r.category==="nci" && r.rid!==self)) return { why:"A powered part needs an NCI. Install one first, or make it single-use." };
+    }
+    let frame = null;
+    if (inFrame){
+      frame = typeof raw.frame==="string" ? rows.find(r=>r.category==="frame" && r.rid===raw.frame) : null;
+      if (!frame) return { why:"Choose a Frame." };
+      const free = frame.modSlots - slotsUsedIn(rows.filter(r=>r.rid!==self), frame.rid);
+      if (modSlots>free) return { why:chromeFree(Math.max(0, free)) };
+    }
+    return { row:{ rid:raw.rid, custom:true, category:raw.category, name, location:loc ? loc.id : null, side, frame:frame ? frame.rid : null, energy:energy.v, draws,
+      modSlots, sanCost:san.v, restorative:raw.restorative===true, singleUse, price:price.v, shop, integrating:0, issued:false, notes } };
+  }
+  // Integration is the engine's: 0 for a Mod or Feature (CHQ46), an unpowered part of any kind and an issued NCI; else the
+  // category's window (the NCI's own) and a chopshop's extra session.
+  function cyIntegration(row, issued){
+    if (issued) return 0;
+    const rules = cyRules(), cat = cyCategory(row.category), shop = row.shop && row.shop.chopshop ? ((rules.chopshop||{}).window||0) : 0;
+    const win = row.category==="nci" ? (rules.nciWindow||0) : cat && !cat.inFrame && cyPowered(row) ? cat.window||0 : 0;
+    return win>0 ? win + shop : 0;
+  }
+  // A checked row as it is stored: the normalizer's key order and ranges, so what an install writes is what migrate() would give back.
+  const cyStore = (row, rows) => cyRow(row, new Set(rows.filter(r=>r.category==="frame").map(r=>r.rid)));
+  const cyNewRid = rows => { let rid; do rid = cyMintRandom(); while (rows.some(r=>r.rid===rid)); return rid; };
+  const cyRowName = r => r.category==="nci" ? `${(nciClassById(r.class)||{ name:"An" }).name} NCI` : r.name;
+  const cyWhere = r => { const l = cyLocation(r.location); return l ? `${r.side ? r.side+" " : ""}${l.name.toLowerCase()}` : ""; };
+  function installCyberware(ch, row){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(row)) return { ok:false, why:"Nothing to install." };
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
+      const c = cyCheck(ch, rows, { ...row, rid:undefined, issued:false }, null);
+      if (!c.row) return { ok:false, why:c.why };
+      c.row.rid = cyNewRid(rows);
+      c.row.integrating = cyIntegration(c.row, false);
+      const stored = cyStore(c.row, rows);
+      rows.push(stored);
+      return { ok:true, rid:stored.rid, name:cyRowName(stored), where:cyWhere(stored) };
+    } catch (e) { return { ok:false, why:"That part couldn't be installed." }; }
+  }
+  // The fields a player may change. Category and Frame can't (remove it and install another); on the NCI, `class` can.
+  const CY_EDITABLE = ["name", "location", "side", "energy", "draws", "modSlots", "sanCost", "restorative", "singleUse", "price", "shop", "notes", "class"];
+  function editCyberware(ch, rid, patch){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(patch)) return { ok:false, why:"Nothing to change." };
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), at = rows.findIndex(r=>r.rid===rid), old = rows[at];
+      if (!old || old.id!==undefined) return { ok:false, why:"That part isn't installed." };
+      const merged = { ...old };
+      for (const k of CY_EDITABLE) if (Object.prototype.hasOwnProperty.call(patch, k)) merged[k] = patch[k];
+      if (old.category==="frame"){
+        const used = slotsUsedIn(rows, old.rid), want = cyNum(merged.modSlots, 0, 0, 9, "Mod Slots");
+        if (!want.why && want.v<used) return { ok:false, why:`That Frame holds ${used} Mod Slot${used===1 ? "" : "s"} of Mods. Take one out first.` };
+      }
+      const c = cyCheck(ch, rows, merged, old.rid);
+      if (!c.row) return { ok:false, why:c.why };
+      c.row.rid = old.rid;
+      c.row.integrating = old.integrating; c.row.issued = false;
+      if (old.category==="nci"){
+        if (c.row.class!==old.class){ c.row.integrating = cyIntegration(c.row, false); }
+        else { c.row.issued = old.issued; }
+      } else if (old.category==="frame"){ c.row.frame = null; }
+      else c.row.frame = old.frame;
+      if ((cyCategory(old.category)||{}).inFrame) c.row.integrating = 0;
+      const was = old.category==="nci" ? nciClassById(old.class) : null;
+      const stored = cyStore(c.row, rows);
+      rows[at] = stored;
+      return { ok:true, name:cyRowName(stored), changedClass:old.category==="nci" && stored.class!==old.class, from:was ? was.name : "" };
+    } catch (e) { return { ok:false, why:"That part couldn't be changed." }; }
+  }
+  // A Frame takes its Mods and Features with it, in the same change (CHQ30). The NCI may come out with powered parts
+  // still in: they stay and read "Needs an NCI to run" (CHQ50).
+  function removeCyberware(ch, rid){
+    try {
+      if (!isPlainObj(ch)) return { ok:false, why:"That part isn't installed." };
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), r = rows.find(x=>x.rid===rid);
+      if (!r) return { ok:false, why:"That part isn't installed." };
+      const gone = new Set([r.rid]);
+      if (r.category==="frame") for (const m of rows) if (m.frame===r.rid) gone.add(m.rid);
+      const removed = rows.filter(x=>gone.has(x.rid)).sort((a, b)=>(a.rid===r.rid ? 0 : 1) - (b.rid===r.rid ? 0 : 1)).map(cyRowName);
+      ch.cyberware = rows.filter(x=>!gone.has(x.rid));
+      return { ok:true, removed };
+    } catch (e) { return { ok:false, why:"That part couldn't be removed." }; }
+  }
+  // What a specialization issues (the Enforcer's Interpreter): data's `issues`, read here and never by an id. Listed while the
+  // body has no NCI and may take one.
+  function issuedCyberware(ch){
+    try {
+      if (!isPlainObj(ch) || chromeAllowed(ch).level!=="all" || cyRows(ch).some(r=>r.category==="nci")) return [];
+      const out = [];
+      for (const o of specializationChosen(ch)) for (const i of Array.isArray(o.issues) ? o.issues : []){
+        const cls = isPlainObj(i) && i.category==="nci" ? nciClassById(i.class) : null;
+        if (cls && !out.some(x=>x.category==="nci")) out.push({ category:"nci", class:cls.id, name:`${cls.name} NCI` });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // Installed already integrated, marked issued, no price paid.
+  function installIssued(ch){
+    try {
+      const installed = [];
+      for (const i of issuedCyberware(ch)){
+        const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
+        const c = cyCheck(ch, rows, { category:i.category, class:i.class, issued:true }, null);
+        if (!c.row) continue;
+        c.row.rid = cyNewRid(rows); c.row.integrating = 0; c.row.issued = true;
+        rows.push(cyStore(c.row, rows)); installed.push(i.name);
+      }
+      return { ok:true, installed };
+    } catch (e) { return { ok:false, installed:[], why:"That couldn't be installed." }; }
+  }
+
   // ── Archetype sheet panels (declared in data; rendered generically) ──
   // A panel with `when` shows only while its write-in mechanic is ticked
   // (Decision 153): "Uses magic" turns on Tolerance and its Exhaustion, and nothing names an id.
@@ -5344,12 +5638,17 @@ const Engine = (() => {
   const archPanels = ch => {
     const a = archetype(ch);
     const on = mechanicsOn(ch), origins = specializationIds(ch);
-    return ((a && a.coreMechanic && a.coreMechanic.panels) || []).filter(p=>p && (!p.when || on.includes(p.when)) && (!p.origin || origins.includes(p.origin)))
+    const list = ((a && a.coreMechanic && a.coreMechanic.panels) || []).filter(p=>p && (!p.when || on.includes(p.when)) && (!p.origin || origins.includes(p.origin)))
       .flatMap(p => {
         if (!p.perPool) return [p];
         if (!writeInSpec(ch)) return [];
         return poolsOf(ch).map(pl => { const { perPool, ...rest } = p; return { ...rest, id:pl.id, title:pl.name.trim() || p.title }; });
       });
+    // Decision 348: a working NCI is a second way to have TOL's tracker. A panel that already declares `tol` (the Arcanist's, a
+    // Custom's with Uses magic) is the one tracker, so the NCI's is added only when none is: never two.
+    const tp = cyRules().tolPanel;
+    if (tp && !list.some(p=>isPlainObj(p) && p.tol===true) && nciWorks(ch)) list.push({ ...tp });
+    return list;
   };
   // Schema 0.35 (Decision 313): the pools a write-in archetype names, `writeIn.pools`. `keptPools` is the one
   // normalizer: migrate() runs it on a file, and every reader runs it again, because an undo can put anything back.
@@ -6791,6 +7090,10 @@ const Engine = (() => {
       for (const n of c.noteCards) _note(n, usedNote, usedLog);
     }
     c.gear=c.gear||[]; c.weapons=c.weapons||[]; c.armor=c.armor||[];
+    // Schema 0.41 (Decision 347): `cyberware` is this gate's. Not an array is none; a row that isn't an object, or a part with no
+    // name or an unknown category, is dropped; every number comes out a number in range, text is capped, an id that is
+    // missing or taken is reissued, and a Mod naming no Frame is kept, not in a Frame. Nothing is computed into a row.
+    c.cyberware = cyNormList(c.cyberware, cyMintRandom);
     // Schema 0.16 (Decision 153): a power is the player's own row, every
     // field text, with an id local to the character. A row with no id, or one
     // another row already holds, gets a new one, so a spend names one row.
@@ -12120,7 +12423,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, nci, cyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

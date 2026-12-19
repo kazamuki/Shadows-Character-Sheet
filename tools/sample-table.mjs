@@ -874,6 +874,9 @@ function character(key, f){
     ch[kind] = ids.map(x => (kind === "gear" ? { id: x, qty: 1 } : kind === "armor" ? { id: x, worn: true } : { id: x }));
   ch.trackers.credits.current = f.credits * 100;
   ch.creation.locked = true;
+  // CHQ54: an Enforcer locks with its Interpreter's NCI, as one locked now would; the row's id is fixed so the sample reproduces.
+  Engine.installIssued(ch);
+  ch.cyberware.forEach((r, i) => { r.rid = id("CY", `${f.name}:${i}`); });
   // Play, from the close-outs: each session the character was at, and any off-screen job.
   let at = 0;
   for (const s of sessions.filter(x => x.close && x.number <= (f.through || 6))){

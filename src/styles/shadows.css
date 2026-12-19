@@ -970,6 +970,16 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .gear-count small{color:var(--dim)}
 .gear-count.empty{color:var(--magenta-text)}
 @media (max-width:640px){ .lo-gear-row{grid-template-columns:1fr auto} .lo-gear-name, .lo-gear-ctl{grid-column:1 / -1} }
+/* Cybernetics (Decision 347): the NCI's card, then parts by location; a Frame's Mods sit indented under it. */
+.cy-sect{margin-bottom:8px}
+.cy-nci, .cy-row{padding:8px 0; border-bottom:1px solid var(--frame)}
+.cy-mod{margin:6px 0 0 14px; padding:6px 0 0 10px; border-bottom:0; border-left:2px solid var(--frame)}
+.cy-line{display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; justify-content:space-between}
+.cy-ctl{display:flex; flex-wrap:wrap; gap:4px}
+.cy-class{display:flex; gap:10px; align-items:flex-start; cursor:pointer}
+.cy-fs{border:1px solid var(--frame); border-radius:5px; margin:0 0 14px; padding:8px 12px}
+.cy-fs legend{font-family:var(--mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:0 4px}
+.cy-dlg input[type=text], .cy-dlg select, .cy-dlg textarea{max-width:100%}
 .subsect{font-family:var(--mono); font-size:.7rem; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin:16px 0 6px}
 /* W14: the add palette. Catalog chips are outlined until picked; one you
    already have is greyed out. Active chips on Main open their details. */

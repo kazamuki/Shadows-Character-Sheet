@@ -141,7 +141,7 @@ test("Decision 282: what an archetype lets you do is on Character, and Loadout h
     for (const h of onCharacter) assert.ok(chr.includes(h), `${name}: Character lacks ${h}: ${chr.join(" | ")}`);
     const lo = e2aHeads(app, "loadout");
     for (const h of ["Disciplines", "Grimoire", "Focused Skills", "Tweak", "Powers"]) assert.ok(!lo.includes(h), `${name}: Loadout still has ${h}`);
-    assert.deepEqual(lo.filter(h => !onLoadout.includes(h)).map(h => h.replace(/ —.*/, "")), ["Weapons", "Armor", "Gear"], `${name}: Loadout's headings`);
+    assert.deepEqual(lo.filter(h => !onLoadout.includes(h)).map(h => h.replace(/ —.*/, "")), ["Weapons", "Armor", "Gear", "Cybernetics"], `${name}: Loadout's headings`);
     for (const h of onLoadout) assert.ok(lo.includes(h), `${name}: Loadout lacks ${h}`);
     assert.equal(app.$("#main [data-ptoggle]"), null, `${name}: Loadout draws a toggle`);
     assert.deepEqual(app.errors, []);
@@ -400,4 +400,28 @@ test("J4: a count that goes up is added to and taken off, not spent: Call of the
   field.dispatchEvent(new app.window.Event("input", { bubbles: true }));
   assert.equal(name(1), "Add 2 to Call of the Wild", "the repaint went back to the spend wording");
   assert.equal(name(-1), "Take 2 off Call of the Wild");
+});
+
+test("CH2a: print gives chrome a page of its own", () => {
+  const ch = lockedCharacter(); ch.identity.archetype = "professional";
+  assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok, true);
+  const fr = Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 2, sanCost: 3 });
+  assert.equal(Engine.installCyberware(ch, { category: "mod", name: "Blade housing", frame: fr.rid, modSlots: 1 }).ok, true);
+  assert.equal(Engine.installCyberware(ch, { category: "implant", name: "Pain inhibitor", location: "torso" }).ok, true);
+  const app = openSheet(ch, "main");
+  const pages = html => { const box = app.doc.createElement("div"); box.innerHTML = html; return [...box.querySelectorAll(".p-page")]; };
+  const pg = pages(app.window.renderPrintView(activeChar(app)));
+  assert.equal(pg.length, 5, "front, Skills, Loadout, Cybernetics, Archetype");
+  const cy = pg[3];
+  assert.match(cy.querySelector(".p-name").textContent, /Cybernetics/);
+  assert.match(cy.textContent, /Class II NCI · EMS 1 · Aux 1 · Firewall 1 · NSB \+5% · SAN cost 2 · Integrating: half strength, 2 sessions left/);
+  const names = [...cy.querySelectorAll("table.p-cytable tbody tr")].map(r => r.cells[0].textContent.trim());
+  assert.deepEqual(names, ["Pain inhibitor", "Cyber arm", "\u2192 Blade housing"], "locations in the data's order, a Mod under its Frame");
+  assert.match(cy.textContent, /SAN cost 3/);
+  assert.match(pg[2].querySelector(".p-name").textContent, /Loadout/, "Loadout stays the third page");
+  assert.match(pg[4].textContent, /Baseline Traits/, "the archetype page is still last");
+  // The blank sheet and a character with none have four pages, as before.
+  assert.equal(pages(app.window.renderPrintView(null)).length, 4);
+  assert.equal(pages(app.window.renderPrintView(lockedCharacter())).length, 4);
+  assert.deepEqual(app.errors, []);
 });

@@ -1011,6 +1011,17 @@ It renders on the Character tab (Decision 158).
              { id: "shield-charm", qty: 1, chargesUsed: 1, notes: "" },
              { id: "rifle-rounds", qty: 1, roundsLeft: 18, notes: "" },
              { custom: true, name, type, notes, spellMod?, inUse? } ],
+  // (0.41, Decision 347) Chrome on the body: one row per installed part, the NCI included. A row stores what was typed or
+  // chosen, and no computed value: what it reads at (an NCI's numbers halved while it integrates, "Needs an NCI to run") is
+  // Engine.nci / Engine.cyberware. Loadout writes it only through Engine.installCyberware, editCyberware, removeCyberware and
+  // installIssued; migrate() is the gate (a hostile file's rows come out in range, an unknown category is dropped, a Mod naming
+  // no Frame keeps `frame: null`, a second NCI is kept and the first is read). `custom: true` rows are written now; a catalog
+  // row (`{ rid, id, ... }`, no `custom`) is the catalog's (CH6) and reads as missing until then.
+  cyberware: [ { rid: "CY-XXXXXXXX", custom: true, category: "frame", name: "Cyber arm", location: "arm", side: "left", frame: null,
+                 energy: 0, draws: "sustained", modSlots: 4, sanCost: null, restorative: false, singleUse: false,
+                 price: null, shop: { name, chopshop, discount }, integrating: 2, issued: false, notes: "" },
+               { rid, custom: true, category: "mod", name, location: null, side: null, frame: "CY-XXXXXXXX", energy: 3, draws: "use", modSlots: 1, ... },
+               { rid, custom: true, category: "nci", class: "class-i", price, shop, integrating, issued, notes } ],
   // (0.6) A weapon entry is EITHER a catalog reference (`id` into the new
   // `weapons` game-data array, `notes` only — stats read from the catalog)
   // OR freeform (`custom: true`, every field preserved as typed, same shape
@@ -6393,6 +6404,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.94.0, no game-data or schema move, PR #467, log 2026-12-10.
      → **Superseded in part by Decision 344**: the panel's pool, its Charged and Target controls and its Hold follow the Form.
      → **Superseded in part by Decision 346**: Trackers shows TOL itself (current over max), not TOL Spent with a "TOL left" line (AEQ26), and a cast writes its Exhaustion through `Engine.gainExhaustion`.
+     → **Superseded in part by Decision 348**: `Engine.tolLeft` reads the tracker that declares `tol: true`, a caster's or an NCI's, not the one that declares `overMax: "cascade"`; the Cascade stays the caster's.
 
 341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
      *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
@@ -6472,6 +6484,30 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 340 in part (Trackers shows TOL itself, not TOL Spent with a "TOL left" line, AEQ26). Decision 315 in part (TOL's buttons are words, not − and +; the amount stays). Decision 106 in part (the Arcanist's tracker is shown as Tolerance; its id stays).
      - **Revisit if:** an NCI holder's capacity (CH2a, CH3) needs TOL drawn in a way this one control can't carry, or players want "Exhausted" linked in sentences.
      - **Built:** app 0.100.0, no game-data or schema move, PR #483, log 2026-12-18.
+
+347. **Chrome is installed on the body as `cyberware` rows: one gate says who may install what, a body takes one NCI from 0470's table, a powered part needs it, and Frames hold Mods in their slots.**
+     *2026-12-18 · Ken + Claude · Touches: cyberware, Engine.chromeAllowed, Engine.nci, Engine.cyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, nciClasses, cyberwareRules, chrome, chromeNote, issues, Cyber Allergy, Arcanist, Forge Fang, Enforcer Interpreter, Integration, Loadout Cybernetics, print Cybernetics page, Decision 152, Decision 277, Decision 282*
+     - **Decided:** A character's `cyberware` holds one row per installed part. `chrome` (`all`, `unpowered` or `none`) on a classification, archetype, specialization or trait is read by `Engine.chromeAllowed`: the most specific of the first three sets it, a trait only narrows. An NCI comes from `nciClasses`, one a body. A part with Energy above 0 that isn't single-use is powered and needs a working NCI. A Mod or Feature sits in a Frame with free slots, and removing a Frame removes them. The Enforcer's Interpreter installs a Class I at Lock. Integration: a Mod or Feature none; a powered Implant or Upgrade 1 session; a powered Frame or the NCI 2, +1 at a chopshop; an unpowered Implant or Upgrade and an issued NCI none.
+     - **Why:** Chrome installs like gear, custom rows now and the catalog later (CHQ3, CHQ10). One engine gate keeps a hostile file from running a powered part.
+     - **Rejected:**
+       - The gate on classification alone: the Arcanist is Mortal and can't run an NCI (CHQ8).
+       - Chrome as `gear` rows with a flag: gear has no location, Frame or Integration.
+       - A feature switch, off until chrome plays: Ken playtests each piece locally (CHQ42).
+       - Integration for a Mod or Feature: it slots into a Frame's Mod Slot rather than being grafted (Ken, CHQ46).
+     - **Replaces:** nothing. Extends 152 and 282. The Cyborg's `augments` table (277) stays as it is.
+     - **Revisit if:** Ken's catalog (CH6) needs a row field this shape lacks, or Magical beings become an archetype of their own (CHQ44).
+     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
+
+348. **An NCI is a second way to have TOL's tracker: `tol: true` marks it, and the Cascade stays the caster's.**
+     *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, archPanels, tol, overMax, cyberwareRules.tolPanel, tol-spent, Trackers' Tolerance block, Main's TOL card, the strip's TOL pill, the TOL popover, gearRowsHtml's Spellcasting line, Decision 340, Decision 346, CH1, CH2a*
+     - **Decided:** The tracker TOL is read from is the one with `tol: true` (the Arcanist's and the Custom archetype's carry it). A character with a working NCI and no such panel gets `cyberwareRules.tolPanel`, with the same id (`tol-spent`), so the count is the same count. It has no `overMax`, so past zero opens no Cascade and lists no Aberrations. Main's card, the strip's pill, the popover and Trackers read it through `tolLeft` as they read a caster's. A Spellcasting line on written-in gear is offered to casters only (a Grimoire, or a `tol` panel that declares `overMax: "cascade"`).
+     - **Why:** The plan's §1: casters and NCI holders work one number with one set of words (CH1). `overMax` says what happens past zero, which differs, so it can't also say where TOL lives.
+     - **Rejected:**
+       - Keying on the panel id `tol-spent`: an id read as a setting is what Decision 135 rules out.
+       - An NCI tracker beside the caster's: two counts for one body (the plan's §1).
+     - **Replaces:** Decision 340 in part (`tolLeft` read the tracker that declares `overMax: "cascade"`, "for every caster's card and pill": it now reads the `tol` tracker, a caster's or an NCI's). Decision 346 stands: its writers and words are unchanged.
+     - **Revisit if:** something else gives TOL a tracker (a power, a drug) and wants different words on it.
+     - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
 
 ## 5. Open Flags
 
