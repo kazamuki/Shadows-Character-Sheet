@@ -6554,7 +6554,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Resetting the TH after a System Failure: the book resets nothing (CHQ71).
      - **Replaces:** nothing. Extends 349 (capacity can be Aux), 346 (Rest ends Aux) and 220 (the prompt pattern).
      - **Revisit if:** the book rewords *prior turn* or *when it steps back* (crb-catch-up › 0470), or W128 lets the sheet know an encounter.
-     - **Built:** app 0.103.0, character schema 0.43, game data 0.70, PR (this one), log 2026-12-19.
+     - **Built:** app 0.103.0, character schema 0.43, game data 0.70, PR #489, log 2026-12-19.
 
 352. **System Failure: the check names its target, the player picks Held or the table's row, and the sheet applies what it can and counts it down at Turn Reset.**
      *2026-12-18 · Ken + Claude · Touches: cyberwareRules.systemFailure, systemFailureCheck, systemFailure, trackers.chrome.timers, Standby, DeSynced, Disoriented, Power Short, Sensor Drop, sanState breaker, NSB, EMP Shielding, chromeGate, chromeGrants, resolveReset, applyReset, logSession, Main's Chrome card, the System Failure panel, Decision 11, Decision 115, Decision 268, Decision 331, Decision 350, CHQ72, CHQ73*
@@ -6567,7 +6567,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Choosing Fragmentation's random part for the player: the sheet doesn't roll (11).
      - **Replaces:** nothing. Extends 331 (the target), 268 (Turn Reset ends a Condition) and 350 (Standby stops a bonus).
      - **Revisit if:** Deighton adds an Incapacitated Condition or changes the table; CH6's catalog marks which parts a Sensor Drop takes.
-     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR (this one), log 2026-12-19.
+     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
 
 353. **EM pulses and the one card: EMS absorbs a pulse, with no NCI a pulse fries unused single-use parts, and Chrome replaces TOL on Main for a character who runs chrome.**
      *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, cyberware[].spent, Main's Chrome card, Main's TOL card, the Chrome popover, tolControlHtml, Cast a spell, cardsAfterLuck, the strip's TOL pill, Decision 214, Decision 340, Decision 346, Decision 349, CHQ74, CHQ75, W195*
@@ -6580,7 +6580,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Restoring EMS at a logged session: the book does it by the hour.
      - **Replaces:** Decision 340 in part (a caster's TOL card shows only when no chrome runs; Chrome's popover carries Cast a spell) and 349 in part (Chrome replaces the TOL card and shows for any working NCI). Extends 346 and 347.
      - **Revisit if:** W195 builds a caster card, or CH5's Maintenance restores fried hardware.
-     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR (this one), log 2026-12-19.
+     - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
 
 ## 5. Open Flags
 
