@@ -1771,7 +1771,7 @@ test("CH2a: Loadout installs chrome, one Undo each", () => {
   assert.match(card(), /Class I NCI/);
   assert.match(card(), /EMS 1 · Aux 1 · Firewall 1 · NSB \+3%/, "the numbers are halved, rounded up, while it integrates");
   assert.match(card(), /Integrating: half strength, 2 sessions left/);
-  assert.equal(cyLast(app).label, "Installed a Class I NCI");
+  assert.equal(cyLast(app).label, "Installed a Class I NCI, Maximum SAN 50 → 48");
   assert.equal(focused(app), app.$("#main [data-cy-class]"), "focus goes to Change class");
   cyUndo(app);
   assert.equal(activeChar(app).cyberware.length, 0, "Undo puts the NCI back");
@@ -1869,15 +1869,16 @@ test("CH2a: a body that can't take chrome says why", () => {
   for (const x of [vamp, app, f, a, o]) assert.deepEqual(x.errors, []);
 });
 
-test("CH2a: a part's SAN cost is shown, and is only its cost", () => {
+// CH2b (Decision 354) rewrote this: CH2a showed the cost and left Maximum SAN alone; now the cost counts (smoke-sheet-chrome-san is its fuller twin).
+test("CH2a: a part's SAN cost is shown, and CH2b takes it off Maximum SAN", () => {
   const ch = cyPro(), san = Engine.derived(ch).SAN;
   const app = openSheet(ch, "loadout");
   app.click("#main [data-cy-add]");
   cyFill(app, "name", "Dermal plating"); cyPick(app, '#modal [data-cy-f="category"]', "upgrade"); cyPick(app, '#modal [data-cy-f="location"]', "torso"); cyFill(app, "sanCost", "3");
   app.click("#modal [data-cy-go]");
   assert.match(app.$("#main [data-cysect]").textContent, /SAN cost 3/);
-  assert.equal(Engine.derived(activeChar(app)).SAN, san, "Maximum SAN doesn't move yet");
-  assert.doesNotMatch(app.$("#main [data-cysect]").textContent, /Maximum SAN|max SAN/i);
+  assert.equal(Engine.derived(activeChar(app)).SAN, san - 3, "Maximum SAN falls by the cost");
+  assert.match(app.$("#main [data-cysan]").textContent, /Chrome takes 3 Maximum SAN/);
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
   const pages = [...box.querySelectorAll(".p-page")];
   assert.equal(pages.length, 5, "print has a Cybernetics page");

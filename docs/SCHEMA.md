@@ -1114,7 +1114,11 @@ It renders on the Character tab (Decision 158).
     // id or a written power's row id. A Discipline's rank is its starting rank
     // + CP-bought + this; a written power's is 1 + this. Removing a written
     // power drops its key. migrate() keeps only whole positive counts.
-    powerIpe: { evocation: 1, "pw-3k9x2qmd": 2 }
+    powerIpe: { evocation: 1, "pw-3k9x2qmd": 2 },
+    // (0.44, Decision 355) Maximum SAN bought back from chrome, in points: an input (points paid for, 5 IP each, beside its IP Journal line).
+    // Max SAN reads min(sanBought, what installed chrome takes), so removing a part keeps the points and a later install uses them.
+    // migrate() keeps a whole number from 0 to 95 (a number floored, or a string of digits); anything else is 0. The loss is never written.
+    sanBought: 0
   },
 
   // (0.3) Logging a session grants ipEarned (default 10, overridable),
@@ -6582,6 +6586,33 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** W195 builds a caster card, or CH5's Maintenance restores fried hardware.
      - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
 
+354. **Installed chrome lowers Maximum SAN by what each piece takes, half for a restorative Frame and nothing with Cyber-Prophetical, and every chrome write holds current SAN.**
+     *2026-12-19 · Ken + Claude · Touches: derived SAN, derivedParts, Engine.chromeSan, cyberware[].sanCost, cyberware[].restorative, cyberwareRules.categories restorative, sanHint, nciClasses sanCost, nci, installCyberware, editCyberware, removeCyberware, installIssued, cyRow, setSanLost, sanSetLost, trackers.san.loss, sanState, modFloor, Cyber-Prophetical, chromeSanFree, effectTags, effectTagsFor, Loadout's Cybernetics section, cyPartHtml, cyNciHtml, the part dialog, print's Cybernetics page, Trackers' Max line, derivedBreakdownStr, F5, W127, Decision 227, Decision 235, Decision 331, Decision 347, CHQ14, CHQ30, CHQ51, CHQ79–CHQ84*
+     - **Decided:** Each installed piece takes its SAN cost from Maximum SAN: a part's typed `sanCost` (blank is 0), the NCI's class cost, a catalog row nothing until CH6. A restorative Frame takes half, rounded down, minimum 1; its Mods take full. Cyber-Prophetical's `chromeSanFree` grant makes it all 0. The total comes after a trait's cut, stops at the floor of 10, and is named Chrome on Trackers. Install, edit, the Interpreter's install and removal keep current SAN where it was, unless it's now above the maximum, through `setSanLost`. Every piece on file counts. F5 closes.
+     - **Why:** 0470's *SAN on Install*, *Restorative vs. Elective* and *Removal*; the plan's §2 table; CHQ14, CHQ28, CHQ30. The loss stays the only stored SAN.
+     - **Rejected:**
+       - Storing Maximum SAN or a part's charge: derived values (constraint 7).
+       - Stamping the charge at install: a stored value every writer must keep true, for a trait bought at creation (CHQ79).
+       - Moving current SAN with the maximum, as a trait does: the book's 60/65.
+       - Halving any ticked part: 0470 halves Replacements (CHQ81).
+       - A `migrate()` step: no released file holds chrome (CHQ84).
+     - **Replaces:** nothing. Extends 331 (its *Revisit if* has come; its floor holds), 235 (a cut from parts), 347 (CHQ51's cost counts) and 227 (Cyber-Prophetical is sold).
+     - **Revisit if:** CH6's catalog lists a cost as dice; Deighton reads *when you acquire* as later chrome only; a GM needs chrome below the floor.
+     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #491, log entry.
+
+355. **IP buys back Maximum SAN that chrome took, at 5 a point, never past what installed chrome takes, kept as points in `progression.sanBought`.**
+     *2026-12-19 · Ken + Claude · Touches: progression.sanBought, ipCost restore sanCeiling, spendIP, ip.restore.sanCeilingPerPoint, Engine.chromeSan, derived SAN, derivedParts, setSanLost, the Restore dialog, ipRestoreHtml, the IP Journal, versionCheck, migrate, newCharacter, Decision 227, Decision 331, CHQ28, CHQ85, CHQ86*
+     - **Decided:** `ipCost(ch, "restore", "sanCeiling", n)` sells up to what chrome takes and isn't bought back, at `ip.restore.sanCeilingPerPoint` a point. `spendIP` adds n to `progression.sanBought` and journals it, one commit. Maximum SAN reads `min(sanBought, what chrome takes)`, so removal keeps the points and a later install uses them. Current SAN stays where it was. The sheet doesn't check for Downtime; the dialog says it. `migrate()` keeps a whole number from 0 to 95.
+     - **Why:** 0470's *Buying Back Your Ceiling*; Ken's CHQ28. The IP restore is where the Journal and the price already live (227).
+     - **Rejected:**
+       - Deriving the points from the Journal: Admin and the session log write it, and a skill's `ipe` is stored beside its log line the same way.
+       - Refunding IP when a part comes out: the book refunds nothing (CHQ28).
+       - Filling current SAN: the book says it doesn't.
+       - Gating it to Downtime: the sheet doesn't know Downtime (CHQ85).
+     - **Replaces:** nothing. Extends 227 (a third restore) and 331 (the loss writer holds current SAN).
+     - **Revisit if:** the sheet learns Downtime; Ken prices points differently from current SAN.
+     - **Built:** app 0.104.0, game data 0.71, schema 0.44, PR #491, log entry.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data
@@ -6593,12 +6624,11 @@ line in `INDEX.md` §2.
 **Closed:** F1, F2, F14 and F17 (Decision 97) · F3 and F4 (Phase 1) · F10 (the
 CRB v4 content pass; its data flag was cleared in Batch 1) · F11 (Decision 113) ·
 F15 and F16 (slips fixed in the CRB) · F20–F22 (Decision 98) · F27 (Decision
-129) · F8 and F35 (Decision 150) · F13 (Decision 152) · F28, F29 and F33 (Ken, 2026-10-08: `0460` defines Suppression and Blast, and `0412` says Master of None raises no starting cap; the 2026-10-08 log) · F7 (Decisions 196 and 200: `0414` and `0413` write both archetypes' SFR) · F9 (Decision 217: the General Majors are the Professional's) · F18, F23 and F25 (Decision 219: Resistance halves first, AP on a spell pierces Natural Armor, grenades are Massive) · F24 and F36 (Decision 220: healing counts from 0 HP, and Dying at a Reset is the check plus a mark per ticking source) · F34 (Decision 222: a magazine taken out before it's empty is kept with its count) · F26, F30 and F31 (Decision 221: a shotgun takes neither the Scope nor the Angel Mod and its refusal says why, Anti-Materiel and Reach read as rules, the Razorwhip reaches 2m) · F38, F39 and F41 (Decision 215: Innate powers granted, Base Powers on the Bloodline's or Origin's, an Upyr holds both Built to Last powers) · F37 (Decision 296: rep stops at 0, and only Burned starts below it) · F19 (the book, 2026-12-03: `0300` and `0550` make the install cost Sanity: a part lowers Maximum SAN by its SAN cost, and IP or removing the part brings the ceiling back; nothing in the data was stubbed, and W90 builds it). F40 was never opened: Ken answered VQ22 (Decision 202). How each one closed is in the session log, and the notes that used to sit
+129) · F8 and F35 (Decision 150) · F13 (Decision 152) · F28, F29 and F33 (Ken, 2026-10-08: `0460` defines Suppression and Blast, and `0412` says Master of None raises no starting cap; the 2026-10-08 log) · F7 (Decisions 196 and 200: `0414` and `0413` write both archetypes' SFR) · F9 (Decision 217: the General Majors are the Professional's) · F18, F23 and F25 (Decision 219: Resistance halves first, AP on a spell pierces Natural Armor, grenades are Massive) · F24 and F36 (Decision 220: healing counts from 0 HP, and Dying at a Reset is the check plus a mark per ticking source) · F34 (Decision 222: a magazine taken out before it's empty is kept with its count) · F26, F30 and F31 (Decision 221: a shotgun takes neither the Scope nor the Angel Mod and its refusal says why, Anti-Materiel and Reach read as rules, the Razorwhip reaches 2m) · F38, F39 and F41 (Decision 215: Innate powers granted, Base Powers on the Bloodline's or Origin's, an Upyr holds both Built to Last powers) · F37 (Decision 296: rep stops at 0, and only Burned starts below it) · F5 (Decision 354, Ken CHQ80, 2026-12-19: Cyber-Prophetical is about Sanity only, chrome takes no Maximum SAN with it and it does nothing for TOL; the three of four the CRB v4 pass closed were never numbered) · F19 (the book, 2026-12-03: `0300` and `0550` make the install cost Sanity: a part lowers Maximum SAN by its SAN cost, and IP or removing the part brings the ceiling back; nothing in the data was stubbed, and W90 builds it). F40 was never opened: Ken answered VQ22 (Decision 202). How each one closed is in the session log, and the notes that used to sit
 here are in `log/archive.md`.
 
 | # | Item | Owner | Blocking? |
 |---|---|---|---|
-| F5 | Adv/Disadv audit flags — **three of four closed by the CRB v4 pass**. Remaining: Cyber-Prophetical (SAN vs TOL), which waits on F6 | Deighton | No |
 | F6 | Cyborg rewrite (NCI tiers, Set Bonuses, Kicker Dice, TOL pressure) — ships as `status: "tbd"` | Ken/D | No |
 | F12 | Minor Milestones pool sourced from REF (v3.5); WIP refers to an unwritten Advancement Section | Ken → docs | No |
 | F32 | **Arcanist Major Milestones.** 0411's Arcanist Powers and Growth & Milestones sections are empty; REF_CRB has Arcanist Majors (Aetheric Potency, for one). Bring them in, or wait for 0411? `growth` stays hidden until then (AQ4) | Ken | No |

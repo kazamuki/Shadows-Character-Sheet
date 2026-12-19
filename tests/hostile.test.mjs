@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.43");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.44");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.43");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.44");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2226,4 +2226,42 @@ test("CH4: a hostile spent comes out of migrate() safe (Decision 353)", () => {
   assert.equal(run([{ rid: "CY-SPRING01", ...base, singleUse: true, spent: true }])[0].spent, true);
   assert.equal("spent" in run([{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i", spent: true }])[0], false, "on the NCI");
   assert.equal("spent" in run([{ rid: "CY-CATALOG1", id: "some-catalog-part", spent: true }])[0], false, "on a catalog row");
+});
+
+// ── CH2b (Decisions 354, 355): the one stored field schema 0.44 adds, and the tick a category may carry ──
+const ch2bSan = v => { const c = hostileCharacter({ archetype: "professional" }); if (v === undefined) delete c.progression.sanBought; else c.progression.sanBought = v; return Engine.migrate(c); };
+
+test("CH2b: progression.sanBought comes out a whole number from 0 to 95 (Decision 355)", () => {
+  for (const [bad, want] of [[3, 3], ["4", 4], [" 5 ", 5], [2.7, 2], [-1, 0], [NaN, 0], [Infinity, 0], [true, 0], [false, 0], ["x", 0], ["-3", 0], ["1e2", 0], [{}, 0], [[], 0], [[7], 0], [null, 0], [1000, 95], [95, 95], [96, 95], ["9999", 95], [0, 0]])
+    assert.equal(ch2bSan(bad).progression.sanBought, want, JSON.stringify(bad));
+  assert.equal(ch2bSan(undefined).progression.sanBought, 0, "missing");
+  const once = ch2bSan(40), twice = Engine.migrate(JSON.parse(JSON.stringify(once)));
+  assert.equal(twice.progression.sanBought, 40, "migrating twice changes nothing");
+});
+
+test("CH2b: a restorative tick survives migrate() on a Frame only, and only as a strict true (Decision 354, CHQ81)", () => {
+  const run = (category, restorative, extra = {}) => { const c = hostileCharacter({ archetype: "professional" });
+    c.cyberware = [{ rid: "CY-FRAME001", custom: true, category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 },
+      { rid: "CY-PART0001", custom: true, category, name: "Part", location: "torso", frame: category === "mod" || category === "feature" ? "CY-FRAME001" : null, modSlots: 1, sanCost: 4, restorative, ...extra }];
+    return Engine.migrate(c).cyberware.find(r => r.rid === "CY-PART0001"); };
+  for (const cat of ["implant", "upgrade", "mod", "feature"]) assert.equal(run(cat, true).restorative, false, cat);
+  const frame = (restorative, extra) => { const c = hostileCharacter({ archetype: "professional" }); c.cyberware = [{ rid: "CY-FRAME001", custom: true, category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2, restorative, ...extra }]; return Engine.migrate(c).cyberware[0].restorative; };
+  assert.equal(frame(true), true);
+  for (const bad of ["yes", 1, "true", null, {}, [], 0, "false"]) assert.equal(frame(bad), false, JSON.stringify(bad));
+  // The NCI and a catalog row carry no tick at all.
+  const c = hostileCharacter({ archetype: "professional" });
+  c.cyberware = [{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i", restorative: true, sanCost: 9 }, { rid: "CY-CATALOG1", id: "some-part", restorative: true, sanCost: 9 }];
+  for (const r of Engine.migrate(c).cyberware) assert.equal("restorative" in r, false, r.rid);
+});
+
+test("CH2b: migrate() keeps the loss of a 0.43 file with chrome as stored, and a junk sanCost charges nothing (CHQ84)", () => {
+  const c = hostileCharacter({ archetype: "professional" });
+  c.meta.schemaVersion = "0.43";
+  c.cyberware = [{ rid: "CY-PART0001", custom: true, category: "implant", name: "Lace", location: "torso", sanCost: 3 }, { rid: "CY-PART0002", custom: true, category: "implant", name: "Junk", location: "head", sanCost: "lots" }];
+  c.trackers.san = { loss: 8 };
+  const m = Engine.migrate(c);
+  assert.equal(m.trackers.san.loss, 8, "the loss is never written by migrate");
+  assert.equal(Engine.chromeSan(m).take, 3);
+  c.trackers.san = { loss: "x" };
+  assert.doesNotThrow(() => Engine.chromeSan(Engine.migrate(c)));
 });

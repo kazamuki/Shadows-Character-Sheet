@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.70",
+    "gamedataVersion": "0.71",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1179,6 +1179,7 @@ window.SHADOWS_DATA = {
      ({ "type": "rule" }) is the table's, carries its own `ruleText`, and the engine skips it. `creationOnly` is read
      off the entry's own flag. Read by Engine.effectTagsFor. */
   "effectTags": {
+    "chromeSanFree": "No Maximum SAN lost to chrome",
     "skillPoints": "+{perRank} Skill Points per rank",
     "hpPerLevel": "+{perRank} max HP on every Health Level per rank",
     "naturalArmor": "+{perRank} Natural Armor per rank; Armor Piercing doesn't touch it, unless it's a spell",
@@ -1338,9 +1339,9 @@ window.SHADOWS_DATA = {
      milestone/advantage prerequisites, so do not rename existing ids.
      REVIEW (F5 - adv/disadv audit): the CRB v4 pass closed three of the four.
      Field Medic now names the catalog's "Medical"; Combat Paralysis' text is no
-     longer ambiguous; Poverty's Max Rank is ruled at 3. Only Cyber-Prophetical
-     (SAN/TOL) still carries "flagged":true, and it waits on the Biomech rewrite
-     (F6). Hemophiliac's "First Aid" reference (F16) was corrected to Medical in the
+     longer ambiguous; Poverty's Max Rank is ruled at 3. The last, Cyber-Prophetical
+     (SAN/TOL), closed with CH2b (Decision 354): it is about Sanity only, so its grant
+     is `chromeSanFree` and it does nothing for TOL. Hemophiliac's "First Aid" reference (F16) was corrected to Medical in the
      CRB and re-synced 2026-09-22. See SCHEMA.md section 5. */
   "advantages": [
     {
@@ -1476,11 +1477,8 @@ window.SHADOWS_DATA = {
       "cost": 10,
       "maxRank": 1,
       "description": "The body is hardware. This is the compatibility patch.\n\nSuffer no Sanity loss when you acquire cybernetics.",
-      "flagged": true,
-      "flagNote": "F5: open question for D - SAN vs TOL interaction (pending the Biomech rewrite, F6). CRB v4 text is unchanged from the flagged version.",
-      "playerNote": "How this works with SAN and TOL is still being written. Until it is, it's your GM's call, and IP doesn't buy it in play.",
       "grants": [
-        { "type": "rule", "ruleText": "No Sanity loss when you get cybernetics." }
+        { "type": "chromeSanFree" }
       ]
     },
     {
@@ -4386,7 +4384,7 @@ window.SHADOWS_DATA = {
     "perHour": 5,
     "advantageCost": { "timesPoints": 10 },
     "disadvantageBuyOff": { "timesPoints": 10 },
-    "restore": { "sanPerPoint": 5, "healthLevel": 25 },
+    "restore": { "sanPerPoint": 5, "sanCeilingPerPoint": 5, "healthLevel": 25 },
     "statIncreaseCost": {
       "perPoint": 10,
       "example": "REF 6 to 7 costs 60 IP; 9 to 10 costs 90 IP."
@@ -5137,13 +5135,14 @@ window.SHADOWS_DATA = {
      check, `breakerCap` the hard cap on the target. */
   "cyberwareRules": {
     "categories": [
-      { "id": "implant", "name": "Implant", "window": 1 },
-      { "id": "upgrade", "name": "Upgrade", "window": 1 },
-      { "id": "frame", "name": "Replacement (Frame)", "window": 2, "givesSlots": true },
+      { "id": "implant", "name": "Implant", "window": 1, "sanHint": "1, 2 or 3" },
+      { "id": "upgrade", "name": "Upgrade", "window": 1, "sanHint": "1, 2 or 3" },
+      { "id": "frame", "name": "Replacement (Frame)", "window": 2, "givesSlots": true, "sanHint": "Roll 1d4 or 1d6", "restorative": true },
       { "id": "mod", "name": "Mod", "window": 0, "inFrame": true },
       { "id": "feature", "name": "Feature", "window": 0, "inFrame": true }
     ],
     "nciWindow": 2,
+    "sanParts": { "chrome": "Chrome", "back": "Bought back" },
     "locations": [
       { "id": "head", "name": "Head" },
       { "id": "torso", "name": "Torso" },
