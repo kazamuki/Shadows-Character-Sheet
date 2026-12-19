@@ -5487,7 +5487,7 @@ const Engine = (() => {
     const on = list(src.on);
     let billed = list(src.billed);
     const uses = {};
-    if (isPlainObj(src.uses)) for (const k of Object.keys(src.uses)) if (per.has(k)) uses[k] = cyInt(src.uses[k], 1, 99);
+    if (isPlainObj(src.uses)) for (const k of Object.keys(src.uses)) if (per.has(k)){ const n = chromeUseCount(src.uses[k]); if (n) uses[k] = n; }
     if (billed.length || Object.keys(uses).length) billed = [...new Set([...billed, ...on])];
     return { on, billed, uses };
   }
@@ -5709,6 +5709,8 @@ const Engine = (() => {
   // is read from what is stored: open while `billed` and `uses` are both empty. The first switch-on or Use closes it by putting every
   // `on` part into `billed`, and a switch-off never takes a part out of `billed`. There is no flag for it.
   const CHROME_USES_MAX = 99;
+  // One reader for a stored use count, for the gate and the reader both: a number or a digit string, finite and at least 1, floored and capped; anything else (0, negatives, null, booleans, text) is dropped.
+  function chromeUseCount(v){ const n = typeof v==="number" ? v : typeof v==="string" && /^\d+$/.test(v.trim()) ? Number(v) : NaN; return Number.isFinite(n) && n>=1 ? Math.min(CHROME_USES_MAX, Math.floor(n)) : 0; }
   const chromeLocked = ch => isPlainObj(ch) && isPlainObj(ch.creation) && ch.creation.locked===true;
   // The powered parts that can run: a working NCI, and a part that draws Energy, isn't marked `dead` and isn't a catalog row.
   function chromeParts(ch){
@@ -5723,7 +5725,7 @@ const Engine = (() => {
     const sus = new Set(parts.filter(p=>p.draws==="sustained").map(p=>p.rid)), per = new Set(parts.filter(p=>p.draws==="use").map(p=>p.rid));
     const list = a => [...new Set((Array.isArray(a) ? a : []).filter(x=>typeof x==="string" && sus.has(x)))];
     const uses = {};
-    if (isPlainObj(t.uses)) for (const k of Object.keys(t.uses)) if (per.has(k)){ const n = Number(t.uses[k]); if (Number.isFinite(n) && n>=1) uses[k] = Math.min(CHROME_USES_MAX, Math.floor(n)); }
+    if (isPlainObj(t.uses)) for (const k of Object.keys(t.uses)) if (per.has(k)){ const n = chromeUseCount(t.uses[k]); if (n) uses[k] = n; }
     return { on:list(t.on), billed:list(t.billed), uses };
   }
   const chromeCost = p => p.integrating>0 ? p.energy*2 : p.energy;

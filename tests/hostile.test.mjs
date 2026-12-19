@@ -2120,6 +2120,15 @@ test("CH3: a hostile trackers.chrome comes out of migrate() safe (Decision 349)"
     same(Object.keys(out), ["on", "billed", "uses"], JSON.stringify(bad));
     same(out.on, []);
   }
+  // A use count is a number or a digit string of at least 1; 0, negatives, null, booleans and text are dropped, not turned into one use.
+  for (const junkUse of [0, -2, null, true, false, "abc", "", "0", "-3", [], {}, NaN]) {
+    const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows(); c.trackers.chrome = { on: [], billed: [], uses: { "CY-LAZCANN1": junkUse } };
+    same(Engine.migrate(c).trackers.chrome.uses, {}, "dropped: " + JSON.stringify(junkUse));
+  }
+  for (const [good, want] of [[2, 2], ["3", 3], [2.9, 2], [500, 99]]) {
+    const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows(); c.trackers.chrome = { uses: { "CY-LAZCANN1": good } };
+    same(Engine.migrate(c).trackers.chrome.uses, { "CY-LAZCANN1": want }, "kept: " + JSON.stringify(good));
+  }
   const stranger = hostileCharacter({ archetype: "professional" }); stranger.cyberware = rows(); stranger.trackers.chrome = { on: ["CY-OTHER001"], billed: ["CY-OTHER001"], uses: { "CY-OTHER001": 3 } };
   same(Engine.migrate(stranger).trackers.chrome, { on: [], billed: [], uses: {} }, "a part of another character's is dropped");
   const none = hostileCharacter({ archetype: "professional" }); none.cyberware = rows().slice(1); none.trackers.chrome = JSON.parse(JSON.stringify(junk));
