@@ -6,7 +6,7 @@ twice, or never*; *The demo's model creeping back*), and Ken's CHQ16, CHQ17, CHQ
 W90's running half: switching powered chrome on, the round's bill, Overdraw, Integration counting down, and what a part
 gives. Failure (past zero, Aux, System Failure, EMS) is CH4's.
 
-**Status:** **Not yet approved.** Drafted 2026-12-18 by Claude (Opus), CH2a's reviewer, from `main` with PR #485 merged.
+**Status:** **Approved by Ken 2026-12-18**, in the conductor session ("Approve with these", recorded on PR #486: issuecomment-7859326445; CHQ56 and CHQ67 as his answers in §4, the rest Default). Drafted 2026-12-18 by Claude (Opus), CH2a's reviewer, from `main` with PR #485 merged.
 Ken answered its questions (§4, CHQ55–CHQ67) on 2026-12-18, in PR #486's thread: CHQ55 and CHQ57–CHQ66 at their
 defaults, CHQ56 and CHQ67 changed. The order is revised to match.
 **Branch:** the builder's own, cut from `main`.
