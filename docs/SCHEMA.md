@@ -6527,7 +6527,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A Chrome section on Main: a new pattern beside SFR's card (CHQ43).
      - **Replaces:** nothing. Extends 225 and 266 (Turn Reset bills chrome), 214 (the card joins the count), 291 (three words) and 347 (Integration counts down).
      - **Revisit if:** CH4's Aux changes what capacity is, or W128 lets the sheet know an encounter.
-     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #PRNUM, log 2026-12-18.
+     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
 
 350. **A part's bonus is a grant: a stat bonus lifts the played stat as a form does, a Skill bonus joins the check, and a powered part's counts only while it's on.**
      *2026-12-18 · Ken + Claude · Touches: cyberware[].grants, chromeGrants, statTable, baseStatTable, traitRows, skillLine checkBonus, health, derived, requirements, Focus caps, statMod past 10, Loadout's part dialog, the stat cell, print Stats, Decision 98, Decision 195, Decision 248, CHQ10, CHQ22, CHQ60–CHQ62*
@@ -6539,7 +6539,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A powered part's bonus while it's off.
      - **Replaces:** Decision 248 in part (LQ6 rejected typed modifiers on a custom row: a custom part now carries them, CHQ10; written-in gear still doesn't). Extends 195.
      - **Revisit if:** CH6's catalog needs another grant type.
-     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #PRNUM, log 2026-12-18.
+     - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
 
 ## 5. Open Flags
 
