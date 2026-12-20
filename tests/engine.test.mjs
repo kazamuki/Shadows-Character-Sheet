@@ -18675,5 +18675,7 @@ test("CH5: the one-writer guard: marks and trauma are written in one place, and 
     const ui = readFileSync(join(ROOT, `src/ui/${f}.js`), "utf8");
     assert.doesNotMatch(ui, /\.(rejected|postOp|trauma)\s*=[^=]/, `${f}.js writes a mark`);
     assert.doesNotMatch(ui, /\.trackers\.chrome\s*=[^=]/, `${f}.js replaces trackers.chrome`);
+    // The whole-row form (review): a UI file that replaced a row, or the list, could carry a mark past cyRow's writers.
+    assert.doesNotMatch(ui, /\.cyberware\s*(?:\[[^\]]*\]\s*)?=[^=]/, `${f}.js replaces a cyberware row`);
   }
 });
