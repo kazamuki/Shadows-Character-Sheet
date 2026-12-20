@@ -18641,6 +18641,11 @@ test("CH5 10: an edit keeps the marks; turning chopshop off drops postOp", () =>
   ch2a.ok(Engine.editCyberware(t, clinic, { shop: { name: "Rip", chopshop: true, discount: 20 } }));
   assert.equal("postOp" in ch5.row(t, clinic), false);
   assert.equal(ch5.trauma(t), undefined);
+  // Review: an edit never un-fries a part (Decisions 353, 356).
+  const f = ch5.make(), blade = ch5.clinic(f, { singleUse: true });
+  ch5.row(f, blade).spent = true;
+  ch2a.ok(Engine.editCyberware(f, blade, { notes: "x" }));
+  assert.equal(ch5.row(f, blade).spent, true);
 });
 
 test("CH5 11: removing a part takes its marks and leaves the trauma", () => {
@@ -18648,6 +18653,12 @@ test("CH5 11: removing a part takes its marks and leaves the trauma", () => {
   ch2a.ok(Engine.removeCyberware(ch, chop));
   assert.equal(ch.cyberware.some(r => r.rid === chop), false);
   same(ch5.trauma(ch), ["chopshop"]);
+  // Review: the trauma stood until the log; a session logged with no chrome left clears it, so a later install starts clean.
+  ch.cyberware = [];
+  Engine.logSession(ch, { title: "t", hours: 1 });
+  assert.equal(ch5.trauma(ch), undefined);
+  ch5.clinic(ch, { energy: 0 });
+  assert.equal(ch5.trauma(ch), undefined);
 });
 
 test("CH5: every new reader and writer is total", () => {

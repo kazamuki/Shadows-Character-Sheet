@@ -5827,6 +5827,7 @@ const Engine = (() => {
       c.row.rid = old.rid;
       c.row.integrating = old.integrating; c.row.issued = false;
       if (old.rejected===true) c.row.rejected = true;   // Decision 356: Maintenance and the Downtime question set these, never an edit
+      if (old.spent===true) c.row.spent = true;         // Fried stays Fried through an edit (Decisions 353, 356)
       if (old.postOp===true) c.row.postOp = true;       // cyRow drops it again if the edit took chopshop off
       if (old.category==="nci"){
         if (c.row.class!==old.class){ c.row.integrating = cyIntegration(c.row, false); }
@@ -6212,7 +6213,11 @@ const Engine = (() => {
   function chromeDowntime(ch, answer){
     const out = { maintained:null, held:false, rejected:[], kept:false, integrated:[] };
     const rows = cyRows(ch).filter(r=>r.custom===true);
-    if (!rows.length) return out;
+    if (!rows.length){
+      // No chrome left: the trauma went with it (Decision 356). It stood until this log, so a later install starts clean.
+      if (isPlainObj(ch.trackers) && chromeExtrasOf(ch).trauma) chromeSet(ch, { trauma:[] });
+      return out;
+    }
     const trauma = isPlainObj(ch.trackers) ? chromeExtrasOf(ch).trauma : null;
     if (chromeUpkeepFreeName(ch)){
       if (trauma) chromeSet(ch, { trauma:[] });
