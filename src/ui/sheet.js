@@ -3461,8 +3461,8 @@ function openMaintenanceDialog(){
         const passed = b.dataset.cyMaintgo==="pass", dry = Engine.maintainCyberware(clone(S.ch), { passed });
         if (!dry.ok){ const why = body.querySelector("[data-cywhy-in]"); why.textContent = dry.why; why.hidden = false; return; }
         const integ = cyIntegratingRids(S.ch);
-        const tails = [[integ, "integrate a session sooner"], [dry.cleared, "no longer Rejected"], [dry.restored, "no longer Fried"]]
-          .map(([rids, said])=>{ const n = andList(cyPartNames(S.ch, rids)); return n ? `${n} ${said}` : ""; }).filter(Boolean);
+        const tails = [[integ, ["integrates a session sooner", "integrate a session sooner"]], [dry.cleared, ["no longer Rejected", "no longer Rejected"]], [dry.restored, ["no longer Fried", "no longer Fried"]]]
+          .map(([rids, said])=>{ const names = cyPartNames(S.ch, rids); return names.length ? `${andList(names)} ${names.length===1 ? said[0] : said[1]}` : ""; }).filter(Boolean);
         const head = passed ? "Maintenance passed" : `Maintenance failed${dry.cost!=null ? ` (twice as long, or parts for ${crText(dry.cost)})` : ""}`;
         closeModal();
         commit("cyberware", head + (tails.length ? `: ${tails.join("; ")}` : ""), ()=>{ Engine.maintainCyberware(S.ch, { passed }); });
