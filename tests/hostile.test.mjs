@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.46");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.47");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.46");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.47");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2294,7 +2294,7 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.46");
+  assert.equal(a.meta.schemaVersion, "0.47");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
@@ -2332,4 +2332,21 @@ test("CH6: a hostile Body Shop row comes out of migrate() as an id and choices, 
   assert.deepEqual(app.errors, []);
   const main = openSheet(m, "main");
   assert.deepEqual(main.errors, []);
+});
+
+test("EN1 10: hostile trackers.encounter comes out null or in range (Decision 359)", () => {
+  const make = (enc, locked = true) => {
+    const ch = Engine.newCharacter(); ch.creation.locked = locked;
+    ch.audit = [1, 2, 3, 4].map(seq => ({ seq, date: "2026-01-01T00:00:00.000Z", kind: "edit", label: "x", patch: [] }));
+    ch.trackers.encounter = enc; return JSON.parse(JSON.stringify(Engine.migrate(ch).trackers.encounter));
+  };
+  assert.deepEqual(make("x"), null);
+  assert.deepEqual(make([]), null);
+  assert.deepEqual(make({ round: -5 }), { round: 1, from: 4 });
+  assert.deepEqual(make({ round: 1e9, from: "7" }), { round: 999, from: 4 });
+  assert.deepEqual(make({ round: 2.7, from: 999999, junk: 1 }), { round: 2, from: 4 });
+  assert.deepEqual(make({ round: 2, from: 2 }), { round: 2, from: 2 });
+  assert.deepEqual(make({ round: 2, from: 0 }), { round: 2, from: 4 });
+  assert.deepEqual(make({ round: 3, from: 2 }, false), null);
+  assert.deepEqual(make({ round: "x" }, false), null);
 });
