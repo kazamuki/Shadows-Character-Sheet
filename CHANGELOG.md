@@ -24,7 +24,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.104.0
+## [Unreleased] — app 0.105.0
 
 - **Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on.
 - **Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words.
@@ -37,6 +37,9 @@ own in the footer.
 - **Chrome costs Sanity.** Each part you install lowers your Maximum SAN by its SAN cost, and your NCI by its class's. Your current SAN stays put unless it's now over the top. A restorative Frame costs half. Take a part out and the ceiling comes back.
 - **Buy your ceiling back.** Restore on Progression buys back Maximum SAN that chrome took, 5 IP a point.
 - **Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play.
+- **Look after your chrome.** Loadout's Maintenance shows the Cybernetics check's Difficulty and what changes it. Pass or fail, it clears Rejection, brings Fried parts back and takes a session off Integration.
+- **Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.
+- **Cyber Psion** skips both: its chrome needs no Maintenance.
 
 ## v0.99.0 — 2026-12-13
 

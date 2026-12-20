@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.104.0",
+    "version": "0.105.0",
     "date": null,
     "intro": [],
     "items": [
@@ -16,7 +16,10 @@ window.SHADOWS_CHANGELOG = [
       "**Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's Vocab, in the book's words.",
       "**Chrome costs Sanity.** Each part you install lowers your Maximum SAN by its SAN cost, and your NCI by its class's. Your current SAN stays put unless it's now over the top. A restorative Frame costs half. Take a part out and the ceiling comes back.",
       "**Buy your ceiling back.** Restore on Progression buys back Maximum SAN that chrome took, 5 IP a point.",
-      "**Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play."
+      "**Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play.",
+      "**Look after your chrome.** Loadout's Maintenance shows the Cybernetics check's Difficulty and what changes it. Pass or fail, it clears Rejection, brings Fried parts back and takes a session off Integration.",
+      "**Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.",
+      "**Cyber Psion** skips both: its chrome needs no Maintenance."
     ]
   },
   {
