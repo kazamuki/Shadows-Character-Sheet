@@ -590,7 +590,7 @@ function renderShMain(){
       + (held.held.length ? `<br>${esc(holdingSentence(held))}` : ""), null, "", "pain");
   h += vitalVerbsHtml(ch);     // W42: its own row, straight under Health and Pain
   h += cond(`san ${san.band?"danger":""}`,"Sanity","sanity",
-    `${countHtml("san", san.current)}<small>/${san.max}%</small>`, sanBandHtml(ch, san, {links:false}), pct(san.current,san.max), "", "san");
+    `${countHtml("san", san.current)}<small>/${san.max}%</small>`, sanBandHtml(ch, san, {card:true}), pct(san.current,san.max), "", "san");
   h += cond(`luck ${luck.current===0?"danger":""}`,"Luck","luck",
     `${countHtml("luck", luck.current)}<small>/${luck.max}</small>`, "", pct(luck.current,luck.max), "", "luck");
   const hasSfr = sf && sf.value!=null, crk = Engine.crankState(ch);
@@ -1825,12 +1825,13 @@ const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.curre
     <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>Lose 1</button>${
     floored ? `<span class="sub" id="san-floor" data-sanfloor>${esc((D.sanityRules||{}).floorText||"")}</span>` : ""}`; };
 // The band that applies (0540, "Where your Head Sits"): its effect while you are in it, and Minor Insanity named, never held.
-// `links:false` inside a button (Main's Sanity card): a term is a button, and a button in a button splits the card in two.
-function sanBandHtml(ch, san, {links=true}={}){
+// `card` is Main's Sanity card. The card is a button and a term is a button, and a button in a button splits the card in two,
+// so the card gets the band as plain text. It also leaves out Minor Insanity's paragraph (Ken, 2026-12-19), which the popover and Trackers keep.
+function sanBandHtml(ch, san, {card=false}={}){
   const b=san.band; if (!b) return "";
   const R=D.sanityRules||{};
-  return `<span class="sub sanband${landedCls("sanband")}" data-sanband>${links ? termsHtml(b.text) : esc(b.text)}${
-    b.minorInsanity ? ` ${esc(R.minorInsanityText||"")}` : ""}</span>`; }
+  return `<span class="sub sanband${landedCls("sanband")}" data-sanband>${card ? esc(b.text) : termsHtml(b.text)}${
+    b.minorInsanity && !card ? ` ${esc(R.minorInsanityText||"")}` : ""}</span>`; }
 const luckControlsHtml = luck => luck.spendActions.map(sa=>`<button class="btn sm" data-luckspend="${sa.cost}" ${luck.current<sa.cost?"disabled":""} title="${esc(sa.effect)}">${esc(sa.action)} (−${sa.cost})</button>`).join("") +
     `<button class="btn sm" data-luckregain="1" ${luck.spent<=0?"disabled":""}>Regain (+1)</button>`;
 const creditControlsHtml = () => `<input type="number" data-cramt placeholder="amount" aria-label="credit amount">
