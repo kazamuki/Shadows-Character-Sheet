@@ -1,0 +1,94 @@
+Name	Location	Category	Cost (Ç)	Energy	Mod Slots	SAN Cost	Effect
+Cyber Oculus	Head	Replacement (Frame)	2700	0	2	1d6	Eye replacement. Provides 2 Mod Slots.
+Hyper Sonix	Head	Replacement (Frame)	3800	0	2	1d6	Inner-ear replacement. Provides 2 Mod Slots.
+Flash Breaker	Head	Feature	2800	0	1	1	Ignore Daze/Blindness from visual sources.
+High-Rez / Upscaler	Head	Feature	1250	0	1	1	+3 Visual Awareness at 50 m (List).
+HUD / Marquee	Head	Feature	550	0	1	2	+2 Cybernetics (self); shows LINK and system data.
+Infrared / UV	Head	Mod	1200	1	1	2	+2 Visual Awareness in the dark while active.
+Navigation	Head	Feature	900	0	1	1	+2 Survival and Tracking (Cybertech).
+Snapshot	Head	Feature	400	0	1	1	Take and download photos.
+Targeting Reticle / Weapon Link	Head	Feature	2000	1	1	2	+2 Aimed, +1 Burst while linked to a weapon.
+Telescopics	Head	Mod	1800	1	1	2	+5 Visual Awareness, up to 10x zoom (List).
+Thermal	Head	Mod	1500	1	1	2	+2 Visual Awareness in smoke/fog/dark (Cybertech).
+Video Comms / Recording	Head	Feature	975	1	1	2	Video calls; record video (MiCam values used).
+Audio Trace	Head	Feature	1200	0	1	1	+2 Tracking vs audio sources.
+High-Def / Hyper-Range Audio	Head	Mod	920	1	1	1	+3 Audio Awareness, range 100 m.
+Isolator	Head	Feature	800	0	1	1	+2 Audio Awareness.
+Radio Transceiver	Head	Mod	450	0	1	2	Radio comms, 1 mile.
+Thunder Plugs / SoniCap	Head	Feature	1300	0	1	1	Ignore Daze/Stun from audio sources.
+U-Commlink	Head	Feature	550	0	1	2	Audio/text/video calls, encrypted (List 'CommLink').
+Voice Stress Analyzer	Head	Feature	1400	0	1	1	+3 Intuition to detect lies (List).
+Ad Hoc Override	Head	Feature	2500	0	3	2	Hijack 3, 10-15 m wireless.
+Data Spike	Limbs (Arm)	Mod	3800	0	1	2	+3 Interface on a terminal or device you touch. No Hijack.
+Geo-Tracker	Head	Implant	950	0	0	2	Track self and allies; IFF.
+Medical Diagnostic Tool	Head	Feature	2200	0	1	2	+2 Medical (others), +3 (self).
+Signal Sourcing	Head	Feature	1000	0	1	2	+5 Tracking (signals only).
+SMART Link	Head	Implant	3000	1	0	2	Smartgun link (named in chapter only).
+STEM Port	Head	Implant	3400	0	0	3	Full-immersion LINK jack.
+Threat Assessment	Head	Feature	3500	1	1	2	+2 Combat Sense; spots concealed weapons.
+Visual Overlay	Head	Feature	800	0	1	2	AR view of signals and wireless data.
+Bioceramic Dermal Plating	Torso	Upgrade	8800	0	0	2	+1 Natural Armor.
+Bug Catcher	Torso	Implant	850	0	0	1	Detect active bugs within 10 m (List 'Bug Detection').
+Chem Dock	Torso	Implant	5600	0	0	1	Holds 4 chem cartridges.
+Internal Compartment	Torso	Mod	150	0	1	2	Sealed pocket in a limb Frame.
+Mag Holster	Torso	Mod	500	0	1	2	Magnetic weapon holster.
+Snap Holster	Torso	Mod	95	0	1	1	Draw weapon as a Free Action.
+NanoFactory	Torso	Implant	11600	3	0	1	Regen +5 HP/round while active (up to 20 rounds); 10 min recovery per round used.
+Nano Surgical Factory	Torso	Implant	2750	0	0	1	Heal 1 HL, Regen 5 HP/round for 3 rounds; 4 doses.
+Pain Inhibitor	Torso	Implant	4500	2	0	2	Ignore 2 Pain Levels while active.
+Power Gills	Torso	Upgrade	6000	0	0	3	Breathe underwater.
+Proxy Jammer	Torso	Mod	2800	2	0	1	Jam signals 20 m (List) / 10 m and -5 ACC guided weapons (Cybertech).
+Pulse Shielding	Torso	Mod	6700	0	0	1	+30% vs EMP (List) / +5% System Failure, +10% vs EMP (Cybertech).
+U-Dock	Torso	Mod	2000	0	1	2	Dock a U-Comm into a limb.
+Weapon Mount	Torso	Mod	700	0	0	2	Shoulder/back mount for heavy weapons.
+DeTox Bioscrubbers	Torso	Upgrade	9500	0	0	2	Immune to natural toxins (List) / +3 auto Hits vs toxins (Cybertech).
+Arm / Hand Replacement	Limbs	Replacement (Frame)	12000	0	4	1d6	Provides 4 Mod Slots.
+Hand Replacement	Limbs	Replacement (Frame)	4200	0	2	1d6	Provides 2 Mod Slots.
+Leg / Foot Replacement	Limbs	Replacement (Frame)	16500	0	5	1d6	Provides 5 Mod Slots.
+Foot Replacement	Limbs	Replacement (Frame)	4000	0	2	1d6	Provides 2 Mod Slots.
+Cyber Torch	Limbs (Arm)	Mod	800	1	1	2	Cut 1 ft of 1-inch metal per round.
+Grapple Lock	Limbs (Arm)	Mod	640	0	1	2	100 m cable, 1,500 lb; +1 ACC aimed (Cybertech).
+Hand Saw	Limbs (Arm)	Mod	700	1	1	2	Powered saw, 4 inches.
+Holo Emitters	Limbs (Arm)	Mod	800	1	1	2	1 m hologram.
+Jolt-Fist	Limbs (Arm)	Mod	1150	2	1	2	+3 HTH damage, Stun (List) / +1 ACC, 5 + BOD Electric, Capacitive (Cybertech).
+Knuckle Studs	Limbs (Arm)	Mod	200	0	1	2	+3 HTH damage.
+Micro Missile Pod	Limbs (Arm)	Mod	4500	3	1	2	10 per missile, +2 ACC on Single, S/B (burst of 3 = one shot), 6 per pod. 3 Energy per shot or burst.
+MonoWhip	Limbs (Arm)	Mod	2200	2	1	2	BOD+8 Energy damage, AP, grapples, Reach 2 m. 2 Energy per strike.
+Nimbus Laz Cannon	Limbs (Arm)	Mod	8900	3	1	2	9 Energy damage, ACC +2, S/B, No Recoil (ACC applies to bursts), 50 m. 3 Energy per shot or burst.
+Omni-Joint	Limbs (Arm)	Mod	2500	0	1	2	Joints bend any direction (Cybertech).
+Omni-Tool / Unitools	Limbs (Arm)	Mod	1600	1	1	2	+4 Basic Tech (List) / +3 with power tools (Cybertech).
+Plasma Ejector	Limbs (Arm)	Mod	10150	5	1	3	12 Energy damage, Burning, ACC +1, S/B (burst = one 3-round packet), 50 m. 5 Energy per shot or burst.
+Polymorphic Grips	Limbs (Arm)	Mod	4400	0	1	3	Adhere to surfaces; can't be disarmed. Also Soles.
+PopShot Attachment	Limbs (Arm)	Mod	2800	0	1	3	9 damage, ACC +1, S/B, 40 m, 6 shells.
+Power Grips	Limbs (Arm)	Mod	1100	1	1	2	1,000 lb grip.
+Punch Spike	Limbs (Arm)	Mod	1800	0	1	2	BOD+5 damage, AP.
+Stunner	Limbs (Arm)	Mod	850	2	1	2	On hit: BOD TN 9 TH 2 or Dazed 1d4 rounds.
+Talons	Limbs (Arm)	Mod	2300	0	1	2	BOD+5 Blade, AP, +1 ACC.
+Thrusters	Limbs (Arm)	Mod	3500	1	1	2	+4 HTH damage, +2 Acrobatics air (List).
+Touch Analysis Scanner	Limbs (Arm)	Mod	4000	1	1	2	+4 Tech/Engineer on scanned object.
+TriClaws	Limbs (Arm)	Mod	8200	0	1	2	+6 + BOD HTH damage, AP.
+Wrist Rockets	Limbs (Arm)	Mod	2600	3	1	2	10 dmg, 2 m radius, RoF 1-5, 60 m, 5 rockets (List).
+Ankle / Heel Spikes	Limbs (Leg)	Mod	700	0	1	2	BOD+3 damage, AP.
+JumpJet Suite	Limbs (Leg)	Mod	3800	2	1	2	+30 m jump, +5 Acrobatics air.
+Knee Spikes	Limbs (Leg)	Mod	1200	0	1	2	BOD+5 damage, AP.
+Roadrunners / Speed Booster	Limbs (Leg)	Mod	5500	3	1	2	Sprint 30 mph (both legs).
+Tremor Sensors	Limbs (Leg)	Implant	1200	0	1	2	Detect ground movement 100 m.
+Bone Lattice	Full System	Upgrade	13100	0	0	2	Ignore limb loss from Massive Damage.
+Cloaking	Full System	Upgrade	9000	2	0	2	Hides cyber/energy signature; 20% sensor detection.
+Counter Strike Suite	Full System	Upgrade	12000	3	0	3	+6 ACC vs incoming missiles/explosives.
+EM-Shield	Full System	Upgrade	14000	1	0	2	Absorbs 6 Kinetic and 3 Energy damage per 1 Energy spent.
+EMD Module	Full System	Implant	7500	0	0	2	+1 auto Hit on Death saves below 0 HP.
+Exo-Reinforcement	Full System	Mod	3200	0	0	2	+2 armor to cyber limbs (max +6).
+FlexSteel Skin	Full System	Upgrade	7500	0	0	2	+1 Natural Armor per install, max 3.
+Genesis NanoMesh	Full System	Upgrade	15000	0	0	2	+1 Natural Armor, 3x healing.
+Grounding Net	Full System	Upgrade	6500	0	0	2	Ignore electric damage and stun.
+Gyro Stabilizers	Full System	Upgrade	8700	0	0	1	Take 8 Acrobatics; +2 auto Hits REF vs balance.
+Muscle Fiber Reinforcement	Full System	Upgrade	18100	0	0	3	+3 BOD, +1 auto Hit BOD Essence.
+Optic Camouflage	Full System	Upgrade	15000	3	0	3	+4 Stealth to stay visually hidden.
+Power Feedback	Full System	Implant	6000	2	0	2	+2 Firewall; a held defense forces System Failure on the hijacker.
+Quicksilver Skin	Full System	Upgrade	8000	0	0	2	+3 Natural Armor for 5 minutes.
+Snap Reflexes	Full System	Upgrade	20700	0	0	2	+3 REF, +1 auto Hit REF Essence.
+Structural Integrity Reinforcement	Full System	Mod	1000	0	0	2	+3 armor to replacements.
+Cyber Light	Head	Mod	275	1	1	2	750-lumen light; +1 Visual Awareness in dark.
+Night Vision	Head	Mod	600	1	1	2	Ignore natural darkness.
+Spectral Vision	Head	Mod	4300	2	1	2	Thermal + IR + UV; +1 Visual Awareness.

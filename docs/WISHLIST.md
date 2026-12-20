@@ -125,6 +125,41 @@ print renderer for a skill row; the line is `Engine.maneuverChecks`, so print on
 
 Main's vitals grid has five tracks at 768 and eight of 142px at 1280, so seven cards leave three empty cells at 768 and one at 1280. At 768 it reads as a tablet layout, not a break. Filling the row (for example `auto-fill` to `auto-fit` with a maximum) would widen the cards and change their heights. *To respect:* Decision 140 (the header) and E3's balance at 1280×860 (measured in the plan's E3 order), so measure Main's Combat top and the fight's bottom before and after, and bring it back to Ken as E3's question.
 
+**W196 — Count the shots a chrome weapon has fired.** *Claude, from CH6's order (CHQ108), 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a chrome weapon keeps no round count, and the book prints no magazine for the arm cannons. If the team wants one, it is a stored count per part, read by the Chrome panel.
+
+**W197 — Mule 7's Capacitor Bank.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+A catalog part whose effect is a change to the Energy a body carries. The catalog gives it as Effect text; an engine rule would make it a number the Chrome card reads.
+
+**W198 — A per-Skill cap on cyberware bonuses (+4).** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+The book caps the cyberware bonus to one Skill. Chrome's checkMod grants add without a cap. A cap is a rule the sheet would apply to `chromeGrants`.
+
+**W199 — Trauma Shunt.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+A part that changes what makes Rejection due (Decision 356). The catalog lists it with its Effect text; an engine rule would make `chromeTrauma` read it.
+
+**W200 — Bloom's extra attack.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+A part that gives an extra attack in a round. Main's weapon lines show the part's attack (Decision 358); the extra action is a rule the sheet doesn't model.
+
+**W201 — Hillcrest's 0-Energy part with no NCI.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+A powered part that runs with no NCI. `catalogFits` refuses a powered part without one (Decision 347); a part that draws nothing would need its own case.
+
+**W202 — A `sided` key on a catalog part: a pair of eyes or ears gets left and right.** *Ken, on CH6's review (PR #495), 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** none yet
+
+Two Cyber Oculi (or two Hyper Sonix) read the same today: a head Frame has no side. A `sided` key on the part would ask left or right at install, as an arm's Frame does.
+
 **W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
 **Plan:** none yet
 
@@ -378,7 +413,7 @@ buy doesn't change under it). Lands with the Cyborg's retirement, which needs
 its own numbered decision.
 
 **W90 — Cybernetics.** *Ken, from Brogan; rewritten 2026-10-22 with Deighton's system · 🔎 · Rule or shape · raised 2026-10-10 · needs its own plan; Deighton for the questions below*\
-**Plan:** [cybernetics](plans/cybernetics.md), approved 2026-12-18; CH2a's order, chrome on the body, is [`plans/cybernetics/CH2a-chrome-on-the-body.md`](plans/cybernetics/CH2a-chrome-on-the-body.md) (approved and built, app 0.101.0); CH3's, running chrome, is [`plans/cybernetics/CH3-running-chrome.md`](plans/cybernetics/CH3-running-chrome.md) (approved and built, app 0.102.0); CH4's, when chrome fails, is [`plans/cybernetics/CH4-when-chrome-fails.md`](plans/cybernetics/CH4-when-chrome-fails.md) (approved and built, app 0.103.0); CH2b's, chrome costs Sanity, is [`plans/cybernetics/CH2b-chrome-costs-sanity.md`](plans/cybernetics/CH2b-chrome-costs-sanity.md) (approved and built, app 0.104.0); CH5's, Maintenance and Rejection, is [`plans/cybernetics/CH5-maintenance-and-rejection.md`](plans/cybernetics/CH5-maintenance-and-rejection.md) (approved and built, app 0.105.0); CH6's, the Body Shop as data, is [`plans/cybernetics/CH6-the-body-shop.md`](plans/cybernetics/CH6-the-body-shop.md) (drafted, not yet approved): 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
+**Plan:** [cybernetics](plans/cybernetics.md), approved 2026-12-18; CH2a's order, chrome on the body, is [`plans/cybernetics/CH2a-chrome-on-the-body.md`](plans/cybernetics/CH2a-chrome-on-the-body.md) (approved and built, app 0.101.0); CH6's, the Body Shop as data, is [`plans/cybernetics/CH6-the-body-shop.md`](plans/cybernetics/CH6-the-body-shop.md) (built, app 0.106.0); CH3's, running chrome, is [`plans/cybernetics/CH3-running-chrome.md`](plans/cybernetics/CH3-running-chrome.md) (approved and built, app 0.102.0); CH4's, when chrome fails, is [`plans/cybernetics/CH4-when-chrome-fails.md`](plans/cybernetics/CH4-when-chrome-fails.md) (approved and built, app 0.103.0); CH2b's, chrome costs Sanity, is [`plans/cybernetics/CH2b-chrome-costs-sanity.md`](plans/cybernetics/CH2b-chrome-costs-sanity.md) (approved and built, app 0.104.0); CH5's, Maintenance and Rejection, is [`plans/cybernetics/CH5-maintenance-and-rejection.md`](plans/cybernetics/CH5-maintenance-and-rejection.md) (approved and built, app 0.105.0); CH6's, the Body Shop as data, is [`plans/cybernetics/CH6-the-body-shop.md`](plans/cybernetics/CH6-the-body-shop.md) (drafted, not yet approved): 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
 *Natural weapons (L4, Decision 290):* cyberware on the hands is a natural weapon by the 2026-11-12 ruling, so it joins the natural group through a data `kind`, and a worn melee bonus already reaches it. The tri-claws' ladder is +3 / +6 / +8 (the +12 → +8 change), and stacking adds to BOD once.
 
 Playtesters want chrome, and as of 2026-10-22 there is something to build from. The Cyborg archetype was
@@ -1155,7 +1190,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W196.** Everything above is open. What was built is in
+- **Next free number: W203.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

@@ -1002,6 +1002,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .cy-fs{border:1px solid var(--frame); border-radius:5px; margin:0 0 14px; padding:8px 12px}
 .cy-fs legend{font-family:var(--mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:0 4px}
 .cy-dlg input[type=text], .cy-dlg select, .cy-dlg textarea{max-width:100%}
+.cy-dlg [hidden]{display:none}   /* label.field and label.check set display, which beats the UA rule for [hidden]: the discount and the Restorative tick stayed drawn */
 .cy-give{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px}
 .cy-give input[type=text]{width:3.2rem}
 .cy-gives{color:var(--violet-text)}

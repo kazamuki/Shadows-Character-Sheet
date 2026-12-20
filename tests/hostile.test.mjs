@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.45");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.46");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.45");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.46");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2225,7 +2225,10 @@ test("CH4: a hostile spent comes out of migrate() safe (Decision 353)", () => {
   assert.equal("spent" in run([{ rid: "CY-SPRING01", ...base, spent: true }])[0], false, "on a part that isn't single-use");
   assert.equal(run([{ rid: "CY-SPRING01", ...base, singleUse: true, spent: true }])[0].spent, true);
   assert.equal("spent" in run([{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i", spent: true }])[0], false, "on the NCI");
-  assert.equal("spent" in run([{ rid: "CY-CATALOG1", id: "some-catalog-part", spent: true }])[0], false, "on a catalog row");
+  // A catalog row is the part's id and its choices (Decision 357): a part the data doesn't hold keeps a strict true, a known one that can't be spent drops it.
+  assert.equal("spent" in run([{ rid: "CY-CATALOG1", id: "jolt-fist", spent: true }])[0], false, "on a catalog part that isn't single-use");
+  assert.equal(run([{ rid: "CY-CATALOG2", id: "some-catalog-part", spent: true }])[0].spent, true, "on an id the data doesn't hold");
+  assert.equal("spent" in run([{ rid: "CY-CATALOG2", id: "some-catalog-part", spent: "yes" }])[0], false);
 });
 
 // ── CH2b (Decisions 354, 355): the one stored field schema 0.44 adds, and the tick a category may carry ──
@@ -2250,8 +2253,8 @@ test("CH2b: a restorative tick survives migrate() on a Frame only, and only as a
   for (const bad of ["yes", 1, "true", null, {}, [], 0, "false"]) assert.equal(frame(bad), false, JSON.stringify(bad));
   // The NCI and a catalog row carry no tick at all.
   const c = hostileCharacter({ archetype: "professional" });
-  c.cyberware = [{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i", restorative: true, sanCost: 9 }, { rid: "CY-CATALOG1", id: "some-part", restorative: true, sanCost: 9 }];
-  for (const r of Engine.migrate(c).cyberware) assert.equal("restorative" in r, false, r.rid);
+  c.cyberware = [{ rid: "CY-NNNNNNNN", custom: true, category: "nci", class: "class-i", restorative: true, sanCost: 9 }, { rid: "CY-CATALOG1", id: "jolt-fist", restorative: true, sanCost: 9 }];
+  for (const r of Engine.migrate(c).cyberware) assert.equal("restorative" in r, false, r.rid);   // a catalog row too, where the part's category has no tick (Decision 357)
 });
 
 test("CH2b: migrate() keeps the loss of a 0.43 file with chrome as stored, and a junk sanCost charges nothing (CHQ84)", () => {
@@ -2274,12 +2277,13 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const read = (rows, trauma, chrome) => { const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows; c.trackers.chrome = chrome || { trauma }; return Engine.migrate(c); };
   const rows = m => Object.fromEntries(m.cyberware.map(r => [r.rid, r]));
   const m = rows(read([{ ...nci, rejected: true }, part("CY-PART0001", { rejected: true }), part("CY-PART0002", { rejected: "yes" }), part("CY-PART0003", { rejected: 1 }), part("CY-PART0004", { rejected: {} }),
-    { rid: "CY-CATALOG1", id: "some-part", rejected: true, postOp: true }, part("CY-PART0005", { shop: chop, postOp: true }), part("CY-PART0006", { shop: { name: "Clinic" }, postOp: true }),
+    { rid: "CY-CATALOG1", id: "jolt-fist", rejected: true, postOp: true }, part("CY-PART0005", { shop: chop, postOp: true }), part("CY-PART0006", { shop: { name: "Clinic" }, postOp: true }),
     part("CY-PART0007", { shop: chop, postOp: "true" }), part("CY-PART0008", { postOp: true }), part("CY-PART0009", { rejected: null, postOp: [] })]));
   assert.equal(m["CY-NNNNNNNN"].rejected, true, "the NCI");
   assert.equal(m["CY-PART0001"].rejected, true);
   for (const id of ["CY-PART0002", "CY-PART0003", "CY-PART0004", "CY-PART0009"]) assert.equal("rejected" in m[id], false, id);
-  assert.equal("rejected" in m["CY-CATALOG1"] || "postOp" in m["CY-CATALOG1"], false, "a catalog row keeps no mark");
+  assert.equal(m["CY-CATALOG1"].rejected, true, "a catalog row carries Rejection (Decision 357)");
+  assert.equal("postOp" in m["CY-CATALOG1"], false, "and a first-check mark only where the row names a chopshop");
   assert.equal(m["CY-PART0005"].postOp, true);
   for (const id of ["CY-PART0006", "CY-PART0007", "CY-PART0008", "CY-PART0009"]) assert.equal("postOp" in m[id], false, id);
   const t = x => read([nci], x).trackers.chrome;
@@ -2290,9 +2294,42 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.45");
+  assert.equal(a.meta.schemaVersion, "0.46");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
   assert.doesNotThrow(() => { Engine.chromeUpkeep(a); Engine.maintainCyberware(a, { passed: true }); Engine.logSession(a, { title: "t", downtime: { rejection: "fail", rids: [5, null, "CY-PART0001"] } }); });
+});
+
+test("CH6: a hostile Body Shop row comes out of migrate() as an id and choices, reads safely, and renders inert (Decision 357)", () => {
+  const rows = () => [
+    { rid: "CY-AAAAAAAA", id: "arm-hand-replacement", side: "up", sanCost: 99, grants: [{ type: "stat", stat: "BOD", plus: 99 }], energy: 99, modSlots: 9, price: 5, effect: "<img data-pwn>", notes: "n".repeat(10000) },
+    { rid: "CY-BBBBBBBB", id: "jolt-fist", frame: "CY-ZZZZZZZZ", shop: { name: "x".repeat(10000), discount: 1e9, chopshop: "yes" }, restorative: "yes" },
+    { rid: "CY-CCCCCCCC", id: "x".repeat(1000), sanCost: 5, frame: "CY-AAAAAAAA" },
+    { rid: "CY-DDDDDDDD", id: P("catalog"), notes: 7 },
+    { rid: "CY-EEEEEEEE", id: "cyber-oculus", side: "left", sanCost: -3 }];
+  const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows();
+  const m = Engine.migrate(JSON.parse(JSON.stringify(c)));
+  const by = rid => m.cyberware.find(r => r.rid === rid);
+  const keep = ["rid", "id", "side", "frame", "sanCost", "restorative", "shop", "integrating", "issued", "spent", "rejected", "postOp", "notes"];
+  for (const r of m.cyberware) for (const k of Object.keys(r)) assert.ok(keep.includes(k), `a stored catalog row keeps no ${k}`);
+  const arm = by("CY-AAAAAAAA");
+  assert.ok(arm.side === undefined || arm.side === null || arm.side === "left" || arm.side === "right");
+  assert.ok(arm.sanCost === undefined || (Number.isInteger(arm.sanCost) && arm.sanCost >= 0 && arm.sanCost <= 20));
+  assert.ok(arm.notes.length <= 2000);
+  const fist = by("CY-BBBBBBBB");
+  assert.equal(fist.frame, undefined, "a Frame that isn't there is dropped from a catalog row");
+  if (fist.shop) assert.ok(fist.shop.name.length <= 80 && fist.shop.discount >= 0 && fist.shop.discount <= 100 && typeof fist.shop.chopshop === "boolean");
+  assert.equal(JSON.stringify(Engine.migrate(JSON.parse(JSON.stringify(m))).cyberware), JSON.stringify(m.cyberware), "migrate is idempotent");
+  assert.doesNotThrow(() => {
+    Engine.cyberware(m); Engine.chromeSan(m); Engine.chromeRun(m); Engine.chromeUpkeep(m); Engine.chromeAttacks(m); Engine.naturalAttacks(m); Engine.naturalArmor(m); Engine.grants(m); Engine.derived(m);
+    for (const id of ["arm-hand-replacement", "jolt-fist", "nope", "", null, 7, {}]) { Engine.catalogFits(m, id); Engine.installCatalog(JSON.parse(JSON.stringify(m)), id, { frame: {}, side: {}, sanCost: {}, shop: 7 }, { buy: true }); }
+    Engine.catalogFits(null, "jolt-fist"); Engine.installCatalog(null, "jolt-fist"); Engine.installCatalog({}, "jolt-fist", null);
+  });
+  assert.equal(Engine.installCatalog(JSON.parse(JSON.stringify(m)), "jolt-fist", { frame: {} }).ok, false);
+  const app = openSheet(m, "loadout");
+  assert.equal(app.$("[data-pwn]"), null, "a part's own text is data, not markup");
+  assert.deepEqual(app.errors, []);
+  const main = openSheet(m, "main");
+  assert.deepEqual(main.errors, []);
 });
