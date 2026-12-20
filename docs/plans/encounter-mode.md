@@ -1,8 +1,8 @@
 # Plan — Encounter mode: a panel for the fight
 
-**Status:** **proposed 2026-12-20** by Claude (Opus) from a planning talk with Ken, which started from a seed Ken wrote with
-another session that day. Not approved. §6 lists what's answered and what's still open; each open question has a default,
-and a question left blank takes it.
+**Status:** **approved 2026-12-20** by Ken ("Approve, draft EN1"), with EN0's list and every default in §6. Proposed that
+day by Claude (Opus) from a planning talk with Ken, which started from a seed Ken wrote with another session. EN0's
+inventory is drafted; EN1's order is [`encounter-mode/EN1-the-encounter-as-state.md`](encounter-mode/EN1-the-encounter-as-state.md).
 **Tier of this document:** *Docs*. Each session names its own tier. EN0 is *Docs*; EN1–EN5 are *Rule or shape*.
 
 Ken, 2026-12-20, after testing cybernetics (CH3's Chrome card sends Turn Reset to the Trackers tab):
@@ -124,8 +124,9 @@ W128 points to. EN0's list ([`encounter-mode/EN0-inventory.md`](encounter-mode/E
 effects; the rest stay text.
 
 **Readers.** `Engine.encounterState(ch)` (open, round, what's running, uses, timers, what End would do) and
-`Engine.encounterWrapUp(ch, fromSeq, toSeq)`. Writers: `startEncounter`, `endEncounter(ch, choices)`, `useLimited`,
-and `applyReset` and `logSession` extended. The panel and Main both read them.
+`Engine.encounterSummary(ch, fromSeq, toSeq)`. Writers: `encounterStart`, `encounterEnd(ch, choices)`, `useLimited`,
+and `applyReset` and `logSession` extended. The panel and Main both read them. (`startEncounter`, `endEncounter` and
+`encounterWrapUp` are GM mode's table functions, so the sheet's take these names; EN1's pre-flight.)
 
 **The panel.** **Start encounter** sits in the bar beside Vitals, and in the strip below 1280px (ENQ26). Open, the
 panel takes the vitals column from 1280px (Ken, ENQ18), and below that is a bottom sheet, full screen at phone width,
@@ -139,7 +140,7 @@ their own section with focus there (Ken, ENQ9).
 
 | Session | What | Tier | Waits on |
 |---|---|---|---|
-| **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | Ken's approval of this plan |
+| **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | ✅ approved with the plan (Ken, 2026-12-20) |
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. | Rule or shape | EN2 |
@@ -204,9 +205,9 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ17 | Where does the wrap-up go? | It's End's Activity Log entry. Log session mid-encounter writes the wrap-up and then the session's IP and Milestones. |
 | ENQ18 | The panel from 1280px? | It takes the vitals column's place, with HP and the vitals at its top: what's vital now is the encounter. |
 
-**Open** (Ken's, each with a default)
+**Answered by default** (Ken approved the plan with every default, 2026-12-20)
 
-| # | Question | Default |
+| # | Question | Answer |
 |---|---|---|
 | ENQ19 | Does Round 1 start at Start, or at the first Turn Reset? | At Start. The book puts engagement and turns before the first Reset (0500), so each Reset closes the round it ends. |
 | ENQ20 | A power kept on at End: when does it pay? Kept chrome? | The power pays its once-per-scene cost at End (a new scene has begun); kept chrome isn't billed until the next Turn Reset. |
