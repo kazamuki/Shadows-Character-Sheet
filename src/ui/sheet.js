@@ -648,7 +648,7 @@ function renderShMain(){
   for (const p of Engine.archPanels(ch).filter(x=>x.type==="toggle"))
     h += `<div class="main-form"><div class="sect">${esc(p.title)}</div>${togglePanelHtml(ch, p)}</div>`;
   const lines = (ch.weapons||[]).map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean);
-  const natural = naturalGroupHtml(ch) + archetypeWeaponRowsHtml(ch);
+  const natural = naturalGroupHtml(ch) + archetypeWeaponRowsHtml(ch) + chromeWeaponRowsHtml(ch);
   if (lines.length || natural){
     h += `<div class="sect">Weapons</div>
       <table class="ref wpn"><thead><tr><th>Weapon</th><th>Attack</th><th>Dmg</th><th>RoF</th><th>Cap.</th></tr></thead><tbody>` + natural +
@@ -2545,6 +2545,11 @@ const titleCase = s => String(s||"").replace(/^./, c=>c.toUpperCase());
 // modal is open; a click on a row (not its buttons) opens its details.
 function catalogGroups(kind){
   const R = D.armorRules||{};
+  // The Body Shop (Decision 357): the parts, in the data's groups. Each item is a part's id; its numbers come from Engine.catalogLine.
+  if (kind==="cyberware"){
+    const parts = Engine.cyberwareCatalog();
+    return (((D.cyberwareRules||{}).catalogGroups)||[]).map(g=>({ id:g.id, label:g.name, note:"", items:parts.filter(p=>p.group===g.id) })).filter(g=>g.items.length);
+  }
   if (kind==="gear") return (D.equipmentCategories||[]).map(c=>({ id:c.id, label:c.name, note:c.note||"", items:(D.equipment||[]).filter(e=>e.category===c.id) }))
     .filter(g=>g.items.length);
   if (kind==="weapons"){
@@ -2561,14 +2566,15 @@ function catalogGroups(kind){
 const CATALOG_SORTS = {
   weapons: [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["-damage","Damage, high to low"],["name","Name"]],
   armor:   [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["-integrity","Integrity, high to low"],["name","Name"]],
-  gear:    [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["name","Name"]]
+  gear:    [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["name","Name"]],
+  cyberware: [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["name","Name"]]
 };
 function catalogMatches(ch, kind){
   const st = S.loPick || {}, k = String(st.q||"").toLowerCase().trim();
   const rows = catalogGroups(kind).filter(g=>!st.group || g.id===st.group)
     .flatMap(g=>g.items.map(d=>({ g, l: Engine.catalogLine(ch, kind, d.id) }))).filter(x=>x.l);
   const hit = x => !k || [x.l.name, x.g.label, x.l.skill&&x.l.skill.name, x.l.style, x.l.damageType, x.l.quality,
-    ...(x.l.tags||[]), ...(x.l.features||[]), x.l.flavorLine, x.l.itemNotes, x.l.spellName, x.l.material].filter(Boolean).join(" ").toLowerCase().includes(k);
+    ...(x.l.tags||[]), ...(x.l.features||[]), x.l.flavorLine, x.l.itemNotes, x.l.spellName, x.l.material, x.l.categoryName, x.l.effect].filter(Boolean).join(" ").toLowerCase().includes(k);
   const list = rows.filter(x=>hit(x) && (!st.afford || x.l.buy.ok));
   const key = { price: x=>x.l.price==null?Infinity:x.l.price, damage: x=>x.l.damage==null?-Infinity:x.l.damage,
                 integrity: x=>x.l.integrityMax||0, name: x=>x.l.name.toLowerCase() };
@@ -2588,6 +2594,10 @@ const WEAPON_BLANK = { Range: l=>!weaponReach(l), RoF: l=>!l.rof, "Cap.": l=>!l.
 function weaponDrop(list){ return Object.keys(WEAPON_BLANK).filter(k=>list.length && list.every(x=>WEAPON_BLANK[k](x.l))); }
 const weaponBlank = drop => Object.fromEntries((drop||[]).map(k=>[k, true]));
 function catalogCellsHtml(kind, l, drop){
+  if (kind==="cyberware")
+    return `<td class="num" data-k="Energy">${l.energy ? `${l.energy}${l.draws==="use" ? " per use" : ""}` : "—"}</td>
+      <td class="num" data-k="Slots">${l.modSlots || "—"}</td><td class="num" data-k="SAN">${esc(l.san || "—")}</td>
+      <td data-k="What it does">${esc(l.effect || "—")}${l.playerNote ? `<div class="sub">${esc(l.playerNote)}</div>` : ""}</td>`;
   if (kind==="gear")
     return `<td data-k="Notes">${esc(l.itemNotes||"—")}${l.spell?`<div class="sub">${esc(l.spell.name)}: ${esc(tnth(l.spell))}, ${esc(l.spell.effect)}</div>${spellFlagHtml(Engine.spellById(l.spell.id))}`:""}</td>
       <td class="num" data-k="Comes as">${perPurchase(l)}</td>`;
@@ -2608,21 +2618,22 @@ function catalogResultsHtml(ch, kind){
   const { list } = catalogMatches(ch, kind), open = (S.loPick||{}).open;
   if (!list.length) return `<p class="step-note">Nothing in the catalog matches that.</p>`;
   const drop = kind==="weapons" ? weaponDrop(list) : [];
-  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."].filter(h=>!drop.includes(h)) : kind==="gear" ? ["Item","Notes","Comes as"] : ["Armor","PROT","RES","Integrity","Mods"];
+  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."].filter(h=>!drop.includes(h)) : kind==="gear" ? ["Item","Notes","Comes as"] : kind==="cyberware" ? ["Part","Energy","Slots","SAN","What it does"] : ["Armor","PROT","RES","Integrity","Mods"];
   const cols = head.length + 2;
   return `<table class="ref cat-results"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th>Price</th><th></th></tr></thead><tbody>` +
     list.map(({ g, l })=>{
       const sub = kind==="weapons"
         ? [g.label, l.skill&&l.skill.name, l.style, l.damageType&&l.damageType!=="Normal"?l.damageType:null]
         : kind==="gear" ? [g.label, l.material, l.spellName?`Holds ${l.spellName}`:null, l.action?`${l.action} Action`:null]
+        : kind==="cyberware" ? [l.categoryName, l.locationName, l.goesIn?`Goes in ${l.goesIn}`:null, l.max?`Up to ${l.max}`:null]
         : [g.label, l.quality, ...(l.slot==="body"?l.features:[])];
       const det = [l.flavorLine, l.weaponNotes, kind==="weapons"?escalationText(l):null, g.note].filter(Boolean);
       return `<tr class="catrow${open===l.id?" open":""}" data-catrow="${esc(l.id)}">
         <td><button type="button" class="catopen opens" data-catopen="${esc(l.id)}" aria-expanded="${open===l.id}"><b>${esc(l.name)}</b></button><div class="sub">${esc([...new Set(sub.filter(Boolean))].join(" · "))}</div>${
-          kind!=="armor" && (l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...new Set([...(l.tags||[]), ...(l.features||[])])])}</div>`:""}${l.buy.ok||l.price==null?"":`<div class="why">${esc(l.buy.why)}</div>`}</td>
+          kind!=="armor" && (l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...new Set([...(l.tags||[]), ...(l.features||[])])])}</div>`:""}${l.add && !l.add.ok ? `<div class="why">${esc(l.add.why)}</div>` : l.buy.ok||l.price==null?"":`<div class="why">${esc(l.buy.why)}</div>`}</td>
         ${catalogCellsHtml(kind, l, drop)}
         <td class="num" data-k="Price">${priceText({cost:l.price})||esc(l.costText||"—")}${l.availability?`<div class="sub">${esc(l.availability)}</div>`:""}</td>
-        <td class="cat-act"><button class="btn sm" data-catadd="${esc(l.id)}" title="Add it without paying: found, issued, or already bought">Add</button>
+        <td class="cat-act"><button class="btn sm" data-catadd="${esc(l.id)}" ${l.add && !l.add.ok ? `disabled title="${esc(l.add.why)}"` : `title="Add it without paying: found, issued, or already bought"`}>Add</button>
           <button class="btn sm" data-catbuy="${esc(l.id)}" ${l.buy.ok?"":"disabled"} title="${esc(l.buy.ok?`Pay ${priceText({cost:l.price})} from your Çredits`:l.buy.why)}">Buy</button></td></tr>
       <tr class="cat-detail" ${open===l.id?"":"hidden"}><td colspan="${cols}">${det.length?det.map(t=>`<p>${esc(t)}</p>`).join(""):"<p>No notes in the catalog.</p>"}</td></tr>`;
     }).join("") + `</tbody></table>`;
@@ -2635,11 +2646,11 @@ function catalogPickerHtml(ch, kind){
   const st = S.loPick;
   const opt = (v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
   return `<div class="spell-pick cat-pick"><div class="pick-head"><div class="hitrow">
-      <input type="search" data-catq value="${esc(st.q)}" placeholder="${kind==="gear"?"Search name, notes, spell":"Search name, tags, skill"}" aria-label="Search the catalog">
-      <select data-catf="group" aria-label="Section">${opt("",kind==="armor"?"Every kind":"Every section",!st.group)}${catalogGroups(kind).map(g=>opt(g.id,g.label,st.group===g.id)).join("")}</select>
+      <input type="search" data-catq value="${esc(st.q)}" placeholder="${kind==="gear"?"Search name, notes, spell":kind==="cyberware"?"Search name, kind, what it does":"Search name, tags, skill"}" aria-label="Search the catalog">
+      <select data-catf="group" aria-label="Section">${opt("",kind==="armor"||kind==="cyberware"?"Every kind":"Every section",!st.group)}${catalogGroups(kind).map(g=>opt(g.id,g.label,st.group===g.id)).join("")}</select>
       <select data-catf="sort" aria-label="Sort">${CATALOG_SORTS[kind].map(([v,l])=>opt(v,l,(st.sort||"book")===v)).join("")}</select>
       <label class="check"><input type="checkbox" data-catafford ${st.afford?"checked":""}> What I can afford</label>
-    </div><p class="pick-status" data-catstatus aria-live="polite">${catalogStatusHtml(ch, kind)}</p></div>
+    </div><p class="pick-status" data-catstatus aria-live="polite">${catalogStatusHtml(ch, kind)}</p>${kind==="cyberware" && (D.cyberwareRules||{}).catalogNote ? `<p class="step-note" data-cycatnote>${esc(D.cyberwareRules.catalogNote)}</p>` : ""}</div>
     <div data-catresults>${catalogResultsHtml(ch, kind)}</div></div>`;
 }
 function loadoutAddHtml(kind){
@@ -3395,13 +3406,15 @@ const sanTail = (was, now) => was!==now ? `, Maximum SAN ${was} → ${now}` : ""
 function cyPartHtml(r, depth, none, free){
   const loc = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
   const sub = [r.categoryName, loc, cyEnergyText(r), cySanText(r, free), cyShopText(r)].filter(Boolean);
-  const isMod = r.category==="mod" || r.category==="feature", canEdit = !none && !r.missing && !(isMod && !r.frame);
+  const isMod = r.category==="mod" || r.category==="feature", canEdit = !none && !r.missing && !(isMod && !r.frame && !r.onBody);
   return `<div class="cy-row${depth ? " cy-mod" : ""}" data-cyrow="${esc(r.rid)}"><div class="cy-line"><b>${esc(r.name)}</b>
     <span class="cy-ctl">${canEdit ? `<button class="btn sm" data-cy-edit="${esc(r.rid)}" aria-label="Edit ${esc(r.name)}">Edit</button>` : ""}
     <button class="btn sm danger" data-cy-rm="${esc(r.rid)}" aria-label="Remove ${esc(r.name)}">Remove</button></span></div>
     <div class="lo-sub">${sub.map(esc).join(" · ")}</div>
     ${r.category==="frame" ? `<div class="lo-sub">${r.slotsUsed} of ${r.modSlots} Mod Slots used</div>` : ""}
     ${!isMod && r.integrating>0 ? `<div class="lo-sub cy-integ">Integrating: ${cySessions(r.integrating)} left${r.powered ? ", double Energy" : ""} ${cyCalHtml(r.rid, r.name)}</div>` : ""}
+    ${r.catalog && r.effect ? `<div class="lo-sub cy-effect" data-cyeffect>${esc(r.effect)}</div>` : ""}
+    ${r.catalog && r.playerNote ? `<div class="lo-sub cy-pnote" data-cypnote>${esc(r.playerNote)}</div>` : ""}
     ${r.grantText && r.grantText.length ? `<div class="lo-sub cy-gives">${r.grantText.map(esc).join(" · ")}</div>` : ""}
     ${r.dead ? `<div class="lo-sub cy-dead"><span class="chip pain">Needs an NCI to run</span></div>` : ""}
     ${r.spent ? `<div class="lo-sub cy-fried" data-cyfried><span class="chip pain">Fried</span></div>` : ""}
@@ -3489,6 +3502,7 @@ function cyberwareHtml(ch){
   h += cyUpkeepHtml(ch);
   const can = [];
   if (a.level==="all" && !v.nci) can.push(`<button class="btn sm primary" data-cy-nci>Install an NCI</button>`);
+  can.push(`<button class="btn sm primary" data-cy-shop${none ? ` disabled title="${esc(a.why || "This body doesn't take chrome.")}"` : ""}>Add from the Body Shop</button>`);
   if (!none) can.push(`<button class="btn sm" data-cy-add>Add your own part</button>`);
   if (issued.length) can.push(`<button class="btn sm primary" data-cy-issued>Install your Interpreter's NCI</button>`);
   if (can.length) h += `<div class="lo-add">${can.join("")}</div>`;
@@ -3523,7 +3537,8 @@ function cyTry(body, run, label, focusSel){
   const text = (typeof label==="function" ? label(dry) : label) + sanTail(Engine.sanState(S.ch).max, Engine.sanState(probe).max);
   let real = dry;                                       // the dry run's row id is its own: focus follows the committed one
   commit("cyberware", text, ()=>{ real = run(S.ch); });
-  takeFocus(document.querySelector(typeof focusSel==="function" ? focusSel(real) : focusSel));
+  const to = typeof focusSel==="function" ? focusSel(real) : focusSel;
+  takeFocus(typeof to==="string" ? document.querySelector(to) : to);
 }
 // Install an NCI, or change the one installed (CHQ48): the five classes as choices, each with its numbers and price.
 function openNciDialog(rid){
@@ -3643,13 +3658,62 @@ function openPartDialog(rid){
       };
     } });
 }
+// A Body Shop part (Decision 357): the choices it leaves open, asked before it goes in: the Frame, the side, a rolled SAN, restorative, where the
+// work was done. A Buy shows its price; one commit is one Undo. With `rid` it edits those choices on an installed row and nothing else.
+function openBodyShopDialog(id, opts){
+  const ch = S.ch; if (!ch) return;
+  const rid = opts && opts.rid || null, buy = !!(opts && opts.buy && !rid);
+  const raw = rid ? (ch.cyberware||[]).find(r=>r && r.rid===rid) : null;
+  const fit = Engine.catalogFits(ch, id, rid), line = Engine.catalogLine(ch, "cyberware", id);
+  if (!line) return;
+  if (fit.why && !rid){ notice(fit.why); return; }
+  const r = raw || { frame:null, side:"", sanCost:null, restorative:false, shop:null, notes:"" };
+  const cr = Engine.creditSymbol();
+  const frameField = fit.frames.length ? `<label class="field"><span>Which Frame?</span><select data-cy-f="frame">${cyOpt("", "Choose", !r.frame)}${fit.frames.map(f=>cyOpt(f.rid, `${f.name} (${f.free} free)`, f.rid===r.frame)).join("")}</select></label>` : "";
+  const sideField = fit.sided ? `<label class="field"><span>Side</span><select data-cy-f="side">${cyOpt("", "Choose", !r.side)}${cyOpt("left", "Left", r.side==="left")}${cyOpt("right", "Right", r.side==="right")}</select></label>` : "";
+  const sanField = fit.sanDie ? `<label class="field"><span>Rolled SAN (${esc(fit.sanDie)})</span><input type="text" inputmode="numeric" data-cy-f="sanCost" value="${r.sanCost==null ? "" : esc(r.sanCost)}"></label>` : "";
+  const restField = fit.restorative ? `<label class="check"><input type="checkbox" data-cy-f="restorative" ${r.restorative ? "checked" : ""}> Restorative</label>` : "";
+  openModal({ title: rid ? `Edit ${line.name}` : buy ? `Buy ${line.name}` : `Add ${line.name}`,
+    html:`<div class="cy-dlg" data-cydlg data-cyshopdlg>
+      <p class="lo-sub">${esc([line.categoryName, line.energy ? `${line.energy} Energy${line.draws==="use" ? " per use" : ""}` : "", line.san ? `SAN cost ${line.san}` : ""].filter(Boolean).join(" · "))}</p>
+      <p>${esc(line.effect)}</p>${line.playerNote ? `<p class="step-note">${esc(line.playerNote)}</p>` : ""}
+      ${frameField}${sideField}${sanField}${restField}${cyShopFields(r.shop)}
+      ${buy ? `<p class="lo-sub" data-cyprice></p>` : ""}
+      <label class="field"><span>Notes</span><textarea rows="2" data-cy-f="notes" maxlength="2000">${esc(r.notes||"")}</textarea></label>
+      <p class="enc-err" role="alert" data-cywhy-in ${rid && fit.why ? "" : "hidden"}>${rid && fit.why ? esc(fit.why) : ""}</p></div>`,
+    foot:`<button class="btn" data-modalclose>Cancel</button><button class="btn primary" data-cy-go>${rid ? "Save" : buy ? "Buy" : "Install"}</button>`,
+    returnTo: rid ? attrSel("data-cy-edit", rid) : "[data-cy-shop]",
+    bind:(body, foot)=>{
+      const disc = body.querySelector("[data-cy-discount]"), price = body.querySelector("[data-cyprice]");
+      const show = () => {
+        const c = body.querySelector('[name="cyshop"]:checked'), chop = !!c && c.value==="chop";
+        disc.hidden = !chop;
+        if (price){
+          const d = chop ? Math.min(100, Math.max(0, Math.floor(Number(cyVal(body, "discount")) || 0))) : 0;
+          price.textContent = line.price==null ? "" : `You pay ${Math.floor(line.price * (100 - d) / 100).toLocaleString("en-US")}${cr}`;
+        }
+      };
+      body.addEventListener("input", show); body.addEventListener("change", show); show();
+      foot.querySelector("[data-cy-go]").onclick = ()=>{
+        const rest = body.querySelector('[data-cy-f="restorative"]');
+        const choices = { frame:cyVal(body, "frame"), side:cyVal(body, "side"), sanCost:cyVal(body, "sanCost"), restorative:!!(rest && rest.checked), shop:cyReadShop(body), notes:cyVal(body, "notes") };
+        if (rid) return cyTry(body, x=>Engine.editCyberware(x, rid, choices), `Edited ${line.name}`, "#main " + attrSel("data-cy-edit", rid));
+        const heading = () => { const sect = document.querySelector("#main [data-cysect]"); return sect && sect.previousElementSibling; };
+        cyTry(body, x=>Engine.installCatalog(x, id, choices, { buy }), res=>`${buy ? "Bought" : "Installed"} ${res.name}${res.where ? ` (${res.where})` : ""}${res.paid ? ` (−${res.paid}${cr})` : ""}`, heading);
+      };
+    } });
+}
 function bindCyberware(main, ch){
   const edits = () => [...document.querySelectorAll("#main [data-cy-edit]")];
   main.querySelectorAll("[data-cy-nci]").forEach(b=>b.onclick = ()=>openNciDialog(null));
   main.querySelectorAll("[data-cy-class]").forEach(b=>b.onclick = ()=>openNciDialog(b.dataset.cyClass));
   main.querySelectorAll("[data-cy-add]").forEach(b=>b.onclick = ()=>openPartDialog(null));
+  main.querySelectorAll("[data-cy-shop]").forEach(b=>b.onclick = ()=>openCatalog("cyberware"));
   main.querySelectorAll("[data-cy-maint]").forEach(b=>b.onclick = ()=>openMaintenanceDialog());
-  main.querySelectorAll("[data-cy-edit]").forEach(b=>b.onclick = ()=>openPartDialog(b.dataset.cyEdit));
+  main.querySelectorAll("[data-cy-edit]").forEach(b=>b.onclick = ()=>{
+    const row = Engine.cyberware(ch).rows.find(r=>r.rid===b.dataset.cyEdit);
+    if (row && row.catalog) openBodyShopDialog(row.id, { rid:row.rid }); else openPartDialog(b.dataset.cyEdit);
+  });
   // Calibrated in Downtime: one session off a part's Integration, one Undo. Focus stays on the button, or goes to Edit when the count reaches 0.
   main.querySelectorAll("[data-cy-cal]").forEach(b=>b.onclick = ()=>{
     const rid = b.dataset.cyCal, dry = Engine.calibrateCyberware(clone(ch), rid);
@@ -3737,7 +3801,8 @@ function togglePanelHtml(ch, p){
 function naturalSubParts(w){
   const kind = ((((D.weaponRules||{}).naturalAttacks||{}).kinds||[]).find(k=>k.id===w.kind)||{}).name || "";
   const from = w.source==="form" ? `${w.from} form` : w.from;
-  return [from, w.rank!=null ? `rank ${w.rank}` : "", w.skill, ...(w.extra||[]), kind && !w.name.toLowerCase().includes(kind.toLowerCase()) ? kind : ""].filter(Boolean);
+  return [from, w.rank!=null ? `rank ${w.rank}` : "", w.skill, ...(w.extra||[]), kind && !w.name.toLowerCase().includes(kind.toLowerCase()) ? kind : "",
+    ...(w.source==="chrome" ? [w.damageType && w.damageType!=="Normal" ? w.damageType : "", w.energyText, w.useNote, w.playerNote] : [])].filter(Boolean);
 }
 function naturalGroupHtml(ch){
   const n = Engine.naturalAttacks(ch);
@@ -3761,6 +3826,20 @@ ${esc(f.name)}: ${f.value.trim()?esc(f.value):"—"}`).join("")}</div>`;
 // The weapons the archetype gives (Decision 200): a trait's bite, a held
 // power's claws and a creation choice's weapon, computed like the form's. One
 // a toggle silences says so instead of a number.
+// Chrome weapons that aren't natural (an arm cannon, Decision 358), after the group: range and RoF as the part says them, an attack total
+// only where the data names a Skill, and Use on the Chrome panel (the engine's useNote), where the Energy is billed.
+// What the part says that Main's columns don't hold: Skill, damage type, range, reach, radius, ACC, then Energy and the notes. Print reads it too.
+function chromeSubParts(w){
+  return [w.from, w.skill, w.damageType && w.damageType!=="Normal" ? w.damageType : "", w.range, w.reach ? `Reach ${w.reach}` : "", w.radius ? `Radius ${w.radius}` : "",
+    w.acc ? `${w.acc>0 ? "+" : "−"}${Math.abs(w.acc)} ACC` : "", w.energyText, w.useNote, w.playerNote].filter(Boolean);
+}
+function chromeWeaponRowsHtml(ch){
+  return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>{
+    const sub = chromeSubParts(w).map(esc).join(" · ");
+    return `<tr data-chromeweapon="${esc(w.rid)}"><td>${esc(w.name)}<div class="lo-sub">${sub}</div>${(w.tags||[]).length?`<div class="tags">${tagChipsHtml(w.tags)}</div>`:""}</td>
+    <td class="num">${w.attack==null?"—":attackText(w.attack)}</td><td class="num">${w.damage!=null?w.damage:esc(w.damageFormula||"—")}</td>
+    <td class="num">${esc(w.rof||"—")}</td><td class="num">${esc(w.capacity||"—")}</td></tr>`; }).join("");
+}
 function archetypeWeaponRowsHtml(ch){
   return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>{
     const sub = [w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra].filter(Boolean).map(esc).join(" · ");
@@ -4108,7 +4187,7 @@ function pWeaponRows(ch){
   if (!ch) return [];
   // Rows the group and the archetype's carried weapon take count toward the blank lines a sheet leaves to write on, so the page
   // never gains a sheet (a heading is a row too). Print matches Main: the Ancient Weapon follows the group, an off one with its words.
-  const nat = pNaturalRows(ch), own = pOwnWeaponRows(ch), carried = pCarriedRows(ch);
+  const nat = pNaturalRows(ch), own = pOwnWeaponRows(ch).concat(pChromeRows(ch)), carried = pCarriedRows(ch);
   const used = nat.length + own.length + carried.length;
   return nat.concat(own, carried, Array.from({ length: Math.max(0, 5 - used) }, () => ({})));
 }
@@ -4118,6 +4197,13 @@ function pOwnWeaponRows(ch){
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional),
     notes:[w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""].filter(Boolean).join(" · ") }));
+}
+// Chrome weapons that aren't natural, as Main lists them: after the group and the archetype's weapons (Decision 358).
+function pChromeRows(ch){
+  return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
+    damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
+    range:"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []),
+    notes:chromeSubParts(w).join(" · ") }));
 }
 function pCarriedRows(ch){
   return ch.weapons.map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{
@@ -4255,7 +4341,7 @@ function pCyberwarePage(ch){
   const add = (r, depth) => {
     const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
     rows.push({ name:(depth ? "\u2192 " : "") + r.name, category:r.categoryName, where, energy:cyEnergyText(r), san:r.sanCost==null ? "" : `SAN cost ${r.sanCost}${r.charge!==r.sanCost ? ` (takes ${r.charge})` : ""}`,
-      notes:[r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.rejected ? "Rejected" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
+      notes:[r.catalog ? r.effect : "", r.catalog ? r.playerNote : "", r.dead ? "Needs an NCI to run" : "", r.spent ? "fried" : "", r.rejected ? "Rejected" : "", r.category==="frame" ? `${r.slotsUsed} of ${r.modSlots} Mod Slots used` : "", r.integrating>0 && r.category!=="mod" && r.category!=="feature" ? `Integrating: ${cySessions(r.integrating)} left` : "", cyShopText(r), r.notes].filter(Boolean).join(" · ") });
     (r.mods||[]).forEach(m=>add(m, depth+1));
   };
   for (const g of v.byLocation) for (const r of g.rows) add(r, 0);
@@ -4358,10 +4444,10 @@ function openSpellPicker(mode){
 // open for the next pick, as the spell picker does. Buy is refused with the
 // engine's reason (catalogLine's `buy`), which the row already shows.
 function openCatalog(kind){
-  const ch = S.ch; if (!ch || !["weapons","armor","gear"].includes(kind)) return;
+  const ch = S.ch; if (!ch || !["weapons","armor","gear","cyberware"].includes(kind)) return;
   S.loPick = { kind, q:"", group:"", sort:"book", afford:false, open:null };
-  openModal({ title: { armor:"The armor catalog", weapons:"The weapons catalog", gear:"The equipment catalog" }[kind], html: catalogPickerHtml(ch, kind),
-    foot: pickerFootHtml(), returnTo: `[data-lobrowse="${kind}"]`, size: "wide", onClose: ()=>{ S.loPick=null; },
+  openModal({ title: { armor:"The armor catalog", weapons:"The weapons catalog", gear:"The equipment catalog", cyberware:"The Body Shop" }[kind], html: catalogPickerHtml(ch, kind),
+    foot: kind==="cyberware" ? `<button class="btn primary" data-modalclose>Done</button>` : pickerFootHtml(), returnTo: kind==="cyberware" ? "[data-cy-shop]" : `[data-lobrowse="${kind}"]`, size: "wide", onClose: ()=>{ S.loPick=null; },
     bind: body => {
       const results = body.querySelector("[data-catresults]"), status = body.querySelector("[data-catstatus]");
       const refresh = () => { if (!S.loPick) return;
@@ -4381,6 +4467,7 @@ function openCatalog(kind){
         if (b.disabled) return;
         const buy = b.dataset.catbuy!=null, id = buy ? b.dataset.catbuy : b.dataset.catadd;
         if (!id) return;
+        if (kind==="cyberware"){ closeModal(); openBodyShopDialog(id, { buy }); return; }   // the choices a part leaves open are asked first (Decision 357)
         const pre = Engine.addLoadout(clone(ch), kind, id, { buy });
         if (!pre.ok){ notice(pre.why); return; }
         const n = pre.added>1 ? ` ×${pre.added}` : "";

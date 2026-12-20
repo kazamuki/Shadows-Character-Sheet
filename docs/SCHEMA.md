@@ -1016,8 +1016,13 @@ It renders on the Character tab (Decision 158).
   // chosen, and no computed value: what it reads at (an NCI's numbers halved while it integrates, "Needs an NCI to run") is
   // Engine.nci / Engine.cyberware. Loadout writes it only through Engine.installCyberware, editCyberware, removeCyberware and
   // installIssued; migrate() is the gate (a hostile file's rows come out in range, an unknown category is dropped, a Mod naming
-  // no Frame keeps `frame: null`, a second NCI is kept and the first is read). `custom: true` rows are written now; a catalog
-  // row (`{ rid, id, ... }`, no `custom`) is the catalog's (CH6) and reads as missing until then.
+  // no Frame keeps `frame: null`, a second NCI is kept and the first is read). `custom: true` rows are the player's own parts.
+  // (0.46, Decision 357) A catalog row is `{ rid, id, integrating, notes }` plus only what install chose: `side` (a sided location, no
+  // Frame), `frame` (a catalog Frame's rid), `sanCost` (a rolled die, 1..die), `restorative`, `shop`, and the marks `issued`, `spent`,
+  // `rejected`, `postOp`. It stores no number from the part: the catalog's `data.cyberware` is read through Engine's cyResolve, so a data
+  // fix reaches every saved character. An id the data doesn't hold reads as missing and keeps its choices. No conversion; migrate()
+  // (cyNormList) is the gate. Data: `cyberware` lists each part (category, location, `fits`, energy, `draws`, modSlots, san, cost, `max`,
+  // `grants`, `attack`, effect, `flagged`, `playerNote`); `cyberwareRules` gains `grantTypes`, `naturalArmorCap`, `catalogNote`, `catalogGroups`.
   cyberware: [ { rid: "CY-XXXXXXXX", custom: true, category: "frame", name: "Cyber arm", location: "arm", side: "left", frame: null,
                  energy: 0, draws: "sustained", modSlots: 4, sanCost: null, restorative: false, singleUse: false,
                  price: null, shop: { name, chopshop, discount }, integrating: 2, issued: false, notes: "" },
@@ -6511,6 +6516,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 152 and 282. The Cyborg's `augments` table (277) stays as it is.
      - **Revisit if:** Ken's catalog (CH6) needs a row field this shape lacks, or Magical beings become an archetype of their own (CHQ44).
      - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
+     → **Superseded in part by Decision 357**: a catalog row resolves, and a Mod can sit on the body.
 
 348. **An NCI is a second way to have TOL's tracker: `tol: true` marks it, and the Cascade stays the caster's.**
      *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, archPanels, tol, overMax, cyberwareRules.tolPanel, tol-spent, Trackers' Tolerance block, Main's TOL card, the strip's TOL pill, the TOL popover, gearRowsHtml's Spellcasting line, Decision 340, Decision 346, CH1, CH2a*
@@ -6549,6 +6555,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 248 in part (LQ6 rejected typed modifiers on a custom row: a custom part now carries them, CHQ10; written-in gear still doesn't). Extends 195.
      - **Revisit if:** CH6's catalog needs another grant type.
      - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
+     → **Superseded in part by Decision 358**: a catalog part carries more grant types.
 
 351. **Past zero: Turn Reset asks the BOD check when its bill leaves TOL at zero or below, a fail hands capacity to Aux, and each check on Aux builds the TH until a fail is a System Failure.**
      *2026-12-18 · Ken + Claude · Touches: trackers.chrome.aux, auxTH, chromeRun, chromeBill, chromeCapacity, chromeCheck, resolveReset prompts.chromeCheck, applyReset choices.chromeCheck, restHours, Turn Reset panel, Main's Chrome card, Aux, nci, Decision 220, Decision 346, Decision 349, CHQ18, CHQ19, CHQ27, CH4*
@@ -6631,6 +6638,32 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** 0470 leaves TRY THIS OUT; Deighton names which hardware a trauma affects; checks learn to read a part.
      - **Built:** app 0.105.0, game data 0.72, schema 0.45, PR #493, log 2026-12-19.
 
+357. **The Body Shop is data: a catalog part is stored as its id and the choices made at install, one resolver gives every chrome reader the full row, and where a part fits, what it costs and how many a body takes are the catalog's.**
+     *2026-12-19 · Ken + Claude · Touches: cyberware (data), cyberware[].id, cyberware[].side, cyberware[].frame, cyberware[].sanCost, cyRow, cyNormList, cyRows, cyResolve, installCatalog, editCyberware, chargeOf, chromeSan, chromeUpkeep, catalogLine, openCatalog, fits, max, cyberwareRules.catalogNote, Decision 347, Decision 354, Decision 356, CHQ99–CHQ115*
+     - **Decided:** `cyberware` in the data lists each part once: category, location, Energy, how it draws, Mod Slots, SAN (a number or a die), cost, `fits` (the catalog Frames an in-Frame part goes in), `max` (installs a body takes), `grants`, `attack` and its Effect. A stored catalog row keeps `rid`, `id`, and only what install chose: side, Frame, a rolled SAN, restorative, shop, Integration and the marks. `cyResolve` merges the two into a custom row's shape, so no reader asks which kind it has. A Mod or Feature with no `fits` sits on the body at its location and takes no slot. An unknown id reads as missing.
+     - **Why:** the plan's §1 and §3: numbers live in the catalog, so a value change is a data edit (Ken, 2026-12-19).
+     - **Rejected:**
+       - Copying the numbers into the row: a corrected value would never reach a saved character.
+       - A second set of readers for catalog rows: every CH5 fix was a reader that missed a row.
+       - Torso Mods in a limb Frame: no Torso Frame exists, and the book lists them under Torso (CHQ104).
+       - Maker grades and tuning here: the 93 carry no per-part steps (CHQ99).
+     - **Replaces:** Decision 347 in part (a catalog row read as missing; a known id now resolves, and a Mod can sit on the body). Extends 354 and 356.
+     - **Revisit if:** CH6b brings makers, tuning or Frame variants; a part needs a choice at install the shape doesn't store.
+     - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
+
+358. **A catalog part speaks the traits' grant vocabulary where a reader can hear it, and its attack joins Main: a natural line through its `kind`, any other after the group, billed per use on the Chrome panel.**
+     *2026-12-19 · Ken + Claude · Touches: cyberware[].grants (data), cyberware[].attack, chromeGrants, cyberwareRules.grantTypes, traitRows, naturalArmor, grants painIgnore, takeX, checkMod whenText, naturalAttacks, chromeAttacks, naturalGroupHtml, pNaturalRows, archetypeWeaponRowsHtml, pOwnWeaponRows, weaponDefLine, draws "use", cyberwareRules.naturalArmorCap, Decision 290, Decision 350, CHQ24, CHQ60, CHQ103–CHQ110*
+     - **Decided:** A catalog part's `grants` may be `stat`, `checkMod` (with `whenText`), `takeX`, `naturalArmor` or `painIgnore` (`cyberwareRules.grantTypes`), each read where traits' are, under 350's rule (powered parts while on). Anything else a part does is its Effect text. `attack` is weapon-shaped. With a natural `kind` it joins Natural attacks (290). Without one it is a line after the group, numbers from `weaponDefLine`, its Skill named only where the data names one. A weapon part draws per use, so **Use** bills a strike or a shot. `naturalArmorCap`, when set, caps chrome's Natural Armor.
+     - **Why:** CHQ24 (the attack joins Main, Use bills it), CHQ60 (weapon bonuses ride the catalog), 350's *Revisit if*, and Ken's "interesting choices": a cap the team can set as data.
+     - **Rejected:**
+       - Every trait grant type for chrome: `startingCredits`, `derivedMod` and the rest have readers that must not see a part.
+       - Chrome weapons in the carried table: it's keyed by `ch.weapons` index.
+       - A Skill guessed for ranged chrome: the book names none (F63).
+       - Leg spikes as natural lines: 290 has no legs (CHQ106).
+     - **Replaces:** Decision 350 in part (a part's bonus was `stat` or `checkMod` only). Extends 290 (a chrome source in the group) and 349 (Use).
+     - **Revisit if:** the team sets a cap or a Skill, CH6b adds grade steps, or Deighton gives legs a natural attack.
+     - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data
@@ -6669,5 +6702,8 @@ here are in `log/archive.md`.
 | F58 | **What does a Cosmic Intervention past zero set off, and when is Aid paid?** 0411: "Spending past zero triggers a Cascade", and Save: "A Cascade immediately follows, regardless of your current TOL." The Cascade Table reads 1d10 + a Rupture's degree (0480, Decision 106), and a spend isn't a Rupture. Nudge: "+3 to the next Skill Check". Four questions: **(a)** the degree of a Cascade a spend sets off; **(b)** whether Save Cascades at any TOL, and at what degree; **(c)** whether Aid's +3 Hits can join your own Spellcraft roll when its cost takes you to zero (an Exhausted Arcanist can't Spellcraft); **(d)** what counts as Nudge's "Skill Check": an attack roll, an Essence Check, a Spellcraft roll? Stubbed (Decision 343): (a) the TOL cost, so d10 + 2 for a Nudge; (b) always, at d10 + 10, and one Cascade, not two, past zero; (c) no: the cast panel's Aid is refused when it would leave you at zero or below; (d) a Skill's check wherever the sheet shows one (the Skills tab, Main's Combat rows, a weapon's attack); not a cast, and Essence Checks aren't Skill rows | Deighton | No |
 | F59 | **Does Book's "1 free hour of extended time" count toward the Enchantment rank's cap on extended time, or come on top of it?** 0411: "Enchantment rituals gain 1 free hour of extended time." 0480: each hour past the minimum lowers the TH by 1, "capped by Discipline rank", and "time spent beyond the cap confers no further benefit". Stubbed (AE8, Decision 344, AEQ65): **inside the cap**. The free hour fills the cap first, so Enchantment 1 reads TH −1 with no extra hours and an extra hour adds nothing. The Origin's "Ritual work" feature is `flagged` with a `playerNote`, shown where the Origin is drawn | Deighton | No |
 | F60 | **Is the improvised potency table right?** 0480 says only that potency raises TN and Glyphs raise TH, and prints no table. The sheet's table is derived from the Known spells (AE6, Decision 345): damage, protection, reach and what lingers add steps from Cantrip, "most like" is a floor, the tier stops at Superior, and each Glyph past the first adds 1 TH. 36 of the book's 48 damage and protection spells land on their own tier. Stubbed as approved (AEQ73): flagged on `spellcraftRules.potency`, with a `playerNote` under the builder's suggestion | Ken, Deighton, after the team's try |
+| F61 | **Which of the book's two Body Shop worksheet tabs is right for a part where they disagree?** The book's worksheet has two tabs, List and Cybertech, and they give different numbers, effects or categories for sixteen parts (Gear v2's Flags column). The sheet shows Gear v2's value (an attack's numbers are the List tab's, CHQ102) and flags the part on `cyberware` with a `playerNote` that the numbers may change. Stubbed (CH6): flagged on each such part | Deighton |
+| F62 | **Are the team-filled parts in the book's Body Shop?** Some parts' numbers are the team's fill-in for a gap, or the part isn't in the chapter's table. The sheet carries them as written in the workbook, flagged on `cyberware` with a `playerNote`. Stubbed (CH6) | Deighton, Ken |
+| F63 | **Which Skill fires ranged chrome?** The book names none for the Laz Cannon, Plasma Ejector, PopShot, Wrist Rockets or Micro Missile Pod. The sheet gives each a line on Main with range, rate of fire and damage, but no attack total; the line says the GM names the Skill. Stubbed (CH6): flagged on each part's `attack` | Deighton |
 F42 and F43 go to Deighton.
 

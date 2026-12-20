@@ -178,3 +178,60 @@ test("CH3 21: a plain Professional and an Arcanist get no Chrome card, and a log
   assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
   assert.deepEqual(app.errors, []);
 });
+
+// CH6 (Decisions 357, 358): the Body Shop, as data. Loadout's browser, the install dialog, and Main's natural line.
+const setv = (app, sel, v) => { const el = app.$(sel); el.value = v; el.dispatchEvent(new app.window.Event("input", { bubbles: true })); el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+test("CH6 10: a Body Shop purchase on Loadout puts a Jolt-Fist in an arm, takes the price, and lands on Main; Undo takes each back", () => {
+  const ch = chromeCharacter({ parts: false }); ch.trackers.credits.current = 90000;
+  const app = openSheet(ch, "loadout");
+  const buy = id => {
+    app.click("#main [data-cy-shop]");
+    assert.match(flat(app.$("#modal")), /still being playtested/, "the catalog note leads");
+    setv(app, '#modal [data-catf="group"]', "arm");
+    app.click(`#modal [data-catbuy="${id}"]`);
+  };
+  assert.equal(app.$("#main [data-cy-shop]").textContent, "Add from the Body Shop");
+  buy("arm-hand-replacement");
+  setv(app, '#modal [data-cy-f="side"]', "left"); setv(app, '#modal [data-cy-f="sanCost"]', "3");
+  assert.match(flat(app.$("#modal [data-cyprice]")), /You pay 12,000/);
+  app.click("#modal [data-cy-go]");
+  assert.equal(activeChar(app).trackers.credits.current, 78000);
+  assert.equal(focused(app), app.$("#main [data-cysect]").previousElementSibling, "focus returns to the section's heading");
+  buy("jolt-fist");
+  const frame = app.$('#modal [data-cy-f="frame"]');
+  assert.match(frame.textContent, /Arm \/ Hand Replacement \(left\) \(\d free\)/);
+  frame.value = frame.options[1].value;
+  app.click("#modal [data-cy-go]");
+  assert.equal(activeChar(app).trackers.credits.current, 78000 - 1150);
+  const row = app.$$("#main [data-cyrow]").find(r => /Jolt-Fist/.test(r.textContent));
+  assert.match(row.textContent, /BOD\+3 Electric damage/, "the Effect line");
+  app.click('[data-sec="main"]');
+  assert.match(flat(app.$("#main")), /Jolt-Fist[\s\S]*Chrome · left arm/, "Main's natural line");
+  undo(app);
+  assert.equal(activeChar(app).trackers.credits.current, 78000, "one Undo gives the price back");
+  assert.equal(activeChar(app).cyberware.length, 2, "and takes the part out: the NCI and the arm are left");
+  assert.doesNotMatch(flat(app.$("#main")), /Jolt-Fist/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH6 11: Main's chrome weapon cells follow the header, the sub-line carries the rest, and print says the same and prints the Effect", () => {
+  const ch = chromeCharacter({ parts: false }); ch.trackers.credits.current = 90000;
+  const arm = Engine.installCatalog(ch, "arm-hand-replacement", { side: "left", sanCost: 3 });
+  assert.equal(arm.ok, true);
+  assert.equal(Engine.installCatalog(ch, "nimbus-laz-cannon", { frame: arm.rid }).ok, true);
+  assert.equal(Engine.installCatalog(ch, "jolt-fist", { frame: arm.rid }).ok, true);
+  const app = openSheet(ch, "main");
+  const row = app.$("#main [data-chromeweapon]"), cells = [...row.children].map(c => flat(c));
+  assert.equal(cells.length, 5);
+  assert.equal(cells[3], "S/B", "the RoF column holds the rate of fire");
+  assert.equal(cells[4], "—", "the Cap. column holds capacity, and the Laz has none");
+  assert.match(cells[0], /Nimbus Laz Cannon[\s\S]*Chrome · left arm · Energy · 50m · \+2 ACC · 3 Energy a shot · Use it on the Chrome panel/);
+  assert.equal((cells[0].match(/Your GM says which Skill/g) || []).length, 1, "said once, by the part's own note");
+  assert.match(flat(app.$("#main")), /Jolt-Fist[\s\S]*Chrome · left arm · Melee · Electric/, "a natural chrome line says its damage type");
+  app.click("[data-menu-toggle]"); app.click("[data-print]");
+  const print = flat(app.$("#printSheet"));
+  assert.match(print, /Nimbus Laz Cannon[\s\S]*50m · \+2 ACC/, "print's weapon line");
+  assert.match(print, /Jolt-Fist[\s\S]*Electric/, "print's natural line");
+  assert.match(print, /BOD\+3 Electric damage, Stunning/, "print's Cybernetics page carries the Effect");
+  assert.deepEqual(app.errors, []);
+});

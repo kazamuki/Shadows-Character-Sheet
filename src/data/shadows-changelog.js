@@ -2,10 +2,12 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.105.1",
+    "version": "0.106.0",
     "date": null,
     "intro": [],
     "items": [
+      "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does. Add from the Body Shop on Loadout asks which Frame, which side and what you rolled for SAN, and a purchase takes its price, adds the part and costs the Sanity in one Undo. A part's numbers come from the catalog, so a correction reaches your character.",
+      "**Chrome weapons show on Main.** Claws and fists join your natural attacks, and arm cannons follow them with range, rate of fire and what a shot costs in Energy. Use them on the Chrome panel.",
       "**Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on.",
       "**Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words.",
       "**Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods in their slots. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.",

@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.45";
+  const SCHEMA_VERSION = "0.46";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -297,6 +297,10 @@ const Engine = (() => {
     // so each counts once however many times a file lists it.
     const taken = [...new Set(majorTakenIds(ch))].map(id=>({ id, rank:1 }));
     scan(taken, id=>majorById(ch, id));
+    // Decision 358: a working chrome part that ignores Pain Levels (Pain Inhibitor, while on). Read through chromeGrants, which says what works.
+    for (const src of chromeGrants(ch)) for (const g of src.def.grants) if (g && g.type==="painIgnore" && goodNum(g.perRank) && g.perRank>0){
+      out.painIgnore += g.perRank; out.painIgnoreFrom.push(txt(src.def.name));
+    }
     return out;
   }
 
@@ -1785,14 +1789,14 @@ const Engine = (() => {
     const R = D().naturalArmorRules || {};
     const t = statTable(ch), on = new Set(activeIds || []);
     const always = [], conditional = [];
-    const add = (g, from, times) => {
+    const add = (g, from, times, chrome) => {
       if (!g || g.type!=="naturalArmor") return;
       const sid = g.stat ? normStat(g.stat) : null;
       const amount = Math.max(0, (Number(g.amount)||0) * times + (Number(g.perRank)||0) * times
                                  + (sid ? t[sid].mod : 0) + (Number(g.plus)||0));
       const e = { id: g.id || from.id, name: g.name || from.name, amount,
                   resAgainst: Array.isArray(g.resAgainst) ? g.resAgainst : [], while: g.while || null,
-                  noStack: typeof g.noStack==="string" && g.noStack ? g.noStack : null };
+                  noStack: typeof g.noStack==="string" && g.noStack ? g.noStack : null, ...(chrome===true ? { chrome:true } : {}) };
       if (!e.while) always.push(e);
       else conditional.push(Object.assign(e, { active: on.has(e.id) }));
     };
@@ -1814,17 +1818,25 @@ const Engine = (() => {
     archetypePowers(ch).forEach(p=>(Array.isArray(p.grants) ? p.grants : []).forEach(g=>add(g, p, p.rank)));
     // Decision 267: a starter-power row that runs (Adaptive Skeleton) counts at rank 1.
     starterDefs(ch).forEach(p=>(Array.isArray(p.grants) ? p.grants : []).forEach(g=>add(g, p, 1)));
+    // Decision 358: working chrome adds its own, each part once; `cyberwareRules.naturalArmorCap`, when set, caps what chrome adds in all.
+    chromeGrants(ch).forEach(src=>src.def.grants.forEach(g=>add(g, src.def, 1, true)));
     const counted = [...always, ...conditional.filter(c=>c.active)];
     // Grants that share a `noStack` group count once, the highest (Decision
     // 215: Iron Hide and Icebound Resilience). Only the sum reads it.
     const best = {};
     counted.forEach(c=>{ if (c.noStack && !(best[c.noStack] >= c.amount)) best[c.noStack] = c.amount; });
-    const summed = counted.filter(c=>!c.noStack).reduce((n,c)=>n + c.amount, 0) + Object.values(best).reduce((n,v)=>n + v, 0);
+    let summed = counted.filter(c=>!c.noStack).reduce((n,c)=>n + c.amount, 0) + Object.values(best).reduce((n,v)=>n + v, 0);
+    let baseSum = always.reduce((n,c)=>n + c.amount, 0);
+    const cap = (D().cyberwareRules || {}).naturalArmorCap;
+    if (typeof cap==="number" && Number.isFinite(cap) && cap>=0){
+      const over = (list) => Math.max(0, list.filter(c=>c.chrome).reduce((n,c)=>n + c.amount, 0) - cap);
+      summed -= over(counted.filter(c=>!c.noStack)); baseSum -= over(always);
+    }
     const resAgainst = [...new Set([...(R.resAgainst||[]), ...counted.flatMap(c=>c.resAgainst)])];
     // `noStack` is honoured in `total` only: every `noStack` grant so far is
     // conditional (`while`), so `base`, the always-on sum, never holds one. An
     // always-on one would need it here too.
-    return { total: summed, base: always.reduce((n,c)=>n + c.amount, 0),
+    return { total: summed, base: baseSum,
              always, conditional, resAgainst, ignoresAp: R.ignoresAp===true, spellApPierces: R.spellApPierces===true,
              text: R.text || "" };
   }
@@ -3051,6 +3063,7 @@ const Engine = (() => {
   // The currency sign is the data's (Decision 135), like every other number here.
   const creditSymbol = () => (((D().resources||{}).credits||{}).symbol) || "";
   function catalogLine(ch, kind, id){
+    if (kind==="cyberware") return cyberwareLine(ch, id);
     const def = loadoutDef(kind, id);
     if (!def || !ch || typeof ch!=="object") return null;
     const line = kind==="armor" ? armorPiece({ id }, null) : kind==="gear" ? gearDefLine(def) : weaponDefLine(ch, def);
@@ -5505,17 +5518,99 @@ const Engine = (() => {
     const s = { name:txt(raw.name).trim().slice(0, 80), chopshop:raw.chopshop===true, discount:raw.chopshop===true ? cyInt(raw.discount, 0, 100) : 0 };
     return s.name || s.chopshop || s.discount ? s : null;
   };
+  // ── The Body Shop (Decision 357) ──
+  // `cyberware` in the data lists each part once. A character's catalog row stores its id and what install chose, and nothing of the
+  // part's own numbers (constraint 7): cyResolve reads the two into the shape a custom row has, so no reader asks which kind a row is.
+  const cyCatalog = () => Array.isArray(D().cyberware) ? D().cyberware.filter(isPlainObj) : [];
+  const cyPart = id => typeof id==="string" && id ? cyCatalog().find(p=>p.id===id) || null : null;
+  const cyDie = v => { const m = typeof v==="string" ? /^1d([46])$/.exec(v.trim()) : null; return m ? Number(m[1]) : 0; };
+  const cyHasFits = p => Array.isArray(p.fits) && p.fits.some(x=>typeof x==="string" && x);
+  // The part a catalog row names and its category, when the data holds both; else null (the row reads as missing).
+  const cyPartOf = r => { const part = cyPart(r.id); return part && cyCategory(part.category) ? part : null; };
+  // A stored row's category: a custom row's own, a catalog row's from its part.
+  const cyKind = r => !isPlainObj(r) ? "" : r.custom===true ? txt(r.category) : (cyPartOf(r) || {}).category || "";
+  // A catalog row (CH6): `side` only where the part sits on the body at a sided place, `frame` only on a part with `fits`, `sanCost` only when
+  // the part's SAN is a die (clamped to it), `restorative` only on a Frame, `postOp` only on a chopshop row. An id the data doesn't hold keeps
+  // the same keys under a custom row's own ranges, so a part added later picks up the choices already made.
+  function cyCatalogRow(r, rid, frames){
+    const id = r.id.slice(0, 80), part = cyPartOf({ id }), cat = part ? cyCategory(part.category) : null;
+    const fits = !!part && cyHasFits(part), loc = part ? cyLocation(part.location) : null, die = part ? cyDie(part.san) : 0;
+    const out = { rid, id };
+    if ((r.side==="left" || r.side==="right") && (part ? !fits && !!loc && loc.sided===true : true)) out.side = r.side;
+    if ((!part || fits) && typeof r.frame==="string" && frames.has(r.frame)) out.frame = r.frame;
+    if (!part || die){
+      const n = cyOpt(r.sanCost, part ? 99 : 20);
+      if (n!==null) out.sanCost = die ? Math.min(die, Math.max(1, n)) : n;
+    }
+    if (r.restorative===true && (!part || cat.restorative===true)) out.restorative = true;
+    const shop = cyShop(r.shop);
+    if (shop) out.shop = shop;
+    out.integrating = part && cat.inFrame===true ? 0 : cyInt(r.integrating, 0, 9);
+    if (r.issued===true) out.issued = true;
+    if (r.spent===true && (!part || part.singleUse===true)) out.spent = true;
+    if (r.rejected===true) out.rejected = true;
+    if (r.postOp===true && shop && shop.chopshop===true) out.postOp = true;
+    out.notes = txt(r.notes).slice(0, 2000);
+    return out;
+  }
+  // A part's bonuses as a catalog row gives them: the types in cyberwareRules.grantTypes, each checked the way its reader needs. A row that
+  // isn't one, names a stat or Skill the rules don't hold, or has no number is dropped, never the part.
+  function cyCatalogGrant(g){
+    if (!isPlainObj(g) || !(Array.isArray(cyRules().grantTypes) ? cyRules().grantTypes : []).includes(g.type)) return null;
+    const when = typeof g.whenText==="string" && g.whenText.trim() ? { whenText:g.whenText.trim().slice(0, 120) } : {};
+    if (g.type==="stat" || g.type==="checkMod"){
+      const base = cyGrant(g);
+      return base ? { ...base, ...(g.type==="checkMod" ? when : {}) } : null;
+    }
+    if (g.type==="takeX"){
+      const skills = cySkillIds(g.skills).slice(0, CY_GRANT_SKILLS), x = typeof g.x==="number" && Number.isFinite(g.x) && g.x>0 ? Math.floor(g.x) : 0;
+      return skills.length && x ? { type:"takeX", skills, x, ...when } : null;
+    }
+    if (g.type==="naturalArmor"){
+      const plus = cyAmount(g.plus);
+      return plus ? { type:"naturalArmor", plus, ...(typeof g.while==="string" && g.while.trim() ? { while:g.while.trim().slice(0, 80) } : {}) } : null;
+    }
+    if (g.type==="painIgnore"){
+      const per = cyAmount(g.perRank);
+      return per ? { type:"painIgnore", perRank:per } : null;
+    }
+    return null;
+  }
+  const cyCatalogGrants = raw => (Array.isArray(raw) ? raw : []).map(cyCatalogGrant).filter(Boolean).slice(0, CY_GRANT_MAX);
+  // The custom-shaped row a stored catalog row stands for. A row that is custom already (or isn't a row) comes back as it is; an id the data
+  // doesn't hold comes back with `missing: true`. `onBody` is a Mod or Feature that sits on the body at its place and takes no slot.
+  function cyResolve(r){
+    if (!isPlainObj(r) || r.custom===true) return r;
+    const part = cyPartOf(r);
+    if (!part) return { ...r, missing:true };
+    const cat = cyCategory(part.category), inFrame = cat.inFrame===true, fits = cyHasFits(part), onBody = inFrame && !fits;
+    const loc = cyLocation(part.location), die = cyDie(part.san), flagged = part.flagged===true;
+    const out = { rid:r.rid, custom:true, catalog:true, id:r.id, category:part.category, name:txt(part.name).slice(0, 80),
+      location:fits ? null : loc ? loc.id : null, side:!fits && typeof r.side==="string" ? r.side : null, frame:fits && typeof r.frame==="string" ? r.frame : null,
+      energy:cyInt(part.energy, 0, 99), draws:part.draws==="use" ? "use" : "sustained",
+      modSlots:cat.givesSlots===true ? cyInt(part.modSlots, 0, 9) : onBody ? 0 : inFrame ? Math.max(1, cyInt(part.modSlots, 0, 9)) : 0,
+      sanCost:die ? (typeof r.sanCost==="number" ? r.sanCost : null) : goodNum(part.san) ? cyInt(part.san, 0, 99) : null,
+      restorative:r.restorative===true && cat.restorative===true, singleUse:part.singleUse===true,
+      price:goodNum(part.cost) && part.cost>=0 ? Math.floor(part.cost) : null, shop:r.shop || null, integrating:r.integrating, issued:r.issued===true, notes:r.notes,
+      grants:cyCatalogGrants(part.grants), onBody, effect:txt(part.effect), flagged, playerNote:flagged ? txt(part.playerNote) : "" };
+    if (r.spent===true) out.spent = true;
+    if (r.rejected===true) out.rejected = true;
+    if (r.postOp===true) out.postOp = true;
+    return out;
+  }
+  // The one question every reader asks of a resolved row: is it one the data knows (custom, or a catalog part), or only an id it holds?
+  const cyKnown = r => isPlainObj(r) && r.custom===true;
   // One row, as it may be stored: only the keys it needs, every number in range, text capped. A row that isn't an object, or
-  // is a part with no name or an unknown category, is null (dropped). A catalog row ({ id } without `custom`, CH6) is kept
-  // with its id and notes and nothing else, and reads as missing. `frames` is the rids of the list's Frames.
+  // is a part with no name or an unknown category, is null (dropped). A catalog row ({ id } without `custom`) is kept as its id and
+  // choices (cyCatalogRow). `frames` is the rids of the list's Frames.
   function cyRow(r, frames){
     if (!isPlainObj(r)) return null;
     const rid = typeof r.rid==="string" && CY_RID.test(r.rid) ? r.rid : "";
-    if (r.custom!==true && typeof r.id==="string") return { rid, id:r.id.slice(0, 80), notes:txt(r.notes).slice(0, 2000) };
+    if (r.custom!==true && typeof r.id==="string") return cyCatalogRow(r, rid, frames);
     const category = txt(r.category);
     const base = { rid, custom:true, category, price:cyOpt(r.price, 999999999), shop:cyShop(r.shop),
                    integrating:cyInt(r.integrating, 0, 9), issued:r.issued===true, notes:txt(r.notes).slice(0, 2000) };
-    // Schema 0.45 (Decision 356): `rejected` is only `true`, and `postOp` is only `true` on a chopshop row; neither is on a catalog row.
+    // Schema 0.45 (Decision 356): `rejected` is only `true`, and `postOp` is only `true` on a chopshop row. A catalog row keeps the same two (0.46).
     const marks = row => {
       if (r.rejected===true) row.rejected = true;
       if (r.postOp===true && row.shop && row.shop.chopshop===true) row.postOp = true;
@@ -5545,7 +5640,7 @@ const Engine = (() => {
   // a stable one from the row's place, so reading never changes what it reads.
   function cyNormList(raw, mint){
     const list = Array.isArray(raw) ? raw : [];
-    const frames = new Set(list.filter(r=>isPlainObj(r) && typeof r.rid==="string" && CY_RID.test(r.rid) && r.custom===true && r.category==="frame").map(r=>r.rid));
+    const frames = new Set(list.filter(r=>isPlainObj(r) && typeof r.rid==="string" && CY_RID.test(r.rid) && cyKind(r)==="frame").map(r=>r.rid));
     const out = [], used = new Set();
     list.forEach((r, i)=>{
       const row = cyRow(r, frames);
@@ -5556,8 +5651,8 @@ const Engine = (() => {
     });
     // A Frame whose duplicate id was reissued above no longer holds a Mod that named it by the old one, which is the same
     // as a Mod naming no Frame: kept, "not in a Frame".
-    const kept = new Set(out.filter(r=>r.category==="frame").map(r=>r.rid));
-    for (const r of out) if (r.frame && !kept.has(r.frame)) r.frame = null;
+    const kept = new Set(out.filter(r=>cyKind(r)==="frame").map(r=>r.rid));
+    for (const r of out) if (r.frame && !kept.has(r.frame)){ if (r.custom===true) r.frame = null; else delete r.frame; }
     return out;
   }
   const cyMintRandom = () => `CY-${randomChars(8)}`;
@@ -5566,7 +5661,8 @@ const Engine = (() => {
   // exactly seven keys: CH3's three, then `aux`, `auxTH`, `emsSpent` and `timers` (schema 0.43).
   function chromeMigrate(raw, rows){
     const src = isPlainObj(raw) ? raw : {};
-    const can = r => r.custom===true && r.category!=="nci" && r.energy>0 && !r.singleUse;
+    rows = rows.map(cyResolve);
+    const can = r => cyKnown(r) && r.category!=="nci" && r.energy>0 && !r.singleUse;
     const sus = new Set(rows.filter(r=>can(r) && r.draws==="sustained").map(r=>r.rid)), per = new Set(rows.filter(r=>can(r) && r.draws==="use").map(r=>r.rid));
     const list = a => [...new Set((Array.isArray(a) ? a : []).filter(x=>typeof x==="string" && sus.has(x)))];
     const on = list(src.on);
@@ -5619,15 +5715,16 @@ const Engine = (() => {
     return out;
   }
   // What a reader sees: the list as it would be stored, in order.
-  const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable);
+  // What a reader sees: the list as it would be stored, in order, each row resolved. The writers work on cyNormList's stored shape.
+  const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable).map(cyResolve);
   const cyPowered = r => !!r && r.energy>0 && !r.singleUse;
   const slotsUsedIn = (rows, frameRid) => rows.filter(r=>r.frame===frameRid).reduce((a, r)=>a + r.modSlots, 0);
   // ── Chrome costs Sanity (Decisions 354, 355) ──
-  // What one stored row takes off Max SAN, before a floor. A catalog row takes nothing (CH6 gives it a cost); the NCI takes its
+  // What one stored row takes off Max SAN, before a floor. A catalog row takes what its part's SAN says (a die is the roll typed at install); the NCI takes its
   // class's `sanCost`; a part takes its typed `sanCost` (blank is 0), halved (rounded down, at least 1) when it is restorative, which
   // cyRow keeps only on a category the data marks `restorative`. `free` (a `chromeSanFree` grant held) takes it all away.
   function chargeOf(r, free){
-    if (!isPlainObj(r) || (r.custom!==true && r.id!==undefined)) return { cost:null, charge:0, why:"" };
+    if (!cyKnown(r)) return { cost:null, charge:0, why:"" };
     let cost = r.category==="nci" ? (nciClassById(r.class) || {}).sanCost : r.sanCost;
     cost = goodNum(cost) && cost>0 ? Math.floor(cost) : 0;
     const half = r.category!=="nci" && r.restorative===true && cost>0, base = half ? Math.max(1, Math.floor(cost/2)) : cost;
@@ -5651,7 +5748,7 @@ const Engine = (() => {
       const list = cyRows(ch), bought = sanBoughtRead(isPlainObj(ch.progression) ? ch.progression.sanBought : 0);
       if (!list.length && !bought) return CHROME_SAN_EMPTY();
       const free = chromeFreeName(ch);
-      const rows = list.map(r=>{ const c = chargeOf(r, !!free); return { rid:r.rid, name:r.category==="nci" || r.id===undefined ? cyRowName(r) : r.id, cost:c.cost, charge:c.charge, why:c.why }; });
+      const rows = list.map(r=>{ const c = chargeOf(r, !!free); return { rid:r.rid, name:cyKnown(r) ? cyRowName(r) : r.id, cost:c.cost, charge:c.charge, why:c.why }; });
       const take = rows.reduce((n, r)=>n + r.charge, 0);
       // `pre` is Max SAN after a trait's cut: derived() reads the same one, so they can't disagree. The cut stops at the row's modFloor.
       const row = D().derived.find(d=>d.id==="SAN"), pre = derivedCore(ch).SAN;
@@ -5694,7 +5791,7 @@ const Engine = (() => {
       const list = cyRows(ch), allowed = chromeAllowed(ch), n = nci(ch), works = !!n && n.off!==true, offline = chromeOffline(ch, list);
       const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null, free = !!chromeFreeName(ch), upkeepFree = !!chromeUpkeepFreeName(ch);
       const rows = list.filter(r=>r.category!=="nci").map(r=>{
-        if (r.id!==undefined) return { rid:r.rid, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
+        if (r.missing===true) return { rid:r.rid, id:r.id, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
           energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, charge:0, chargeWhy:"", restorative:false, singleUse:false, price:null, shop:null,
           integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[], spent:false, offline:null, rejected:false, postOp:false };
         const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
@@ -5704,15 +5801,18 @@ const Engine = (() => {
           slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, charge:chg.charge, chargeWhy:chg.why, restorative:r.restorative, singleUse:r.singleUse,
           price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes, grants:r.grants || [],
           spent:r.spent===true, offline:offline.get(r.rid) || null, rejected:r.rejected===true && !upkeepFree, postOp:r.postOp===true && !upkeepFree };
+        // Decision 357: a catalog row carries its part's words, and a Mod that sits on the body (no Frame holds it) says so.
+        if (r.catalog===true) Object.assign(out, { catalog:true, id:r.id, effect:r.effect, flagged:r.flagged===true, playerNote:r.playerNote, onBody:r.onBody===true });
         out.grantText = cyGrantText(out, out.grants);
         if (powered && !works) out.dead = "Needs an NCI to run.";
         return out;
       });
       const byLocation = [];
       const place = (id, name, row) => { let g = byLocation.find(x=>x.id===id); if (!g){ g = { id, name, rows:[] }; byLocation.push(g); } g.rows.push(row); };
-      const top = rows.filter(r=>!(cyCategory(r.category)||{}).inFrame);
+      const inFrameRow = r => (cyCategory(r.category)||{}).inFrame===true && r.onBody!==true;
+      const top = rows.filter(r=>!inFrameRow(r));
       for (const l of cyRules().locations||[]) for (const r of top) if (r.location===l.id) place(l.id, l.name, r);
-      for (const r of rows){ const inF = (cyCategory(r.category)||{}).inFrame; if (inF ? !r.frame : !r.location) place("unplaced", "Not in a Frame", r); }
+      for (const r of rows){ if (inFrameRow(r) ? !r.frame : !r.location) place("unplaced", "Not in a Frame", r); }
       for (const g of byLocation) for (const r of g.rows) if (cyCategory(r.category) && cyCategory(r.category).givesSlots) r.mods = rows.filter(m=>m.frame===r.rid);
       return { allowed, nci:n, rows, byLocation, extraNci:list.filter(r=>r.category==="nci").slice(1).map(r=>r.rid) };
     } catch (e) { return empty; }
@@ -5789,15 +5889,15 @@ const Engine = (() => {
     return win>0 ? win + shop : 0;
   }
   // A checked row as it is stored: the normalizer's key order and ranges, so what an install writes is what migrate() would give back.
-  const cyStore = (row, rows) => cyRow(row, new Set(rows.filter(r=>r.category==="frame").map(r=>r.rid)));
+  const cyStore = (row, rows) => cyRow(row, new Set(rows.filter(r=>cyKind(r)==="frame").map(r=>r.rid)));
   const cyNewRid = rows => { let rid; do rid = cyMintRandom(); while (rows.some(r=>r.rid===rid)); return rid; };
-  const cyRowName = r => r.category==="nci" ? `${(nciClassById(r.class)||{ name:"An" }).name} NCI` : r.name;
+  const cyRowName = r => r.missing===true ? txt(r.id) : r.category==="nci" ? `${(nciClassById(r.class)||{ name:"An" }).name} NCI` : r.name;
   const cyWhere = r => { const l = cyLocation(r.location); return l ? `${r.side ? r.side+" " : ""}${l.name.toLowerCase()}` : ""; };
   function installCyberware(ch, row){
     try {
       if (!isPlainObj(ch) || !isPlainObj(row)) return { ok:false, why:"Nothing to install." };
       const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
-      const c = cyCheck(ch, rows, { ...row, rid:undefined, issued:false }, null);
+      const c = cyCheck(ch, rows.map(cyResolve), { ...row, rid:undefined, issued:false }, null);
       if (!c.row) return { ok:false, why:c.why };
       c.row.rid = cyNewRid(rows);
       c.row.integrating = cyIntegration(c.row, false);
@@ -5815,14 +5915,15 @@ const Engine = (() => {
     try {
       if (!isPlainObj(ch) || !isPlainObj(patch)) return { ok:false, why:"Nothing to change." };
       const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), at = rows.findIndex(r=>r.rid===rid), old = rows[at];
-      if (!old || old.id!==undefined) return { ok:false, why:"That part isn't installed." };
+      if (!old) return { ok:false, why:"That part isn't installed." };
+      if (!cyKnown(old)) return editCatalogRow(ch, rows, at, patch);
       const merged = { ...old };
       for (const k of CY_EDITABLE) if (Object.prototype.hasOwnProperty.call(patch, k)) merged[k] = patch[k];
       if (old.category==="frame"){
-        const used = slotsUsedIn(rows, old.rid), want = cyNum(merged.modSlots, 0, 0, 9, "Mod Slots");
+        const used = slotsUsedIn(rows.map(cyResolve), old.rid), want = cyNum(merged.modSlots, 0, 0, 9, "Mod Slots");
         if (!want.why && want.v<used) return { ok:false, why:`That Frame holds ${used} Mod Slot${used===1 ? "" : "s"} of Mods. Take one out first.` };
       }
-      const c = cyCheck(ch, rows, merged, old.rid);
+      const c = cyCheck(ch, rows.map(cyResolve), merged, old.rid);
       if (!c.row) return { ok:false, why:c.why };
       c.row.rid = old.rid;
       c.row.integrating = old.integrating; c.row.issued = false;
@@ -5849,12 +5950,12 @@ const Engine = (() => {
   function removeCyberware(ch, rid){
     try {
       if (!isPlainObj(ch)) return { ok:false, why:"That part isn't installed." };
-      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), r = rows.find(x=>x.rid===rid);
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), view = rows.map(cyResolve), r = view.find(x=>x.rid===rid);
       if (!r) return { ok:false, why:"That part isn't installed." };
       const gone = new Set([r.rid]);
-      if (r.category==="frame") for (const m of rows) if (m.frame===r.rid) gone.add(m.rid);
+      if (r.category==="frame") for (const m of view) if (m.frame===r.rid) gone.add(m.rid);
       const before = sanState(ch).current;
-      const removed = rows.filter(x=>gone.has(x.rid)).sort((a, b)=>(a.rid===r.rid ? 0 : 1) - (b.rid===r.rid ? 0 : 1)).map(cyRowName);
+      const removed = view.filter(x=>gone.has(x.rid)).sort((a, b)=>(a.rid===r.rid ? 0 : 1) - (b.rid===r.rid ? 0 : 1)).map(cyRowName);
       ch.cyberware = rows.filter(x=>!gone.has(x.rid));
       // Decisions 351, 353: with the NCI gone there is no Aux to be on and no EMS to have spent.
       if (r.category==="nci" && isPlainObj(ch.trackers)) chromeSet(ch, { aux:false, auxTH:0, emsSpent:0 });
@@ -5881,7 +5982,7 @@ const Engine = (() => {
       const installed = [], before = sanState(ch).current;
       for (const i of issuedCyberware(ch)){
         const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
-        const c = cyCheck(ch, rows, { category:i.category, class:i.class, issued:true }, null);
+        const c = cyCheck(ch, rows.map(cyResolve), { category:i.category, class:i.class, issued:true }, null);
         if (!c.row) continue;
         c.row.rid = cyNewRid(rows); c.row.integrating = 0; c.row.issued = true;
         rows.push(cyStore(c.row, rows)); installed.push(i.name);
@@ -5889,6 +5990,183 @@ const Engine = (() => {
       if (installed.length) chromeHold(ch, before);   // Decision 354, CHQ14: the Interpreter's NCI costs its class's SAN
       return { ok:true, installed };
     } catch (e) { return { ok:false, installed:[], why:"That couldn't be installed." }; }
+  }
+
+
+  // ── Installing from the Body Shop (Decision 357) ──
+  // A catalog Frame an in-Frame part may go in: a catalog Frame by the part's `fits`, a custom Frame by location (CHQ103).
+  function cyFrameTakes(part, frame){
+    const fits = (Array.isArray(part.fits) ? part.fits : []).filter(x=>typeof x==="string");
+    if (frame.catalog===true) return fits.includes(frame.id);
+    return fits.some(id=>{ const f = cyPart(id); return !!f && f.location===frame.location; });
+  }
+  const cyFrameName = r => `${r.name}${r.side ? ` (${r.side})` : ""}`;
+  const cyOrList = a => a.length<2 ? a.join("") : a.slice(0, -1).join(", ") + (a.length>2 ? "," : "") + " or " + a[a.length-1];
+  // What the body and the list say about a part before anything is chosen: the Frames that can hold it, whether it asks a side, a roll, a
+  // restorative tick, and `why` (set only when nothing can take it): chrome not allowed, no NCI for a powered part, `max` reached, no Frame
+  // with room. `self` is the row being edited, left out of every count.
+  function catalogFits(ch, id, self){
+    const none = why => ({ frames:[], sided:false, sanDie:"", restorative:false, why });
+    try {
+      const part = cyPartOf({ id });
+      if (!part || !isPlainObj(ch)) return none("That part isn't in the Body Shop.");
+      const ca = chromeAllowed(ch), cat = cyCategory(part.category), view = cyRows(ch).filter(r=>r.rid!==self);
+      if (ca.level==="none") return none(ca.why || "This body doesn't take chrome.");
+      const energy = cyInt(part.energy, 0, 99);
+      if (energy>0 && part.singleUse!==true){
+        if (ca.level==="unpowered") return none(ca.why || "This body takes mechanical and single-use chrome only.");
+        if (!view.some(r=>r.category==="nci")) return none("A powered part needs an NCI. Install one first.");
+      }
+      const max = Number.isInteger(part.max) && part.max>0 ? part.max : 0;
+      if (max && view.filter(r=>r.catalog===true && r.id===part.id).length>=max) return none(`You can install ${max} of these.`);
+      const fits = cyHasFits(part), loc = cyLocation(part.location), out = { frames:[], sided:!fits && !!loc && loc.sided===true,
+        sanDie:cyDie(part.san) ? part.san : "", restorative:cat.restorative===true };
+      if (fits){
+        const need = Math.max(1, cyInt(part.modSlots, 0, 9)), all = view.filter(r=>r.category==="frame" && cyFrameTakes(part, r));
+        if (!all.length){
+          const names = (part.fits || []).map(f=>(cyPart(f) || {}).name).filter(Boolean);
+          return none(`It goes in a Frame: ${cyOrList(names)}. Install one first.`);
+        }
+        out.frames = all.map(r=>({ rid:r.rid, name:cyFrameName(r), free:r.modSlots - slotsUsedIn(view, r.rid) })).filter(f=>f.free>=need);
+        if (!out.frames.length) return none("No Frame here has a free slot.");
+      }
+      return out;
+    } catch (e) { return none("That part couldn't be installed."); }
+  }
+  // The choices a catalog part leaves open, checked: { why } or { raw }, the keys as they are stored. Total.
+  function cyCatalogChoices(part, fit, c){
+    const raw = {};
+    if (cyHasFits(part)){
+      const f = typeof c.frame==="string" ? fit.frames.find(x=>x.rid===c.frame) : null;
+      if (!f) return { why:"Choose a Frame." };
+      raw.frame = f.rid;
+    }
+    if (fit.sided){
+      if (c.side!=="left" && c.side!=="right") return { why:"Choose left or right." };
+      raw.side = c.side;
+    }
+    if (fit.sanDie){
+      const n = cyNum(c.sanCost, null, 1, cyDie(part.san), `Rolled SAN (${fit.sanDie})`);
+      if (n.why) return n;
+      if (n.v===null) return { why:`Roll ${fit.sanDie} and type what came up.` };
+      raw.sanCost = n.v;
+    }
+    if (fit.restorative && c.restorative===true) raw.restorative = true;
+    const shop = cyShop(c.shop);
+    if (shop && c.shop.discount!=null && c.shop.discount!=="" && cyNum(c.shop.discount, 0, 0, 100, "The discount").why) return { why:"The discount is a whole number from 0 to 100." };
+    if (shop) raw.shop = shop;
+    const notes = txt(c.notes);
+    if (notes.length>2000) return { why:"Notes can run to 2000 characters." };
+    raw.notes = notes;
+    return { raw };
+  }
+  // Install a part from the catalog: its id and the choices, stored; its SAN held; its price paid when `opts.buy`, less a chopshop's
+  // typed discount, rounded down. One call, so the caller's commit is one Undo.
+  function installCatalog(ch, id, choices, opts){
+    try {
+      if (!isPlainObj(ch)) return { ok:false, why:"Nothing to install." };
+      const part = cyPartOf({ id });
+      if (!part) return { ok:false, why:"Choose a part from the list first." };
+      const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
+      const fit = catalogFits(ch, id);
+      if (fit.why) return { ok:false, why:fit.why };
+      const c = cyCatalogChoices(part, fit, isPlainObj(choices) ? choices : {});
+      if (!c.raw) return { ok:false, why:c.why };
+      const shop = c.raw.shop || null, buy = !!(opts && opts.buy), price = goodNum(part.cost) && part.cost>=0 ? Math.floor(part.cost) : null;
+      const paid = buy && price!==null ? Math.floor(price * (100 - (shop && shop.chopshop===true ? shop.discount : 0)) / 100) : 0;
+      if (buy){
+        if (price===null) return { ok:false, why:`${txt(part.name)} has no price. Add it instead.` };
+        const cr = isPlainObj(ch.trackers) && isPlainObj(ch.trackers.credits) ? ch.trackers.credits : null, have = cr ? Number(cr.current)||0 : 0;
+        if (!cr || paid>have) return { ok:false, why:`${txt(part.name)} costs ${paid}${creditSymbol()}. You have ${have}${creditSymbol()}.` };
+      }
+      const row = cyStore({ ...c.raw, rid:cyNewRid(rows), id:part.id, integrating:0, ...(shop && shop.chopshop===true ? { postOp:true } : {}) }, rows);
+      row.integrating = cyIntegration(cyResolve(row), false);
+      const before = sanState(ch).current, res = cyResolve(row);
+      rows.push(row);
+      chromeHold(ch, before);   // Decision 354: the part's cost lowers the maximum, current SAN stays unless it's over it
+      if (row.postOp===true) chromeTrauma(ch, "chopshop");
+      if (paid>0) addCredits(ch, -paid, `Bought ${res.name}`);
+      const frame = res.frame ? cyResolve(rows.find(r=>r.rid===res.frame)) : null;
+      return { ok:true, rid:row.rid, name:res.name, where:frame ? `in the ${cyFrameName(frame)}` : cyWhere(res), paid };
+    } catch (e) { return { ok:false, why:"That part couldn't be installed." }; }
+  }
+  // A catalog row's edit: the install's choices only (side, Frame, rolled SAN, restorative, shop, notes). The part's numbers are the catalog's;
+  // to change them, remove it and Add your own. The marks (Rejection, Fried, first check) ride through (Decisions 353, 356).
+  function editCatalogRow(ch, rows, at, patch){
+    const old = rows[at], part = cyPartOf(old);
+    if (!part) return { ok:false, why:"That part isn't installed." };
+    const fit = catalogFits(ch, old.id, old.rid);
+    if (fit.why && !(cyHasFits(part) && fit.why==="No Frame here has a free slot.")) return { ok:false, why:fit.why };
+    const merged = {};
+    for (const k of ["side", "frame", "sanCost", "restorative", "shop", "notes"]) merged[k] = Object.prototype.hasOwnProperty.call(patch, k) ? patch[k] : old[k];
+    const c = cyCatalogChoices(part, fit, merged);
+    if (!c.raw) return { ok:false, why:c.why };
+    const next = { rid:old.rid, id:old.id, integrating:old.integrating, ...c.raw };
+    for (const k of ["issued", "spent", "rejected", "postOp"]) if (old[k]===true) next[k] = true;
+    const stored = cyStore(next, rows), before = sanState(ch).current;
+    rows[at] = stored;
+    chromeHold(ch, before);   // a rolled SAN or a restorative tick changes the maximum; current SAN stays
+    return { ok:true, name:txt(part.name), changedClass:false, from:"" };
+  }
+  // The parts of the Body Shop, for the browser: each with where it sits and what it is. The numbers come from the data; nothing here is stored.
+  function cyberwareCatalog(){
+    try {
+      const groups = Array.isArray(cyRules().catalogGroups) ? cyRules().catalogGroups.filter(isPlainObj) : [];
+      return cyCatalog().filter(p=>cyPartOf(p) && typeof p.id==="string").map(p=>{
+        const cat = cyCategory(p.category), loc = cyLocation(p.location), g = groups.find(x=>Array.isArray(x.locations) && x.locations.includes(p.location));
+        return { id:p.id, name:txt(p.name), category:p.category, categoryName:cat.name, location:p.location, locationName:loc ? loc.name : "", group:g ? g.id : "", groupName:g ? txt(g.name) : "" };
+      });
+    } catch (e) { return []; }
+  }
+  const cySanText = p => cyDie(p.san) ? p.san : goodNum(p.san) ? String(cyInt(p.san, 0, 99)) : "";
+  // The browser's line for one part, as catalogLine gives the other kinds: price, Energy, SAN, slots, Effect, and `buy` / `add` ({ ok, why }).
+  function cyberwareLine(ch, id){
+    const part = cyPartOf({ id });
+    if (!part) return null;
+    const cat = cyCategory(part.category), loc = cyLocation(part.location), fit = isPlainObj(ch) ? catalogFits(ch, id) : { why:"" };
+    const price = goodNum(part.cost) && part.cost>=0 ? Math.floor(part.cost) : null, have = isPlainObj(ch) && isPlainObj(ch.trackers) && isPlainObj(ch.trackers.credits) ? Number(ch.trackers.credits.current)||0 : 0;
+    const cr = creditSymbol();
+    const add = fit.why ? { ok:false, why:fit.why } : { ok:true };
+    const buy = fit.why ? { ok:false, why:fit.why } : price===null ? { ok:false, why:"No price. Add it instead." }
+              : price>have ? { ok:false, why:`Costs ${price.toLocaleString("en-US")}${cr}. You have ${have.toLocaleString("en-US")}${cr}.` } : { ok:true };
+    const energy = cyInt(part.energy, 0, 99), fits = cyHasFits(part);
+    return { id:part.id, name:txt(part.name), kind:"cyberware", category:part.category, categoryName:cat.name, location:part.location, locationName:loc ? loc.name : "",
+      price, energy, draws:part.draws==="use" ? "use" : "sustained", modSlots:cat.givesSlots===true ? cyInt(part.modSlots, 0, 9) : cat.inFrame===true && fits ? Math.max(1, cyInt(part.modSlots, 0, 9)) : 0,
+      san:cySanText(part), effect:txt(part.effect), flagged:part.flagged===true, playerNote:part.flagged===true ? txt(part.playerNote) : "",
+      goesIn:fits ? cyOrList(part.fits.map(f=>(cyPart(f) || {}).name).filter(Boolean)) : "", max:Number.isInteger(part.max) && part.max>0 ? part.max : 0,
+      tags:[], features:[], availability:null, flavorLine:null, add, buy };
+  }
+  // ── A chrome weapon on Main (Decision 358) ──
+  // One line a working part with an `attack`, built the way a catalog weapon's is (weaponDefLine), or, with a natural `kind`, the way a natural
+  // line's is (naturalSkill and weaponDamage). A part that's off keeps its line: it's used, and the Chrome panel bills the use. An offline, Fried,
+  // missing or dead part gives none. Ranged chrome names no Skill unless the data does, so it has no attack total.
+  function chromeAttacks(ch){
+    try {
+      if (!isPlainObj(ch) || !Array.isArray(ch.cyberware) || !ch.cyberware.length || chromeAllowed(ch).level==="none") return [];
+      const out = [];
+      for (const r of cyberware(ch).rows){
+        const part = r.catalog===true && !r.missing && !r.offline && !r.dead && r.spent!==true ? cyPart(r.id) : null, a = part && isPlainObj(part.attack) ? part.attack : null;
+        if (!a) continue;
+        const kind = naturalKind(a.kind), where = [r.side, r.locationName ? r.locationName.toLowerCase() : ""].filter(Boolean).join(" ");
+        const base = { source:"chrome", rid:r.rid, partId:r.id, name:r.name, kind, from:`Chrome · ${where || "body"}`,
+          energy:r.energy, draws:r.draws, powered:r.powered,
+          energyText:r.powered ? `${r.energy} Energy a ${r.draws==="use" ? (a.range || a.rof ? "shot" : "strike") : "round"}` : "",
+          useNote:r.powered && r.draws==="use" ? "Use it on the Chrome panel" : "", playerNote:r.playerNote || "", effect:r.effect, off:false, offText:"", rank:null, bonuses:[], conditional:[] };
+        if (kind){
+          const d = weaponDamage(ch, a.damage), sk = naturalSkill(ch, undefined, kind);
+          out.push({ ...base, skill:sk ? sk.def.name : "", skillId:sk ? sk.def.id : null, attack:sk ? sk.checkBonus : null, damage:d.value, damageFormula:d.formula,
+            damageType:txt(a.damageType) || null, tags:(Array.isArray(a.tags) ? a.tags : []).filter(t=>typeof t==="string"),
+            extra:[typeof a.acc==="number" && a.acc ? `ACC ${a.acc>0 ? "+" : "−"}${Math.abs(a.acc)}` : "", a.reach ? `Reach ${txt(a.reach)}` : ""].filter(Boolean), acc:typeof a.acc==="number" ? a.acc : null });
+        } else {
+          const def = { id:part.id, name:r.name, skill:a.skill, damage:a.damage, damageType:a.damageType, acc:a.acc, range:a.range, rof:a.rof, capacity:a.capacity, reach:a.reach,
+            radius:a.radius, tags:Array.isArray(a.tags) ? a.tags : [] };
+          const l = weaponDefLine(ch, def);
+          out.push({ ...base, skill:l.skill ? l.skill.name : "", skillId:l.skill ? l.skill.id : null, attack:l.attack, acc:l.acc, damage:l.damage, damageFormula:l.damageFormula,
+            damageType:l.damageType, tags:l.tags, extra:[], reach:l.reach, range:l.range, rof:l.rof, capacity:l.capacity, radius:l.radius });
+        }
+      }
+      return out;
+    } catch (e) { return []; }
   }
 
   // ── Running chrome (Decisions 349, 350, 351, 352, 353) ──
@@ -5976,7 +6254,7 @@ const Engine = (() => {
   function chromeTrauma(ch, cause){
     try {
       if (!isPlainObj(ch) || !isPlainObj(ch.trackers) || !rejectionCauses().some(c=>c.id===cause)) return false;
-      if (!cyRows(ch).some(r=>r.custom===true)) return false;
+      if (!cyRows(ch).some(cyKnown)) return false;
       const have = chromeExtrasOf(ch).trauma || [];
       if (have.includes(cause)) return false;
       chromeSet(ch, { trauma:[...have, cause] });
@@ -6007,7 +6285,7 @@ const Engine = (() => {
   // Each stored row with the location and side it sits at (a Mod sits where its Frame does).
   function cyberwareLocations(list){
     const frames = new Map(list.filter(r=>r.category==="frame").map(r=>[r.rid, r]));
-    return list.filter(r=>r.id===undefined && r.category!=="nci").map(r=>{
+    return list.filter(r=>cyKnown(r) && r.category!=="nci").map(r=>{
       const f = r.frame ? frames.get(r.frame) : null, src = f || r;
       return { rid:r.rid, location:src.location || null, side:src.side || null };
     });
@@ -6135,7 +6413,7 @@ const Engine = (() => {
       if (!isPlainObj(ch)) return { ok:false, why:"That part isn't installed." };
       const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), r = rows.find(x=>x.rid===rid);
       if (!r) return { ok:false, why:"That part isn't installed." };
-      const name = r.id!==undefined ? String(r.id) : cyRowName(r);
+      const name = cyRowName(cyResolve(r));
       if (!(r.integrating>0)) return { ok:false, why:`${name} is already integrated.` };
       r.integrating -= 1;
       return { ok:true, name, integrating:r.integrating };
@@ -6157,7 +6435,7 @@ const Engine = (() => {
   function chromeUpkeep(ch){
     try {
       if (!isPlainObj(ch)) return UPKEEP_EMPTY();
-      const rules = upkeepRules(), list = cyRows(ch).filter(r=>r.custom===true), note = txt(rules.playerNote);
+      const rules = upkeepRules(), list = cyRows(ch).filter(cyKnown), note = txt(rules.playerNote);
       if (!list.length) return UPKEEP_EMPTY();
       const free = chromeUpkeepFreeName(ch);
       if (free) return { ...UPKEEP_EMPTY(), free, note };
@@ -6198,7 +6476,7 @@ const Engine = (() => {
   function maintainCyberware(ch, o){
     try {
       if (!isPlainObj(ch) || !chromeLocked(ch)) return { ok:false, why:"Chrome runs once the character is locked." };
-      if (!cyRows(ch).some(r=>r.custom===true)) return { ok:false, why:"There's no chrome to maintain." };
+      if (!cyRows(ch).some(cyKnown)) return { ok:false, why:"There's no chrome to maintain." };
       const free = chromeUpkeepFreeName(ch);
       if (free) return { ok:false, why:`${free}: your chrome needs no Maintenance.` };
       const passed = isPlainObj(o) ? o.passed : undefined;
@@ -6212,7 +6490,7 @@ const Engine = (() => {
   // session. Returns what happened and the parts that reached 0 Integration.
   function chromeDowntime(ch, answer){
     const out = { maintained:null, held:false, rejected:[], kept:false, integrated:[] };
-    const rows = cyRows(ch).filter(r=>r.custom===true);
+    const rows = cyRows(ch).filter(cyKnown);
     if (!rows.length){
       // No chrome left: the trauma went with it (Decision 356). It stood until this log, so a later install starts clean.
       if (isPlainObj(ch.trackers) && chromeExtrasOf(ch).trauma) chromeSet(ch, { trauma:[] });
@@ -6234,8 +6512,8 @@ const Engine = (() => {
       chromeSet(ch, { trauma:[] });
       out.held = true;
     } else if (a.rejection==="fail"){
-      const mine = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
-      const rids = [...new Set(Array.isArray(a.rids) ? a.rids.filter(x=>typeof x==="string") : [])].filter(rid=>mine.some(r=>r.rid===rid && r.custom===true));
+      const mine = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), known = new Set(mine.map(cyResolve).filter(cyKnown).map(r=>r.rid));
+      const rids = [...new Set(Array.isArray(a.rids) ? a.rids.filter(x=>typeof x==="string") : [])].filter(rid=>known.has(rid));
       if (rids.length){
         for (const r of mine) if (rids.includes(r.rid)) r.rejected = true;
         chromeSet(ch, { trauma:[] });
@@ -6257,7 +6535,7 @@ const Engine = (() => {
         const raw = stored.get(r.rid);
         if (r.missing || r.dead || r.singleUse || r.offline || !raw || !Array.isArray(raw.grants) || !raw.grants.length) continue;
         if (r.powered && (ca.level!=="all" || !on.has(r.rid))) continue;
-        out.push({ def:{ name:r.name, grants:raw.grants }, rank:1, from:"cyberware", rid:r.rid });
+        out.push({ def:{ name:r.name, id:r.id, grants:raw.grants }, rank:1, from:"cyberware", rid:r.rid });
       }
       return out;
     } catch (e) { return []; }
@@ -6273,8 +6551,12 @@ const Engine = (() => {
     const tail = row.powered ? " while on" : "";
     return grants.map(g=>{
       if (g.type==="stat") return `+${g.plus} ${g.stat}${tail}`;
+      if (g.type==="naturalArmor") return `+${g.plus} Natural Armor${g.while ? ` ${g.while}` : tail}`;
+      if (g.type==="painIgnore") return `Ignore ${g.perRank} Pain Level${g.perRank===1 ? "" : "s"}${tail}`;
       const names = g.skills.map(id=>{ const sk = skillById(id); return sk ? txt(sk.name) : ""; }).filter(Boolean);
-      return `+${g.amount} to ${joinList(names, "and")} checks${tail}`;
+      const when = g.whenText ? ` ${g.whenText}` : "";
+      if (g.type==="takeX") return `Take ${g.x} on ${joinList(names, "and")}${when}${tail}`;
+      return `+${g.amount} to ${joinList(names, "and")} checks${when}${tail}`;
     });
   }
 
@@ -6331,7 +6613,7 @@ const Engine = (() => {
   // The parts a Sensor Drop takes: those whose bonus names a Skill in `sensorSkills`. A single-use or fried part gives none.
   function chromeSensorParts(ch){
     const skills = new Set(Array.isArray(cyRules().sensorSkills) ? cyRules().sensorSkills : []);
-    return cyRows(ch).filter(r=>r.id===undefined && r.category!=="nci" && !r.singleUse && Array.isArray(r.grants) && r.grants.some(g=>g.type==="checkMod" && g.skills.some(x=>skills.has(x)))).map(r=>r.rid);
+    return cyRows(ch).filter(r=>cyKnown(r) && r.category!=="nci" && !r.singleUse && Array.isArray(r.grants) && r.grants.some(g=>g.type==="checkMod" && g.skills.some(x=>skills.has(x)))).map(r=>r.rid);
   }
   // Applies a System Failure's result: Held writes nothing; a Break lands its row, in one write (the caller's commit is one Undo). `opt.noDamage`
   // is Turn Reset's: a Power Short's damage is already in its `total`. Never writes TOL.
@@ -6416,9 +6698,9 @@ const Engine = (() => {
         return { ok:true, absorbed:true, emsLeft:ems.left - 1 };
       }
       const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), fried = [];
-      for (const r of rows) if (r.custom===true && r.category!=="nci" && r.singleUse===true && r.spent!==true){ r.spent = true; fried.push(r.rid); }
+      for (const r of rows){ const v = cyResolve(r); if (cyKnown(v) && v.category!=="nci" && v.singleUse===true && r.spent!==true){ r.spent = true; fried.push(r.rid); } }
       if (!fried.length) return { ok:false, why:"Nothing here answers a pulse." };
-      return { ok:true, fried, names:fried.map(rid=>cyRowName(rows.find(r=>r.rid===rid))) };
+      return { ok:true, fried, names:fried.map(rid=>cyRowName(cyResolve(rows.find(r=>r.rid===rid)))) };
     } catch (e) { return { ok:false, why:"Nothing here answers a pulse." }; }
   }
   // EMS back, from 1: never past what was spent.
@@ -7158,6 +7440,8 @@ const Engine = (() => {
     const f = formView(ch);
     if (f) f.weapons.filter(w=>w.kind).forEach(w=>sources.push(Object.assign({ source:"form", from:txt(f.name), off:false, offText:"", extra:[], rank:null }, w)));
     archetypeWeapons(ch).filter(w=>w.kind).forEach(w=>sources.push(Object.assign({ source:"archetype" }, w)));
+    // Decision 358: chrome whose attack names a natural kind (a claw, a fist) is in the group, from the part, under the one count.
+    chromeAttacks(ch).filter(w=>w.kind).forEach(w=>sources.push(w));
     const fx = isPlainObj(R.fists) ? R.fists : null, fk = fx && naturalKind(fx.kind);
     if (fk){
       const d = weaponDamage(ch, fx.damage), sk = naturalSkill(ch, fx.skill, fk);
@@ -7900,6 +8184,7 @@ const Engine = (() => {
     // Schema 0.41 (Decision 347): `cyberware` is this gate's. Not an array is none; a row that isn't an object, or a part with no
     // name or an unknown category, is dropped; every number comes out a number in range, text is capped, an id that is
     // missing or taken is reissued, and a Mod naming no Frame is kept, not in a Frame. Nothing is computed into a row.
+    // Schema 0.46 (Decision 357): a catalog row keeps the choices install made (cyCatalogRow). A file from before holds none, so there is nothing to convert.
     c.cyberware = cyNormList(c.cyberware, cyMintRandom);
     // Schema 0.42 (Decision 349): `trackers.chrome` is this gate's. It is exactly { on, billed, uses }: rids that name a part of this
     // character's that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), uses whole numbers from 1 to 99, and
@@ -13234,7 +13519,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo
