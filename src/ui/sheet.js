@@ -3829,9 +3829,9 @@ ${esc(f.name)}: ${f.value.trim()?esc(f.value):"—"}`).join("")}</div>`;
 // Chrome weapons that aren't natural (an arm cannon, Decision 358), after the group: range and RoF as the part says them, an attack total
 // only where the data names a Skill, and Use on the Chrome panel (the engine's useNote), where the Energy is billed.
 // What the part says that Main's columns don't hold: Skill, damage type, range, reach, radius, ACC, then Energy and the notes. Print reads it too.
-function chromeSubParts(w){
-  return [w.from, w.skill, w.damageType && w.damageType!=="Normal" ? w.damageType : "", w.range, w.reach ? `Reach ${w.reach}` : "", w.radius ? `Radius ${w.radius}` : "",
-    w.acc ? `${w.acc>0 ? "+" : "−"}${Math.abs(w.acc)} ACC` : "", w.energyText, w.useNote, w.playerNote].filter(Boolean);
+function chromeSubParts(w, noRange){
+  return [w.from, w.skill, w.damageType && w.damageType!=="Normal" ? w.damageType : "", noRange || !w.range ? "" : `Range ${w.range}`, w.reach ? `Reach ${w.reach}` : "", w.radius ? `Radius ${w.radius}` : "",
+    w.acc ? `ACC ${w.acc>0 ? "+" : "−"}${Math.abs(w.acc)}` : "", w.energyText, w.useNote, w.playerNote].filter(Boolean);
 }
 function chromeWeaponRowsHtml(ch){
   return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>{
@@ -4202,8 +4202,8 @@ function pOwnWeaponRows(ch){
 function pChromeRows(ch){
   return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
-    range:"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []),
-    notes:chromeSubParts(w).join(" · ") }));
+    range:w.range||"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []),
+    notes:chromeSubParts(w, true).join(" · ") }));
 }
 function pCarriedRows(ch){
   return ch.weapons.map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{

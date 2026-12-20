@@ -225,12 +225,13 @@ test("CH6 11: Main's chrome weapon cells follow the header, the sub-line carries
   assert.equal(cells.length, 5);
   assert.equal(cells[3], "S/B", "the RoF column holds the rate of fire");
   assert.equal(cells[4], "—", "the Cap. column holds capacity, and the Laz has none");
-  assert.match(cells[0], /Nimbus Laz Cannon[\s\S]*Chrome · left arm · Energy · 50m · \+2 ACC · 3 Energy a shot · Use it on the Chrome panel/);
+  assert.match(cells[0], /Nimbus Laz Cannon[\s\S]*Chrome · left arm · Energy · Range 50m · ACC \+2 · 3 Energy a shot · Use it on the Chrome panel/);
   assert.equal((cells[0].match(/Your GM says which Skill/g) || []).length, 1, "said once, by the part's own note");
   assert.match(flat(app.$("#main")), /Jolt-Fist[\s\S]*Chrome · left arm · Melee · Electric/, "a natural chrome line says its damage type");
   app.click("[data-menu-toggle]"); app.click("[data-print]");
   const print = flat(app.$("#printSheet"));
-  assert.match(print, /Nimbus Laz Cannon[\s\S]*50m · \+2 ACC/, "print's weapon line");
+  assert.match(print, /Nimbus Laz Cannon[\s\S]*50m[\s\S]*S\/B[\s\S]*ACC \+2/, "print's weapon line: range in its column, ACC in the notes");
+  assert.doesNotMatch(print, /Energy · Range 50m|Energy · 50m/, "print doesn't repeat the range in the notes");
   assert.match(print, /Jolt-Fist[\s\S]*Electric/, "print's natural line");
   assert.match(print, /BOD\+3 Electric damage, Stunning/, "print's Cybernetics page carries the Effect");
   assert.deepEqual(app.errors, []);
