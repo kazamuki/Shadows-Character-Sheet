@@ -161,14 +161,14 @@ A powered part that runs with no NCI. `catalogFits` refuses a powered part witho
 Two Cyber Oculi (or two Hyper Sonix) read the same today: a head Frame has no side. A `sided` key on the part would ask left or right at install, as an arm's Frame does.
 
 **W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
-**Plan:** none yet
+**Plan:** [encounter-mode](plans/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it)
 
 It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
 
 ### Rules in play: powers, rounds, encounters, Sanity
 
 **W128 — The sheet knows when an encounter ends.** *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
-**Plan:** none yet
+**Plan:** [encounter-mode](plans/encounter-mode.md) (EN0 to EN5)
 
 *the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: an encounter's end takes the register's stamp once its design exists.*
 
@@ -203,6 +203,31 @@ Melee only: Preternatural Speed's +2 "on defensive actions (Dodge and Parry)" (`
 Defensive Action (such as Dodge or Parry)". A Martial Arts character's Parry misses both. Adding `martial-arts` to each would also show them on Martial Arts
 attack checks (the `whenText` says when), as it already does on Melee's.
 *To respect:* a computed value moves, so `gamedataVersion` (Decision 68). Ask Deighton first whether the bonuses follow the Parry or stay with Melee.
+
+**W203 — Extended cast.** *Ken, planning encounter mode, 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): it changes what the cast panel spends, so it waits on the Jan 7 magic talk and belongs with the magic plan
+
+A second way to cast beside **Cast**, going into the book. Ken's rule as of 2026-12-20: it runs from the Evocation rank down to 1 die, one roll a step, each roll costing 1 TOL (Evocation 4 rolls 4, 3, 2, then 1 dice for 4 TOL), so the panel can say the cost up front and spend it through TOL's one writer (346). No stopping early; the player types one total of hits and duds; with less TOL than the Evocation rank it's refused, with the reason. Ken floated offering "Rupture instead" on that refusal (spending past TOL acting like duds); that's a new rule for the team, not built by default. *To respect:* D's Dec 19 answer has TOL spent only on extended casts, which would change Decision 340's spend on every cast; TOL per roll and the starting pool come from the magic data, so the Jan 7 talk changes them without code.
+
+**W205 — Hide Main's duplicate controls while an encounter runs.** *Ken, planning encounter mode (ENQ10), 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): attacks and actions show in both places until a playtest says it's cluttered
+
+An option to hide Main's attacks and action buttons while the encounter panel has them, leaving Main as pure reference.
+
+**W206 — Social and environmental encounters.** *Ken, planning encounter mode (ENQ11), 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): combat first; the state is built without a kind so these can join it
+
+The book plays all three kinds in the same shape (0300, 0500): social trades turns with no roll, environmental orders by Awareness. They're looser and don't need the panel's structure yet.
+
+**W207 — Charging as a pending effect.** *Ken, planning encounter mode (ENQ6, ENQ29), 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): what charging does is open until the Jan 7 magic talk
+
+Casting a charged spell would show next round's effect as a pending line in the encounter panel, read from the magic data.
+
+**W208 — A scene without an encounter.** *Claude, planning encounter mode (ENQ15), 2026-12-20 · 🔎 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): End encounter ends the scene, but a scene that never becomes an encounter still has no end on the sheet
+
+Per-scene costs and uses ("1 SFR per scene", Refuel at the end of the scene, the once-per-scene Werewolf talent) stay text outside an encounter. A scene the sheet knows on its own would clear them too.
 
 ### Advantages & Disadvantages
 
@@ -916,6 +941,11 @@ don't use yet:
 *To respect:* the Reference reads the pack and the data, never a second copy of the words (322); a Tag line is player-visible
 in the fiction, so check it with Scott before the card shows it to anyone but the GM.
 
+**W204 — GM mode drives player encounters.** *Ken, planning encounter mode (ENQ3), 2026-12-20 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): a player's sheet runs its own encounter until a table and its players' sheets connect
+
+Starting, advancing and ending an encounter at the table would start, advance and end it on each player's sheet. Waits on W138's connection. *To respect:* the table's encounter (`status`, `round`, Decision 261) and the player's (`trackers.encounter`) keep compatible names.
+
 ### For the designers
 
 **W56 — A tuning bench: change the game's numbers, see what moves, hand back a change request.** *Ken · ⏭ · shaped with Claude 2026-10-01*\
@@ -1190,7 +1220,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W203.** Everything above is open. What was built is in
+- **Next free number: W209.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
