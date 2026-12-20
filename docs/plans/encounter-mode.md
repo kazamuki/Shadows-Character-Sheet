@@ -72,7 +72,8 @@ and counts no round.
 
 **Timed effects.** An effect that lasts a number of rounds starts a timer: a System Failure row (as today, 352), a
 Condition added with a length (the panel asks the rolled number when the source gives a die), an effect that says
-"for N rounds" (True Faith's 12-round aura, the claw powers' Bleeding for N, a Nanomed Kit's BOD rounds). Every
+"for N rounds" (True Faith's 12-round aura, Between Forms' WILL rounds, a Nanomed Kit's BOD rounds). An effect that
+lands on someone else (the claws' Bleeding, a Stunner's Dazed) is the target's, not a timer here (EN0). Every
 Turn Reset counts every timer down by 1, in or out of an encounter, as System Failure's do today. A timer at 0 ends
 its Condition or effect with a line in the Reset's summary. A logged session ends them all, as it ends System
 Failure's now.
@@ -90,8 +91,9 @@ uses (Ken, ENQ16). A per-session use can be spent inside an encounter and surviv
    because a new scene has begun; kept chrome isn't billed until the next Turn Reset (ENQ20);
 2. runs every effect the data tags "at the end of the encounter" or "at the end of the scene" (EN0 lists them):
    armor wear and self-repair through the existing **After the fight** panel, the improvised device falling inert,
-   Seta-16's withdrawal step, Refuel, Aux and EMS starting their refill (Ken, Dec 19: 1 an hour after an
-   encounter);
+   Seta-16's withdrawal step. Two need a number the sheet doesn't hold, so End asks them only when the character
+   has the effect: whether a Seta-16 dose was taken this scene (Refuel), and Quickstitch's doses. EMS already
+   comes back by the hour (353), so End adds nothing for it;
 3. clears encounter and scene uses;
 4. closes the encounter and writes its Activity Log entry, which is the wrap-up.
 
@@ -113,12 +115,13 @@ wrap-up written as its own entry), then the session's IP, Milestones and the res
 - `trackers.timers`: one list of `{ source, rounds }`, where `source` names a System Failure row, a Condition entry
   or an effect by id. It replaces `trackers.chrome.timers` (352), which `migrate()` moves across (ENQ27). Turn
   Reset counts it down whether or not an encounter is open.
-- `trackers.uses`: `{ effectId: count }`. Its reset (`encounter`, `scene`, `session`) and maximum (a number, or the
-  rank) come from the effect's data tag, never the file (ENQ28).
+- `trackers.uses`: `{ effectId: count }`. Its reset (`encounter`, `scene`, `session`, `ever`) and maximum (a number,
+  the rank, or a stat's bonus) come from the effect's data tag, never the file (ENQ28, ENQ30).
 
 **Data.** A `limit` tag on an effect (`{ per: "encounter" | "scene" | "session", max }`), an `endsWith` tag for
 "at the end of the encounter / scene", and `rounds` on an effect that lasts N rounds, in the P18 `grants` shape
-W128 points to. EN0 settles which of about 30 entries get one; the rest stay text.
+W128 points to. EN0's list ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md)) tags about 40
+effects; the rest stay text.
 
 **Readers.** `Engine.encounterState(ch)` (open, round, what's running, uses, timers, what End would do) and
 `Engine.encounterWrapUp(ch, fromSeq, toSeq)`. Writers: `startEncounter`, `endEncounter(ch, choices)`, `useLimited`,
@@ -136,7 +139,7 @@ their own section with focus there (Ken, ENQ9).
 
 | Session | What | Tier | Waits on |
 |---|---|---|---|
-| **EN0** | **The inventory.** Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | Ken's approval of this plan |
+| **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | Ken's approval of this plan |
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. | Rule or shape | EN2 |
@@ -216,3 +219,4 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ27 | Where do timers live? | One `trackers.timers`, replacing `chrome.timers`, counted by every Turn Reset in or out of an encounter. Rejected: an encounter-only list beside chrome's, which would count System Failure twice or not at all. |
 | ENQ28 | Where do uses live? | `trackers.uses`, outside the encounter, because session uses outlive it. The limit and reset are the effect's data. |
 | ENQ29 | Charging's pending line (Ken asked for it in ENQ6)? | Waits on the Jan 7 talk (W207); the panel leaves room for it. |
+| ENQ30 | Uses that never reset (Divine Intervention, Nine Lives, from W128's list)? | In EN4, as a fourth reset, `ever`: the same tag and count, cleared by nothing. |
