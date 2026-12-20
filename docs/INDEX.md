@@ -517,6 +517,11 @@ The seven-tab running sheet, damage, IP, milestones, sessions.
 - **140** *(The header — B19, AQ10)* — two thin rows: the name with ⋮ and theme, then the tabs in one line that scrolls sideways (active tab kept in view, fades, mouse wheel); a long name ends in "…", the `Shadows //` prefix goes below 480 px, and the header un-sticks below 540 px tall. → **superseded in part by 208 and 335**
 - **312** *(SFR max and Rate of Use by hand — pools-and-numbers J1)* — Manual Adjustments' `SFR` and `ROU` targets, read by `sfr()` after the formula and Majors, never below 0, offered only where the pool has that number; a Custom pool's adds to its typed max, which the box keeps showing; Admin has a button to them. Extends 26 and 225.
 
+### Encounters on the sheet
+
+- **359** *(The encounter as state — encounter-mode EN1, ENQ8, ENQ15, ENQ17, ENQ19, ENQ20, ENQ32–ENQ34, W128)* — `trackers.encounter` is null or `{ round, from }` (the round, and the Activity Log `seq` of the Start entry). **Start encounter** opens Round 1 on a locked sheet; every Turn Reset, from Trackers or either popover, closes a round in the same commit and is appliable on its own while one is open; **Log session** ends an open one first, in its one commit and one entry. Trackers' Encounter block is the bare control. Built behind `FEATURES.encounter` (`?encounter=on`), off until EN5. Character schema 0.47; no app or data bump. → extends 173, 225, 266 and 317
+- **360** *(End encounter, and what it keeps — encounter-mode EN1, ENQ14, ENQ15, ENQ20, ENQ31)* — End lists every running power and switched-on part, each ticked **Switch off**; what's unticked stays. The round's SFR count clears, a kept power that pays each round pays once for the new scene through `chargeRunning`, and chrome's round clears with kept parts left on and nothing billed (Turn Reset is the only biller). When a Turn Reset is due, the panel says so and offers it; End isn't refused. → extends 266 and 349
+
 ### GM mode
 
 W29, built a session at a time behind a feature switch (173). The first plan is `plans/archive/gm-mode.md`, the second `plans/archive/gm-mode-next.md` (both closed); what's left is wishes (W183–W185 wait on Scott) and its third, one-session order, `plans/archive/gm-loose-ends.md` (S32, built).

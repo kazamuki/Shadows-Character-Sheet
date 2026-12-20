@@ -6,8 +6,9 @@ Reset*, *A round counted outside an encounter*, *Log session's order*), and Ken'
 ENQ20. It takes up W128's first half: the sheet knows an encounter is open, counts its rounds and ends it. Timers (EN3),
 uses (EN4), End's effects and the wrap-up (EN5) and the panel (EN2) are later sessions'.
 
-**Status:** **drafted 2026-12-20** by Claude (Opus), the plan's author, from `main` at `44a15d8`. Not approved. §4's
-questions each have a default; one Ken leaves blank takes it.
+**Status:** **approved 2026-12-20** by Ken ("Approve EN1", recorded on PR #497), every question at its default: ENQ31–ENQ34
+below are **Default**. **Built** the same day, behind `FEATURES.encounter`: character schema 0.47, Decisions 359 and 360, PR
+(this one). Drafted by Claude (Opus), the plan's author, from `main` at `44a15d8`.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. EN2 waits on it.
 **Tier:** Rule or shape, with a **character schema bump** (`trackers.encounter`), switched off (`FEATURES.encounter`).

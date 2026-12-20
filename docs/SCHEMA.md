@@ -939,6 +939,7 @@ It renders on the Character tab (Decision 158).
     credits: { current: 800, ledger: [ { date, amount, note } ] },
     crank: { rep: 0, ledger: [ { date, amount, note } ] },          // (0.17) CRANK rep (Decision 169); tier is derived
     chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 }, aux: false, auxTH: 0, emsSpent: 0, timers: [ { from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true } ] },   // (0.42, Decision 349; `aux`, `auxTH`, `emsSpent`, `timers` 0.43, Decisions 351–353) the round's chrome, exactly these seven keys, and an eighth, `trauma` (0.45, Decision 356: causes of Rejection, from `massive`, `failure` and `chopshop`, once each in that order, present only while it holds one): `aux` true while the character is on the NCI's Auxiliary Power (a bool; anything else is false), `auxTH` the TH the next BOD check on Aux builds from (a whole number 0 to 99, 0 unless `aux`), `emsSpent` the NCI's EMS an EM pulse has used (0 to 9), `timers` up to twelve running System Failure effects, each `{ from, rounds, rid?, rids?, location?, side?, cond? }`: `from` a row id of `cyberwareRules.systemFailure`, `rounds` a whole number 1 to 10, `location` and `side` a body location the row took offline, `rids` the parts a Sensor Drop put on Standby, `cond` true when the timer added a Condition (a timer whose `from` isn't a table row, whose rounds are out of range, or that names only parts that are gone is dropped, and any other key is). The earlier three: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
+    encounter: null,   // (0.47, Decision 359) null, or { round: 3, from: 41 } while an encounter is open: exactly these two keys, `round` a whole number 1 to 999, `from` a whole number from 1 to the Activity Log's last `seq` (the Start entry's, so a later wrap-up reads the log from there). migrate() gives null for anything else, and for a character that isn't locked; a `from` past the log is held to the log's last seq. Turn Reset adds 1 to `round` (held at 999); End encounter and Log session set it to null
     running: [ { id: "iron-hide" }, { id: "null-field", used: 3 } ],   // (0.33, Decision 266; `used` 0.34, Decision 267: what Null Field has absorbed, a whole number 0 to 999, kept only where a number was) the powers the player started: { id } and that `used`, nothing else, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the character no longer holds. Whether one is running is runningPowers (held, with run, in its archetype's runsIn form unless it is a starter row), never this list
     interventions: [ { id: "nudge" } ],   // (0.40, Decision 343) the Cosmic Interventions whose effect waits (Nudge's +3 to the next Skill Check) until the player marks it used: { id } only, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the data no longer holds. Whether one still adds anything is waitingInterventions (the chosen Origin carries it and it `lasts`), read every time
     heldSpells: [ "fog-shroud" ],    // (0.26, Decision 224) ids of Concentration spells the player is holding. migrate keeps strings, each once, at most 20, 120 characters each; heldSpells() keeps only Grimoire book spells with the tag, the first Evocation-rank of them as held, and deletes nothing
@@ -6663,6 +6664,40 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 350 in part (a part's bonus was `stat` or `checkMod` only). Extends 290 (a chrome source in the group) and 349 (Use).
      - **Revisit if:** the team sets a cap or a Skill, CH6b adds grade steps, or Deighton gives legs a natural attack.
      - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
+
+359. **The sheet knows an encounter: Start, a round on every Turn Reset, End, and Log session ending it first.**
+     *2026-12-20 · Ken + Claude · Touches: trackers.encounter, encounterState, encounterStart, encounterEnd, resolveReset, applyReset, hasEffect, logSession, Turn Reset, Log session, round, Encounter block, FEATURES.encounter, character schema 0.47, W128*
+     - **Decided:** `trackers.encounter` is `null`, or `{ round, from }` while one is open: the round (1 to 999) and the
+       Activity Log `seq` of the Start entry. **Start encounter** opens Round 1 on a locked sheet. While one is open, every
+       Turn Reset, wherever it is pressed, also closes the round (+1, held at 999) in the same commit, and an open encounter
+       makes a Reset appliable on its own. **End encounter** closes it (Decision 360). **Log session** ends an open one
+       first, keeping nothing, in the same commit, and its one log entry names both. Undo is the generic diff. Built behind
+       `FEATURES.encounter`, off until the plan's EN5.
+     - **Why:** the book's encounter is turns closed by a Reset (0500), so the round rides on the one Turn Reset rather than
+       beside it; the Start entry's `seq` lets a later wrap-up read the fight from the log without storing a copy of it.
+     - **Rejected:** a round counter with its own **Next round** button (a second Reset, numbers drift); Round 1 at the first
+       Reset (the book puts engagement and turns before it, ENQ19); Log session writing two entries (one commit writes one,
+       and two Undos for one press surprise); storing the encounter's kind (no kind but combat yet, W206).
+     - **Replaces:** nothing. Extends 225 and 266 (Turn Reset), 317 (Log session's order) and 173 (a third switch).
+     - **Revisit if:** GM mode drives a player's encounter (W204), or social and environmental encounters join (W206).
+     - **Built:** character schema 0.47, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN1).
+
+
+360. **End encounter switches off what's running unless the player keeps it, and a kept power pays for the new scene.**
+     *2026-12-20 · Ken + Claude · Touches: encounterEnd, End encounter panel, running powers, chargeRunning, stopPower, trackers.chrome, chromeClear, billed, scene, ENQ14, ENQ15, ENQ20, ENQ31*
+     - **Decided:** End lists every running power and switched-on part, each ticked **Switch off**; unticking keeps it. On
+       End, the round's SFR count clears and kept powers that pay each round pay once through `chargeRunning` (the end of an
+       encounter is the end of its scene, and a sustained power outside an encounter pays once a scene); one the pool can't
+       pay stops. Chrome's round clears as at Log session: kept parts stay on, nothing is billed, and the next Turn Reset
+       bills them. When a Turn Reset is due, the panel says so and offers it; End isn't refused.
+     - **Why:** off by default is the common case and one press (Ken, ENQ14); a fight that follows at once keeps what's
+       running without a click per part. Reusing `chargeRunning` and the round's clearing keeps one writer.
+     - **Rejected:** switching everything off with no choice (a fight that follows loses its setup); End running a Turn
+       Reset itself (a Reset asks for ticks and checks a dialog can't guess); billing chrome at End (Turn Reset is the only
+       biller, Decision 349).
+     - **Replaces:** nothing. Extends 266 (what stops a running power) and 349 (what clears the round).
+     - **Revisit if:** the book says when a scene's cost is paid, or a table finds unbilled last rounds a problem.
+     - **Built:** with Decision 359.
 
 ## 5. Open Flags
 

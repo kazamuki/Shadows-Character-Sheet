@@ -104,7 +104,8 @@ player sees it on End, with a Close. Nothing new is stored but the entry, and un
 
 **Ending the session mid-encounter.** Log session runs End encounter first (its dialog's choices included, its
 wrap-up written as its own entry), then the session's IP, Milestones and the rest, in one commit and one Undo
-(Ken, ENQ17).
+(Ken, ENQ17). **One entry, not two** (ENQ32, found building EN1): one commit writes one Activity Log entry, so Log session's
+entry starts "Ended the encounter · 3 rounds." and carries the session; EN5's wrap-up rides in that entry.
 
 ## 3. The shape
 
@@ -141,7 +142,7 @@ their own section with focus there (Ken, ENQ9).
 | Session | What | Tier | Waits on |
 |---|---|---|---|
 | **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | ✅ approved with the plan (Ken, 2026-12-20) |
-| **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. | Rule or shape | EN0 |
+| **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. **Built 2026-12-20** (app 0.106.0 unchanged, character schema 0.47, Decisions 359 and 360, PR (this one)). | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. | Rule or shape | EN2 |
 | **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. | Rule or shape | EN2 (beside EN3) |
@@ -220,4 +221,8 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ27 | Where do timers live? | One `trackers.timers`, replacing `chrome.timers`, counted by every Turn Reset in or out of an encounter. Rejected: an encounter-only list beside chrome's, which would count System Failure twice or not at all. |
 | ENQ28 | Where do uses live? | `trackers.uses`, outside the encounter, because session uses outlive it. The limit and reset are the effect's data. |
 | ENQ29 | Charging's pending line (Ken asked for it in ENQ6)? | Waits on the Jan 7 talk (W207); the panel leaves room for it. |
+| ENQ31 | End encounter when the round hasn't been reset (chrome on, SFR spent this round, something ticking)? | **Default** (Ken, 2026-12-20, with EN1's order). The panel says "This round hasn't had its Turn Reset" and offers **Turn Reset first**; End stays available and clears the round unbilled. |
+| ENQ32 | Log session mid-encounter: one Activity Log entry or two? | **Default.** One entry, one Undo, its label starting "Ended the encounter · N rounds." |
+| ENQ33 | Where does EN1's bare control sit until EN2's panel? | **Default.** An **Encounter** block on Trackers, above Damage. |
+| ENQ34 | Does Start need a locked sheet? | **Default.** Yes: "Encounters start once the character is locked." |
 | ENQ30 | Uses that never reset (Divine Intervention, Nine Lives, from W128's list)? | In EN4, as a fourth reset, `ever`: the same tag and count, cleared by nothing. |
