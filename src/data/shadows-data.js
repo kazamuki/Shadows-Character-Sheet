@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.71",
+    "gamedataVersion": "0.72",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1180,6 +1180,7 @@ window.SHADOWS_DATA = {
      off the entry's own flag. Read by Engine.effectTagsFor. */
   "effectTags": {
     "chromeSanFree": "No Maximum SAN lost to chrome",
+    "chromeUpkeepFree": "Chrome needs no Maintenance and never rejects",
     "skillPoints": "+{perRank} Skill Points per rank",
     "hpPerLevel": "+{perRank} max HP on every Health Level per rank",
     "naturalArmor": "+{perRank} Natural Armor per rank; Armor Piercing doesn't touch it, unless it's a spell",
@@ -1260,6 +1261,8 @@ window.SHADOWS_DATA = {
       "description": "You may deliberately activate systems whose combined Energy exceeds your current capacity. Every point of active Energy above your capacity inflicts 1 point of Exhaustion (reducing current TOL by 1) at the end of the round. Powering back down within your capacity on a later turn stops further Exhaustion immediately." },
     { "id": "integration", "title": "Integration", "bookSource": "0470 Cybernetics, Integration",
       "description": "The break-in period after installation while nerves and hardware learn to trust each other, during which a newly installed powered system draws double Energy. Spending Downtime calibrating the hardware with a successful Cybernetics skill check (Difficulty 15; +5 with a Cybernetics Maintenance Kit) reduces the remaining Integration window by 1 session." },
+    { "id": "rejection", "title": "Rejection", "bookSource": "0470 Cybernetics, Lexicon",
+      "description": "Tissue hostility toward foreign hardware, prevented through routine Maintenance and risking performance loss when neglected." },
     { "id": "energy-capacity", "title": "Energy Capacity", "bookSource": "0470 Cybernetics, Energy",
       "description": "Active systems draw their listed Energy cost, and your safe Energy capacity is TOL. When you operate inside your Energy ceiling, TOL does not deplete." },
     { "id": "auxiliary-power", "title": "Auxiliary Power", "bookSource": "0470 Cybernetics, Lexicon",
@@ -4190,6 +4193,7 @@ window.SHADOWS_DATA = {
             ]
           }
         },
+        "grants": [{ "type": "chromeUpkeepFree" }],
         "benefit": "Cybernetics no longer need repair and regenerate like biological parts.",
         "details": [
           "You gain the Addiction Disadvantage at Rank 2 for consuming raw Carbon to sustain your inorganic structures."
@@ -5153,6 +5157,11 @@ window.SHADOWS_DATA = {
       { "id": "full", "name": "Full System" }
     ],
     "chopshop": { "window": 1, "discountHint": "20–30%" },
+    "maintenance": { "skill": "cybernetics", "difficulty": 15, "hardDifficulty": 20, "chopshopFirst": -2,
+      "kit": { "gear": "cybernetics-maintenance-kit", "bonus": 5 }, "partsShare": 10,
+      "playerNote": "Maintenance and Rejection are rules the book is still trying out. Your GM may run them differently." },
+    "rejection": { "stat": "BOD", "tn": 8, "th": 1, "penalty": -1,
+      "trauma": [ { "id": "massive", "name": "Massive Damage" }, { "id": "failure", "name": "a System Failure" }, { "id": "chopshop", "name": "a chopshop install" } ] },
     "systemFailure": { "die": "1d100", "rows": [
       { "id": "spike-cleared", "min": 1, "max": 15, "name": "Spike Cleared", "effect": "No penalties. The surge bleeds off harmlessly." },
       { "id": "power-instability", "min": 16, "max": 30, "name": "Power Instability", "effect": "Suffer −1 to all combat checks for 2 rounds.", "rounds": 2 },

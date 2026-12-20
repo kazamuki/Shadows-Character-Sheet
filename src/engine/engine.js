@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.44";
+  const SCHEMA_VERSION = "0.45";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -571,6 +571,8 @@ const Engine = (() => {
       }
       // Decision 354: Cyber-Prophetical is computed (chromeSan reads it), so its chip is too.
       if (g.type==="chromeSanFree"){ if (typeof T.chromeSanFree==="string" && T.chromeSanFree) out.push({ computed:true, text:T.chromeSanFree }); continue; }
+      // Decision 356: Cyber Psion is computed too (chromeUpkeep reads it).
+      if (g.type==="chromeUpkeepFree"){ if (typeof T.chromeUpkeepFree==="string" && T.chromeUpkeepFree) out.push({ computed:true, text:T.chromeUpkeepFree }); continue; }
       // Decision 233: a trait on a Skill's check, written from the row's own numbers.
       if (TRAIT_TYPES.includes(g.type)){
         for (const t of traitTags(def, g, h, T)) out.push({ computed:true, text:t });
@@ -2116,8 +2118,9 @@ const Engine = (() => {
     const r = resolveHit(ch, hit);
     if (!r.ok) return r;
     choices = choices || {};
-    const t = ch.trackers, p = r.patch;
+    const t = ch.trackers, p = r.patch, massiveWas = hlState(ch).massive;
     t.damage = p.damage; t.massiveLevels = p.massiveLevels; t.witheringDamage = p.witheringDamage;
+    if (p.massiveLevels>massiveWas) chromeTrauma(ch, "massive");   // Decision 356: a Health Level lost to Massive Damage
     if (p.running) t.running = p.running;
     // Odin's Aegis's cost goes through the one writer that counts a round (Decision 225, 267).
     const panel = p.sfrSpend>0 ? sfrTrackerPanel(ch) : null;
@@ -4385,6 +4388,8 @@ const Engine = (() => {
     const timersEnded = chromeExtrasOf(ch).timers.map(tm=>{ chromeTimerCond(ch, tm); return txt((sfRow(tm.from)||{}).name); });
     ch.trackers.chrome = { on:[], billed:[], uses:{}, ...chromeExtrasOf(ch), timers:[] };
     const integrated = integrate(ch);
+    const down = chromeDowntime(ch, s && s.downtime);
+    for (const rid of down.integrated) if (!integrated.includes(rid)) integrated.push(rid);
     ch.sessions.push({
       id: newLogSessionId(new Set((ch.sessions||[]).map(e=>e && e.id))),
       date: s.date || localDay(),
@@ -4395,7 +4400,8 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded};
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded,
+            downtime:{ maintained:down.maintained, held:down.held, rejected:down.rejected, kept:down.kept }};
   }
 
   // ── Çredits ──────────────────────────────────────────────────────────
@@ -5509,7 +5515,13 @@ const Engine = (() => {
     const category = txt(r.category);
     const base = { rid, custom:true, category, price:cyOpt(r.price, 999999999), shop:cyShop(r.shop),
                    integrating:cyInt(r.integrating, 0, 9), issued:r.issued===true, notes:txt(r.notes).slice(0, 2000) };
-    if (category==="nci") return { ...base, class:txt(r.class).slice(0, 40) };
+    // Schema 0.45 (Decision 356): `rejected` is only `true`, and `postOp` is only `true` on a chopshop row; neither is on a catalog row.
+    const marks = row => {
+      if (r.rejected===true) row.rejected = true;
+      if (r.postOp===true && row.shop && row.shop.chopshop===true) row.postOp = true;
+      return row;
+    };
+    if (category==="nci") return marks({ ...base, class:txt(r.class).slice(0, 40) });
     const cat = cyCategory(category);
     if (!cat) return null;
     const name = txt(r.name).trim().slice(0, 80);
@@ -5527,7 +5539,7 @@ const Engine = (() => {
     if (grants.length) row.grants = grants;
     // Schema 0.43 (Decision 353): a single-use part an EM pulse fried, kept only as `true` on a custom single-use row.
     if (row.singleUse && r.spent===true) row.spent = true;
-    return row;
+    return marks(row);
   }
   // The whole list: `mint` makes a row id when one is missing or taken. migrate() gives it a random one; a reader gives
   // a stable one from the row's place, so reading never changes what it reads.
@@ -5595,12 +5607,16 @@ const Engine = (() => {
     if (raw.cond===true) t.cond = true;
     return t;
   }
-  // The four keys schema 0.43 adds. `rows` is the character's normalized cyberware list. Total: any input comes out in range.
+  // The four keys schema 0.43 adds, and `trauma` (0.45, Decision 356), kept only while it holds something: ids from the data, once each,
+  // in data order. `rows` is the character's normalized cyberware list. Total: any input comes out in range.
   function chromeExtras(src, rows){
     const own = new Set((Array.isArray(rows) ? rows : []).filter(isPlainObj).map(r=>r.rid)), t = isPlainObj(src) ? src : {};
     const aux = t.aux===true;
     const timers = (Array.isArray(t.timers) ? t.timers : []).map(x=>chromeTimer(x, own)).filter(Boolean).slice(0, CHROME_TIMERS_MAX);
-    return { aux, auxTH:aux ? chromeCount(t.auxTH, CHROME_AUXTH_MAX) : 0, emsSpent:chromeCount(t.emsSpent, CHROME_EMS_MAX), timers };
+    const out = { aux, auxTH:aux ? chromeCount(t.auxTH, CHROME_AUXTH_MAX) : 0, emsSpent:chromeCount(t.emsSpent, CHROME_EMS_MAX), timers };
+    const trauma = rejectionCauses().filter(c=>Array.isArray(t.trauma) && t.trauma.includes(c.id)).map(c=>c.id);
+    if (trauma.length) out.trauma = trauma;
+    return out;
   }
   // What a reader sees: the list as it would be stored, in order.
   const cyRows = ch => cyNormList(isPlainObj(ch) ? ch.cyberware : null, cyMintStable);
@@ -5626,6 +5642,8 @@ const Engine = (() => {
   }
   const CHROME_SAN_EMPTY = () => ({ take:0, charged:0, bought:0, back:0, cut:0, room:0, free:"", rows:[] });
   const chromeFreeName = ch => { const g = traitGrants(ch, "chromeSanFree")[0]; return g ? g.name : ""; };
+  // Decision 356: the name of the trait that gives chrome no Maintenance and no Rejection (Cyber Psion), or "".
+  const chromeUpkeepFreeName = ch => { const g = traitGrants(ch, "chromeUpkeepFree")[0]; return g ? g.name : ""; };
   // What chrome takes off Max SAN, and what IP bought back (Decisions 354, 355). Total: any character, and null, reads the empty shape.
   function chromeSan(ch){
     try {
@@ -5657,13 +5675,14 @@ const Engine = (() => {
       const r = cyRows(ch).find(x=>x.category==="nci");
       if (!r) return null;
       const ca = chromeAllowed(ch);
-      if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why, charge:chargeOf(r, !!chromeFreeName(ch)).charge };
+      if (ca.level!=="all") return { off:true, rid:r.rid, why:ca.why, charge:chargeOf(r, !!chromeFreeName(ch)).charge, rejected:r.rejected===true && !chromeUpkeepFreeName(ch) };
       const cls = nciClassById(r.class), half = r.integrating>0, h = n => half ? Math.ceil(n/2) : n;
       // A class the rules don't list plays as absent: no tracker, no powered parts (the card names it and keeps Change class and Remove).
       if (!cls) return { off:true, missing:true, rid:r.rid, id:r.class, name:r.class || "NCI", why:"" };
       const c = cls;
       return { rid:r.rid, id:c.id, name:c.name, models:c.models, ems:h(c.ems), aux:h(c.aux), firewall:h(c.firewall), nsb:h(c.nsb),
-               sanCost:c.sanCost, charge:chargeOf(r, !!chromeFreeName(ch)).charge, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes };
+               sanCost:c.sanCost, charge:chargeOf(r, !!chromeFreeName(ch)).charge, cost:c.cost, integrating:r.integrating, half, issued:r.issued, price:r.price, shop:r.shop, notes:r.notes,
+               rejected:r.rejected===true && !chromeUpkeepFreeName(ch), postOp:r.postOp===true && !chromeUpkeepFreeName(ch) };
     } catch (e) { return null; }
   }
   const nciWorks = ch => { const n = nci(ch); return !!n && n.off!==true; };
@@ -5673,18 +5692,18 @@ const Engine = (() => {
     try {
       if (!isPlainObj(ch)) return empty;
       const list = cyRows(ch), allowed = chromeAllowed(ch), n = nci(ch), works = !!n && n.off!==true, offline = chromeOffline(ch, list);
-      const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null, free = !!chromeFreeName(ch);
+      const frame = rid => list.find(r=>r.category==="frame" && r.rid===rid) || null, free = !!chromeFreeName(ch), upkeepFree = !!chromeUpkeepFreeName(ch);
       const rows = list.filter(r=>r.category!=="nci").map(r=>{
         if (r.id!==undefined) return { rid:r.rid, name:r.id, category:"", categoryName:"", location:null, locationName:"", side:null, frame:null, frameName:"",
           energy:0, draws:"sustained", powered:false, modSlots:0, slotsUsed:0, sanCost:null, charge:0, chargeWhy:"", restorative:false, singleUse:false, price:null, shop:null,
-          integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[], spent:false, offline:null };
+          integrating:0, issued:false, notes:r.notes, missing:true, grants:[], grantText:[], spent:false, offline:null, rejected:false, postOp:false };
         const cat = cyCategory(r.category), f = r.frame ? frame(r.frame) : null, loc = cyLocation(f ? f.location : r.location);
         const powered = cyPowered(r), side = f ? f.side : r.side, chg = chargeOf(r, free);
         const out = { rid:r.rid, name:r.name, category:r.category, categoryName:cat.name, location:loc ? loc.id : null, locationName:loc ? loc.name : "", side,
           frame:r.frame, frameName:f ? f.name : "", energy:r.energy, draws:r.draws, powered, modSlots:r.modSlots,
           slotsUsed:cat.givesSlots ? slotsUsedIn(list, r.rid) : 0, sanCost:r.sanCost, charge:chg.charge, chargeWhy:chg.why, restorative:r.restorative, singleUse:r.singleUse,
           price:r.price, shop:r.shop, integrating:r.integrating, issued:false, notes:r.notes, grants:r.grants || [],
-          spent:r.spent===true, offline:offline.get(r.rid) || null };
+          spent:r.spent===true, offline:offline.get(r.rid) || null, rejected:r.rejected===true && !upkeepFree, postOp:r.postOp===true && !upkeepFree };
         out.grantText = cyGrantText(out, out.grants);
         if (powered && !works) out.dead = "Needs an NCI to run.";
         return out;
@@ -5782,9 +5801,11 @@ const Engine = (() => {
       if (!c.row) return { ok:false, why:c.why };
       c.row.rid = cyNewRid(rows);
       c.row.integrating = cyIntegration(c.row, false);
+      if (c.row.shop && c.row.shop.chopshop===true) c.row.postOp = true;   // Decision 356: its first Maintenance check is at -2
       const stored = cyStore(c.row, rows), before = sanState(ch).current;
       rows.push(stored);
       chromeHold(ch, before);   // Decision 354: the part's cost lowers the maximum, current SAN stays unless it's over it
+      if (stored.postOp===true) chromeTrauma(ch, "chopshop");
       return { ok:true, rid:stored.rid, name:cyRowName(stored), where:cyWhere(stored) };
     } catch (e) { return { ok:false, why:"That part couldn't be installed." }; }
   }
@@ -5805,6 +5826,9 @@ const Engine = (() => {
       if (!c.row) return { ok:false, why:c.why };
       c.row.rid = old.rid;
       c.row.integrating = old.integrating; c.row.issued = false;
+      if (old.rejected===true) c.row.rejected = true;   // Decision 356: Maintenance and the Downtime question set these, never an edit
+      if (old.spent===true) c.row.spent = true;         // Fried stays Fried through an edit (Decisions 353, 356)
+      if (old.postOp===true) c.row.postOp = true;       // cyRow drops it again if the edit took chopshop off
       if (old.category==="nci"){
         if (c.row.class!==old.class){ c.row.integrating = cyIntegration(c.row, false); }
         else { c.row.issued = old.issued; }
@@ -5940,7 +5964,24 @@ const Engine = (() => {
   const chromeExtrasOf = ch => chromeExtras(isPlainObj(ch) && isPlainObj(ch.trackers) ? ch.trackers.chrome : null, cyRows(ch));
   function chromeSet(ch, patch){
     const st = chromeStored(ch, chromeParts(ch));
-    ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses, ...chromeExtrasOf(ch), ...patch };
+    const next = { on:st.on, billed:st.billed, uses:st.uses, ...chromeExtrasOf(ch), ...patch };
+    // Decision 356: `trauma` is absent while it's empty, so an old file's exact shape stays the same.
+    if (!(Array.isArray(next.trauma) && next.trauma.length)) delete next.trauma;
+    ch.trackers.chrome = next;
+  }
+  // ── Maintenance and Rejection (Decision 356) ──
+  // The one writer that adds a cause: while any non-catalog row is installed, once each, in data order.
+  const rejectionRules = () => cyRules().rejection || {};
+  const rejectionCauses = () => (Array.isArray(rejectionRules().trauma) ? rejectionRules().trauma : []).filter(c=>isPlainObj(c) && typeof c.id==="string");
+  function chromeTrauma(ch, cause){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(ch.trackers) || !rejectionCauses().some(c=>c.id===cause)) return false;
+      if (!cyRows(ch).some(r=>r.custom===true)) return false;
+      const have = chromeExtrasOf(ch).trauma || [];
+      if (have.includes(cause)) return false;
+      chromeSet(ch, { trauma:[...have, cause] });
+      return true;
+    } catch (e) { return false; }
   }
   const sfRules = () => cyRules().systemFailure || {};
   const sfRow = id => (Array.isArray(sfRules().rows) ? sfRules().rows : []).find(r=>isPlainObj(r) && r.id===id) || null;
@@ -6018,7 +6059,7 @@ const Engine = (() => {
       const n = nci(ch), works = !!n && n.off!==true, ems = chromeEms(ch);
       return { show:works || parts.length>0, capacity:b.capacity, draw:b.draw, over:b.over, freeOff, locked:chromeLocked(ch),
         parts:parts.map(p=>({ rid:p.rid, name:p.name, draws:p.draws, energy:p.energy, cost:chromeCost(p), integrating:p.integrating,
-          on:on.has(p.rid), billed:billed.has(p.rid), uses:st.uses[p.rid] || 0, carried:on.has(p.rid) && freeOff, offline:p.offline })),
+          on:on.has(p.rid), billed:billed.has(p.rid), uses:st.uses[p.rid] || 0, carried:on.has(p.rid) && freeOff, offline:p.offline, rejected:p.rejected===true })),
         history:chromeHistory(ch), reminders:chromeReminders(ch),
         aux:cap.aux, auxValue:cap.auxValue, auxTH:ex.auxTH, check:chromeCheck(ch, b),
         nci:works ? { name:n.name, ems:ems.max, emsLeft:ems.left, firewall:n.firewall, nsb:n.nsb, half:n.half===true } : null,
@@ -6099,6 +6140,109 @@ const Engine = (() => {
       r.integrating -= 1;
       return { ok:true, name, integrating:r.integrating };
     } catch (e) { return { ok:false, why:"That part couldn't be calibrated." }; }
+  }
+  // ── Maintenance and Rejection, as playtest rules (Decision 356) ──
+  const upkeepRules = () => (isPlainObj(cyRules().maintenance) ? cyRules().maintenance : {});
+  const UPKEEP_EMPTY = () => ({ show:false, free:"", note:"", due:null, check:null, rejected:[], postOp:[], cost:null });
+  // A live Limb DeSync timer covering an installed row.
+  const chromeDeSynced = (ch, list) => {
+    const rows = cyberwareLocations(list);
+    return chromeExtrasOf(ch).timers.some(tm=>{
+      const def = sfRow(tm.from);
+      return !!def && def.offline==="limb" && !!tm.location && rows.some(r=>r.location===tm.location && (!tm.side || r.side===tm.side));
+    });
+  };
+  // What Maintenance and Rejection ask of this character: the due trauma, the check's Difficulty and what moves it, what's Rejected, what the
+  // failure costs. Total: anything else reads the empty shape.
+  function chromeUpkeep(ch){
+    try {
+      if (!isPlainObj(ch)) return UPKEEP_EMPTY();
+      const rules = upkeepRules(), list = cyRows(ch).filter(r=>r.custom===true), note = txt(rules.playerNote);
+      if (!list.length) return UPKEEP_EMPTY();
+      const free = chromeUpkeepFreeName(ch);
+      if (free) return { ...UPKEEP_EMPTY(), free, note };
+      if (!chromeLocked(ch)) return UPKEEP_EMPTY();
+      const trauma = chromeExtrasOf(ch).trauma || [], causes = rejectionCauses();
+      const due = trauma.length ? { causes:trauma.slice(), names:trauma.map(id=>txt((causes.find(c=>c.id===id)||{}).name)) } : null;
+      const hard = [];
+      if (list.some(r=>r.shop && r.shop.chopshop===true)) hard.push("a chopshop part");
+      if (list.some(r=>r.spent===true)) hard.push("Fried hardware");
+      if (chromeDeSynced(ch, list)) hard.push("DeSynced hardware");
+      const kit = isPlainObj(rules.kit) ? rules.kit : {}, bonus = goodNum(kit.bonus) ? kit.bonus : 0;
+      const held = typeof kit.gear==="string" && !!carriedGear(ch, kit.gear);
+      const sk = skillById(rules.skill), line = sk ? skillLine(ch, sk.id) : null;
+      const priced = list.filter(r=>typeof r.price==="number");
+      const share = goodNum(rules.partsShare) ? rules.partsShare : 0;
+      return { show:true, free:"", note, due,
+        check:{ difficulty:hard.length ? rules.hardDifficulty : rules.difficulty, hard,
+                chopFirst:list.some(r=>r.postOp===true) ? (goodNum(rules.chopshopFirst) ? rules.chopshopFirst : 0) : 0,
+                kit:{ bonus, held }, skill:{ name:sk ? txt(sk.name) : "", rank:line ? line.rank : 0 } },
+        rejected:list.filter(r=>r.rejected===true).map(r=>({ rid:r.rid, name:cyRowName(r) })),
+        postOp:list.filter(r=>r.postOp===true).map(r=>r.rid),
+        cost:priced.length ? Math.round(priced.reduce((n, r)=>n + r.price, 0) * share / 100) : null };
+    } catch (e) { return UPKEEP_EMPTY(); }
+  }
+  // What Maintenance does, Passed or Failed alike (CHQ89): the trauma, every Rejected, first-check and Fried mark goes, and 1 comes off every
+  // Integration count. The rows are normalized first, so the marks are written on rows the way migrate() keeps them.
+  function chromeMaintain(ch){
+    const rows = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom), restored = [], cleared = [];
+    for (const r of rows){
+      if (r.spent===true){ delete r.spent; restored.push(r.rid); }
+      if (r.rejected===true){ delete r.rejected; cleared.push(r.rid); }
+      delete r.postOp;
+    }
+    if (isPlainObj(ch.trackers) && chromeExtrasOf(ch).trauma) chromeSet(ch, { trauma:[] });
+    return { restored, cleared, integrated:integrate(ch) };
+  }
+  // **Maintenance** (0470, TRY THIS OUT): the player says whether the Cybernetics check passed. The sheet doesn't roll (Decision 11).
+  function maintainCyberware(ch, o){
+    try {
+      if (!isPlainObj(ch) || !chromeLocked(ch)) return { ok:false, why:"Chrome runs once the character is locked." };
+      if (!cyRows(ch).some(r=>r.custom===true)) return { ok:false, why:"There's no chrome to maintain." };
+      const free = chromeUpkeepFreeName(ch);
+      if (free) return { ok:false, why:`${free}: your chrome needs no Maintenance.` };
+      const passed = isPlainObj(o) ? o.passed : undefined;
+      if (typeof passed!=="boolean") return { ok:false, why:"Say whether the check passed." };
+      const cost = passed ? null : chromeUpkeep(ch).cost;
+      const r = chromeMaintain(ch);
+      return { ok:true, passed, integrated:r.integrated, restored:r.restored, cleared:r.cleared, cost };
+    } catch (e) { return { ok:false, why:"That couldn't be maintained." }; }
+  }
+  // What a logged session does with the chrome's Downtime (Decision 356). Never refuses: with no valid answer the trauma carries to the next
+  // session. Returns what happened and the parts that reached 0 Integration.
+  function chromeDowntime(ch, answer){
+    const out = { maintained:null, held:false, rejected:[], kept:false, integrated:[] };
+    const rows = cyRows(ch).filter(r=>r.custom===true);
+    if (!rows.length){
+      // No chrome left: the trauma went with it (Decision 356). It stood until this log, so a later install starts clean.
+      if (isPlainObj(ch.trackers) && chromeExtrasOf(ch).trauma) chromeSet(ch, { trauma:[] });
+      return out;
+    }
+    const trauma = isPlainObj(ch.trackers) ? chromeExtrasOf(ch).trauma : null;
+    if (chromeUpkeepFreeName(ch)){
+      if (trauma) chromeSet(ch, { trauma:[] });
+      return out;
+    }
+    const a = isPlainObj(answer) ? answer : {};
+    if (a.maintained==="pass" || a.maintained==="fail"){
+      const r = chromeMaintain(ch);
+      out.maintained = a.maintained; out.integrated = r.integrated;
+      return out;
+    }
+    if (!trauma) return out;
+    if (a.rejection==="held"){
+      chromeSet(ch, { trauma:[] });
+      out.held = true;
+    } else if (a.rejection==="fail"){
+      const mine = ch.cyberware = cyNormList(ch.cyberware, cyMintRandom);
+      const rids = [...new Set(Array.isArray(a.rids) ? a.rids.filter(x=>typeof x==="string") : [])].filter(rid=>mine.some(r=>r.rid===rid && r.custom===true));
+      if (rids.length){
+        for (const r of mine) if (rids.includes(r.rid)) r.rejected = true;
+        chromeSet(ch, { trauma:[] });
+        out.rejected = rids;
+      } else out.kept = true;
+    } else out.kept = true;
+    return out;
   }
   // What a working part gives: a passive part's always, a powered part's while it's on, a single-use part's never (CHQ62). A
   // missing row, a dead one and one the body won't take give nothing.
@@ -6221,6 +6365,7 @@ const Engine = (() => {
       let timers = ex.timers;
       if (tm.rounds>0){ timers = [...timers, tm].slice(-CHROME_TIMERS_MAX); applied.timers.push(tm); }
       ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses, ...ex, timers };
+      chromeTrauma(ch, "failure");   // Decision 356: a Break is trauma, Held is not
       return { ok:true, held:false, row:{ id:def.id, name:txt(def.name), effect:txt(def.effect) }, applied, said };
     } catch (e) { return { ok:false, why:"That couldn't be applied." }; }
   }
@@ -13089,7 +13234,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo
