@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.105.0",
+    "version": "0.105.1",
     "date": null,
     "intro": [],
     "items": [
@@ -19,7 +19,8 @@ window.SHADOWS_CHANGELOG = [
       "**Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play.",
       "**Look after your chrome.** Loadout's Maintenance shows the Cybernetics check's Difficulty and what changes it. Pass or fail, it clears Rejection, brings Fried parts back and takes a session off Integration.",
       "**Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.",
-      "**Cyber Psion** skips both: its chrome needs no Maintenance."
+      "**Cyber Psion** skips both: its chrome needs no Maintenance.",
+      "**Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card holds its whole line again, and its popover still links the word."
     ]
   },
   {
