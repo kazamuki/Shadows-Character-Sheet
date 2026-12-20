@@ -15,7 +15,7 @@ From Ken:
 - CHQ29: the chopshop's discount is typed at install.
 
 It builds:
-- the `cyberware` catalog in the data: Ken's 93 Body Shop parts from *Shadows_Cybernetics_Gear_v2.xlsx* › Gear v2;
+- the `cyberware` catalog in the data: Ken's 93 Body Shop parts from *Shadows_Cybernetics_Gear_v2.xlsx* › Gear v2, with ten of them taken from *Shadows_Cybernetics_Synthesis.xlsx* › Gear v2 Merge (CHQ114);
 - one resolver that turns a stored catalog row into the row every chrome reader already reads;
 - **Add** and **Buy** from the catalog on Loadout, with the install choices a catalog part needs;
 - a part's bonuses through more of the grant vocabulary traits already use;
@@ -25,7 +25,7 @@ Ken's steer (2026-12-19, in the conductor session) is that the order's main job 
 
 **Status:** **Approved by Ken 2026-12-19**, in the conductor session: CHQ99–CHQ115 all Default (asked together; CHQ99 "Default: CH6b", CHQ107 "Flag it (Default)", CHQ114 "Public docs (Default)", the rest "Approve the rest"). Drafted 2026-12-19 by Claude (Opus), CH5's reviewer, from `main` with PR #493 merged.
 **Branch:** the builder's own, cut from `main`.
-**Runs beside:** nothing. Ken's damage stress test against the gear catalog runs alongside, and its results land later as data edits, flagged until then (CHQ102).
+**Runs beside:** nothing. Ken's stress tests against the gear catalog run alongside. Their synthesis's ten "Ready now" rows are in this order (*Carried over from the synthesis*, below). The rest land later as data edits, flagged until then (CHQ102).
 **Tier:** Rule or shape, with a **character schema bump**:
 - stored inputs: a catalog row's install choices;
 - shape: the catalog section and its resolver;
@@ -90,6 +90,24 @@ Two process notes:
 - `npm run phone-check` exits 1 on `main` (18 stale frames in `tools/frame-fixture.json`), so it isn't a gate here.
 - The voice test can flake on a random tag matching `\bF\d{1,3}\b` (`tests/voice.test.mjs` ~456). This order's flags are in `flagNote` only, never in player copy, so they don't widen that.
 
+**Carried over from the synthesis** (Ken's *Shadows_Cybernetics_Synthesis.xlsx*, 2026-12-19, added before merge). Its Gear v2 Merge tab, rows C01–C22, gives exact values. Ken put the ten marked "Ready now" in the base 93 into this order:
+- **The ten.** Plasma Ejector (C01), Nimbus Laz Cannon (C02), Micro Missile Pod (C03), PopShot (C05), MonoWhip (C08), Punch Spike (C09), Talons (C10), Knee Spikes (C11), Ankle / Heel Spikes (C12) and Data Spike (C22).
+  - They take the merge row's Effect, Cost, Location and Energy (CHQ114).
+  - Ken's damage test settles them, so they leave F-N (CHQ102).
+  - The attack table (§8) and example 7 use their numbers.
+- **Data Spike moves from Head to the arm.** It is an Arm / Hand Mod, so under CHQ103 it fits `arm-hand-replacement` and `hand-replacement`. Its "+3 Interface on a terminal or device you touch" is a `checkMod` on `interface` with that `whenText`. It has no Hijack line.
+- **Its tags are already in the data.** Burning (`weaponTagGlossary`, `shadows-data.js:4447`), No Recoil (`4456`), Blast (`4470`) and the `rof` value `S/B` are there, so no new shape is needed.
+- **The Micro Missile Pod stays untyped, with Blast.** The merge row drops "Explosive" and says nothing of Blast, so the order keeps the F48 precedent (no damage type, Blast) and no radius. Its "+2 ACC on Single" is `acc: 2`, and the Effect says Single.
+- **Ken's Dec 19 rulings.**
+  - A weapon pays per shot or strike, and a burst is one shot. CHQ110 already reads "per shot", and the merge rows say "per shot or burst".
+  - Cyber BOD is capped at +4 for TOL. That belongs to the CHQ100 session, not CH6.
+- **Held, unchanged here:**
+  - Jolt-Fist, TriClaws, Thrusters, Stunner and Wrist Rockets keep Gear v2's values and flags. They wait on Q2 + Q3, or on Q5 for the rockets.
+  - Ad Hoc Override, Power Feedback and the other hacking parts wait on the team's Hijack call. The proposed parts wait for CH6b.
+  - Jolt-Fist's BOD+5 is agreed by both tests, but it's held with its Stun question (C13, C30).
+  - Ironjaw's 2.3x edge over a regular brawler rides on Q2 (Paired).
+- **A new shape, for CH6b.** The Arc Lash's "packet of 3 x 8" (C04) and the Busted Halo's two shells as one packet (C06) are a packet attack, which no `attack` key states yet.
+
 ---
 
 ## 1. Goal and Done when
@@ -102,7 +120,7 @@ A player opens **Installed Cybernetics** on Loadout, presses **Add from the Body
 - A later data edit to the Jolt-Fist's damage, Energy or price changes every character's sheet, and no saved file changes.
 
 **Done when:**
-- `SHADOWS_DATA.cyberware` holds the 93 parts of Gear v2, each with an immutable id. A test reads the source table (CHQ114) and checks every part's numbers against it, never the order's own list.
+- `SHADOWS_DATA.cyberware` holds the 93 parts of Gear v2, ten of them with the synthesis's values, each with an immutable id. A test reads the source table (CHQ114) and checks every part's numbers against it, never the order's own list.
 - A stored catalog row is `{ rid, id }` plus the choices §8 lists, and nothing else. Every chrome reader reads it, through one resolver, as it reads a custom row: SAN, the draw, Integration, Maintenance, Rejection, System Failure, EM pulses, grants and removal.
 - An unknown id still loads, reads as missing, and keeps its choices.
 - **Add** and **Buy** from the catalog work on Loadout and are refused with a reason when the body can't take the part, no Frame has room, or the install limit is reached.
@@ -189,19 +207,19 @@ Each has a default. A blank answer is "Default".
 | **CHQ99** | **Makers, tuning profiles and Frame variants: this session, or the next?** Your aim is a trade-off, not a bigger number, with each grade's modifiers in data so Deighton can add his own. That needs three new things: an **effect step** stated per part (what +1 step does to *this* part: +1 to a named grant, +2 damage or +1 ACC; the Makers tab leaves that to the GM); stored `grade` and `tune` choices; and rules that aren't numbers (Hillcrest's grown parts need no NCI, Hyde's Firewall, a Kiba Frame's +2 damage to the Mods in it). None of it is in the 93 | **CH6b, drafted once CH6 merges.** CH6's resolver reads in one order, catalog → (CH6b's grade → tune → Frame) → caps, so CH6b slots in without moving a reader. The 30 proposed parts and the Frame variants are already rows in this shape (their Prop-tab values include the grade), so approving one is a data edit in either session, except the five below |
 | **CHQ100** | **Cyber BOD raising TOL, capped at a +4 BOD bonus** (your 12/19 ruling, Gear v2's *Rules assumed*) contradicts Decision 350: a stat bonus never lifts `baseStatTable`, so TOL reads the stored stat. In CH6, or a session of its own? | **A session of its own after CH6**, superseding 350 in part. It moves every TOL reader (capacity, the card, the strip, print, Cascades) and the catalog doesn't need it. Muscle Fiber ships as Gear v2 says, +3 BOD at SAN 3, and the higher SAN is a data value either way |
 | **CHQ101** | Gear v2's Read Me says the catalog is "a proposal for the team, not approved canon". Does the sheet say so? | **Yes, once**: `cyberwareRules.catalogNote` ("Body Shop numbers are still being playtested. Your GM may change them.") shows at the top of the catalog browser and on Loadout's section, as CH5's Maintenance note does. Not on every part |
-| **CHQ102** | About twenty parts have values the two worksheet tabs disagree on, plus TriClaws' ladder in W90. Twelve have values the team filled in, and four aren't in the chapter's Body Shop | **Ship Gear v2's value. An attack's numbers take the List tab's, as the stress test did. Flag them in three groups:** F-N (the tabs disagree: High-Rez, Telescopics, Data Spike, Proxy Jammer, Pulse Shielding, DeTox, Jolt-Fist, Laz Cannon, Omni-Tool, PopShot, Punch Spike, Thrusters, both leg spikes, Tremor Sensors, TriClaws, Flash Breaker, Voice Stress Analyzer, High-Def, Thunder Plugs / SoniCap), F-N+1 (team-filled or not in the chapter: the twelve GAP rows, plus DeTox, Cyber Light, Night Vision and Spectral Vision), F-N+2 (CHQ107). Your damage test or Deighton's ruling replaces a value as a data edit and closes the flag |
+| **CHQ102** | About twenty parts have values the two worksheet tabs disagree on, plus TriClaws' ladder in W90. Twelve have values the team filled in, and four aren't in the chapter's Body Shop | **Ship Gear v2's value. An attack's numbers take the List tab's, as the stress test did. Flag them in three groups:** F-N (the tabs disagree: High-Rez, Telescopics, Proxy Jammer, Pulse Shielding, DeTox, Jolt-Fist, Omni-Tool, Thrusters, Tremor Sensors, TriClaws, Flash Breaker, Voice Stress Analyzer, High-Def, Thunder Plugs / SoniCap; amended before merge: Data Spike, Laz Cannon, PopShot, Punch Spike and both leg spikes left it, settled by the synthesis), F-N+1 (team-filled or not in the chapter: the twelve GAP rows, plus DeTox, Cyber Light, Night Vision and Spectral Vision), F-N+2 (CHQ107). Your damage test or Deighton's ruling replaces a value as a data edit and closes the flag |
 | **CHQ103** | Which Frames does a head part fit? The book sorts Head into Vision, Hearing and System | **The book's subheads:** Vision → Cyber Oculus; Hearing → Hyper Sonix; System → either head Frame. Arm / Hand Mods → Arm / Hand or Hand Replacement; Leg / Foot Mods → Leg / Foot or Foot Replacement; Polymorphic Grips → any limb Frame. A custom Frame takes any in-Frame catalog part whose `fits` names a Frame at its location (custom is how a table breaks rules) |
 | **CHQ104** | Nine Mods are at Torso or Full System, where no Frame exists | **They sit on the body at their location and take no slot or Integration**, as every Mod takes none (CHQ46). Internal Compartment's "List restricts to Arm/Leg" goes under F-N |
 | **CHQ105** | Ad Hoc Override lists 3 Mod Slots (no head Frame has 3); Tremor Sensors is an Implant with 1 Mod Slot | **Ad Hoc Override takes 1 slot. Tremor Sensors is an Implant with no slot.** Both are under F-N |
 | **CHQ106** | Ankle / Heel Spikes and Knee Spikes do HTH damage, but Decision 290 has "no legs" | **No attack line.** Their Effect says the damage. Reopening 290 is Deighton's (its *Revisit if*) |
 | **CHQ107** | Which Skill fires a ranged cyber weapon (Laz Cannon, Plasma Ejector, PopShot, Wrist Rockets, Micro Missile Pod, and MonoWhip's reach)? The book names none | **Flag it (F-N+2).** The line shows ACC, damage, range, RoF and Energy per shot, with no attack total and a `playerNote` ("Your GM says which Skill fires it"). MonoWhip rolls Melee, as a whip does. If you name a Skill in your answer, it ships instead |
-| **CHQ108** | PopShot's 3 shots, Wrist Rockets' 5, the Micro Missile Pod's 6: tracked? | **Shown, not tracked.** Capacity is text on the line. Tracking needs a stored count and a reload (W30's pattern), which goes to the wishlist |
+| **CHQ108** | PopShot's 6 shells (3 in Gear v2), Wrist Rockets' 5, the Micro Missile Pod's 6: tracked? | **Shown, not tracked.** Capacity is text on the line. Tracking needs a stored count and a reload (W30's pattern), which goes to the wishlist |
 | **CHQ109** | Stacking (your interesting-choices point). The base 93 reach +5 Natural Armor with no Energy, +7 with the proposals' Penumbra 6 (checked against `naturalArmor`'s sum). Bushido, Hot Tune and a Kiba Frame would stack to about +6 damage for +2 Energy (CH6b) | **A cap as data, read by the engine, value left to the team:** `cyberwareRules.naturalArmorCap` ships as `null` (no cap) and, once set, caps what chrome adds. CH6b adds the effect-step cap with its steps |
 | **CHQ110** | Which parts draw per use? Gear v2: "per round for systems that stay on, and per shot for weapons" | **Per use:** every part with an `attack`, plus Stunner (on a hit), JumpJet Suite (a jump), EM-Shield (each Energy absorbs 6 Kinetic and 3 Energy, so Use twice for 12 and 6). **Sustained:** the rest. NanoFactory's 20 rounds and recovery are its Effect, not tracked |
 | **CHQ111** | **Buy** price | List price, less the chopshop's discount typed at install (CHQ29), paid in the same action as the install. **Add** installs without paying, as the gear catalog does |
 | **CHQ112** | Editing a catalog part | **The install's choices only:** side, the Frame it's in (for an in-Frame part), shop, the rolled SAN, restorative and notes. The numbers are the catalog's. To change them, remove it and **Add your own** |
 | **CHQ113** | The Enforcer's Issued Hardware is "still a placeholder" in Gear v2 | **Unchanged.** The Interpreter installs its Class I NCI, and the package waits for its data |
-| **CHQ114** | The source the test checks the data against | **The builder commits Gear v2's 93 rows (Name through Effect, no Old / Change / Why / Flags columns) as `docs/reference/cyberware-gear-v2.tsv`.** Those columns are what the app ships, and the design notes stay in your file. The test reads that file |
+| **CHQ114** | The source the test checks the data against | **The builder commits Gear v2's 93 rows (Name through Effect, no Old / Change / Why / Flags columns) as `docs/reference/cyberware-gear-v2.tsv`.** Those columns are what the app ships, and the design notes stay in your file. The test reads that file. *Amended before merge:* the file merges two workbooks. Its rows come from *Shadows_Cybernetics_Gear_v2.xlsx* › Gear v2. For the ten "Ready now" parts (C01–C03, C05, C08–C12, C22), Effect, Cost, Location and Energy come from *Shadows_Cybernetics_Synthesis.xlsx* › Gear v2 Merge. The test still checks one file |
 | **CHQ115** | Ids | **Kebab case of Gear v2's whole name**, with " / " as "-" and quotes dropped (`high-rez-upscaler`, `targeting-reticle-weapon-link`). Immutable from this PR on. A later rename changes `name` only |
 
 **The proposals that stay engine work, whatever the shape** (CHQ99): each is out of CH6 and CH6b.
@@ -255,7 +273,7 @@ What's true at `29b0458`, and what's true after. "Readers" were found with `grep
 - The plan's §1–§3.
 - `engine.js`: `cyRow`, `cyNormList`, `cyRows`, `cyCheck`, `installCyberware`, `editCyberware`, `chargeOf`, `cyberware`, `chromeGrants`, `naturalArmor`, `naturalAttacks`, `archetypeWeapons`, `weaponDefLine`, `catalogLine`, `addLoadout`.
 - `sheet.js`: `cyPartHtml`, the install dialog, `openCatalog` and `catalogGroups`, `naturalGroupHtml`, `archetypeWeaponRowsHtml`, `pNaturalRows`, `pOwnWeaponRows`.
-- The source: `C:\Users\kazam\Downloads\Shadows_Cybernetics_Gear_v2.xlsx` › Gear v2 (93 rows), and `private/crb/0470_Cybernetics.md` › *The Body Shop* (line 294) for the subheads.
+- The source: `C:\Users\kazam\Downloads\Shadows_Cybernetics_Gear_v2.xlsx` › Gear v2 (93 rows), `C:\Users\kazam\Downloads\Shadows_Cybernetics_Synthesis.xlsx` › Gear v2 Merge (rows C01–C22, the ten "Ready now" in the base 93), and `private/crb/0470_Cybernetics.md` › *The Body Shop* (line 294) for the subheads.
 
 ## 7. Out of scope
 
@@ -291,7 +309,7 @@ What's true at `29b0458`, and what's true after. "Readers" were found with `grep
 - **`restorative`** is the category's (Frames), as now. A Frame's `modSlots` is what it gives.
 - **`attack`** is weapon-shaped, with the keys `weapons[]` uses (`skill`, `damage`, `damageType`, `acc`, `range`, `rof`, `capacity`, `reach`, `tags`), plus `kind` for a natural line. It holds only what the part states.
 
-The attacks, from Gear v2 (List numbers first, CHQ102):
+The attacks, from Gear v2 (List numbers first, CHQ102), with the synthesis's ten (C01–C12) in place:
 
 | Part | `attack` | Draws |
 |---|---|---|
@@ -299,14 +317,14 @@ The attacks, from Gear v2 (List numbers first, CHQ102):
 | Knuckle Studs | fist, BOD+3, Blunt | — (0) |
 | Punch Spike | fist, BOD+5, Blunt, AP | — |
 | Thrusters | fist, BOD+4, Blunt | use 1 |
-| Talons | claw, BOD+3, Blade | — |
+| Talons | claw, BOD+5, Blade, AP, ACC +1 | — |
 | TriClaws | claw, BOD+6, Blade, AP | — |
-| MonoWhip | skill melee, 5, Energy, AP, reach 2m | use 2 |
-| Nimbus Laz Cannon | 6, Energy, AP, ACC +2, RoF 2, 50m | use 3 |
-| Plasma Ejector | 10, Energy, AP, ACC +1, RoF 1, 50m | use 5 |
-| PopShot Attachment | 8, Ballistic, ACC 0, RoF 1, 40m, capacity 3 | — (0) |
+| MonoWhip | skill melee, BOD+8, Energy, AP, reach 2m (grapples, in the Effect) | use 2 |
+| Nimbus Laz Cannon | 9, Energy, ACC +2, RoF S/B, 50m, No Recoil | use 3 |
+| Plasma Ejector | 12, Energy, ACC +1, RoF S/B, 50m, Burning | use 5 |
+| PopShot Attachment | 9, Ballistic, ACC +1, RoF S/B, 40m, capacity 6 | — (0) |
 | Wrist Rockets | 10, untyped, Blast (2m), RoF 1–5, 60m, capacity 5 | use 3 |
-| Micro Missile Pod | 8, untyped, Blast, ACC +2, RoF A/B, capacity 6 | use 3 |
+| Micro Missile Pod | 10, untyped, Blast, ACC +2 (Single), RoF S/B, capacity 6 | use 3 |
 
 **Grants** follow one rule, and the reviewer checks it by script against the Effect column:
 - **Skill bonuses.** A Skill number in the Effect is a `checkMod` on that Skill, with `whenText` for any condition:
@@ -399,9 +417,9 @@ These go in `tests/engine.test.mjs` unless named otherwise. Write them first and
    - With `naturalArmorCap: 2` in a copy of the data → +2.
    - Gyro Stabilizers → Take 8 on Acrobatics.
    - Infrared / UV → +2 Awareness "to see in the dark", and it drops to Standby on a Sensor Drop.
-7. **"CH6 7: a chrome weapon on Main."** Jolt-Fist (left arm) is a natural line, kind fist, BOD+3 Electric, "Chrome · left arm". The Laz Cannon is an after-group line: ACC +2, 6 Energy AP, 50m, RoF 2, "3 Energy a shot", no attack total, and the `playerNote` shows. Two Uses bill 6 at Turn Reset.
+7. **"CH6 7: a chrome weapon on Main."** Jolt-Fist (left arm) is a natural line, kind fist, BOD+3 Electric, "Chrome · left arm". The Laz Cannon is an after-group line: ACC +2, 9 Energy, 50m, RoF S/B, No Recoil, "3 Energy a shot" (a burst is one shot), no attack total, and the `playerNote` shows. Two Uses bill 6 at Turn Reset.
 8. **"CH6 8: maintenance, rejection and the downtime clear see a catalog row."** CH5's tests 1–11 are re-run with a catalog part in place of the custom one. Trauma clears at a log with no chrome left, catalog or custom.
-9. **"CH6 9: the data matches Gear v2."** Read `docs/reference/cyberware-gear-v2.tsv`. For each of the 93 rows, the id exists and name, category, location, cost, Energy, Mod Slots and SAN match, under CHQ104 and CHQ105's stated exceptions.
+9. **"CH6 9: the data matches Gear v2."** Read the merged `docs/reference/cyberware-gear-v2.tsv`. For each of the 93 rows, the id exists and name, category, location, cost, Energy, Mod Slots and SAN match, under CHQ104 and CHQ105's stated exceptions.
 10. (`tests/smoke-sheet-chrome.test.mjs`) **"CH6 10: Body Shop purchase on Loadout."** Open the browser, filter to Arm, Buy a Jolt-Fist into a left Arm / Hand Replacement, and see the row, the Çredits and Main's natural line. Undo takes all three back.
 
 ## 11. Tests beyond the examples
@@ -424,7 +442,7 @@ These go in `tests/engine.test.mjs` unless named otherwise. Write them first and
 ## 12. Steps
 
 1. Mount `private/`. On a fresh branch, `npm run test:fast`. Take the custom-row snapshot on `main` in a scratch worktree.
-2. Export Gear v2 to `docs/reference/cyberware-gear-v2.tsv` (CHQ114). Write examples 1–9 and show them failing.
+2. Export Gear v2, with the synthesis's ten rows merged in, to `docs/reference/cyberware-gear-v2.tsv` (CHQ114). Write examples 1–9 and show them failing.
 3. Data: `cyberware`, the `cyberwareRules` keys, the three flags (SCHEMA §5 rows, INDEX §2 lines). `test:fast`.
 4. Engine:
    1. `cyRow` and `cyNormList` for the new keys;
