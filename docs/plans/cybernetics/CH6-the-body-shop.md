@@ -23,7 +23,7 @@ It builds:
 
 Ken's steer (2026-12-19, in the conductor session) is that the order's main job is the shape: "I imagine we will have more to come and modifications, which is all just data changes, if we get the shape right". He also said "I did not want just 'more money = more damage' … I want interesting choices!", and Deighton plans to add many parts of his own. So this order gets the shape that takes new parts and changed values as data edits. It leaves the trade-off layer (maker grades, tuning profiles, Frame variants) to the next order, CH6b (CHQ99), and builds a resolver that layer slots into.
 
-**Status:** **Not yet approved.** Drafted 2026-12-19 by Claude (Opus), CH5's reviewer, from `main` with PR #493 merged.
+**Status:** **Approved by Ken 2026-12-19**, in the conductor session: CHQ99–CHQ115 all Default (asked together; CHQ99 "Default: CH6b", CHQ107 "Flag it (Default)", CHQ114 "Public docs (Default)", the rest "Approve the rest"). Drafted 2026-12-19 by Claude (Opus), CH5's reviewer, from `main` with PR #493 merged.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. Ken's damage stress test against the gear catalog runs alongside, and its results land later as data edits, flagged until then (CHQ102).
 **Tier:** Rule or shape, with a **character schema bump**:
