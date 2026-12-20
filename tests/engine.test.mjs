@@ -15972,6 +15972,7 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "engine/engine.js: validate": "the creation cap's result",
     "engine/engine.js: gearDefLine": "a catalog copy of a Talisman's spell",
     "ui/sheet.js: bindSheet": "the Turn Reset's BOD check TH in its log label, not a spell's (CH4)",
+    "ui/sheet.js: downtimeHtml": "the Rejection check's TN and TH, said on Log a session (CH5), not a spell's",
     "ui/sheet.js: resetPanelHtml": "the BOD check's TH, said on the Turn Reset panel (CH4)",
     "ui/sheet.js: vitalPopover": "the BOD check's TH, said in Chrome's popover (CH4)",
     "ui/sheet.js: spellRollHtml": "the line's fields",
