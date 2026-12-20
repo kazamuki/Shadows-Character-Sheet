@@ -5854,7 +5854,7 @@ function bindSheet(){
   // Turn Reset, Rest, Focused Healing, After the fight (Decision 100): one
   // form in S.act, one commit() on Apply, the same as a hit.
   main.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch }); renderMain(); });
-  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind; S.act=null; renderMain(); if (was==="sanbreak") focusSanButton(was); if (was==="encend") takeFocus(document.querySelector("[data-encstart]")); });
+  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind; S.act=null; renderMain(); if (was==="sanbreak") focusSanButton(was); if (was==="encend") takeFocus(document.querySelector('[data-encounter] [data-actopen="encend"]')); });
   // Decision 359: Start is one commit; End (Decision 360) is the act panel's Apply below.
   main.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=()=>{
     const dry=Engine.encounterStart(clone(ch)); if (!dry.ok){ notice(dry.why); return; }

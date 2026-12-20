@@ -2350,3 +2350,14 @@ test("EN1 10: hostile trackers.encounter comes out null or in range (Decision 35
   assert.deepEqual(make({ round: 3, from: 2 }, false), null);
   assert.deepEqual(make({ round: "x" }, false), null);
 });
+
+test("EN1 10b: Undo gates trackers.encounter like a load does (Decision 359)", () => {
+  const ch = Engine.newCharacter(); ch.creation.locked = true;
+  const before = JSON.parse(JSON.stringify(ch));
+  ch.audit = [{ seq: 1, date: "2026-01-01T00:00:00.000Z", kind: "edit", label: "x",
+    patch: [{ op: "set", path: ["trackers", "encounter"], before: { round: 1e12, from: -4, junk: 1 } }] }];
+  ch.trackers.encounter = null;
+  assert.equal(Engine.undoLastAction(ch).ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.encounter)), { round: 999, from: 0 });
+  assert.ok(before);
+});

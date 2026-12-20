@@ -133,3 +133,11 @@ test("EN1 15: the encounter survives a reload", () => {
   assert.match(flat(again.$("[data-encounter]")), /Round 2/);
   assert.deepEqual(again.errors, []);
 });
+
+test("EN1 13b: Cancel on End's panel puts focus back on End encounter", () => {
+  const ch = upyr(); Engine.encounterStart(ch);
+  const app = open(ch);
+  app.click('[data-encounter] [data-actopen="encend"]');
+  app.click("[data-actcancel]");
+  assert.equal(app.window.document.activeElement, app.$('[data-encounter] [data-actopen="encend"]'));
+});

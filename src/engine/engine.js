@@ -7987,6 +7987,7 @@ const Engine = (() => {
     // What an entry restores came from the file too: hold the numbers to
     // the same guarantee a load gives them.
     _coerceNumbers(ch);
+    _gateEncounter(ch);     // an entry's patch may carry a trackers.encounter the file wrote: the same gate as a load
     return { ok:true, undone:entry };
   }
 
@@ -8040,6 +8041,17 @@ const Engine = (() => {
       if (d) return d < 0;
     }
     return false;
+  }
+  // Schema 0.47 (Decision 359): the one gate for `trackers.encounter`, run by migrate() and by undo. Total on any character.
+  function _gateEncounter(c){
+    if (!isPlainObj(c) || !isPlainObj(c.trackers)) return;
+    const t = c.trackers, e = t.encounter, last = lastSeq(c);
+    if (!isPlainObj(e) || !isPlainObj(c.creation) || c.creation.locked!==true) t.encounter = null;
+    else {
+      const round = Number.isFinite(e.round) ? Math.min(ENCOUNTER_ROUND_MAX, Math.max(1, Math.floor(e.round))) : 1;
+      const from = !Number.isFinite(e.from) || e.from<1 ? last : Math.min(last, Math.floor(e.from));
+      t.encounter = { round, from };
+    }
   }
   function _coerceNumbers(c){
     const isObj = o => !!o && typeof o==="object" && !Array.isArray(o);
@@ -8465,13 +8477,7 @@ const Engine = (() => {
     // Schema 0.47 (Decision 359): `trackers.encounter` is this gate's. It is null, or exactly { round, from } on a locked character:
     // the round a whole number from 1 to 999, and `from` a whole number from 1 to the log's last seq (a `from` past the log reads
     // nothing, never the whole history). Anything else is null; any other key is dropped.
-    { const e = t.encounter, last = lastSeq(c);
-      if (!isPlainObj(e) || c.creation.locked!==true) t.encounter = null;
-      else {
-        const round = Number.isFinite(e.round) ? Math.min(ENCOUNTER_ROUND_MAX, Math.max(1, Math.floor(e.round))) : 1;
-        const from = !Number.isFinite(e.from) || e.from<1 ? last : Math.min(last, Math.floor(e.from));
-        t.encounter = { round, from };
-      } }
+    _gateEncounter(c);
     _statBonusToFocus(c);
     // meta exists but gamedataVersion is deliberately NOT seeded: inventing it
     // from the loaded data would mask the mismatch versionCheck must report.
