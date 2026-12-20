@@ -1669,6 +1669,31 @@ test("O1 13: the band line shows while it applies; danger follows the band, not 
   assert.deepEqual([...plain.errors, ...mid.errors, ...half.errors, ...deep.errors], []);
 });
 
+// Ken's playtest, 2026-12-19: the card is a button and a term is a button, so a band whose text names WILL split the card at the
+// word, and the rest of its line fell loose into the grid. Every band names WILL, so this was every character under 50 SAN.
+test("O1 13b: Main's Sanity card holds its whole band line, and nothing falls loose into the card row", () => {
+  for (const [emp, loss] of [[9, 45], [7, 50], [7, 55]]) {          // 45 (against fear), 20 (Minor Insanity 1), 15 (Minor Insanity 2)
+    const app = openSheet(sanSubject(emp, loss), "main");
+    const card = app.$('#main .cond-grid [data-vpop="san"]');
+    const band = Engine.sanState(activeChar(app)).band;
+    assert.ok(band, `SAN ${100 - loss} sits in a band`);
+    assert.ok(card.querySelector("[data-sanband]"), "the band line is inside the card");
+    assert.ok(card.textContent.replace(/\s+/g, " ").includes(band.text), `the card reads the whole band: ${band.text}`);
+    assert.equal(card.querySelector("button, a"), null, "a card that opens a popover holds nothing else that opens");
+    const loose = [...app.$("#main .cond-grid").childNodes].filter(n => n.nodeType === 1 ? !n.matches(".cond, .vital-verbs") : n.textContent.trim());
+    assert.deepEqual(loose.map(n => n.textContent.trim().slice(0, 40)), [], "every child of the card row is a card or the verbs");
+    // Ken, 2026-12-19: the card carries the band alone; Minor Insanity's paragraph and the WILL link are the popover's.
+    const mi = D.sanityRules.minorInsanityText;
+    assert.ok(!card.textContent.includes(mi), "the card leaves Minor Insanity's paragraph to the popover");
+    app.click('#main .cond-grid [data-vpop="san"]');
+    const pop = app.$("#vpop [data-sanband]");
+    assert.ok(pop, "the card opens the Sanity popover with the band line");
+    assert.equal(pop.textContent.includes(mi), !!band.minorInsanity, "the popover reads Minor Insanity's paragraph while the band holds it");
+    assert.ok([...pop.querySelectorAll("button.term")].some(t => t.textContent === "WILL"), "and links WILL");
+    assert.deepEqual(app.errors, []);
+  }
+});
+
 test("O1 14: the stepper's field shows what shows, and a typed loss past the floor stops there", () => {
   const app = openSheet(sanSubject(7, 200), "trackers");
   assert.equal(app.$("[data-sanset]").value, "60");
