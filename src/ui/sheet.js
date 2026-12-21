@@ -5524,10 +5524,17 @@ function focusSanButton(kind){ const b=document.querySelector(attrSel("data-acto
 const encounterHere = () => featureOn("encounter") && S.screen==="sheet" && !!S.ch && Engine.encounterState(S.ch).open;
 // Decision 362: a press opens in the panel when it's made there, or from a popover while an encounter is open.
 const opensInPanel = from => !!from && (!!from.closest("#vdrawer") || (!!from.closest(".pop-body") && encounterHere()));
-const panelFocus = sel => takeFocus(document.querySelector("#vdrawer "+sel), true);
+// The panel scrolls under its sticky head, and a form opens far from the button that asked for it: what's focused there is brought
+// into view (jsdom has no scrollIntoView). The margin that clears the head is the stylesheet's.
+const showInPanel = el => { if (el && el.closest("#vdrawer") && el.scrollIntoView) el.scrollIntoView({ block:"nearest" }); };
+const panelFocus = sel => { const el=document.querySelector("#vdrawer "+sel), took=takeFocus(el, true); if (took) showInPanel(el); return took; };
 const focusActHead = () => panelFocus("[data-actpanel] h3");
+// The panel leaves its buttons live under an open form, so asking for the form that's open keeps what's ticked and typed in it.
+const actOpenInPanel = (kind, extra) => !!S.act && S.act.where==="panel" && S.act.owner===S.ch && S.act.kind===kind
+  && Object.keys(extra||{}).every(k=>S.act[k]===extra[k]);
 function openActInPanel(kind, extra){
-  closePopover(false); S.hit=null; S.act=Object.assign(newActForm(kind), { owner:S.ch, where:"panel" }, extra);
+  closePopover(false); S.hit=null;
+  if (!actOpenInPanel(kind, extra)) S.act=Object.assign(newActForm(kind), { owner:S.ch, where:"panel" }, extra);
   renderMain(); openEncounterPanel(); focusActHead();
 }
 // Cancel in the panel goes back to what opened it, or to its section if that's gone.
@@ -5781,7 +5788,8 @@ function bindVitalControls(root){
     if (!dry.ok){ notice(dry.why); return; }
     const home=homeOf(b);
     commit("chrome", `${dry.name} cleared early`, ()=>{ Engine.clearTimer(ch, i); });
-    takeFocus(home.querySelector('[data-popreset],[data-actopen="reset"]') || home.querySelector("[data-chromesw],[data-chromeuse]"));
+    const next=home.querySelector('[data-popreset],[data-actopen="reset"]') || home.querySelector("[data-chromesw],[data-chromeuse]");
+    if (takeFocus(next)) showInPanel(next);
   });
 
   // Decision 268: Vitality Surge. The picker only redraws the button's words; the press is one commit (damage and SFR together).
@@ -5937,7 +5945,7 @@ function bindActControls(root){
   const where = root.id==="vdrawer" ? "panel" : undefined;   // the act panel draws where it was opened
   // Turn Reset, Rest, Focused Healing, After the fight (Decision 100): one
   // form in S.act, one commit() on Apply, the same as a hit.
-  root.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch, where }); renderMain(); if (where) focusActHead(); });
+  root.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; if (where && actOpenInPanel(b.dataset.actopen)){ focusActHead(); return; } S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch, where }); renderMain(); if (where) focusActHead(); });
   root.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind, inPanel=!!(S.act&&S.act.where==="panel"); S.act=null; renderMain(); if (inPanel) focusPanelOpener(was); else if (was==="sanbreak") focusSanButton(was); });
   // Decision 359: Start is one commit; End (Decision 360) is the act panel's Apply below.
   root.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=startEncounter);

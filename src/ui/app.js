@@ -234,9 +234,11 @@ function renderDrawer(skipStrip){
       dr.innerHTML = vitalsPanelHtml(S.ch);
       syncVitals();
     }, enc ? [] : ["#main [data-vitals-toggle]", "#main [data-vpop]"]);
-    // A control in the panel that's gone, or greyed, leaves focus on its section's heading (else the panel's).
-    if (held && enc && !dr.contains(document.activeElement))
-      takeFocus((heldSec && dr.querySelector(`[data-encsec="${heldSec.dataset.encsec}"] h3`)) || dr.querySelector("[data-enchead]"), true);
+    // A control in the panel that's gone, or greyed, leaves focus on its section's heading (else the panel's). When the panel itself
+    // has left the screen (Unpin, a narrowed window), focus goes to what brings it back.
+    if (held && (!dr.contains(document.activeElement) || !vitalsShown())
+      && !takeFocus((heldSec && dr.querySelector(`[data-encsec="${heldSec.dataset.encsec}"] h3`)) || dr.querySelector("[data-enchead]"), true))
+      vitalsHandBack();
     bindActControls(dr);
     if (enc){
       bindVitalControls(dr); bindWeaponControls(dr);

@@ -330,6 +330,29 @@ test("EN2 14: Help's column and the panel take turns", () => {
   assert.deepEqual(app.errors, []);
 });
 
+test("EN2 16: Unpin in an encounter leaves focus on the Round pill", () => {
+  const app = open(started(upyr()), "main", WIDE);
+  press(app, `${DR} [data-vitals-pin]`);
+  assert.equal(focused(app), app.$(`${STRIP} [data-encround]`), "focus was dropped with the column");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN2 17: asking for the form that's open keeps what's in it", () => {
+  const app = open(started(upyr({ run: true })), "main", WIDE);
+  press(app, `${DR} [data-actopen="reset"]`);
+  const stop = () => app.$(`${DR} [data-actpanel="reset"] input[data-act="stop:iron-hide"]`);
+  stop().click();
+  const ticked = stop().checked;
+  press(app, `${DR} [data-actopen="reset"]`);
+  assert.equal(stop().checked, ticked, "the tick was wiped");
+  assert.equal(focused(app), app.$(`${DR} [data-actpanel="reset"] h3`));
+  // Another kind still replaces it.
+  press(app, `${DR} [data-actopen="encend"]`);
+  assert.equal(app.$(`${DR} [data-actpanel="reset"]`), null);
+  assert.ok(app.$(`${DR} [data-actpanel="encend"]`));
+  assert.deepEqual(app.errors, []);
+});
+
 test("EN2 15: a control in the panel returns focus in the panel", () => {
   const inPanel = app => app.$(DR).contains(focused(app));
   const chrome = open(started(chromed()), "main", WIDE);

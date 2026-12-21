@@ -928,6 +928,35 @@ async function encounterFloors(browser, file, rows) {
         else if (w.width < 640) { if (m.box.y !== 0 || m.box.w < w.width || m.box.h < w.height - 1) bad.push(`not the whole screen: ${JSON.stringify(m.box)}`); }
         else if (m.box.w < w.width - 20 || m.box.h > w.height * 0.7 + 1 || m.box.y + m.box.h < w.height - 1) bad.push(`not a bottom sheet of 70% at most: ${JSON.stringify(m.box)}`);
         info = `panel ${m.box.w}x${m.box.h}`;
+        // A form opens where it can be seen, under the sticky head, and Cancel comes back to a button that can be too. jsdom can't scroll.
+        const inView = () => page.evaluate(() => { const dr = document.querySelector("#vdrawer"), a = document.activeElement;
+          const b = dr.getBoundingClientRect(), hd = dr.querySelector(".dhead").getBoundingClientRect(), r = a.getBoundingClientRect();
+          return { ok: dr.contains(a) && r.top >= hd.bottom - 0.5 && r.bottom <= Math.min(b.bottom, innerHeight) + 0.5, at: `${a.tagName} ${Math.round(r.top)}-${Math.round(r.bottom)}, head ends ${Math.round(hd.bottom)}` }; });
+        await page.evaluate(() => { const dr = document.querySelector("#vdrawer"); dr.scrollTop = dr.scrollHeight; });
+        await page.click('#vdrawer [data-actopen="encend"]');
+        const opened = await inView();
+        if (!opened.ok) bad.push(`End's heading is out of sight (${opened.at})`);
+        await page.click("#vdrawer [data-actcancel]");
+        const back = await inView();
+        if (!back.ok) bad.push(`Cancel's focus is out of sight (${back.at})`);
+        // Undo, and a refusal, are over the bottom sheet.
+        await page.click('#vdrawer [data-trk="sfr|1"], #vdrawer [data-tolgain]');
+        await page.waitForSelector("[data-toastundo]");
+        const top = await page.evaluate(() => { const u = document.querySelector("[data-toastundo]"), r = u.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit === u ? "" : hit ? `${hit.tagName}.${hit.className}` : "nothing"; });
+        if (top) bad.push(`the toast's Undo is under ${top}`);
+        // The column leaving (Unpin, or a narrowed window) doesn't drop focus.
+        if (w.column) {
+          const dropped = () => page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest("[inert]"));
+          await page.focus('#vdrawer [data-actopen="reset"]');
+          await page.setViewportSize({ width: 1100, height: w.height });
+          await page.waitForTimeout(150);
+          if (await dropped()) bad.push("narrowing the window dropped focus");
+          await page.setViewportSize({ width: w.width, height: w.height });
+          await page.waitForTimeout(150);
+          await page.click("#vdrawer [data-vitals-pin]");
+          if (await dropped()) bad.push("Unpin dropped focus");
+        }
         if (!w.column) {
           await page.keyboard.press("Escape");
           const h = await page.evaluate(() => { __pg().scrollTop = __pg().scrollHeight;
