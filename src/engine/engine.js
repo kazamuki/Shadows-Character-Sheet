@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.46";
+  const SCHEMA_VERSION = "0.47";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -141,6 +141,8 @@ const Engine = (() => {
                  // Schema 0.43 (Decisions 351, 352, 353): `aux` is on Auxiliary Power, `auxTH` the TH the next check on it adds to, `emsSpent` the EMS used,
                  // `timers` what a System Failure put on a count (rounds left). EMS left, Aux's capacity and what a timer took offline are read, never stored.
                  chrome:{ on:[], billed:[], uses:{}, aux:false, auxTH:0, emsSpent:0, timers:[] },
+                 // Schema 0.47 (Decision 359): the open encounter, or null. { round, from }: the round (1 to 999) and the Activity Log seq of the Start entry.
+                 encounter:null,
                  running:[],                   // schema 0.33 (Decision 266): { id, used? } of each power the player has started; schema 0.34 (Decision 267): `used` is what Null Field has absorbed
                  adjustments:[],               // manual adjustments ledger
                  panel:{} },                   // generic archetype tracker panels
@@ -3592,10 +3594,13 @@ const Engine = (() => {
     // Decisions 351 and 352: the check it would ask, and each timer a Reset counts down (one that reaches 0 ends).
     const timers = chromeExtrasOf(ch).timers.map(tm=>({ from:tm.from, name:txt((sfRow(tm.from)||{}).name), rounds:tm.rounds - 1, ends:tm.rounds - 1<=0, cond:tm.cond===true, condition:tm.cond===true ? txt((conditionById((sfRow(tm.from)||{}).condition)||{}).name) : "" }));
     const chrome = { ...chromeNow, check:chromeCk, sysFail:!!(chromeCk && chromeCk.sysFail), timers };
+    // Decision 359: an open encounter's round closes with this Reset, and that alone makes it worth applying.
+    const round = encounterOpen(ch) ? { closes:ch.trackers.encounter.round, next:Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1) } : null;
+    const due = total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 || chrome.draw>0 || chrome.clears || timers.length>0;
     return { ok:true, ticks, total, before, after, dying:d.dying, marks,
              prompts: { atZero:d.atZero, dyingCheck, concentration:d.concentration, chromeCheck:chromeCk ? { th:chromeCk.th, onAux:chromeCk.onAux } : null },
-             recovery, notes, turnSpend, running, heals, ends, final, chrome,
-             hasEffect: total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 || chrome.draw>0 || chrome.clears || timers.length>0 };
+             recovery, notes, turnSpend, running, heals, ends, final, chrome, round,
+             due, hasEffect: due || !!round };
   }
   // The one writer, re-resolving from its inputs like applyHit. `choices`:
   //   { atZero: "pass"|"fail", dyingCheck: "pass"|"fail", chromeCheck: "pass"|"fail", stop: [power ids to stop rather than keep running] }
@@ -3611,7 +3616,7 @@ const Engine = (() => {
     if (ck && ck.sysFail && answer==="fail"){ const v = systemFailurePick(ch, isPlainObj(input) ? input.sysFail : null); if (v.why) return { ok:false, why:v.why }; }
     const t = ch.trackers;
     t.damage = r.final.damage;      // the ticks, then the round's heals (Decision 268); Withering is never written
-    archPanels(ch).forEach(p=>{ if (p && p.type==="tracker" && p.turnCap && p.resource && isPlainObj(t[p.resource])) t[p.resource].turn = 0; });
+    sfrRoundClear(ch);
     // Decision 266: the round is cleared first, then each kept power is charged into the new one, through the one writer.
     const { charged, stopped } = chargeRunning(ch, stop);
     const marks = r.marks + (r.prompts.dyingCheck && choices.dyingCheck==="fail" ? 1 : 0);
@@ -3635,7 +3640,10 @@ const Engine = (() => {
     if (ck && answer==="fail" && !ck.onAux) chromeSet(ch, { aux:true, auxTH:ck.th });
     else if (ck && answer==="fail"){ chromeSet(ch, { auxTH:ck.th }); sysFail = systemFailure(ch, input.sysFail, { noDamage:true }); }
     else if (ck && answer==="pass" && ck.onAux) chromeSet(ch, { auxTH:ck.th });
-    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends,
+    // Decision 359: an open encounter's round closes with the Reset, in the same commit.
+    let round = null;
+    if (encounterOpen(ch)){ round = Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1); ch.trackers.encounter.round = round; ch.trackers.encounter.at = lastSeq(ch) + 1; }
+    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, round,
              chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:timersEnded } };
   }
 
@@ -4393,10 +4401,13 @@ const Engine = (() => {
   }
   function logSession(ch, s){
     const stopped = runningPowers(ch).map(r=>r.id);   // Decision 266 (HQ3): a session ending stops every running power
+    const chromeWas = chromeStored(ch, chromeParts(ch)).on;
+    // Decision 359: an open encounter ends first, keeping nothing; what follows switches everything off as it always has.
+    const enc = encounterOpen(ch) ? encounterEnd(ch, {}) : null;
     ch.trackers.running = [];
     // Decision 349: it switches every system off and clears the round, and takes one off each Integration count. It bills nothing:
     // Turn Reset is the only thing that bills.
-    const chromeOff = chromeStored(ch, chromeParts(ch)).on;
+    const chromeOff = chromeWas;
     // Decisions 352 and 353: the round's timers end and take their Conditions off; Aux, its TH and EMS stay (rest restores them, CHQ78).
     const timersEnded = chromeExtrasOf(ch).timers.map(tm=>{ chromeTimerCond(ch, tm); return txt((sfRow(tm.from)||{}).name); });
     ch.trackers.chrome = { on:[], billed:[], uses:{}, ...chromeExtrasOf(ch), timers:[] };
@@ -4413,7 +4424,7 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded,
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, encounter: enc ? { rounds: enc.rounds } : null,
             downtime:{ maintained:down.maintained, held:down.held, rejected:down.rejected, kept:down.kept }};
   }
 
@@ -7028,6 +7039,70 @@ const Engine = (() => {
     if (drop.size) ch.trackers.running = runEntries(ch).filter(e=>!drop.has(e.id)).map(keepEntry);
     return { charged, stopped };
   }
+  // The round's SFR count clears (Decision 225): a Turn Reset's first step, and End's. The one place it is written.
+  function sfrRoundClear(ch){
+    const t = ch.trackers;
+    archPanels(ch).forEach(p=>{ if (p && p.type==="tracker" && p.turnCap && p.resource && isPlainObj(t[p.resource])) t[p.resource].turn = 0; });
+  }
+
+  // ── The encounter on the sheet (Decisions 359, 360) ──
+  // trackers.encounter is null, or exactly { round, from, at }. The names are the sheet's: startEncounter, endEncounter and
+  // encounterWrapUp are GM mode's table functions.
+  const ENCOUNTER_ROUND_MAX = 999;
+  const encounterOpen = ch => isPlainObj(ch) && isPlainObj(ch.trackers) && isPlainObj(ch.trackers.encounter)
+    && Number.isInteger(ch.trackers.encounter.round) && ch.trackers.encounter.round>=1;
+  const lastSeq = ch => { const a = isPlainObj(ch) && Array.isArray(ch.audit) ? ch.audit : [], e = a[a.length - 1]; return isPlainObj(e) && Number.isFinite(e.seq) ? e.seq : 0; };
+  function encounterState(ch){
+    try {
+      const open = encounterOpen(ch);
+      const locked = isPlainObj(ch) && isPlainObj(ch.creation) && ch.creation.locked===true;
+      const canStart = !locked ? { ok:false, why:"Encounters start once the character is locked." }
+        : open ? { ok:false, why:"An encounter is already running." } : { ok:true, why:"" };
+      if (!open) return { open:false, round:0, from:0, canStart, running:[], chrome:[], resetDue:false };
+      const rr = resolveReset(ch, {});
+      const parts = chromeParts(ch), on = new Set(chromeStored(ch, parts).on);
+      return { open:true, round:ch.trackers.encounter.round, from:nonNegInt(ch.trackers.encounter.from), canStart,
+        running: runningPowers(ch).map(r=>({ id:r.id, name:r.name, sfr:r.sfr, each:r.each })),
+        chrome: parts.filter(p=>on.has(p.rid)).map(p=>({ rid:p.rid, name:p.name })),
+        resetDue: (!rr.ok || rr.due===true) && lastSeq(ch) > nonNegInt(ch.trackers.encounter.at) };
+    } catch (e) {
+      return { open:false, round:0, from:0, canStart:{ ok:false, why:"Encounters start once the character is locked." }, running:[], chrome:[], resetDue:false };
+    }
+  }
+  // `from` is the Start entry's seq: the commit that holds this call records the next one.
+  function encounterStart(ch){
+    try {
+      const c = encounterState(ch);
+      if (!c.canStart.ok) return { ok:false, why:c.canStart.why };
+      ch.trackers.encounter = { round:1, from:lastSeq(ch) + 1, at:lastSeq(ch) + 1 };
+      return { ok:true, round:1 };
+    } catch (e) { return { ok:false, why:"Encounters start once the character is locked." }; }
+  }
+  // choices: { keep: { powers:[ids], chrome:[rids] } }. Order: the round's SFR clears, then a kept power pays for the new scene
+  // through chargeRunning, then chrome's round clears with the kept parts left on (nothing is billed: only Turn Reset bills).
+  function encounterEnd(ch, choices){
+    try {
+      if (!encounterOpen(ch)) return { ok:false, why:"No encounter is running." };
+      const keep = isPlainObj(choices) && isPlainObj(choices.keep) ? choices.keep : {};
+      const keepP = Array.isArray(keep.powers) ? keep.powers.filter(x=>typeof x==="string") : [];
+      const keepC = Array.isArray(keep.chrome) ? keep.chrome.filter(x=>typeof x==="string") : [];
+      const rounds = ch.trackers.encounter.round;
+      const run = runningPowers(ch), names = Object.fromEntries(run.map(r=>[r.id, r.name]));
+      const stopIds = run.map(r=>r.id).filter(id=>!keepP.includes(id));
+      sfrRoundClear(ch);
+      const { charged, stopped } = chargeRunning(ch, stopIds);
+      const parts = chromeParts(ch), st = chromeStored(ch, parts), off = new Set(parts.filter(p=>p.offline).map(p=>p.rid));
+      const on = st.on.filter(x=>keepC.includes(x) && !off.has(x));
+      ch.trackers.chrome = { on, billed:[], uses:{}, ...chromeExtrasOf(ch) };
+      ch.trackers.encounter = null;
+      const nm = id => names[id] || nameOfRunnable(ch, id);
+      return { ok:true, rounds,
+        stopped: stopped.filter(x=>x.why==="stop").map(x=>({ id:x.id, name:nm(x.id) })),
+        kept: charged.map(x=>({ id:x.id, name:nm(x.id), sfr:x.sfr })),
+        unpaid: stopped.filter(x=>x.why==="unpaid").map(x=>({ id:x.id, name:nm(x.id) })),
+        chromeOff: st.on.filter(x=>!on.includes(x)), chromeKept: on };
+    } catch (e) { return { ok:false, why:"No encounter is running." }; }
+  }
   // ── What a power answers a hit with (Decision 267, W132) ──
   // The one reader of a `hitTaken` grant. `immune`: running powers whose grant makes a hit that isn't `magical` nothing.
   // `absorb`: running powers that soak up to a cap of magical damage, with what they have used. `react`: held powers that
@@ -7912,6 +7987,7 @@ const Engine = (() => {
     // What an entry restores came from the file too: hold the numbers to
     // the same guarantee a load gives them.
     _coerceNumbers(ch);
+    _gateEncounter(ch);     // an entry's patch may carry a trackers.encounter the file wrote: the same gate as a load
     return { ok:true, undone:entry };
   }
 
@@ -7965,6 +8041,18 @@ const Engine = (() => {
       if (d) return d < 0;
     }
     return false;
+  }
+  // Schema 0.47 (Decision 359): the one gate for `trackers.encounter`, run by migrate() and by undo. Total on any character.
+  function _gateEncounter(c){
+    if (!isPlainObj(c) || !isPlainObj(c.trackers)) return;
+    const t = c.trackers, e = t.encounter, last = lastSeq(c);
+    if (!isPlainObj(e) || !isPlainObj(c.creation) || c.creation.locked!==true) t.encounter = null;
+    else {
+      const round = Number.isFinite(e.round) ? Math.min(ENCOUNTER_ROUND_MAX, Math.max(1, Math.floor(e.round))) : 1;
+      const from = !Number.isFinite(e.from) || e.from<1 ? last : Math.min(last, Math.floor(e.from));
+      const at = !Number.isFinite(e.at) || e.at<1 ? last : Math.min(last, Math.floor(e.at));
+      t.encounter = { round, from, at: Math.max(from, at) };
+    }
   }
   function _coerceNumbers(c){
     const isObj = o => !!o && typeof o==="object" && !Array.isArray(o);
@@ -8387,6 +8475,10 @@ const Engine = (() => {
     if (cr.statMethod!=="rolled") cr.statMethod = "flat";
     if (cr.earlierTable!==true) delete cr.earlierTable;
     _coerceNumbers(c);
+    // Schema 0.47 (Decision 359): `trackers.encounter` is this gate's. It is null, or exactly { round, from, at } on a locked character:
+    // the round a whole number from 1 to 999, and `from` and `at` whole numbers from 1 to the log's last seq (one past the log reads
+    // nothing, never the whole history). Anything else is null; any other key is dropped.
+    _gateEncounter(c);
     _statBonusToFocus(c);
     // meta exists but gamedataVersion is deliberately NOT seeded: inventing it
     // from the loaded data would mask the mismatch versionCheck must report.
@@ -13505,7 +13597,7 @@ const Engine = (() => {
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
-    naturalHealing, heal, healStep, resolveReset, applyReset,
+    naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,
     gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, setGearSpellMod, spellModChoices, weaponClass, majorRows, setMajorRow,

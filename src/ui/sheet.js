@@ -1525,7 +1525,8 @@ function newActForm(kind){
   return { kind, sources:{}, atZero:"", dyingCheck:"", days:"1", speed:false, hp:"",
            clear:{}, stop:{}, massive:"", difficulty:"medium", roll:"", shCheck:"", shRoll:"", dose:"1", fromGear:null,
            sev:"", srcHere:true, source:"", vr:null, san:"",
-           chromeCheck:"", sfOut:"", sfRow:"", sfRounds:"", sfLimb:"", pulse:false };
+           chromeCheck:"", sfOut:"", sfRow:"", sfRounds:"", sfLimb:"", pulse:false,
+           keep:{} };    // End encounter: what the player unticked Switch off on, as "p:<power id>" and "c:<part rid>"
 }
 // The System Failure pick the panel's fields make (Decision 352): Held, or the table's row with the limb and the rounds it asks. Null until it's one.
 function sysFailPick(st){
@@ -1581,7 +1582,35 @@ function actInput(ch, st){
     return { kind:"nanomed", dose: st.dose, hp: st.hp==="" ? proposed : st.hp, proposed };
   }
   if (st.kind==="wear") return { difficulty: st.difficulty, roll: st.roll, selfHealCheck: st.shCheck, selfHealRoll: st.shRoll };
+  if (st.kind==="encend"){
+    const keys = Object.keys(st.keep||{}).filter(k=>st.keep[k]);
+    return { keep: { powers: keys.filter(k=>k.startsWith("p:")).map(k=>k.slice(2)), chrome: keys.filter(k=>k.startsWith("c:")).map(k=>k.slice(2)) } };
+  }
   return {};
+}
+// Decision 359: what End encounter's log line says, from the engine's own answer.
+function encounterEndLabel(r){
+  const names = rows => andList(rows.map(x=>x.name));
+  const parts = [`Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}`];
+  if (r.stopped.length) parts.push(`${names(r.stopped)} stopped`);
+  if (r.kept.length){ const sfr = r.kept.reduce((n, x)=>n + x.sfr, 0); parts.push(`Kept ${names(r.kept)}${sfr ? `, paid ${sfr} SFR` : ""}`); }
+  if (r.chromeKept.length) parts.push(`Kept ${r.chromeKept.length} system${r.chromeKept.length===1 ? "" : "s"} on`);
+  if (r.unpaid.length) parts.push(`${names(r.unpaid)} stopped: not enough SFR`);
+  return parts.join(". ");
+}
+// The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
+function encendPanelHtml(ch, st){
+  const e = Engine.encounterState(ch);
+  let h = `<div class="hitpanel" data-actpanel="encend"><h3 tabindex="-1">End the encounter after Round ${e.round}?</h3>`;
+  if (e.resetDue) h += `<p class="hitnote" data-encresetdue>This round hasn't had its Turn Reset. Ending now clears it unbilled.</p><div class="hitrow"><button class="btn sm" data-encresetfirst="1">Turn Reset first</button></div>`;
+  const row = (key, label, note) => { const kept = !!st.keep[key];
+    return `<div class="hitrow"><span class="hitarmor">${esc(label)}</span><label class="check"><input type="checkbox" data-act="keep:${esc(key)}" aria-label="Switch off ${esc(label)}" ${kept ? "" : "checked"}> Switch off</label></div>${kept && note ? `<p class="hitnote">${esc(note)}</p>` : ""}`; };
+  if (e.running.length || e.chrome.length){
+    h += `<p class="hitnote">Still running:</p>`;
+    e.running.forEach(r=>{ h += row("p:" + r.id, `${r.name}${r.each==="round" ? ` · ${r.sfr} SFR a round` : ""}`, r.each==="round" ? `Pays ${r.sfr} SFR for the next scene.` : ""); });
+    e.chrome.forEach(c=>{ h += row("c:" + c.rid, c.name, ""); });
+  } else h += `<p class="hitnote">Nothing is running.</p>`;
+  return h + actButtons(true, "End encounter") + `</div>`;
 }
 function resetPanelHtml(ch, st){
   const r=Engine.resolveReset(ch, actInput(ch, st));
@@ -1593,6 +1622,7 @@ function resetPanelHtml(ch, st){
   if (!r.ok) h+=`<p class="hitwhy">${esc(r.why)}</p>`;
   else {
     const lines=[];
+    if (r.round && featureOn("encounter")) lines.push(`Ends Round ${r.round.closes}. Round ${r.round.next} starts.`);
     if (r.total) lines.push(`${r.total} damage goes on. HP left: ${r.before.hpLeft} → ${r.after.hpLeft}.`);
     if (r.marks) lines.push(`You're Dying, so that's ${r.marks} Death Mark${r.marks===1?"":"s"}.`);
     // Decision 268: the round's heals come after the ticks (the At Zero check above is asked from the ticks), then what ends.
@@ -1772,7 +1802,7 @@ function actPanelHtml(ch){
   return st.kind==="sanbreak" ? sanBreakPanelHtml(ch, st) : st.kind==="sanrest" ? sanRestPanelHtml(ch, st) : st.kind==="sysfail" ? sysFailPanelHtml(ch, st)
        : st.kind==="reset" ? resetPanelHtml(ch, st) : st.kind==="rest" ? restPanelHtml(ch, st)
        : st.kind==="focused" ? focusedPanelHtml(ch, st) : st.kind==="nanomed" ? nanomedPanelHtml(ch, st)
-       : st.kind==="wear" ? wearPanelHtml(ch, st) : "";
+       : st.kind==="wear" ? wearPanelHtml(ch, st) : st.kind==="encend" ? encendPanelHtml(ch, st) : "";
 }
 
 // The Health Level track: in Trackers' Damage card, and atop the Take a hit
@@ -2126,6 +2156,16 @@ function renderShTrackers(){
   // a phone, in the same order.
   h += `<div class="trk-grid"><div class="trk-col">`;
 
+  // Decision 359: the encounter, behind its switch. EN2 gives it its real place; this is the bare control.
+  if (featureOn("encounter")){
+    const enc = Engine.encounterState(ch);
+    if (enc.open) h += `<div class="trk" data-encounter><h2>Encounter</h2><span class="big">Round ${enc.round}</span>
+      <div class="trk-actions"><button class="btn sm" data-actopen="encend" ${open?"disabled":""}>End encounter</button></div></div>`;
+    else if (enc.canStart.ok) h += `<div class="trk" data-encounter><h2>Encounter</h2><span class="sub">No encounter running.</span>
+      <div class="trk-actions"><button class="btn sm primary" data-encstart="1" ${open?"disabled":""}>Start encounter</button></div></div>`;
+    if (S.act && S.act.kind==="encend") h += actPanelHtml(ch);
+  }
+
   // Damage. The headline is HP left, so the stepper says Heal and Hurt
   // rather than signs on the damage total it edits (W11).
   h += `<div class="trk" data-float="hp"><h2>Damage</h2>
@@ -2142,7 +2182,7 @@ function renderShTrackers(){
       <button class="btn sm" data-actopen="rest" ${open?"disabled":""}>Rest</button>
       <button class="btn sm" data-actopen="focused" ${open?"disabled":""}>Focused Healing</button>
       <button class="btn sm" data-actopen="nanomed" ${open?"disabled":""}>Nanomed Kit</button></div></div>`;
-  if (S.act && S.act.kind!=="wear" && !isSanAct(S.act)) h += actPanelHtml(ch);
+  if (S.act && S.act.kind!=="wear" && S.act.kind!=="encend" && !isSanAct(S.act)) h += actPanelHtml(ch);
 
   // Armor: the worn body piece's Integrity, and the after-fight wear roll.
   const worn = Engine.armorState(ch).worn;
@@ -2435,6 +2475,7 @@ function logSessionHtml(ch, secs){
     </div>
     <label class="field"><span>Notes</span><textarea data-sesnotes style="min-height:70px" placeholder="Leads, debts, names to remember"></textarea></label>
     ${downtimeHtml(ch)}
+    ${featureOn("encounter") && Engine.encounterState(ch).open ? `<p class="sub" data-sesencounter>Ends the encounter (Round ${Engine.encounterState(ch).round}) first, switching everything off.</p>` : ""}
     <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap">
       <label class="check ses-mp"><input type="checkbox" data-sesmp checked> Milestone Point</label>
       <button class="btn go" data-seslog="1" disabled>Log session</button>
@@ -5813,13 +5854,21 @@ function bindSheet(){
   // Turn Reset, Rest, Focused Healing, After the fight (Decision 100): one
   // form in S.act, one commit() on Apply, the same as a hit.
   main.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch }); renderMain(); });
-  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind; S.act=null; renderMain(); if (was==="sanbreak") focusSanButton(was); });
+  main.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind; S.act=null; renderMain(); if (was==="sanbreak") focusSanButton(was); if (was==="encend") takeFocus(document.querySelector('[data-encounter] [data-actopen="encend"]')); });
+  // Decision 359: Start is one commit; End (Decision 360) is the act panel's Apply below.
+  main.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=()=>{
+    const dry=Engine.encounterStart(clone(ch)); if (!dry.ok){ notice(dry.why); return; }
+    commit("encounter", "Started an encounter", ()=>{ Engine.encounterStart(ch); });
+    takeFocus(document.querySelector('[data-encounter] [data-actopen="encend"]'));
+  });
+  main.querySelectorAll("[data-encresetfirst]").forEach(b=>b.onclick=()=>{ S.act=Object.assign(newActForm("reset"), { owner: ch }); renderMain(); });
   main.querySelectorAll("[data-act]").forEach(el=>el.onchange=()=>{
     const st=S.act; if (!st) return;
     const k=el.dataset.act, v=el.type==="checkbox" ? el.checked : el.value;
     if (k.startsWith("src:")) st.sources[k.slice(4)]=v;
     else if (k.startsWith("clear:")) st.clear[k.slice(6)]=v;
     else if (k.startsWith("stop:")) st.stop[k.slice(5)]=v;
+    else if (k.startsWith("keep:")) st.keep[k.slice(5)]=!v;      // End encounter's box is Switch off: unticked keeps it
     else {
       st[k]=v;
       if (st.kind==="rest" && (k==="days" || k==="speed")) st.hp="";     // re-propose BOD × days
@@ -5848,8 +5897,9 @@ function bindSheet(){
       }
       r.chrome.timers.filter(x=>x.ends).forEach(x=>ckBits.push(`${x.name} ended`));
       const marks = r.marks + (r.prompts.dyingCheck && st.dyingCheck==="fail" ? 1 : 0);
+      const roundBit = r.round && featureOn("encounter") ? `Round ${r.round.closes} ended` : "";
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
-      const bits=[r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
+      const bits=[roundBit, r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
       S.act=null;
       commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); });
     } else if (st.kind==="rest" || st.kind==="focused" || st.kind==="nanomed"){
@@ -5890,6 +5940,12 @@ function bindSheet(){
       S.act=null;
       commit("san", `Recovered ${plural(rec.days,"day")}${vr ? " (VR therapy)" : ""}: +${n} SAN`, ()=>{ Engine.sanLoss(ch, -n); });
       focusSanButton("sanrest");
+    } else if (st.kind==="encend"){
+      const dry=Engine.encounterEnd(clone(ch), input);
+      if (!dry.ok){ notice(dry.why); return; }
+      S.act=null;
+      commit("encounter", encounterEndLabel(dry), ()=>{ Engine.encounterEnd(ch, input); });
+      takeFocus(document.querySelector("[data-encstart]"));
     } else if (st.kind==="wear"){
       const w=Engine.armorState(ch).worn; if (!w) return;
       const r=Engine.armorWear(clone(ch), w.index, input);
@@ -6091,8 +6147,9 @@ function bindSheet(){
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
     const timers = andList(dry.timersEnded || []), dt = dry.downtime || {},
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
+    const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
     const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`, downSaid].filter(Boolean);
-    commit("session", `Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
+    commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
   main.querySelectorAll("[data-sesdel]").forEach(b=>b.onclick=()=>{
