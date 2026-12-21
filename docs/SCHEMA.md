@@ -6723,7 +6723,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 335 in part (the column holds the panel in an encounter; the strip gains Start and Round); 340 and 353
        in part (Main's TOL and Chrome cards open the panel in an encounter); 359 in part (the Trackers block, ENQ33, goes).
      - **Revisit if:** a playtest finds the duplicated controls cluttered (W205), or the 300px column too narrow for attacks.
-     - **Built:** app unchanged, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN2).
+     - **Built:** app unchanged, behind `FEATURES.encounter`; PR #500, `docs/log/2026.md` (encounter-mode EN2).
 
 362. **A control does the same thing wherever it's drawn: the act panels, the popovers' controls and the weapons bind to the root they're in, and focus comes back there.**
      *2026-12-21 · Ken + Claude · Touches: bindActControls, bindVitalControls, bindWeaponControls, S.act.where, actPanelHtml, data-popreset, Turn Reset, End encounter, System Failure check, popEl, homeOf, takeFocus, ENQ9*
