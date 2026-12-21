@@ -1184,6 +1184,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .vdrawer.encounter .btn.sm{min-height:26px}
 .vdrawer.encounter small{font-size:max(11px, .8em)}
 @media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .encp-stats summary{line-height:44px} }
+.encp-count .sub{font-size:.78rem; color:var(--dim)}   /* as a popover's own count line reads (.pop-now .sub) */
 .vdrawer .hitpanel{padding:10px 12px}
 .vdrawer .enc-start{margin-left:auto}
 .vdrawer .enc-start + .dpin{margin-left:8px}

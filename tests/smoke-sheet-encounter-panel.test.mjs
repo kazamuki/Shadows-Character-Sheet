@@ -154,7 +154,7 @@ test("EN2 7: Turn Reset in the panel stays in the panel and is Trackers' writer"
 });
 
 // Main's SFR and Chrome cards open the panel in an encounter (EN2 9), so no card opens these two popovers: the test opens them
-// with the sheet's own opener, which is what data-popreset lives in.
+// with the sheet's own opener. A player gets there by Undo: End, open the SFR popover, Undo the End (EN2 8b).
 test("EN2 8: a popover's Turn Reset opens in the panel during an encounter", async () => {
   for (const width of [WIDE, NARROW]) {
     for (const [key, ch] of [["sfr", upyr()], ["chrome", chromed()]]) {
@@ -175,6 +175,33 @@ test("EN2 8: a popover's Turn Reset opens in the panel during an encounter", asy
       assert.deepEqual(app.errors, []);
     }
   }
+});
+
+test("EN2 8b: a popover left open while Undo brings the encounter back resets in the panel", () => {
+  const app = open(started(upyr({ run: true })), "main", WIDE);
+  press(app, `${DR} [data-actopen="encend"]`);
+  press(app, `${DR} [data-actapply]`);
+  press(app, '#main .cond[data-vpop="sfr"]');
+  assert.equal(app.$("#vpop").hidden, false, "no encounter: the card opens its popover");
+  app.click("[data-toastundo]");
+  assert.ok(app.$(`${DR} [data-encpanel]`), "Undo didn't bring the encounter back");
+  app.click("#vpop [data-popreset]");
+  assert.ok(app.$(`${DR} [data-actpanel="reset"]`), "no Reset panel in the panel");
+  assert.ok(app.$('#topnav .tab.active[data-sec="main"]'), "the tab changed");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN2 9b: what opens the panel says so, and the drawer is named for what it holds", () => {
+  const app = open(upyr(), "main", NARROW);
+  assert.equal(app.$(DR).getAttribute("aria-label"), "Vitals");
+  assert.equal(app.$('#main .cond[data-vpop="sfr"]').getAttribute("aria-haspopup"), "dialog", "no encounter: the card opens a popover");
+  press(app, `${STRIP} [data-encstart]`);
+  assert.equal(app.$(DR).getAttribute("aria-label"), "Encounter");
+  for (const sel of ['#main .cond[data-vpop="sfr"]', `${STRIP} [data-vpop="sfr"]`]) {
+    assert.equal(app.$(sel).hasAttribute("aria-haspopup"), false, `${sel} says it opens a dialog`);
+    assert.equal(app.$(sel).hasAttribute("aria-expanded"), false, sel);
+  }
+  assert.equal(app.$(`${STRIP} [data-vpop="hp"]`).getAttribute("aria-haspopup"), "dialog", "HP keeps its popover");
 });
 
 test("EN2 9: Main's cards open the panel at their section", () => {

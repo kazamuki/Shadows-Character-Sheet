@@ -5809,9 +5809,13 @@ function bindVitalControls(root){
 
 // Decision 361: in an encounter, Main's Chrome, TOL and SFR cards and the strip's TOL and SFR pills open the panel at their section.
 const sectionFor = key => key==="sfr" ? "sfr" : key==="chrome" || Engine.chromeRun(S.ch).show ? "chrome" : "magic";
-function openVital(key, scope="#main", card=false){
-  if ((card || scope==="#hdrstrip") && ["chrome","tol","sfr"].includes(key) && encounterHere()) openEncounterPanel(sectionFor(key));
-  else openVitalPopover(key, scope);
+// One that opens the panel stops saying it opens a dialog.
+function bindVital(b, scope, card=false){
+  const key=b.dataset.vpop;
+  if ((card || scope==="#hdrstrip") && ["chrome","tol","sfr"].includes(key) && encounterHere()){
+    b.removeAttribute("aria-haspopup"); b.removeAttribute("aria-expanded");
+    b.onclick=()=>openEncounterPanel(sectionFor(key));
+  } else b.onclick=()=>openVitalPopover(key, scope);
 }
 
 // W2/W3: a vital's popover, from its pill or its card on Main. The body is
@@ -6044,7 +6048,7 @@ function bindSheet(){
   main.querySelectorAll("[data-vitals-pin-main]").forEach(b=>b.onclick=()=>{
     setVitalsPinned(true); takeFocus($("vdrawer").querySelector("[data-vitals-pin]")); });
   bindSheetReaders(main, id=>{ S.section=normSection(id); scrollPageTop(); update(); });
-  main.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVital(b.dataset.vpop, "#main", b.classList.contains("cond")));
+  main.querySelectorAll("[data-vpop]").forEach(b=>bindVital(b, "#main", b.classList.contains("cond")));
   // Character: Expand all / Collapse all opens or closes every Advantage and
   // Disadvantage card in place, and remembers the choice in this browser.
   main.querySelectorAll("[data-traits-all]").forEach(b=>b.onclick=()=>{

@@ -153,7 +153,7 @@ function renderStrip(inRender){
     const enc = stripEncounterHtml(S.ch);
     el.classList.toggle("has-enc", !!enc);
     el.innerHTML = sheetStripHtml(S.ch) + enc;
-    el.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVital(b.dataset.vpop, "#hdrstrip"));
+    el.querySelectorAll("[data-vpop]").forEach(b=>bindVital(b, "#hdrstrip"));
     el.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=startEncounter);
     el.querySelectorAll("[data-encround]").forEach(b=>b.onclick=()=>openEncounterPanel());
   }, ["#topnav .tab.active"]);
@@ -222,6 +222,7 @@ function renderDrawer(skipStrip){
   if (!skipStrip) renderStrip();   // Decision 335: crossing 1280px, Pin and Unpin move HP between the panel and the strip (renderMain draws it earlier, while the hit is still landing)
   const enc = encounterHere(), was = dr.classList.contains("encounter");
   dr.classList.toggle("encounter", enc);
+  dr.setAttribute("aria-label", enc ? "Encounter" : "Vitals");
   if (was && !enc) S.vitalsOpen=false;   // the encounter ended (End, Log session, Undo): its bottom sheet goes with it
   if (S.act && S.act.where==="panel" && (!enc || S.act.owner!==S.ch)) S.act=null;
   if (S.screen==="sheet" && S.ch){
