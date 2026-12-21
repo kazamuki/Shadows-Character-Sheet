@@ -161,7 +161,7 @@ A powered part that runs with no NCI. `catalogFits` refuses a powered part witho
 Two Cyber Oculi (or two Hyper Sonix) read the same today: a head Frame has no side. A `sided` key on the part would ask left or right at install, as an arm's Frame does.
 
 **W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
-**Plan:** [encounter-mode](plans/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it)
+**Plan:** [encounter-mode](plans/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it); its order, [`EN2-the-panel.md`](plans/encounter-mode/EN2-the-panel.md), is drafted and puts **Cast a spell** before TOL in the panel
 
 It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
 
