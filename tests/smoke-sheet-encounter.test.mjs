@@ -82,7 +82,8 @@ test("EN1 12: Start, two Resets from two doors, End, each one Undo", () => {
 
 test("EN1 13: End's panel lists what runs, ticked, and says when a Reset is due", () => {
   const ch = upyr({ run: true });
-  Engine.encounterStart(ch);
+  { const was = JSON.parse(JSON.stringify(ch)); Engine.encounterStart(ch); Engine.recordAction(ch, "encounter", "Started an encounter", was); }
+  { const was = JSON.parse(JSON.stringify(ch)); ch.trackers.damage = 1; Engine.recordAction(ch, "damage", "Hurt", was); }
   const app = open(ch);
   app.click('[data-encounter] [data-actopen="encend"]');
   const panel = () => app.$('[data-actpanel="encend"]');
@@ -140,4 +141,14 @@ test("EN1 13b: Cancel on End's panel puts focus back on End encounter", () => {
   app.click('[data-encounter] [data-actopen="encend"]');
   app.click("[data-actcancel]");
   assert.equal(app.window.document.activeElement, app.$('[data-encounter] [data-actopen="encend"]'));
+});
+
+test("EN1 13c: no reset-due line right after a Turn Reset, with a power running", () => {
+  const app = open(upyr({ run: true }));
+  app.click("[data-encstart]");
+  app.click('#main [data-actopen="reset"]'); app.click("[data-actapply]");
+  app.click('[data-encounter] [data-actopen="encend"]');
+  assert.equal(app.$("[data-encresetdue]"), null);
+  assert.equal(app.$("[data-encresetfirst]"), null);
+  assert.deepEqual(app.errors, []);
 });

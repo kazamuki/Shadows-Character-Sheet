@@ -2342,11 +2342,14 @@ test("EN1 10: hostile trackers.encounter comes out null or in range (Decision 35
   };
   assert.deepEqual(make("x"), null);
   assert.deepEqual(make([]), null);
-  assert.deepEqual(make({ round: -5 }), { round: 1, from: 4 });
-  assert.deepEqual(make({ round: 1e9, from: "7" }), { round: 999, from: 4 });
-  assert.deepEqual(make({ round: 2.7, from: 999999, junk: 1 }), { round: 2, from: 4 });
-  assert.deepEqual(make({ round: 2, from: 2 }), { round: 2, from: 2 });
-  assert.deepEqual(make({ round: 2, from: 0 }), { round: 2, from: 4 });
+  assert.deepEqual(make({ round: -5 }), { round: 1, from: 4, at: 4 });
+  assert.deepEqual(make({ round: 1e9, from: "7" }), { round: 999, from: 4, at: 4 });
+  assert.deepEqual(make({ round: 2.7, from: 999999, junk: 1 }), { round: 2, from: 4, at: 4 });
+  assert.deepEqual(make({ round: 2, from: 2 }), { round: 2, from: 2, at: 4 });
+  assert.deepEqual(make({ round: 2, from: 2, at: 3 }), { round: 2, from: 2, at: 3 });
+  assert.deepEqual(make({ round: 2, from: 3, at: 1 }), { round: 2, from: 3, at: 3 }, "at is never below from");
+  assert.deepEqual(make({ round: 2, from: 2, at: 99 }), { round: 2, from: 2, at: 4 }, "at past the log is held to it");
+  assert.deepEqual(make({ round: 2, from: 0 }), { round: 2, from: 4, at: 4 });
   assert.deepEqual(make({ round: 3, from: 2 }, false), null);
   assert.deepEqual(make({ round: "x" }, false), null);
 });
@@ -2358,6 +2361,6 @@ test("EN1 10b: Undo gates trackers.encounter like a load does (Decision 359)", (
     patch: [{ op: "set", path: ["trackers", "encounter"], before: { round: 1e12, from: -4, junk: 1 } }] }];
   ch.trackers.encounter = null;
   assert.equal(Engine.undoLastAction(ch).ok, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.encounter)), { round: 999, from: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.encounter)), { round: 999, from: 0, at: 0 });
   assert.ok(before);
 });

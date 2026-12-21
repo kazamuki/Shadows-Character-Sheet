@@ -19034,7 +19034,7 @@ test("EN1 2: Start opens Round 1 on a locked sheet and refuses an unlocked one",
   const last = ch.audit[ch.audit.length - 1].seq;
   assert.equal(last, 2);
   same(Engine.encounterStart(ch), { ok: true, round: 1 });
-  same(ch.trackers.encounter, { round: 1, from: last + 1 });
+  same(ch.trackers.encounter, { round: 1, from: last + 1, at: last + 1 });
   same(Engine.encounterStart(ch), { ok: false, why: "An encounter is already running." });
   const draft = Engine.newCharacter();
   same(Engine.encounterStart(draft), { ok: false, why: "Encounters start once the character is locked." });
@@ -19130,6 +19130,19 @@ test("EN1 8: Log session ends an open encounter first and keeps nothing", () => 
   assert.equal(ch.sessions.length, rows0 + 1);
   assert.equal(r.stopped.length, 2, "Log session still reports what it stopped");
   assert.equal(Engine.logSession(subject(), {}).encounter, null);
+});
+
+test("EN1 16: the reset-due line waits for something logged since the round opened (ENQ31)", () => {
+  const ch = en1.upyr();
+  en1.start(ch);
+  assert.equal(Engine.encounterState(ch).resetDue, false, "right after Start");
+  en1.reset(ch);
+  assert.equal(Engine.encounterState(ch).resetDue, false, "right after a Reset, a running power or not");
+  en1.commit(ch, "damage", "Hurt", () => { ch.trackers.damage = 2; });
+  assert.equal(Engine.encounterState(ch).resetDue, true, "an action was logged in the round and a power runs");
+  en1.reset(ch);
+  assert.equal(Engine.encounterState(ch).resetDue, false);
+  same(ch.trackers.encounter.at, ch.audit[ch.audit.length - 1].seq, "at is the Reset's own entry");
 });
 
 test("EN1 9: End with no encounter is refused", () => {

@@ -3642,7 +3642,7 @@ const Engine = (() => {
     else if (ck && answer==="pass" && ck.onAux) chromeSet(ch, { auxTH:ck.th });
     // Decision 359: an open encounter's round closes with the Reset, in the same commit.
     let round = null;
-    if (encounterOpen(ch)){ round = Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1); ch.trackers.encounter.round = round; }
+    if (encounterOpen(ch)){ round = Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1); ch.trackers.encounter.round = round; ch.trackers.encounter.at = lastSeq(ch) + 1; }
     return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, round,
              chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:timersEnded } };
   }
@@ -7046,7 +7046,7 @@ const Engine = (() => {
   }
 
   // ── The encounter on the sheet (Decisions 359, 360) ──
-  // trackers.encounter is null, or exactly { round, from }. The names are the sheet's: startEncounter, endEncounter and
+  // trackers.encounter is null, or exactly { round, from, at }. The names are the sheet's: startEncounter, endEncounter and
   // encounterWrapUp are GM mode's table functions.
   const ENCOUNTER_ROUND_MAX = 999;
   const encounterOpen = ch => isPlainObj(ch) && isPlainObj(ch.trackers) && isPlainObj(ch.trackers.encounter)
@@ -7064,7 +7064,7 @@ const Engine = (() => {
       return { open:true, round:ch.trackers.encounter.round, from:nonNegInt(ch.trackers.encounter.from), canStart,
         running: runningPowers(ch).map(r=>({ id:r.id, name:r.name, sfr:r.sfr, each:r.each })),
         chrome: parts.filter(p=>on.has(p.rid)).map(p=>({ rid:p.rid, name:p.name })),
-        resetDue: !rr.ok || rr.due===true };
+        resetDue: (!rr.ok || rr.due===true) && lastSeq(ch) > nonNegInt(ch.trackers.encounter.at) };
     } catch (e) {
       return { open:false, round:0, from:0, canStart:{ ok:false, why:"Encounters start once the character is locked." }, running:[], chrome:[], resetDue:false };
     }
@@ -7074,7 +7074,7 @@ const Engine = (() => {
     try {
       const c = encounterState(ch);
       if (!c.canStart.ok) return { ok:false, why:c.canStart.why };
-      ch.trackers.encounter = { round:1, from:lastSeq(ch) + 1 };
+      ch.trackers.encounter = { round:1, from:lastSeq(ch) + 1, at:lastSeq(ch) + 1 };
       return { ok:true, round:1 };
     } catch (e) { return { ok:false, why:"Encounters start once the character is locked." }; }
   }
@@ -8050,7 +8050,8 @@ const Engine = (() => {
     else {
       const round = Number.isFinite(e.round) ? Math.min(ENCOUNTER_ROUND_MAX, Math.max(1, Math.floor(e.round))) : 1;
       const from = !Number.isFinite(e.from) || e.from<1 ? last : Math.min(last, Math.floor(e.from));
-      t.encounter = { round, from };
+      const at = !Number.isFinite(e.at) || e.at<1 ? last : Math.min(last, Math.floor(e.at));
+      t.encounter = { round, from, at: Math.max(from, at) };
     }
   }
   function _coerceNumbers(c){
@@ -8474,8 +8475,8 @@ const Engine = (() => {
     if (cr.statMethod!=="rolled") cr.statMethod = "flat";
     if (cr.earlierTable!==true) delete cr.earlierTable;
     _coerceNumbers(c);
-    // Schema 0.47 (Decision 359): `trackers.encounter` is this gate's. It is null, or exactly { round, from } on a locked character:
-    // the round a whole number from 1 to 999, and `from` a whole number from 1 to the log's last seq (a `from` past the log reads
+    // Schema 0.47 (Decision 359): `trackers.encounter` is this gate's. It is null, or exactly { round, from, at } on a locked character:
+    // the round a whole number from 1 to 999, and `from` and `at` whole numbers from 1 to the log's last seq (one past the log reads
     // nothing, never the whole history). Anything else is null; any other key is dropped.
     _gateEncounter(c);
     _statBonusToFocus(c);
