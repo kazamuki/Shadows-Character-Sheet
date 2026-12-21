@@ -7056,7 +7056,9 @@ const Engine = (() => {
   function initiativeRoll(ch){
     try {
       const row = (D().skills||[]).find(s=>s.initiative===true);
-      return row ? { name:txt(row.name), total:skillLine(ch, row.id).checkBonus } : null;
+      if (!row) return null;
+      const l = skillLine(ch, row.id);
+      return { name:txt(row.name), total:l.checkBonus, kickers:l.kickers };
     } catch (e) { return null; }
   }
   function encounterState(ch){

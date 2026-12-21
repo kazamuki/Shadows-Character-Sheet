@@ -91,7 +91,7 @@ test("EN2 5: from 1280px the column is the panel", () => {
   assert.ok(app.$(`${DR} [data-actopen="reset"]`), "no Turn Reset");
   for (const k of ["hp", "pain", "san", "luck", "cred"]) assert.ok(app.$(`${DR} [data-vpop="${k}"]`), `no ${k} row`);
   assert.ok(app.$(`${DR} [data-actopen="encend"]`), "no End encounter");
-  assert.match(flat(app.$(`${DR} [data-encinit]`)), /^Order of Engagement: Combat Sense \d+$/);
+  assert.match(flat(app.$(`${DR} [data-encinit]`)), /^Order of Engagement: Combat Sense 1d10 [+-] \d+$/);
   assert.equal(focused(app), app.$(`${DR} [data-enchead]`), "focus isn't on the panel's heading");
   assert.equal(app.$("[data-vstrip]"), null, "a strip beside the panel");
   assert.equal(app.$(`${DR} details[data-encstats]`).open, false, "Stats opens closed");
@@ -351,6 +351,18 @@ test("EN2 17: asking for the form that's open keeps what's in it", () => {
   assert.equal(app.$(`${DR} [data-actpanel="reset"]`), null);
   assert.ok(app.$(`${DR} [data-actpanel="encend"]`));
   assert.deepEqual(app.errors, []);
+});
+
+test("EN2 18: Order of Engagement's line is the whole check, as the Skills table writes it", () => {
+  for (const vigilant of [true, false]) {
+    const ch = upyr();
+    ch.skills["combat-sense"] = { rank: 3, ipe: 0 };
+    if (vigilant) ch.advantages.push({ id: "hyper-vigilance", rank: 1 });
+    const table = openSheet(twin(ch), "skills").$('#main [data-skillname="combat-sense"]').closest("tr").querySelector('[data-k="Check"]').textContent;
+    assert.equal(table.endsWith("+ 1d4"), vigilant, table);
+    const app = open(started(ch), "main", WIDE);
+    assert.equal(flat(app.$(`${DR} [data-encinit]`)), `Order of Engagement: Combat Sense ${table}`);
+  }
 });
 
 test("EN2 15: a control in the panel returns focus in the panel", () => {

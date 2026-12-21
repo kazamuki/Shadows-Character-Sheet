@@ -19172,7 +19172,10 @@ test("EN2 1: encounterState names Order of Engagement's roll", () => {
   ch.skills[row.id] = { rank: 3, ipe: 0 };
   assert.equal(Engine.encounterState(ch).initiative, null, "closed");
   assert.equal(Engine.encounterStart(ch).ok, true);
-  same(Engine.encounterState(ch).initiative, { name: row.name, total: Engine.skillLine(ch, row.id).checkBonus });
+  same(Engine.encounterState(ch).initiative, { name: row.name, total: Engine.skillLine(ch, row.id).checkBonus, kickers: [] });
+  ch.advantages.push({ id: "hyper-vigilance", rank: 1 });
+  same(Engine.encounterState(ch).initiative.kickers, Engine.skillLine(ch, row.id).kickers);
+  assert.equal(Engine.encounterState(ch).initiative.kickers.length, 1);
   for (const bad of [null, undefined, 7, "x", {}, { trackers: 3 }]) {
     assert.doesNotThrow(() => Engine.encounterState(bad));
     assert.equal(Engine.encounterState(bad).initiative, null);

@@ -463,7 +463,7 @@ function encounterPanelHtml(ch){
   const e=Engine.encounterState(ch), sec=(id, title, body)=>`<section class="encp-sec" data-encsec="${id}"><h3 tabindex="-1">${title}</h3>${body}</section>`;
   let h = `<div data-encpanel><div class="dhead"><h2 tabindex="-1" data-enchead>Round ${e.round}</h2>${pinButtonsHtml("Close panel")}</div>`;
   h += `<div class="encp-head"><button type="button" class="btn sm${e.resetDue?" primary":""}" data-actopen="reset">Turn Reset</button>${
-    e.round===1 && e.initiative ? `<p class="sub" data-encinit>Order of Engagement: ${esc(e.initiative.name)} ${tolText(e.initiative.total)}</p>` : ""}</div>`;
+    e.round===1 && e.initiative ? `<p class="sub" data-encinit>Order of Engagement: ${esc(e.initiative.name)} ${esc(checkText({ checkBonus:e.initiative.total, kickers:e.initiative.kickers }, " "))}</p>` : ""}</div>`;
   if (S.act && S.act.where==="panel" && S.act.owner===ch) h += actPanelHtml(ch);
   h += `<div class="vgroup">` + vitalRowsHtml(ch, false) + `</div>`;
   const sf=Engine.sfr(ch), sp=sfrPanel(ch), t=Engine.tolLeft(ch), run=Engine.chromeRun(ch);

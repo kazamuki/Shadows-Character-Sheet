@@ -6711,15 +6711,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      *2026-12-21 · Ken + Claude · Touches: encounter panel, #vdrawer, vitalsPanelHtml, vitalsColumn, stripShown, the strip, Round pill, Start encounter, bottom sheet, Help's column, initiative, Order of Engagement, Combat Sense, encounterState, Main's Chrome card, TOL card, SFR card, FEATURES.encounter, W195, ENQ35–ENQ41*
      - **Decided:** While an encounter is open the vitals drawer is the encounter panel: Round, Turn Reset and Order of
        Engagement's roll (Round 1); the vitals; then, each only when it applies, SFR with every way to spend it against RoU,
-       magic with Cast a spell before TOL, Chrome, Take a hit and the attacks, Conditions; then End. From 1280px, pinned,
+       magic Cast a spell before TOL, Chrome, Take a hit and the attacks, Conditions; then End. From 1280px, pinned,
        it is the column; elsewhere the strip shows Round n, which opens it as a bottom sheet, full screen under 640px wide.
        Start sits in the column's head or the strip. Main's Chrome, TOL and SFR cards and the strip's TOL and SFR pills open
-       the panel at their section. The skill row marked `initiative` names the roll. Switched off until EN5.
-     - **Why:** one place for a fight, always one press away, without hiding the sheet (Ken, ENQ1, ENQ18); one element and
+       the panel at their section. The `initiative` skill row's whole check is the roll, kickers
+       and all. Switched off until EN5.
+     - **Why:** one place for a fight, a press away, the sheet still showing (Ken, ENQ1, ENQ18); one element and
        one setter keep focus, inert and Help's swap as they are (166, 335).
      - **Rejected:** a second aside beside the drawer (two setters, two swaps with Help); Start in the bar (not drawn on
        Main or while pinned); a wider column in an encounter (the page jumps at every Start and End); a card on Main for
-       casting (W195's alternative: casting starts from the panel, ENQ12).
+       casting (W195; casting starts from the panel, ENQ12).
      - **Replaces:** 335 in part (the column holds the panel in an encounter; the strip gains Start and Round); 340 and 353
        in part (Main's TOL and Chrome cards open the panel in an encounter); 359 in part (the Trackers block, ENQ33, goes).
      - **Revisit if:** a playtest finds the duplicated controls cluttered (W205), or the 300px column too narrow for attacks.

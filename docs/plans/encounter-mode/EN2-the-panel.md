@@ -109,8 +109,8 @@ press on Main or Trackers. With the switch off, nothing changes.
   the draw, the parts, the System Failure timers and the NCI block. Each shows only when it applies.
 - The panel lists the character's attacks (weapons, natural and chrome weapons) with Fire and Reload, the same writers as
   Main's. Main's weapons are unchanged.
-- In Round 1 the panel's head names Order of Engagement's roll: "Order of Engagement: Combat Sense 9" (the skill the data
-  marks `initiative`, its total as Main shows it).
+- In Round 1 the panel's head names Order of Engagement's roll: "Order of Engagement: Combat Sense 1d10 + 5", plus any
+  kicker dice (the skill the data marks `initiative`, its check as the Skills table writes it).
 - **End encounter** opens EN1's End panel inside the panel. The Trackers block is gone.
 - Every press in §9's table puts focus where it says. Opening and closing the panel is announced. Esc closes the bottom
   sheet and puts focus back on what opened it.
@@ -194,7 +194,7 @@ All seven answered by Ken, 2026-12-20: **Default**.
 | `bindVitalControls`' focus returns | `popEl()` or `#main` (13 sites, listed in the pre-flight) | `homeOf(el)`: the popover body, the panel, or `#main`, whichever holds the pressed control | Every control the panel reuses: tracker steppers, Start/Stop, Surge, chrome switch/use, EMS, pulse, clear-early, Conditions, TOL's controls |
 | Fire and Reload | Bound on `#main` (`6458–6470`) | `bindWeaponControls(root)` for `#main` and the drawer | Loadout's own rows (the same binder) |
 | The Trackers **Encounter** block | Start/End, EN1's stand-in (`2159–2167`) | Gone | EN1 11–15, 13b, 13c (selectors move to the panel); Log session's line stays (`2478`) |
-| `encounterState(ch)` | `{ open, round, from, canStart, running, chrome, resetDue }` | Adds `initiative: { name, total } \| null` | The panel's head; engine totality sweep |
+| `encounterState(ch)` | `{ open, round, from, canStart, running, chrome, resetDue }` | Adds `initiative: { name, total, kickers } \| null` | The panel's head; engine totality sweep |
 | A skill row's `initiative` | Absent | `true` on `combat-sense` only | `encounterState`; `engine.test.mjs`'s unread-key guard (Decision 135); CRB conformance of skill rows (a test that compares rows to the book: the flag is ours, like `attack`) |
 
 **Text that points at what moves.** `grep -rn "Turn Reset\|Trackers" src/data/shadows-data.js` finds `sheetGuide` lines
@@ -237,8 +237,8 @@ vitals\|main-pin" src/ui/sheet.js` (Main's Pin button) is unchanged.
 other row carries it. No `gamedataVersion` bump (Decision 68).
 
 **Engine** (total, constraint 8):
-- `encounterState(ch)` gains `initiative`: the first skill row with `initiative === true`, as `{ name, total }` where
-  `total` is `skillLine(ch, id)`'s check total as Main's Combat skills table shows it, or `null` when no row has the flag
+- `encounterState(ch)` gains `initiative`: the first skill row with `initiative === true`, as `{ name, total, kickers }`
+  from `skillLine(ch, id)`'s check, as Main's Combat skills table shows it, or `null` when no row has the flag
   or the line can't be read. A closed encounter or garbage reads `initiative: null`. No other engine change.
 
 **UI state** (not stored): `S.encPanel`: the section to open at (`"sfr"`, `"magic"`, `"chrome"`, or null for the top).
@@ -255,7 +255,7 @@ nothing. Start commits as EN1's did ("Started an encounter").
 
 **The panel** (the drawer while open):
 1. **Head:** "Round n" as its heading; **Turn Reset** (primary while `resetDue`, plain otherwise); in Round 1 only, "Order
-   of Engagement: Combat Sense 9" (from `initiative`; nothing when null); Close below 1280px, Unpin from it, as now.
+   of Engagement: Combat Sense 1d10 + 5" (from `initiative`; nothing when null); Close below 1280px, Unpin from it, as now.
 2. **Vitals:** HP, Pain, Conditions' count, SAN, LUCK and Ç, the same rows as the vitals panel, each opening its popover to
    the panel's left (`scope "#vdrawer"`, as now). SFR and TOL aren't repeated here: they lead their sections.
 3. **SFR** (a character with SFR): the count over max and the round's line against RoU (`sfrRoundText`), −1/+1, each
@@ -307,7 +307,7 @@ returns.
 | System Failure check (panel's Chrome section) | as now | The System Failure act panel inside the panel | Its heading |
 
 **Copy** (drafted; **voice pass**: the builder pastes each as it renders into the PR): "Start encounter"; "Round 3" (head
-and strip pill); "Order of Engagement: Combat Sense 9"; the section headings "SFR", "Magic", "Chrome", "Actions",
+and strip pill); "Order of Engagement: Combat Sense 1d10 + 5"; the section headings "SFR", "Magic", "Chrome", "Actions",
 "Conditions", "Stats"; "End encounter"; the announcements "Encounter, Round 3" and "Round 4"; the pill's accessible name
 "Round 3, open the encounter". Tool voice: the player is mid-fight.
 
