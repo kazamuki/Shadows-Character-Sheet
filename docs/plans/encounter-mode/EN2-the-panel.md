@@ -8,8 +8,8 @@ from 1280px and a bottom sheet below, holding the round, Turn Reset, the resourc
 opening it. It settles W195. Timers (EN3), uses (EN4), End's effects and the wrap-up (EN5) come later, and this order
 leaves them no placeholder.
 
-**Status:** **drafted 2026-12-20, not approved.** Drafted by Claude (Opus), EN1's reviewer, from `main` at `346834b`.
-Each question in §4 has a default, and one Ken leaves blank takes it.
+**Status:** **approved 2026-12-20** by Ken ("I approve all the defaults then"), in the conductor session, after asking what
+ENQ40's "closes the bottom sheet" means. ENQ35–ENQ41 are all Default. Drafted by Claude (Opus), EN1's reviewer, from `main` at `346834b`.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. EN3 and EN4 wait on it.
 **Tier:** Rule or shape, switched off (`FEATURES.encounter`). No character schema bump: EN2 stores nothing in the file.
@@ -166,6 +166,8 @@ N+1. **A control does the same thing wherever it's drawn: the act panels, the po
 ```
 
 ## 4. Questions for Ken
+
+All seven answered by Ken, 2026-12-20: **Default**.
 
 | # | Question | Default |
 |---|---|---|
