@@ -26,7 +26,9 @@
  *     four tracks, cards on a row one height, and no sideways scroll;
  *   - Progression with a Major Milestone unlocked, on a Professional, whose
  *     prerequisite chips are the longest (a chip naming three advantages
- *     pushed a phone 30px sideways, found 2026-10-16).
+ *     pushed a phone 30px sideways, found 2026-10-16);
+ *   - the encounter panel (EN2, Decision 361), switched on: the column from 1280px, the bottom sheet below, no sideways
+ *     scroll in the page or the panel, finger sizes, and the header with the Round pill within its share.
  *
  * Outside `npm test` on purpose: it needs a browser, and CI doesn't install
  * one. playwright-core (a devDependency) drives whichever Chromium is here:
@@ -856,6 +858,97 @@ async function phoneFloors(browser, file, rows) {
     await c.close();
   }
 }
+// EN2 (Decision 361): the encounter panel, with its switch on. From 1280px pinned it is the column; below that a bottom sheet, the
+// screen under 640px. Neither the page nor the panel scrolls sideways, its controls are a finger's size, and the header with the strip's
+// Round pill stays inside its budget. jsdom has no CSS, so the panel's geometry is held here.
+function encounterChars(){
+  const { Engine } = loadEngine();
+  // Chrome and SFR at once: supernaturals take no chrome, so it's a Custom character with a player-set pool.
+  const wired = lockedCharacter("custom");
+  wired.archetypeChoices.writeIn = Object.assign({}, wired.archetypeChoices.writeIn, { name: "Wired Seer", mechanics: ["sfr"] });
+  wired.trackers.panel.sfr = { max: 9 };
+  wired.stats.INT.base = 7; wired.stats.BOD.base = 8; wired.stats.COOL.base = 7;
+  const nci = Engine.installCyberware(wired, { category: "nci", class: "class-ii" });
+  const part = Engine.installCyberware(wired, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 });
+  if (!nci.ok || !part.ok || !Engine.addLoadout(wired, "weapons", "ap7-sentry").ok) throw new Error("phone-check's encounter character didn't build");
+  wired.cyberware.find(r => r.rid === part.rid).integrating = 0;
+  const caster = lockedCharacter();
+  caster.archetypeChoices.disciplines = { evocation: 2 };
+  caster.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
+  return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]]]));
+}
+async function encounterFloors(browser, file, rows) {
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "tablet, portrait", width: 768, height: 1024 },
+    { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
+  for (const [who, ch, secs] of encounterChars()) {
+    for (const w of sizes) {
+      const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+      await c.addInitScript(STILL);
+      await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+      const page = await c.newPage();
+      const errors = [], bad = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      await page.click("[data-open]");
+      await page.waitForSelector("#topnav [data-sec]");
+      let info = "";
+      try {
+        await page.click("[data-encstart]");
+        await page.waitForSelector("#vdrawer [data-encpanel]");
+        const m = await page.evaluate(([floor, secs, inlineSrc]) => {
+          const inlineTerm = (0, eval)(inlineSrc), dr = document.querySelector("#vdrawer"), de = document.documentElement;
+          dr.querySelectorAll("details").forEach(d => { d.open = true; });
+          const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+          const label = el => `${el.tagName.toLowerCase()}${el.classList.length ? "." + [...el.classList].join(".") : ""}`;
+          const small = new Set(), tiny = new Set();
+          for (const el of dr.querySelectorAll("button, a[href], summary, select, input:not([type=hidden])")) {
+            if (!shown(el) || inlineTerm(el)) continue;
+            const r = (el.matches("input[type=checkbox], input[type=radio]") && el.closest("label") || el).getBoundingClientRect();
+            let wd = r.width, h = r.height;
+            const a = getComputedStyle(el, "::after");
+            if (a.content !== "none" && a.position === "absolute") { wd = Math.max(wd, parseFloat(a.width) || 0); h = Math.max(h, parseFloat(a.height) || 0); }
+            if (Math.min(wd, h) < floor - 0.5) small.add(`${label(el)} ${Math.round(wd)}x${Math.round(h)}`);
+          }
+          const tw = document.createTreeWalker(dr, NodeFilter.SHOW_TEXT);
+          while (tw.nextNode()) { const el = tw.currentNode.parentElement;
+            if (tw.currentNode.textContent.trim() && el && shown(el) && parseFloat(getComputedStyle(el).fontSize) < 11) tiny.add(label(el)); }
+          const box = dr.getBoundingClientRect();
+          return { small: [...small], tiny: [...tiny], page: de.scrollWidth - de.clientWidth, panel: dr.scrollWidth - dr.clientWidth,
+            past: [...dr.querySelectorAll("*")].filter(el => shown(el) && el.getBoundingClientRect().right > box.right + 0.5).map(label),
+            box: { x: Math.round(box.left), y: Math.round(box.top), w: Math.round(box.width), h: Math.round(box.height) },
+            missing: secs.concat("actions", "conditions").filter(id => !dr.querySelector(`[data-encsec="${id}"]`)) };
+        }, [w.touch ? 44 : 24, secs, INLINE_TERM]);
+        if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+        if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
+        if (m.past.length) bad.push(`past the panel's edge: ${[...new Set(m.past)].join(", ")}`);
+        if (m.missing.length) bad.push(`no section: ${m.missing.join(", ")}`);
+        if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+        if (m.tiny.length) bad.push(`text under 11px: ${m.tiny.join(", ")}`);
+        if (w.column) { if (m.box.y !== 0 || m.box.h < w.height - 1 || m.box.x < w.width - m.box.w - 1) bad.push(`not the column: ${JSON.stringify(m.box)}`); }
+        else if (w.width < 640) { if (m.box.y !== 0 || m.box.w < w.width || m.box.h < w.height - 1) bad.push(`not the whole screen: ${JSON.stringify(m.box)}`); }
+        else if (m.box.w < w.width - 20 || m.box.h > w.height * 0.7 + 1 || m.box.y + m.box.h < w.height - 1) bad.push(`not a bottom sheet of 70% at most: ${JSON.stringify(m.box)}`);
+        info = `panel ${m.box.w}x${m.box.h}`;
+        if (!w.column) {
+          await page.keyboard.press("Escape");
+          const h = await page.evaluate(() => { __pg().scrollTop = __pg().scrollHeight;
+            const hd = document.querySelector("header.top").getBoundingClientRect(), pill = document.querySelector("header.top [data-encround]"), hp = document.querySelector('header.top [data-vpop="hp"]');
+            const inside = el => !!el && (r => r.width > 0 && r.top >= hd.top - 0.5 && r.bottom <= hd.bottom + 0.5 && r.right <= hd.right + 0.5)(el.getBoundingClientRect());
+            return { header: Math.round(hd.height), pill: inside(pill), hp: inside(hp), page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+          const share = h.header / w.height;
+          if (share > HEADER_MAX_SHARE) bad.push(`header ${h.header}px (${Math.round(share * 100)}%)`);
+          if (!h.pill) bad.push("the Round pill is out of the header");
+          if (!h.hp) bad.push("HP is out of the header");
+          if (h.page > 0) bad.push(`closed, the page scrolls sideways by ${h.page}px`);
+          info += `, header ${h.header}px (${Math.round(share * 100)}%)`;
+        }
+      } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+      if (errors.length) bad.push(errors.join("; "));
+      rows.push({ width: w.name, screen: `EN2: the encounter panel, ${who}`, layout: bad.length ? bad.join("; ") : `ok (${info})`, ok: !bad.length });
+      await c.close();
+    }
+  }
+}
+
 // E7: Main's weapons table with a long-named gun that carries ammo ("Cheapshot", a Reload button in Cap.) and an attack of two digits is the
 // case that pushed the page sideways in E6, and the SG-88 and the combat knife above weren't. A Tekko-Kagi gives the tag chips. The frame
 // fixture's seed stays as it is, so this brings its own character, and the fixture asserts its own state in the page first.
@@ -1523,6 +1616,7 @@ try {
   await phoneFloors(browser, file, rows);
   await weaponFloors(browser, file, rows);
   await sheetHelp(browser, file, rows);
+  await encounterFloors(browser, file, rows);
   await printFloors(browser, file, rows);
   await tagScanFloors(browser, file, rows);
   await nightFloors(browser, file, rows);

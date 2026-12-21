@@ -15971,10 +15971,10 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "engine/engine.js: canAddStartingSpell": "the creation cap reads the printed TH (AEQ21)",
     "engine/engine.js: validate": "the creation cap's result",
     "engine/engine.js: gearDefLine": "a catalog copy of a Talisman's spell",
-    "ui/sheet.js: bindSheet": "the Turn Reset's BOD check TH in its log label, not a spell's (CH4)",
+    "ui/sheet.js: bindActControls": "the Turn Reset's BOD check TH in its log label, not a spell's (CH4)",
     "ui/sheet.js: downtimeHtml": "the Rejection check's TN and TH, said on Log a session (CH5), not a spell's",
     "ui/sheet.js: resetPanelHtml": "the BOD check's TH, said on the Turn Reset panel (CH4)",
-    "ui/sheet.js: vitalPopover": "the BOD check's TH, said in Chrome's popover (CH4)",
+    "ui/sheet.js: chromeStateHtml": "the BOD check's TH, said in Chrome's popover (CH4)",
     "ui/sheet.js: spellRollHtml": "the line's fields",
     "ui/sheet.js: tnth": "the line's fields",
     "ui/sheet.js: spellNumbersLines": "the numbers lines, for the open card and the cast panel: the reader's result",
@@ -19162,4 +19162,23 @@ test("EN1: the encounter readers are total, and an open encounter survives a rou
   const u = en1.upyr(); en1.start(u);
   Engine.encounterEnd(u, { keep: { powers: ["nope"], chrome: ["CY-NOPE"] } });
   assert.equal(u.trackers.encounter, null);
+});
+
+// ── EN2 (Decision 361): the roll for Order of Engagement is the data's own flag ──
+test("EN2 1: encounterState names Order of Engagement's roll", () => {
+  const row = D.skills.find(s => s.initiative === true);
+  assert.ok(row, "no skill row is marked initiative");
+  const ch = subject();
+  ch.skills[row.id] = { rank: 3, ipe: 0 };
+  assert.equal(Engine.encounterState(ch).initiative, null, "closed");
+  assert.equal(Engine.encounterStart(ch).ok, true);
+  same(Engine.encounterState(ch).initiative, { name: row.name, total: Engine.skillLine(ch, row.id).checkBonus });
+  for (const bad of [null, undefined, 7, "x", {}, { trackers: 3 }]) {
+    assert.doesNotThrow(() => Engine.encounterState(bad));
+    assert.equal(Engine.encounterState(bad).initiative, null);
+  }
+});
+
+test("EN2 2: one skill row carries initiative", () => {
+  assert.equal(D.skills.filter(s => s.initiative === true).length, 1);
 });

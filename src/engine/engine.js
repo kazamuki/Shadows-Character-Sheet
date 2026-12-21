@@ -7052,21 +7052,29 @@ const Engine = (() => {
   const encounterOpen = ch => isPlainObj(ch) && isPlainObj(ch.trackers) && isPlainObj(ch.trackers.encounter)
     && Number.isInteger(ch.trackers.encounter.round) && ch.trackers.encounter.round>=1;
   const lastSeq = ch => { const a = isPlainObj(ch) && Array.isArray(ch.audit) ? ch.audit : [], e = a[a.length - 1]; return isPlainObj(e) && Number.isFinite(e.seq) ? e.seq : 0; };
+  // Decision 361: the roll for Order of Engagement is the first skill row marked `initiative`, its check as Main shows it.
+  function initiativeRoll(ch){
+    try {
+      const row = (D().skills||[]).find(s=>s.initiative===true);
+      return row ? { name:txt(row.name), total:skillLine(ch, row.id).checkBonus } : null;
+    } catch (e) { return null; }
+  }
   function encounterState(ch){
     try {
       const open = encounterOpen(ch);
       const locked = isPlainObj(ch) && isPlainObj(ch.creation) && ch.creation.locked===true;
       const canStart = !locked ? { ok:false, why:"Encounters start once the character is locked." }
         : open ? { ok:false, why:"An encounter is already running." } : { ok:true, why:"" };
-      if (!open) return { open:false, round:0, from:0, canStart, running:[], chrome:[], resetDue:false };
+      if (!open) return { open:false, round:0, from:0, canStart, running:[], chrome:[], resetDue:false, initiative:null };
       const rr = resolveReset(ch, {});
       const parts = chromeParts(ch), on = new Set(chromeStored(ch, parts).on);
       return { open:true, round:ch.trackers.encounter.round, from:nonNegInt(ch.trackers.encounter.from), canStart,
         running: runningPowers(ch).map(r=>({ id:r.id, name:r.name, sfr:r.sfr, each:r.each })),
         chrome: parts.filter(p=>on.has(p.rid)).map(p=>({ rid:p.rid, name:p.name })),
-        resetDue: (!rr.ok || rr.due===true) && lastSeq(ch) > nonNegInt(ch.trackers.encounter.at) };
+        resetDue: (!rr.ok || rr.due===true) && lastSeq(ch) > nonNegInt(ch.trackers.encounter.at),
+        initiative: initiativeRoll(ch) };
     } catch (e) {
-      return { open:false, round:0, from:0, canStart:{ ok:false, why:"Encounters start once the character is locked." }, running:[], chrome:[], resetDue:false };
+      return { open:false, round:0, from:0, canStart:{ ok:false, why:"Encounters start once the character is locked." }, running:[], chrome:[], resetDue:false, initiative:null };
     }
   }
   // `from` is the Start entry's seq: the commit that holds this call records the next one.

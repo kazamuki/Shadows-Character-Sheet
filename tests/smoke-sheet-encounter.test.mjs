@@ -1,6 +1,6 @@
 /**
- * EN1 (Decisions 359, 360): the encounter as state, in jsdom against the built single-file artifact. Trackers' Encounter block, the
- * End encounter panel, the round a Turn Reset closes from every door, Log session's line, and a reload. Switched off by default, so
+ * EN1 (Decisions 359, 360): the encounter as state, in jsdom against the built single-file artifact. Start, the
+ * End encounter panel (both in EN2's panel since Decision 361), the round a Turn Reset closes from every door, Log session's line, and a reload. Switched off by default, so
  * the tests that need it boot with the key in storage, as GM mode's did. The engine's numbers are pinned in engine.test.mjs.
  */
 import { test } from "node:test";
@@ -20,15 +20,16 @@ function upyr({ run = false } = {}) {
   if (run) for (const id of ["iron-hide", "preternatural-speed"]) assert.equal(Engine.startPower(ch, id).ok, true, id);
   return ch;
 }
-const open = (ch, section = "trackers", storage = ENC_ON) => openSheet(ch, section, { storage: { ...storage } });
+// From 1280px the vitals column is the panel, so Start and End are on the page beside every tab (Decision 361).
+const open = (ch, section = "trackers", storage = ENC_ON) => openSheet(ch, section, { width: 1300, storage: { ...storage } });
 
-test("EN1 11: switched off, Trackers has no Encounter block", () => {
+test("EN1 11: switched off, there is no Encounter control", () => {
   const app = openSheet(lockedCharacter(), "trackers");
-  assert.equal(app.$("[data-encounter]"), null);
+  assert.equal(app.$("[data-encpanel]"), null);
   assert.equal(app.$("[data-encstart]"), null);
   const ch = lockedCharacter();
   const on = open(ch);
-  assert.ok(on.$("[data-encounter]"), "the switch is on in this boot");
+  assert.ok(on.$("[data-encstart]"), "the switch is on in this boot");
   assert.deepEqual(app.errors, []);
 });
 
@@ -36,11 +37,11 @@ test("EN1 12: Start, two Resets from two doors, End, each one Undo", () => {
   const app = open(upyr());
   // Each press is one commit: run it, Undo it (the toast's), see the character as it was, then run it again.
   const press = act => { const was = strip(activeChar(app)); act(); undo(app); assert.deepEqual(strip(activeChar(app)), was, "one Undo didn't put it back"); act(); };
-  assert.match(flat(app.$("[data-encounter]")), /No encounter running\./);
+  assert.equal(app.$("[data-encpanel]"), null);
   press(() => app.click("[data-encstart]"));
   assert.equal(last(app).label, "Started an encounter");
-  assert.match(flat(app.$("[data-encounter]")), /Round 1/);
-  assert.equal(app.window.document.activeElement, app.$('[data-encounter] [data-actopen="encend"]'));
+  assert.match(flat(app.$("[data-enchead]")), /Round 1/);
+  assert.equal(app.window.document.activeElement, app.$("[data-enchead]"));
   // Trackers' own Turn Reset: a quiet round is appliable.
   press(() => {
     app.click('#main [data-actopen="reset"]');
@@ -50,9 +51,9 @@ test("EN1 12: Start, two Resets from two doors, End, each one Undo", () => {
   });
   assert.match(last(app).label, /^Turn Reset: Round 1 ended/);
   assert.equal(activeChar(app).trackers.encounter.round, 2);
-  // The SFR popover's door, on Main.
+  // The SFR popover's door. Main's card opens the panel in an encounter, so the popover is opened by the sheet's own opener.
   app.click('[data-sec="main"]');
-  app.click('#main [data-vpop="sfr"]');
+  app.window.eval('openVitalPopover("sfr")');
   app.click('#vpop [data-trk="sfr|1"]');
   app.click("#vpop [data-popreset]");
   assert.match(flat(app.$('[data-actpanel="reset"]')), /Ends Round 2\. Round 3 starts\./);
@@ -62,14 +63,14 @@ test("EN1 12: Start, two Resets from two doors, End, each one Undo", () => {
   assert.equal(activeChar(app).trackers.encounter.round, 2);
   assert.equal(activeChar(app).trackers.sfr.turn, 1, "one Undo gives the SFR count back too");
   app.click('[data-sec="main"]');
-  app.click('#main [data-vpop="sfr"]');
+  app.window.eval('openVitalPopover("sfr")');
   app.click("#vpop [data-popreset]");
   app.click("[data-actapply]");
   assert.equal(activeChar(app).trackers.encounter.round, 3);
-  assert.match(flat(app.$("[data-encounter]")), /Round 3/);
+  assert.match(flat(app.$("[data-enchead]")), /Round 3/);
   // End with nothing running.
   press(() => {
-    app.click('[data-encounter] [data-actopen="encend"]');
+    app.click('#vdrawer [data-actopen="encend"]');
     assert.match(flat(app.$('[data-actpanel="encend"]')), /End the encounter after Round 3\?/);
     assert.match(flat(app.$('[data-actpanel="encend"]')), /Nothing is running\./);
     app.click("[data-actapply]");
@@ -85,7 +86,7 @@ test("EN1 13: End's panel lists what runs, ticked, and says when a Reset is due"
   { const was = JSON.parse(JSON.stringify(ch)); Engine.encounterStart(ch); Engine.recordAction(ch, "encounter", "Started an encounter", was); }
   { const was = JSON.parse(JSON.stringify(ch)); ch.trackers.damage = 1; Engine.recordAction(ch, "damage", "Hurt", was); }
   const app = open(ch);
-  app.click('[data-encounter] [data-actopen="encend"]');
+  app.click('#vdrawer [data-actopen="encend"]');
   const panel = () => app.$('[data-actpanel="encend"]');
   assert.match(flat(panel()), /This round hasn't had its Turn Reset\. Ending now clears it unbilled\./);
   const boxes = [...panel().querySelectorAll('input[data-act^="keep:"]')];
@@ -100,7 +101,7 @@ test("EN1 13: End's panel lists what runs, ticked, and says when a Reset is due"
   assert.equal(app.$('[data-actpanel="encend"]'), null);
   assert.ok(app.$('[data-actpanel="reset"]'));
   app.click("[data-actcancel]");
-  app.click('[data-encounter] [data-actopen="encend"]');
+  app.click('#vdrawer [data-actopen="encend"]');
   assert.ok(panel().querySelectorAll('input[data-act^="keep:"]')[0].checked, "a reopened panel starts ticked");
   app.click("[data-actapply]");
   const c = activeChar(app);
@@ -131,23 +132,23 @@ test("EN1 15: the encounter survives a reload", () => {
   app.click("[data-encstart]");
   app.click('#main [data-actopen="reset"]'); app.click("[data-actapply]");
   const again = open(activeChar(app));
-  assert.match(flat(again.$("[data-encounter]")), /Round 2/);
+  assert.match(flat(again.$("[data-enchead]")), /Round 2/);
   assert.deepEqual(again.errors, []);
 });
 
 test("EN1 13b: Cancel on End's panel puts focus back on End encounter", () => {
   const ch = upyr(); Engine.encounterStart(ch);
   const app = open(ch);
-  app.click('[data-encounter] [data-actopen="encend"]');
+  app.click('#vdrawer [data-actopen="encend"]');
   app.click("[data-actcancel]");
-  assert.equal(app.window.document.activeElement, app.$('[data-encounter] [data-actopen="encend"]'));
+  assert.equal(app.window.document.activeElement, app.$('#vdrawer [data-actopen="encend"]'));
 });
 
 test("EN1 13c: no reset-due line right after a Turn Reset, with a power running", () => {
   const app = open(upyr({ run: true }));
   app.click("[data-encstart]");
   app.click('#main [data-actopen="reset"]'); app.click("[data-actapply]");
-  app.click('[data-encounter] [data-actopen="encend"]');
+  app.click('#vdrawer [data-actopen="encend"]');
   assert.equal(app.$("[data-encresetdue]"), null);
   assert.equal(app.$("[data-encresetfirst]"), null);
   assert.deepEqual(app.errors, []);

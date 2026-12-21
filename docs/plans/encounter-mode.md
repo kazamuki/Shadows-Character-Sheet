@@ -129,7 +129,7 @@ effects; the rest stay text.
 and `applyReset` and `logSession` extended. The panel and Main both read them. (`startEncounter`, `endEncounter` and
 `encounterWrapUp` are GM mode's table functions, so the sheet's take these names; EN1's pre-flight.)
 
-**The panel.** **Start encounter** sits in the bar beside Vitals, and in the strip below 1280px (ENQ26). Open, the
+**The panel.** **Start encounter** sits in the vitals column's head when the column shows, and in the strip otherwise (ENQ35, which corrects ENQ26). Open, the
 panel takes the vitals column from 1280px (Ken, ENQ18), and below that is a bottom sheet, full screen at phone width,
 with the strip showing **Round n** to reopen it (ENQ25). Order: round and **Turn Reset** at the top; the vitals;
 resources (SFR with this round's spend against RoU and every way to spend it, TOL, Chrome with its draw); actions
@@ -143,7 +143,7 @@ their own section with focus there (Ken, ENQ9).
 |---|---|---|---|
 | **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | ✅ approved with the plan (Ken, 2026-12-20) |
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. **Built 2026-12-20** (app 0.106.0 unchanged, character schema 0.47, Decisions 359 and 360, PR (this one)). | Rule or shape | EN0 |
-| **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Order approved 2026-12-20** (ENQ35–ENQ41 Default): [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
+| **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Built 2026-12-21** (switched off, no app, data or schema bump, Decisions 361 and 362, PR (this one)). Its order: [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. | Rule or shape | EN2 |
 | **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. | Rule or shape | EN2 (beside EN3) |
 | **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
@@ -225,4 +225,11 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ32 | Log session mid-encounter: one Activity Log entry or two? | **Default.** One entry, one Undo, its label starting "Ended the encounter · N rounds." |
 | ENQ33 | Where does EN1's bare control sit until EN2's panel? | **Default.** An **Encounter** block on Trackers, above Damage. |
 | ENQ34 | Does Start need a locked sheet? | **Default.** Yes: "Encounters start once the character is locked." |
+| ENQ35 | Start's place, since the bar isn't drawn on Main or while the column is pinned? | **Default.** The column's head when the column shows, the strip otherwise. |
+| ENQ36 | The full vitals readout while the drawer is the panel? | **Default.** Kept, under a closed **Stats** disclosure at the panel's foot. |
+| ENQ37 | The strip's TOL and SFR pills in an encounter? | **Default.** They open the panel at their section, as Main's cards do. |
+| ENQ38 | Below 1280px, does Start open the panel at once? | **Default.** Yes: the bottom sheet opens on Round 1. |
+| ENQ39 | Order of Engagement's roll? | **Default.** `initiative: true` on Combat Sense; the head shows it in Round 1 only. |
+| ENQ40 | A tab press while the bottom sheet is open? | **Default.** Closes it; **Round n** reopens it. |
+| ENQ41 | An archetype form's switch in the panel? | **Default.** Not in EN2: it stays on Main. |
 | ENQ30 | Uses that never reset (Divine Intervention, Nine Lives, from W128's list)? | In EN4, as a fourth reset, `ever`: the same tag and count, cleared by nothing. |

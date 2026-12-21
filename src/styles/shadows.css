@@ -1158,6 +1158,46 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   body.vitals-pinned .toast{left:calc((100vw - var(--pin-w)) / 2)}
 }
 
+/* The encounter panel (Decision 361): the drawer while an encounter is open. Below 1280px, or unpinned, it rises from the bottom as
+   a sheet over the page; under 640px wide it is the screen. From 1280px pinned it is the column, set again below. */
+.vdrawer.encounter{top:auto; bottom:0; left:0; right:0; width:auto; max-width:none; height:auto; max-height:70vh; max-height:70dvh;
+  border-left:0; border-top:1px solid var(--frame); box-shadow:0 -18px 44px rgba(0,0,0,.45); transform:translateY(105%); overflow-x:hidden}
+.vdrawer.encounter.open{transform:translateY(0)}
+@media (max-width:639px){ .vdrawer.encounter{top:0; height:100vh; height:100dvh; max-height:none; border-top:0} }
+.vdrawer.encounter .dhead h2{font-size:1rem; color:var(--text); margin-right:auto}
+.encp-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px}
+.encp-head p{margin:0}
+.encp-sec{margin:14px 0 0; padding-top:10px; border-top:1px solid var(--frame)}
+.encp-sec h3{font-family:var(--mono); font-size:.72rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin:0 0 8px}
+.encp-sec h3:focus-visible, .vdrawer [data-enchead]:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.encp-count{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; margin:0 0 6px}
+.encp-count .big{font-family:var(--numeric); font-weight:600; font-variant-numeric:tabular-nums; font-size:1.3rem}
+.encp-count .big.bad{color:var(--magenta-text)}
+.encp-atk{margin-top:8px; font-size:.82rem}
+.encp-atk.off{opacity:.55}
+.encp-atk-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px}
+.encp-atk-head b{flex:1 1 8rem; min-width:0; overflow-wrap:anywhere}
+.encp-atk-foot{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px}
+.encp-end{margin:14px 0 10px}
+.encp-stats summary{cursor:pointer; font-family:var(--mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); line-height:26px}
+/* A finger's size for what the panel draws (WCAG 2.5.8), and no text under 11px. */
+.vdrawer.encounter .btn.sm{min-height:26px}
+.vdrawer.encounter small{font-size:max(11px, .8em)}
+@media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .encp-stats summary{line-height:44px} }
+.vdrawer .hitpanel{padding:10px 12px}
+.vdrawer .enc-start{margin-left:auto}
+.vdrawer .enc-start + .dpin{margin-left:8px}
+/* The strip's Start encounter and Round n, outside its sideways row. */
+.hdr-strip.has-enc{display:flex; flex-wrap:wrap; align-items:center; gap:4px}
+.hdr-strip.has-enc .vstrip-row{flex:1 1 auto}
+.enc-pill{flex:none; margin-left:auto; position:relative}
+button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; cursor:pointer}
+.enc-pill::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
+@media (pointer:coarse){ .enc-pill::after{width:max(100%, 44px); height:max(100%, 44px)} }
+@media (min-width:1280px){
+  body.vitals-pinned .vdrawer.encounter{top:0; left:auto; bottom:0; height:100vh; max-height:none; border-top:0; border-left:1px solid var(--frame); box-shadow:none; transform:none}
+}
+
 /* Help, a GM table's and the sheet's (Decision 278, K1): the vitals flyout's format, with its own element. Below 1280px a flyout over the
    page with a scrim; from 1280px, while it is open, a column beside the page (`.help-pinned` on #app) that pushes it. Prose at the table's measure. */
 :root{--help-w:21rem}

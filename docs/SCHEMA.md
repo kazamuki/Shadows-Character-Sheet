@@ -205,6 +205,7 @@ window.SHADOWS_DATA = {
       primaryStat: "BOD", synergyStat: "REF",
       flavorLine: "...",              // the CRB's one-line hook; populated in 0.3
       description: "...",
+      initiative: true,               // (Decision 361) on one row only (Combat Sense): Order of Engagement's roll, which `encounterState` names
       covers: [ "..." ],              // bullets behind the skill's "?" expander
       notes: [ "..." ],               // (0.3) optional; the CRB's "Notes" block
       styles: [ { id: "karate", name: "Karate", bonus: "+1 Stun", maneuver: "stun", amount: 1 } ],  // Martial Arts only; Custom Style names no maneuver (Decision 229)
@@ -5098,6 +5099,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** sustained powers' costs become numbers (W110); a Custom pool needs a Rate of Use; GM mode's encounter Reset (Decision 189) should clear a linked character's count.
      - **Built:** app 0.47.0, game data 0.40, character schema 0.27, PR #198. Log 2026-10-15 (P11).
      - **Extended by 315:** the round counts the amount a press spends.
+     → **Superseded in part by Decision 362** — in an encounter, a popover's Turn Reset opens the Reset panel in the encounter panel.
 
 226. **Movement is computed from MOB: Walk, Run and Sprint by the book's multipliers, Jump as Sprint ÷ 4 rounded down, and Fleet of Foot doubles Run and Sprint while active.**
      *2026-10-15 · Ken + Claude · Touches: movementRules, movement(), MOB, statTable, Walk, Run, Sprint, Jump, Fleet of Foot, grants type "movement", while, True Warrior, Main's Combat section, Prone, Restrained, the quick reference's movement table, W98*
@@ -6351,6 +6353,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 35 in part (the bar drops what the strip shows); 140 in part (three rows on the sheet while the strip shows); 160 in part (pinned unless unpinned; the strip); 165 in part (phone-check's HP floor is the strip's HP).
      - **Revisit if:** players on small phones find the header too tall, or the playtest finds Main's cards redundant beside the strip.
      - **Built:** app 0.89.0, no game-data or schema move, PR #443, Q6. Log 2026-12-07.
+     → **Superseded in part by Decision 361** — in an encounter the column holds the encounter panel, and the strip gains Start encounter and Round n.
 
 336. **An encounter row with a stat block shows its rolls, and raw damage on a row is Hurt, the sheet's word.**
      *2026-12-07 · Ken + Claude · Touches: encRowHtml, encounterView, _rowRolls, the attack flag, .enc-rolls, Take, Hurt, data-edmg, encounterTitle, Find's order, the toast's Open, PT11, PT12, PT13*
@@ -6425,6 +6428,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      → **Superseded in part by Decision 346**: Trackers shows TOL itself (current over max), not TOL Spent with a "TOL left" line (AEQ26), and a cast writes its Exhaustion through `Engine.gainExhaustion`.
      → **Superseded in part by Decision 348**: `Engine.tolLeft` reads the tracker that declares `tol: true`, a caster's or an NCI's, not the one that declares `overMax: "cascade"`; the Cascade stays the caster's.
      → **Superseded in part by Decision 353**: for a character who runs chrome, Main's card is Chrome, not TOL, and Cast a spell is in Chrome's popover. A caster with no chrome keeps the TOL card.
+     → **Superseded in part by Decision 361** — in an encounter, Main's TOL card and the strip's TOL pill open the panel, where Cast a spell is.
 
 341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
      *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
@@ -6544,6 +6548,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** CH4's Aux changes what capacity is, or W128 lets the sheet know an encounter.
      - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
      → **Superseded in part by Decision 353**: Chrome replaces the TOL card rather than sitting beside it, and it shows for any working NCI. `trackers.chrome` also gains four keys (351, 353).
+     → **Superseded in part by Decision 362** — in an encounter, a popover's Turn Reset opens the Reset panel in the encounter panel.
 
 350. **A part's bonus is a grant: a stat bonus lifts the played stat as a form does, a Skill bonus joins the check, and a powered part's counts only while it's on.**
      *2026-12-18 · Ken + Claude · Touches: cyberware[].grants, chromeGrants, statTable, baseStatTable, traitRows, skillLine checkBonus, health, derived, requirements, Focus caps, statMod past 10, Loadout's part dialog, the stat cell, print Stats, Decision 98, Decision 195, Decision 248, CHQ10, CHQ22, CHQ60–CHQ62*
@@ -6597,6 +6602,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** W195 builds a caster card, or CH5's Maintenance restores fried hardware.
      - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
      → **Superseded in part by Decision 356**: Maintenance restores a Fried part (CH5).
+     → **Superseded in part by Decision 361** — in an encounter, Main's Chrome card opens the panel at its Chrome section.
 
 354. **Installed chrome lowers Maximum SAN by what each piece takes, half for a restorative Frame and nothing with Cyber-Prophetical, and every chrome write holds current SAN.**
      *2026-12-19 · Ken + Claude · Touches: derived SAN, derivedParts, Engine.chromeSan, cyberware[].sanCost, cyberware[].restorative, cyberwareRules.categories restorative, sanHint, nciClasses sanCost, nci, installCyberware, editCyberware, removeCyberware, installIssued, cyRow, setSanLost, sanSetLost, trackers.san.loss, sanState, modFloor, Cyber-Prophetical, chromeSanFree, effectTags, effectTagsFor, Loadout's Cybernetics section, cyPartHtml, cyNciHtml, the part dialog, print's Cybernetics page, Trackers' Max line, derivedBreakdownStr, F5, W127, Decision 227, Decision 235, Decision 331, Decision 347, CHQ14, CHQ30, CHQ51, CHQ79–CHQ84*
@@ -6682,6 +6688,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 225 and 266 (Turn Reset), 317 (Log session's order) and 173 (a third switch).
      - **Revisit if:** GM mode drives a player's encounter (W204), or social and environmental encounters join (W206).
      - **Built:** character schema 0.47, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN1).
+     → **Superseded in part by Decision 361** — the Encounter block on Trackers is gone: Start, the round and End are in the panel.
 
 
 360. **End encounter switches off what's running unless the player keeps it, and a kept power pays for the new scene.**
@@ -6699,6 +6706,40 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 266 (what stops a running power) and 349 (what clears the round).
      - **Revisit if:** the book says when a scene's cost is paid, or a table finds unbilled last rounds a problem.
      - **Built:** with Decision 359.
+
+361. **The encounter has a panel: the vitals column's place from 1280px, a bottom sheet below, and Start where the vitals are.**
+     *2026-12-21 · Ken + Claude · Touches: encounter panel, #vdrawer, vitalsPanelHtml, vitalsColumn, stripShown, the strip, Round pill, Start encounter, bottom sheet, Help's column, initiative, Order of Engagement, Combat Sense, encounterState, Main's Chrome card, TOL card, SFR card, FEATURES.encounter, W195, ENQ35–ENQ41*
+     - **Decided:** While an encounter is open the vitals drawer is the encounter panel: Round, Turn Reset and Order of
+       Engagement's roll (Round 1); the vitals; then, each only when it applies, SFR with every way to spend it against RoU,
+       magic with Cast a spell before TOL, Chrome, Take a hit and the attacks, Conditions; then End. From 1280px, pinned,
+       it is the column; elsewhere the strip shows Round n, which opens it as a bottom sheet, full screen under 640px wide.
+       Start sits in the column's head or the strip. Main's Chrome, TOL and SFR cards and the strip's TOL and SFR pills open
+       the panel at their section. The skill row marked `initiative` names the roll. Switched off until EN5.
+     - **Why:** one place for a fight, always one press away, without hiding the sheet (Ken, ENQ1, ENQ18); one element and
+       one setter keep focus, inert and Help's swap as they are (166, 335).
+     - **Rejected:** a second aside beside the drawer (two setters, two swaps with Help); Start in the bar (not drawn on
+       Main or while pinned); a wider column in an encounter (the page jumps at every Start and End); a card on Main for
+       casting (W195's alternative: casting starts from the panel, ENQ12).
+     - **Replaces:** 335 in part (the column holds the panel in an encounter; the strip gains Start and Round); 340 and 353
+       in part (Main's TOL and Chrome cards open the panel in an encounter); 359 in part (the Trackers block, ENQ33, goes).
+     - **Revisit if:** a playtest finds the duplicated controls cluttered (W205), or the 300px column too narrow for attacks.
+     - **Built:** app unchanged, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN2).
+
+362. **A control does the same thing wherever it's drawn: the act panels, the popovers' controls and the weapons bind to the root they're in, and focus comes back there.**
+     *2026-12-21 · Ken + Claude · Touches: bindActControls, bindVitalControls, bindWeaponControls, S.act.where, actPanelHtml, data-popreset, Turn Reset, End encounter, System Failure check, popEl, homeOf, takeFocus, ENQ9*
+     - **Decided:** The act panels (Turn Reset, End encounter, System Failure and the rest) draw where they were opened:
+       `S.act.where` is "panel" or the tab. One binder per family takes a root: the act panels', the popovers' controls, and
+       Fire and Reload. A control returns focus inside the root it was pressed in. With an encounter open, a popover's Turn
+       Reset opens the Reset panel in the encounter panel; with none, it goes to Trackers as now.
+     - **Why:** a press in the panel that worked only on `#main` would draw and do nothing, and a second copy of a handler
+       is a second writer (plan §5).
+     - **Rejected:** copying the handlers into the panel (two writers drift); moving every act panel into the encounter
+       panel (Trackers keeps its own outside a fight); leaving the popover's Turn Reset on Trackers (the complaint that
+       started the plan).
+     - **Replaces:** 225 and 349 in part (in an encounter, a popover's Turn Reset opens in the panel). Extends 100 (one form
+       in S.act) and 166 (focus goes back where it came from).
+     - **Revisit if:** two act panels need to be open at once.
+     - **Built:** with Decision 361.
 
 ## 5. Open Flags
 

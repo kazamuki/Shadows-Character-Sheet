@@ -150,8 +150,12 @@ function renderStrip(inRender){
     hdr.classList.add("has-strip");
   }
   keepPlace(el, ()=>{
-    el.innerHTML = sheetStripHtml(S.ch);
-    el.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop, "#hdrstrip"));
+    const enc = stripEncounterHtml(S.ch);
+    el.classList.toggle("has-enc", !!enc);
+    el.innerHTML = sheetStripHtml(S.ch) + enc;
+    el.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVital(b.dataset.vpop, "#hdrstrip"));
+    el.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=startEncounter);
+    el.querySelectorAll("[data-encround]").forEach(b=>b.onclick=()=>openEncounterPanel());
   }, ["#topnav .tab.active"]);
   if (flips && !inRender) redrawBar();
 }
@@ -159,7 +163,7 @@ function renderStrip(inRender){
 // that (Main has no toggle; a wide wizard shows the rail instead of its
 // pill) the active tab or the step's title.
 function vitalsHandBack(){
-  const at = ["#main [data-vitals-toggle]", "#vitals [data-wiz-vitals]", "#topnav .tab.active", "#main h1"];
+  const at = ["#hdrstrip [data-encround]", "#main [data-vitals-toggle]", "#vitals [data-wiz-vitals]", "#topnav .tab.active", "#main h1"];
   for (const s of at) if (takeFocus(document.querySelector(s), s==="#main h1")) return;
 }
 function syncVitals(){
@@ -186,19 +190,58 @@ function closeVitals(){
   // A click on the scrim leaves focus nowhere; it goes back to the toggle.
   if (was && (!document.activeElement || document.activeElement===document.body)) vitalsHandBack();
 }
+// Decision 361: the panel, wherever it is. From 1280px pinned it's the column; elsewhere it's the drawer risen as a bottom
+// sheet. Help's column and the panel don't show at once. Focus goes to the section asked for, or the panel's heading.
+function openEncounterPanel(section){
+  if (!encounterHere()) return;
+  S.encPanel = section || null;
+  closePopover(false);
+  if (S.sheetHelpOpen) closeHelp();
+  if (!vitalsColumn()){
+    const was=S.vitalsOpen;
+    S.vitalsOpen=true; S.vitalsFrom=S.section;
+    syncVitals();
+    if (!was) announce(`Encounter, Round ${Engine.encounterState(S.ch).round}`);
+  }
+  const dr=$("vdrawer"); if (!dr) return;
+  const at = (S.encPanel && dr.querySelector(`[data-encsec="${S.encPanel}"] h3`)) || dr.querySelector("[data-enchead]");
+  if (at) at.focus();
+}
+// Decision 359: Start is one commit; below 1280px it opens the panel on Round 1 (ENQ38).
+function startEncounter(){
+  const ch=S.ch; if (!ch) return;
+  const dry=Engine.encounterStart(clone(ch)); if (!dry.ok){ notice(dry.why); return; }
+  commit("encounter", "Started an encounter", ()=>{ Engine.encounterStart(ch); });
+  openEncounterPanel();
+}
 function renderDrawer(skipStrip){
   const dr=$("vdrawer"), sc=$("vscrim");
   if (!dr) return;
   const pinned = S.screen==="sheet" && !!S.ch && vitalsPinned();
   document.body.classList.toggle("vitals-pinned", pinned);
   if (!skipStrip) renderStrip();   // Decision 335: crossing 1280px, Pin and Unpin move HP between the panel and the strip (renderMain draws it earlier, while the hit is still landing)
+  const enc = encounterHere(), was = dr.classList.contains("encounter");
+  dr.classList.toggle("encounter", enc);
+  if (was && !enc) S.vitalsOpen=false;   // the encounter ended (End, Log session, Undo): its bottom sheet goes with it
+  if (S.act && S.act.where==="panel" && (!enc || S.act.owner!==S.ch)) S.act=null;
   if (S.screen==="sheet" && S.ch){
     // W47: Pin keeps its place as Unpin; an Unpin that closes the panel hands
     // focus to whatever opens it again.
+    const held = enc && dr.contains(document.activeElement);
+    const heldSec = held && document.activeElement.closest("[data-encsec]");
     keepPlace(dr, ()=>{
       dr.innerHTML = vitalsPanelHtml(S.ch);
       syncVitals();
-    }, ["#main [data-vitals-toggle]", "#main [data-vpop]"]);
+    }, enc ? [] : ["#main [data-vitals-toggle]", "#main [data-vpop]"]);
+    // A control in the panel that's gone, or greyed, leaves focus on its section's heading (else the panel's).
+    if (held && enc && !dr.contains(document.activeElement))
+      takeFocus((heldSec && dr.querySelector(`[data-encsec="${heldSec.dataset.encsec}"] h3`)) || dr.querySelector("[data-enchead]"), true);
+    bindActControls(dr);
+    if (enc){
+      bindVitalControls(dr); bindWeaponControls(dr);
+      dr.querySelectorAll("[data-popcast]").forEach(b=>b.onclick=()=>openCast({ pick:null, menu:true, returnTo:"#vdrawer [data-popcast]" }));
+      dr.querySelectorAll("[data-encstats]").forEach(d=>d.ontoggle=()=>{ S.encStatsOpen=d.open; });
+    }
     dr.querySelectorAll("[data-vitals-close]").forEach(b=>b.onclick=closeVitals);
     dr.querySelectorAll("[data-vitals-pin]").forEach(b=>b.onclick=()=>setVitalsPinned(!vitalsPinned()));
     dr.querySelectorAll("[data-vpop]").forEach(b=>b.onclick=()=>openVitalPopover(b.dataset.vpop, "#vdrawer"));

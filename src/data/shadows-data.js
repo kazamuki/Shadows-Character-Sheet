@@ -540,6 +540,7 @@ window.SHADOWS_DATA = {
       "category": "combat",
       "primaryStat": "REF",
       "synergyStat": "INT",
+      "initiative": true,
       "flavorLine": "The half-second between noticing and reacting is where most people die.",
       "description": "The ability to perceive and react to threats in combat. Used to determine initiative and situational awareness.",
       "covers": [
