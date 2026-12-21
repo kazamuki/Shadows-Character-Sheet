@@ -365,6 +365,17 @@ test("EN2 18: Order of Engagement's line is the whole check, as the Skills table
   }
 });
 
+test("EN2 19: Undo over the bottom sheet leaves focus on the sheet, not the page behind it", () => {
+  for (const width of [NARROW, WIDE]) {
+    const app = open(upyr(), "main", width);
+    press(app, "[data-encstart]");
+    press(app, `${DR} [data-trk="sfr|1"]`);
+    press(app, "[data-toastundo]");
+    assert.equal(focused(app), width === NARROW ? app.$(`${DR} [data-enchead]`) : app.$("#main h1"), `at ${width}`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
 test("EN2 15: a control in the panel returns focus in the panel", () => {
   const inPanel = app => app.$(DR).contains(focused(app));
   const chrome = open(started(chromed()), "main", WIDE);

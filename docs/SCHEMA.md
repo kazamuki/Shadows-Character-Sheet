@@ -6711,7 +6711,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      *2026-12-21 · Ken + Claude · Touches: encounter panel, #vdrawer, vitalsPanelHtml, vitalsColumn, stripShown, the strip, Round pill, Start encounter, bottom sheet, Help's column, initiative, Order of Engagement, Combat Sense, encounterState, Main's Chrome card, TOL card, SFR card, FEATURES.encounter, W195, ENQ35–ENQ41*
      - **Decided:** While an encounter is open the vitals drawer is the encounter panel: Round, Turn Reset and Order of
        Engagement's roll (Round 1); the vitals; then, each only when it applies, SFR with every way to spend it against RoU,
-       magic Cast a spell before TOL, Chrome, Take a hit and the attacks, Conditions; then End. From 1280px, pinned,
+       magic with Cast a spell before TOL, Chrome, Take a hit and the attacks, Conditions; then End. From 1280px, pinned,
        it is the column; elsewhere the strip shows Round n, which opens it as a bottom sheet, full screen under 640px wide.
        Start sits in the column's head or the strip. Main's Chrome, TOL and SFR cards and the strip's TOL and SFR pills open
        the panel at their section. The `initiative` skill row's whole check is the roll, kickers
