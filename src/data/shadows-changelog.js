@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.107.1",
+    "version": "0.107.2",
     "date": null,
     "intro": [],
     "items": [
@@ -14,7 +14,7 @@ window.SHADOWS_CHANGELOG = [
       "**Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words.",
       "**Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.",
       "TOL reads one way everywhere: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back, on Main's TOL card (or its Chrome card, if you run chrome) and on Trackers. If you have Slow Tide, a point takes two hours, and the button says so.",
-      "**When chrome fails.** Past zero TOL, Turn Reset names the BOD check. Fail it and your NCI's Aux takes over, until a fail on Aux crashes you into a System Failure. Its check names your target, you pick what the table gave you, and the sheet puts DeSynced, Standby and the rest on and counts them down.",
+      "**When chrome fails.** Past zero TOL, Turn Reset names the BOD check. Fail it and your NCI's Aux takes over, until a fail on Aux crashes you into a System Failure. Its check names your target, you pick what the table gave you, and the sheet puts DeSynced, Standby and the rest on and counts them down. When one ends and your HP or TOL comes back, Turn Reset says where you land.",
       "**EM pulses.** Your Chrome card shows your EMS. Hit by an EM pulse spends it, and with none left it's a System Failure check. Without an NCI, a pulse fries unused single-use parts.",
       "**One card for chrome.** If you run chrome, Main's Chrome card takes TOL's place: your draw, with TOL beside it, and Gain Exhaustion and Rest in its popover.",
       "**Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's Vocab, in the book's words.",

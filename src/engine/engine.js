@@ -3664,16 +3664,19 @@ const Engine = (() => {
              chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:timersEnded } };
   }
 
-  // What TOL will be once this Reset is applied, read off a copy so nothing is written. A System Failure pick that isn't finished is
-  // left out. Null for a character with no TOL.
-  function resetTol(ch, input, choices){
+  // What `read` says once this Reset is applied, read off a copy so nothing is written. A System Failure pick that isn't finished is
+  // left out. Null where `read` has nothing to say.
+  function resetLands(ch, input, choices, read){
     try {
       const run = c => { const copy = JSON.parse(JSON.stringify(ch)), r = applyReset(copy, input, c); return r.ok ? { copy, r } : null; };
       const done = run(choices) || run(Object.assign({}, choices, { chromeCheck:undefined }));
-      const t = done && tolLeft(done.copy);
-      return t ? { left:t.left, ended:done.r.chrome.ended, sysFail:!!done.r.chrome.sysFail && !done.r.chrome.sysFail.held } : null;
+      const left = done ? read(done.copy) : null;
+      return left==null ? null : { left, ended:done.r.chrome.ended, sysFail:!!done.r.chrome.sysFail && !done.r.chrome.sysFail.held };
     } catch (e) { return null; }
   }
+  // TOL and HP both rest on a part's BOD, which a timer ending or a System Failure moves after the bill and the ticks.
+  function resetTol(ch, input, choices){ return resetLands(ch, input, choices, c=>{ const t = tolLeft(c); return t ? t.left : null; }); }
+  function resetHp(ch, input, choices){ return resetLands(ch, input, choices, c=>hlState(c).hpLeft); }
 
   function luckState(ch){
     const L = D().resources.luck;
@@ -13684,7 +13687,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, resetHp, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

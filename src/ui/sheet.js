@@ -1684,11 +1684,20 @@ function resetPanelHtml(ch, st){
   if (!r.ok) h+=`<p class="hitwhy">${esc(r.why)}</p>`;
   else {
     const lines=[];
+    // Decision 363: a timer ending, or a System Failure, moves a part's BOD after the bill and the ticks, and TOL and HP with it.
+    // So each figure said here ends on where the character lands. With both in one press neither is named.
+    const lands=[ch, actInput(ch, st), { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop }];
+    const thenText=(end, said, text)=>{
+      if (!end || end.left===said) return "";
+      const why=end.sysFail && end.ended.length ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
+      return `, then ${text(end.left)}${why}`;
+    };
+    const lastHeal=r.heals.filter(x=>x.hp>0).pop(), hpThen=r.total || lastHeal ? thenText(Engine.resetHp(...lands), r.final.hpLeft, String) : "";
     if (r.round && featureOn("encounter")) lines.push(`Ends Round ${r.round.closes}. Round ${r.round.next} starts.`);
-    if (r.total) lines.push(`${r.total} damage goes on. HP left: ${r.before.hpLeft} → ${r.after.hpLeft}.`);
+    if (r.total) lines.push(`${r.total} damage goes on. HP left: ${r.before.hpLeft} → ${r.after.hpLeft}${lastHeal ? "" : hpThen}.`);
     if (r.marks) lines.push(`You're Dying, so that's ${r.marks} Death Mark${r.marks===1?"":"s"}.`);
     // Decision 268: the round's heals come after the ticks (the At Zero check above is asked from the ticks), then what ends.
-    r.heals.forEach(x=>{ if (x.hp>0) lines.push(`${x.name}${x.by?` (${x.by})`:""} heals ${x.hp} HP: HP left ${x.leftFrom} → ${x.leftTo}.`);
+    r.heals.forEach(x=>{ if (x.hp>0) lines.push(`${x.name}${x.by?` (${x.by})`:""} heals ${x.hp} HP: HP left ${x.leftFrom} → ${x.leftTo}${x===lastHeal ? hpThen : ""}.`);
       else if (x.why && x.from>0) lines.push(`${x.name}: ${x.why.charAt(0).toLowerCase()+x.why.slice(1)}`); });
     r.ends.forEach(x=>lines.push(`${x.name} ends (${x.by}).`));
     // Decision 266: what is kept running is charged into the new round, so the round does not clear to 0 beside it.
@@ -1699,12 +1708,8 @@ function resetPanelHtml(ch, st){
       const t=Engine.tolLeft(ch), over=r.chrome.over;
       let tol="";
       if (over){
-        // Decision 363: the bill lands before the timers count down, so a DeSync ending here gives TOL back after it.
         const was=t ? t.left : 0, billed=was-over;
-        const end=Engine.resetTol(ch, actInput(ch, st), { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop });
-        // With both in one press neither is named: the panel's own lines say what ended and what failed.
-        const why=!end || (end.sysFail && end.ended.length) ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
-        tol=`: ${over} Exhaustion. TOL ${tolText(was)} → ${tolText(billed)}${end && end.left!==billed ? `, then ${tolText(end.left)}${why}` : ""}.`;
+        tol=`: ${over} Exhaustion. TOL ${tolText(was)} → ${tolText(billed)}${thenText(Engine.resetTol(...lands), billed, tolText)}.`;
       }
       lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${tol || "."}`);
     }
