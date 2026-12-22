@@ -3484,7 +3484,7 @@ const Engine = (() => {
     const massive = focused ? Math.min(nonNegInt(input.massive), hs.massive) : 0;
     const w = _healMath(hs, byRound ? kit.proposed : hp, massive>0, ch.houseRules);
     if (!w.healed && !clear.length && !massive)
-      return { ok:false, why: !hs.damage ? "There's no damage to heal." : hs.capacity ? "Enter the HP restored." : "Every Health Level is gone. Focused Healing can bring one back." };
+      return { ok:false, why: !hs.damage ? "There's no damage to heal." : hs.capacity ? (byRound ? "This dose wouldn't heal anything." : "Enter the HP restored.") : "Every Health Level is gone. Focused Healing can bring one back." };
     if (!byRound){
       t.damage = w.after;
       t.witheringDamage = Math.min(nonNegInt(t.witheringDamage), t.damage);
@@ -6490,7 +6490,9 @@ const Engine = (() => {
           row.heal = next ? s.heal : 0;
           row.healLeft = (healTicks(t.of, t.every) - healTicks(done, t.every)) * s.heal;
         }
-        return Object.assign(row, { name: tag.after===true ? `${s.name}'s crash` : s.name, text:txt(tag.text), run:tag.run===true, canEnd:tag.run!==true });
+        // A later dose heals less often than the tag's words say.
+        const text = t.every>1 ? `Heals ${s.heal} HP every ${t.every} rounds.` : txt(tag.text);
+        return Object.assign(row, { name: tag.after===true ? `${s.name}'s crash` : s.name, text, run:tag.run===true, canEnd:tag.run!==true });
       });
     } catch (e) { return []; }
   }

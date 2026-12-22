@@ -19513,6 +19513,18 @@ function en3Holders() {
   return { hold, tagged };
 }
 
+test("EN3 6b: an older file's stale claim doesn't take a Condition another running failure still holds", () => {
+  // `main` left `cond` on a row whose DeSynced was cleared by hand, so both rows can claim the one a second failure added.
+  const ch = en3Old("desync2");
+  ch.trackers.timers[0].rounds = 1;
+  ch.trackers.timers.push({ from: "limb-desync", rounds: 2, location: "leg", side: "right", cond: true });
+  en3Reset(ch);
+  same(ch.trackers.timers.map(t => t.location), ["leg"]);
+  assert.equal(en3Has(ch, "desynced"), true);
+  en3Reset(ch);
+  assert.equal(en3Has(ch, "desynced"), false);
+});
+
 test("EN3 7: an effect's rounds come from its tag", () => {
   const { hold, tagged } = en3Holders();
   same(tagged.map(t => t.id).sort(), Object.keys(hold).sort(), "a new tagged row needs a holder here");
@@ -19605,6 +19617,15 @@ test("EN3 10: a kit used in a fight heals by the round", () => {
   // Refused only for what is refused today.
   const whole = en3Hurt(0);
   same(Engine.heal(whole, { kind: "nanomed", dose: 1, byRound: true }).why, Engine.heal(whole, { kind: "nanomed", dose: 1, hp: 8 }).why);
+});
+
+test("EN3 10b: a later dose says how often it heals, and one that heals nothing says so", () => {
+  const ch = ch2a.pro(); ch.stats.BOD.base = 4; ch.trackers.damage = 10;
+  const why = Engine.heal(ch, { kind: "nanomed", dose: 5, byRound: true });
+  same([why.ok, why.why], [false, "This dose wouldn't heal anything."]);
+  ch2a.ok(Engine.heal(ch, { kind: "nanomed", dose: 1, byRound: true }));
+  ch2a.ok(Engine.heal(ch, { kind: "nanomed", dose: 2, byRound: true }));
+  same(Engine.timers(ch).map(t => t.text), ["Heals 1 HP a round.", "Heals 1 HP every 2 rounds."]);
 });
 
 test("EN3 11: ticks, then heals, then the end", () => {
