@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.107.2",
+    "version": "0.107.3",
     "date": null,
     "intro": [],
     "items": [
@@ -25,7 +25,8 @@ window.SHADOWS_CHANGELOG = [
       "**Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.",
       "**Cyber Psion** skips both: its chrome needs no Maintenance.",
       "**Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card shows the band in one piece again, and its popover links the word and explains Minor Insanity.",
-      "**Fixed:** an unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now."
+      "**Fixed:** an unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now.",
+      "**Fixed:** in character creation, choosing a step from the list opens it at the top. It used to leave you partway down the page. On a phone the list keeps the step you're on in view, and a screen reader hears each new step's name."
     ]
   },
   {

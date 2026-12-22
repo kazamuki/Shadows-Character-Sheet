@@ -3,12 +3,32 @@
 // state and helpers declared in shared.js.
 
 // ── Ledger ───────────────────────────────────────────────────────────
+// WZ1: every move between steps, Continue, Back, Enter and the ledger alike, lands on the new step's title: the page at its top and the
+// keyboard and a screen reader on the heading. The render drops focus on purpose (sameView), so it is set after it.
+function goStep(i){
+  S.step = Math.max(0, Math.min(STEPS.length-1, i));
+  S.maxReached = Math.max(S.maxReached, S.step);
+  scrollPageTop(); update();
+  const t=document.querySelector("#main h1.step-title");
+  if (t){ t.tabIndex=-1; t.focus({ preventScroll:true }); }
+}
+// WZ1: up to 1060px the ledger is one line that scrolls sideways. The step you're on is put mid-line when it changes, and only then:
+// a redraw on the same step leaves the line where the player scrolled it.
+let ledgerStep = null;
+function showActiveStep(el){
+  if (ledgerStep===S.step) return;
+  ledgerStep = S.step;
+  const a=el.querySelector(".step-row.active"); if (!a) return;
+  const n=el.getBoundingClientRect(), r=a.getBoundingClientRect();
+  el.scrollLeft += r.left - n.left - (n.width - r.width)/2;
+}
 // A passed step with open warnings (e.g. unspent Skill Points) used
 // to render the same ✓ as one with nothing left to fix. "done" now means no
 // errors AND no warnings; a passed step that still has warnings is its own
 // "attn" state, and the callout jumps back to the first one.
 function renderLedger(){
   const el = $("ledger");
+  if (S.screen!=="wizard") ledgerStep = null;
   if (S.screen==="sheet"){ el.innerHTML=""; return; }   // nav moved to the top tab bar
   if (S.screen!=="wizard"){ el.innerHTML=""; return; }
   let firstAttn = -1, attnCount = 0;
@@ -27,7 +47,8 @@ function renderLedger(){
   const callout = attnCount ? `<button class="ledger-callout" data-goto="${firstAttn}">
     ⚠ ${attnCount} step${attnCount>1?"s":""} could still use a second look</button>` : "";
   el.innerHTML = `<h2>Intake Ledger</h2>` + rows + callout;
-  el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{ S.step=Number(b.dataset.goto); update(); });
+  el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>goStep(Number(b.dataset.goto)));
+  showActiveStep(el);
 }
 
 // ── Vitals rail ──────────────────────────────────────────────────────
@@ -1074,11 +1095,7 @@ const RENDER = { "power-level":renderPowerLevel, "concept":renderConcept, "stats
 function bindMain(){
   const main=$("main"), ch=S.ch;
   // navigation
-  main.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
-    S.step = Math.max(0, Math.min(STEPS.length-1, S.step+Number(b.dataset.nav)));
-    S.maxReached = Math.max(S.maxReached, S.step);
-    scrollPageTop(); update();
-  });
+  main.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>goStep(S.step+Number(b.dataset.nav)));
   main.querySelectorAll("[data-importdismiss]").forEach(b=>b.onclick=()=>{ S.importIssues=[]; update(); });
   // selections
   main.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{ ch.creation.powerLevel=b.dataset.pl; update(); });
