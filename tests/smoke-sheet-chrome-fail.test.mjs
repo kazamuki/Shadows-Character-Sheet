@@ -92,7 +92,7 @@ test("CH4 20: a fail on Aux shows the System Failure fields, and one Apply lands
   assert.match(flat(pop(app)), /Laz Cannon[^.]*Offline: DeSynced \(Arm, left\), 2 rounds/);
   undo(app);
   assert.equal(activeChar(app).trackers.conditions.some(c => c.id === "desynced"), false);
-  assert.equal(chrome(app).timers.length, 0);
+  assert.equal(activeChar(app).trackers.timers.length, 0);
   assert.deepEqual(app.errors, []);
 });
 
@@ -231,7 +231,7 @@ function deSynced({ exhaustion, rounds }) {
   if (exhaustion) ok(Engine.gainExhaustion(ch, exhaustion));
   ok(Engine.chromeSwitch(ch, core.rid, true));
   ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
-  ch.trackers.chrome.timers[0].rounds = rounds;
+  ch.trackers.timers[0].rounds = rounds;
   return ch;
 }
 /** The panel's chrome line, then TOL after Apply with the BOD check passed where one is asked. */
@@ -291,7 +291,7 @@ test("with a heal after the ticks, the heal's line says where the HP lands, and 
     for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
     ch.archetypeChoices.basePowers = {}; ch.archetypeChoices.optionPicks = {};
     ch.archetypeChoices.powerCp = { "blood-of-valhalla": 1 };
-    ch.cyberware = from.cyberware; ch.trackers.chrome = from.trackers.chrome;
+    ch.cyberware = from.cyberware; ch.trackers.chrome = from.trackers.chrome; ch.trackers.timers = from.trackers.timers;
     bleeding(ch, 20);
     ok(Engine.startPower(ch, "blood-of-valhalla"));
     const app = openSheet(ch, "trackers");
@@ -360,4 +360,21 @@ test("CH7 17: a System Failure that takes a limb offline at this Reset is in the
   app2.click("[data-actapply]");
   assert.equal(Engine.tolLeft(activeChar(app2)).left, 2);
   assert.deepEqual(app2.errors, []);
+});
+
+test("EN3 18b: Stunned and a DeSync ending on an overdrawn Reset: the TOL line credits Limb DeSync alone", () => {
+  const line = stunned => {
+    const ch = deSynced({ exhaustion: 6, rounds: 1 });
+    if (stunned) { ok(Engine.addCondition(ch, { id: "stunned" })); ok(Engine.setConditionRounds(ch, ch.trackers.conditions.length - 1, 1)); }
+    const app = openSheet(ch, "main", { storage: { "shadows.feature.encounter": "on" } });
+    openReset(app);
+    const lines = app.$$('[data-actpanel="reset"] .hitresult p').map(flat);
+    assert.deepEqual(app.errors, []);
+    return { lines, tol: lines.find(s => /^Chrome drew/.test(s)) };
+  };
+  const without = line(false), both = line(true);
+  assert.ok(both.lines.includes("Limb DeSync ends: DeSynced comes off."), both.lines.join(" | "));
+  assert.ok(both.lines.includes("Stunned ends: its rounds are up."), both.lines.join(" | "));
+  assert.equal(both.tol, without.tol);
+  assert.match(both.tol, /TOL/);
 });

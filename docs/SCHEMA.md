@@ -939,7 +939,8 @@ It renders on the Character tab (Decision 158).
     // tracked value (Decision 93).
     credits: { current: 800, ledger: [ { date, amount, note } ] },
     crank: { rep: 0, ledger: [ { date, amount, note } ] },          // (0.17) CRANK rep (Decision 169); tier is derived
-    chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 }, aux: false, auxTH: 0, emsSpent: 0, timers: [ { from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true } ] },   // (0.42, Decision 349; `aux`, `auxTH`, `emsSpent`, `timers` 0.43, Decisions 351–353) the round's chrome, exactly these seven keys, and an eighth, `trauma` (0.45, Decision 356: causes of Rejection, from `massive`, `failure` and `chopshop`, once each in that order, present only while it holds one): `aux` true while the character is on the NCI's Auxiliary Power (a bool; anything else is false), `auxTH` the TH the next BOD check on Aux builds from (a whole number 0 to 99, 0 unless `aux`), `emsSpent` the NCI's EMS an EM pulse has used (0 to 9), `timers` up to twelve running System Failure effects, each `{ from, rounds, rid?, rids?, location?, side?, cond? }`: `from` a row id of `cyberwareRules.systemFailure`, `rounds` a whole number 1 to 10, `location` and `side` a body location the row took offline, `rids` the parts a Sensor Drop put on Standby, `cond` true when the timer added a Condition (a timer whose `from` isn't a table row, whose rounds are out of range, or that names only parts that are gone is dropped, and any other key is). The earlier three: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
+    chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 }, aux: false, auxTH: 0, emsSpent: 0 },   // (0.42, Decision 349; `aux`, `auxTH`, `emsSpent` 0.43, Decisions 351–353) the round's chrome, exactly these six keys, and a seventh, `trauma` (0.45, Decision 356: causes of Rejection, from `massive`, `failure` and `chopshop`, once each in that order, present only while it holds one): `aux` true while the character is on the NCI's Auxiliary Power (a bool; anything else is false), `auxTH` the TH the next BOD check on Aux builds from (a whole number 0 to 99, 0 unless `aux`), `emsSpent` the NCI's EMS an EM pulse has used (0 to 9). The earlier three: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
+    timers: [ { from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true }, { condition: "stunned", rounds: 3 }, { effect: "nanomed-kit", rounds: 8, of: 8, every: 1 } ],   // (0.49, Decisions 366, 367) every count of rounds left, at most 24; a file from before kept System Failure's in `chrome.timers`, which migrate() moves here, rewriting the Activity Log patches that name them. An entry has exactly one of `from`, `condition` or `effect`, and a whole `rounds`. `from` (a row id of `cyberwareRules.systemFailure`, `rounds` 1 to 10, at most twelve): `location` and `side` a body location the row took offline, `rids` the parts a Sensor Drop put on Standby, `cond` true while the Condition this failure added is still its own (dropped with that Condition); a row not in the table, or that names only parts that are gone, is dropped. `condition` (a Condition the character has, one timer each, `location` as that Condition's; `rounds` 1 to 99). `effect` (the id of an advantage, specialization or catalog part with a `timer`, or the Nanomed Kit's gear id; `rounds` 1 to 99; one of each, except a timed heal, which adds `of` (its full length, at least `rounds`, at most 99) and `every` (1 to 5, the rounds between heals); a power's own countdown is kept only while it runs). Any other key is dropped. Load and Undo share the one gate. Turn Reset takes one off each and ends those at 0; a logged session ends them all.
     encounter: null,   // (0.47, Decision 359) null, or { round: 3, from: 41, at: 55 } while an encounter is open: exactly these three keys, `round` a whole number 1 to 999, `from` and `at` whole numbers from 1 to the Activity Log's last `seq` (`from` the Start entry's, so a later wrap-up reads the log from there; `at` the entry that opened this round, Start's or the latest Turn Reset's, so End knows whether anything was logged since). migrate() gives null for anything else, and for a character that isn't locked; a `from` past the log is held to the log's last seq. Turn Reset adds 1 to `round` (held at 999); End encounter and Log session set it to null
     running: [ { id: "iron-hide" }, { id: "null-field", used: 3 } ],   // (0.33, Decision 266; `used` 0.34, Decision 267: what Null Field has absorbed, a whole number 0 to 999, kept only where a number was) the powers the player started: { id } and that `used`, nothing else, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the character no longer holds. Whether one is running is runningPowers (held, with run, in its archetype's runsIn form unless it is a starter row), never this list
     interventions: [ { id: "nudge" } ],   // (0.40, Decision 343) the Cosmic Interventions whose effect waits (Nudge's +3 to the next Skill Check) until the player marks it used: { id } only, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the data no longer holds. Whether one still adds anything is waitingInterventions (the chosen Origin carries it and it `lasts`), read every time
@@ -3033,6 +3034,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     Rest and Focused Healing on Trackers, and is one undoable action.
     Pinned: the four clear, Injured stays, 7 / 3 / 2 HP at doses 1–3 for
     BOD 7. (Ken + Claude, 2026-09-23)
+     → **Superseded in part by Decision 367**: in an encounter the kit heals by the round (367).
 
 106. **(Cascade and Aberrations — combat plan's Magic-tables side session,
     data + engine + app)** **The Cascade Table, the Aberration Table and the
@@ -5578,6 +5580,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 104 in part (a running power's conditional source starts ticked on a hit). Decision 225's Revisit if happened (costs are numbers); its rule stands. Extends 195 and 224.
      - **Revisit if:** W128 lets the sheet know an encounter; a power counts rounds down; a Vampire gets a form rule; H2 or H3 needs `each: "start"` (data only).
      - **Built:** app 0.62.0, game data 0.53, character schema 0.33, PR #297, log 2026-11-05 (H1).
+     → **Superseded in part by Decision 367**: a power with a length counts rounds down and stops (367).
 
 267. **A running power can answer a hit: Spectral Veil and Red Mist make Physical damage nothing, Null Field absorbs and runs down, Odin's Aegis is a reaction that spends, and Silverscar halves silver's Withering.**
      *2026-11-05 · Ken + Claude · Touches: hitTaken, immune, absorb, react, magical, running.used, runningPowers, hitAnswers, starterPower rows, runsIn, resolveHit, applyHit, hit.powers, hit.react, hit.silver, hitAsks, withering grant, from, Take a hit, the seat hit, powerHtml, Natural Armor boxes, migrate, character schema 0.34, W132*
@@ -6591,6 +6594,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 331 (the target), 268 (Turn Reset ends a Condition) and 350 (Standby stops a bonus).
      - **Revisit if:** Deighton adds an Incapacitated Condition or changes the table; CH6's catalog marks which parts a Sensor Drop takes.
      - **Built:** app 0.103.0, game data 0.70, character schema 0.43, PR #489, log 2026-12-19.
+     → **Superseded in part by Decision 366**: its timers moved to `trackers.timers`, and a Condition is matched by what added it, never by its note (366).
 
 353. **EM pulses and the one card: EMS absorbs a pulse, with no NCI a pulse fries unused single-use parts, and Chrome replaces TOL on Main for a character who runs chrome.**
      *2026-12-18 · Ken + Claude · Touches: trackers.chrome.emsSpent, emPulse, emsRestore, restHours, cyberware[].spent, Firewall, Main's Chrome card, Main's TOL card, the Chrome popover, the TOL popover, tolControlHtml, Cast a spell, Ask your patron, castLiveSel, cardsAfterLuck, the strip's TOL pill, Loadout's Cybernetics section, cyPartHtml, gameTerms, Decision 214, Decision 291, Decision 340, Decision 346, Decision 347, Decision 349, CHQ26, CHQ58, CHQ74, CHQ75, CHQ77, CHQ78*
@@ -6710,6 +6714,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 266 (what stops a running power) and 349 (what clears the round).
      - **Revisit if:** the book says when a scene's cost is paid, or a table finds unbilled last rounds a problem.
      - **Built:** with Decision 359.
+     → **Superseded in part by Decision 366**: End lists timers too (366).
 
 361. **The encounter has a panel: the vitals column's place from 1280px, a bottom sheet below, and Start where the vitals are.**
      *2026-12-21 · Ken + Claude · Touches: encounter panel, #vdrawer, vitalsPanelHtml, vitalsColumn, stripShown, the strip, Round pill, Start encounter, bottom sheet, Help's column, initiative, Order of Engagement, Combat Sense, encounterState, Main's Chrome card, TOL card, SFR card, FEATURES.encounter, W195, ENQ35–ENQ41*
@@ -6787,6 +6792,39 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 357 in part (`max` counted the whole body).
      - **Revisit if:** the book sells a part meant to be doubled up in one place (give it a `max`).
      - **Built:** app 0.107.0, game data 0.74. PR #503, log 2026-12-21.
+
+366. **Everything that lasts a number of rounds is one list, and every Turn Reset counts it down once.**
+     *2026-12-21 · Ken + Claude · Touches: trackers.timers, trackers.chrome.timers (removed), timersOf, Engine.timers, setConditionRounds, countDown, clearTimer, systemFailure, chromeOffline, removeCondition, conditionState, conditionInfoHtml, resolveReset, applyReset, encounterEnd, logSession, _gateTimers, undoLastAction, Conditions with a length, System Failure, Turn Reset, End encounter, Decision 352, ENQ27, ENQ42, ENQ43, EN3*
+     - **Decided:** `trackers.timers` holds each count of rounds left: a System Failure row, a Condition the character has,
+       or an effect. Every Turn Reset takes one off each, in or out of an encounter; at 0 a timer ends, taking its Condition
+       off or stopping its power. A Condition's length is typed on its opened chip, and its timer leaves with it. End
+       encounter lists timers beside what's running, each ticked **End it**; a logged session ends them all. Load and Undo
+       share one gate.
+     - **Why:** one list can't count a System Failure twice or miss it (the plan's §5), and the player already closes a
+       round with Turn Reset (359).
+     - **Rejected:** an encounter-only list beside chrome's (ENQ27); rounds stored on the Condition's own entry, as GM
+       mode's rows do (182): effects and System Failure have no entry to hold them; asking the length when a Condition is
+       added (adding is one tap, W14, and most have none).
+     - **Replaces:** 352 in part (its timers move; a Condition is matched by what added it, never by its note); 360 in part
+       (End lists timers too). Extends 283 (the opened chip) and 359.
+     - **Revisit if:** GM mode drives a player's rounds (W204).
+     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
+
+367. **An effect's length is data the player starts; a timed heal lands at Turn Reset.**
+     *2026-12-21 · Ken + Claude · Touches: grants timer, cyberware (data) timer, recoveryRules.nanomed, Engine.timerStarts, startTimer, endTimer, startPower, startCheck, stopPower, runningPowers, roundHeals, heal, nanomedKit, witheringDamage, True Faith, Hallucinations, Between Forms, Icebound Resilience, Blood of Valhalla, Nanomed Kit, Nano Surgical Factory, Anodyne Hush, Decision 11, Decision 105, Decision 266, Decision 268, ENQ44–ENQ48, EN3*
+     - **Decided:** A `timer` tag gives an effect's rounds: a number, a rank's, a stat's, or a die the player rolls and types.
+       Icebound Resilience's starts with the power and stops it. Blood of Valhalla can't restart while its crash counts.
+       In an encounter a Nanomed Kit clears its Conditions at once and heals at each Reset; outside one it heals at once, as
+       before. A timed heal comes after the supernatural ones and trims Withering as `heal()` does. A timed heal ended at
+       End encounter gives what it had left. Hush has no timer: the GM keeps its length.
+     - **Why:** the lengths are the book's; the sheet rolls nothing (11); a round's healing already happens at Reset (268).
+     - **Rejected:** applying the crash's −4 or a hallucination's failed checks (only a Condition's penalty reaches a check,
+       CHQ73); a timer for one-round effects (EN0); a countdown for Hush with the length hidden (the sheet would know
+       what the GM is keeping).
+     - **Replaces:** 105 in part (in an encounter the kit heals by the round); 266 in part ("counting rounds down" was
+       rejected there; its Revisit if happened). Extends 268.
+     - **Revisit if:** EN4's **Use** starts these; the book prices the NanoFactory's recovery.
+     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
 
 ## 5. Open Flags
 
