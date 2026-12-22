@@ -39,7 +39,7 @@ test("engine loads without a DOM", () => {
 
 test("newCharacter matches the documented character schema", () => {
   const ch = Engine.newCharacter();
-  assert.equal(ch.meta.schemaVersion, "0.47");
+  assert.equal(ch.meta.schemaVersion, "0.48");
   assert.equal(ch.meta.gamedataVersion, D.meta.gamedataVersion);
   for (const k of ["identity", "creation", "archetypeChoices", "stats", "skills",
                    "advantages", "disadvantages", "trackers"]) {
@@ -161,7 +161,7 @@ test("migrate upgrades an older save in place", () => {
   old.meta.schemaVersion = "0.3";
   delete old.audit;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.47");
+  assert.equal(old.meta.schemaVersion, "0.48");
   assert.ok(Array.isArray(old.audit), "audit was not seeded");
 });
 
@@ -173,7 +173,7 @@ test("migrate drops the retired exhaustion tracker (schema 0.7, Decision 93)", (
   old.meta.schemaVersion = "0.6";
   old.trackers.exhaustion = 3;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.47");
+  assert.equal(old.meta.schemaVersion, "0.48");
   assert.equal(old.trackers.exhaustion, undefined);
 });
 
@@ -613,7 +613,7 @@ test("migrate tags a pre-0.6 weapons entry as custom and seeds armor (schema 0.6
   old.weapons = [{ name: "Old Reliable", type: "Pistol", damage: "2d6", notes: "" }];
   delete old.armor;
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.47");
+  assert.equal(old.meta.schemaVersion, "0.48");
   assert.equal(old.weapons[0].custom, true, "a legacy free-typed weapon should be tagged custom, not silently reinterpreted");
   assert.equal(old.weapons[0].name, "Old Reliable", "migrate must not lose what the player already typed");
   assert.ok(Array.isArray(old.armor), "armor was not seeded");
@@ -733,7 +733,7 @@ test("migrate() returns every field newCharacter() has (B6)", () => {
   // version must still surface as an issue rather than silently matching.
   const bare = Engine.migrate({});
   assert.equal(bare.meta.gamedataVersion, undefined);
-  assert.equal(bare.meta.schemaVersion, "0.47");
+  assert.equal(bare.meta.schemaVersion, "0.48");
   assert.ok(Engine.versionCheck(bare).some(i => /older rules/.test(i)));
 });
 
@@ -981,7 +981,7 @@ test("migrate folds the three old specialization fields into one array (A3)", ()
     assert.equal(c.archetypeChoices.aberrations, undefined);
     assert.equal(c.archetypeChoices.subtype, undefined);
     assert.equal(c.identity.specialization, undefined);
-    assert.equal(c.meta.schemaVersion, "0.47");
+    assert.equal(c.meta.schemaVersion, "0.48");
   }
   // Idempotent: migrating twice must not empty what the first pass moved.
   assert.deepEqual([...Engine.migrate(arc).archetypeChoices.specialization],
@@ -1255,7 +1255,7 @@ test("migrate brings a 0.7 file to 0.8: conditions, damage inputs, armor fields"
   delete old.trackers.conditions; delete old.trackers.massiveLevels; delete old.trackers.witheringDamage;
   old.armor = [{ id: "kevlar-vest", integrityLoss: 3, notes: "" }, { custom: true, name: "Coat", integrityLoss: 0 }];
   Engine.migrate(old);
-  assert.equal(old.meta.schemaVersion, "0.47");
+  assert.equal(old.meta.schemaVersion, "0.48");
   assert.ok(Array.isArray(old.trackers.conditions));
   assert.equal(old.trackers.massiveLevels, 0);
   assert.equal(old.trackers.witheringDamage, 0);
@@ -1335,7 +1335,7 @@ test("schema 0.13 moves the natural-advantage marker out of notes, undo history 
     { path: ["advantages"], type: "array", op: "set", before: [{ id: "favored-skill", rank: 2, notes: "natural" }] },
     { path: ["advantages"], type: "array", op: "removeAt", index: 0, item: { id: "favored-skill", rank: 1, notes: "natural" } }] }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.equal(m.advantages[0].source, "natural");
   assert.equal(m.advantages[0].notes, "", "the marker stayed in the player's notes");
   assert.equal(m.advantages[1].source, undefined);
@@ -2493,7 +2493,7 @@ test("P9b 8: roundsLeft survives migrate and a hostile file, in both passes", ()
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.gear.map(g => g.roundsLeft), [0, 0, 2, 0, 18]);
   same(Engine.migrate(JSON.parse(JSON.stringify(m))).gear, m.gear, "a round trip changed the rows");
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   // The second place: undo restores what a file's audit says, and holds it to the same numbers.
   m.audit.push({ seq: 1, date: "x", kind: "edit", label: "crafted", patch: [{ path: ["gear", 4, "roundsLeft"], type: "scalar", before: "<i>9</i>" }] });
   Engine.undoLastAction(m);
@@ -2552,7 +2552,7 @@ test("W16: migrate to 0.10 gives a catalog weapon no mods and a full magazine, k
   old.weapons = [{ id: "ads-lp9-viper", notes: "grip tape" }, { custom: true, name: "Zip gun", capacity: "4", mods: ["Scope"] },
                  { id: "ts7-bulldog", notes: "", mods: ["Laser Sight", 7], roundsSpent: "5" }];
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.deepEqual([[...m.weapons[0].mods], m.weapons[0].roundsSpent, m.weapons[0].notes], [[], 0, "grip tape"]);
   assert.equal(m.weapons[1].mods, undefined, "a custom weapon kept a mods list");
   assert.deepEqual([[...m.weapons[2].mods], m.weapons[2].roundsSpent], [["Laser Sight"], 5]);
@@ -2638,7 +2638,7 @@ test("B18: migrate() gives an older file a TAG, keeps a real one, and replaces a
   delete old.meta.id; old.meta.schemaVersion = "0.10";
   const m = Engine.migrate(old);
   assert.ok(Engine.isIntakeId(m.meta.id), "a file from before 0.11 got no TAG");
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   const kept = Engine.migrate(JSON.parse(JSON.stringify(m)));
   assert.equal(kept.meta.id, m.meta.id, "migrate() reissued a TAG a file already had");
   for (const junk of ["", "NCR-0000-0000-000O", "TAG-0000-0000-000O", "<i>x</i>", 42, null, "ncr-abcd-efgh-jkmn", "tag-abcd-efgh-jkmn"]) {
@@ -2655,7 +2655,7 @@ test("Decision 133: a 0.11 NCR- number becomes a TAG with the same twelve charac
   c.meta.id = "NCR-7K2M-Q9XD-4HNB"; c.meta.schemaVersion = "0.11";
   const m = Engine.migrate(c);
   assert.equal(m.meta.id, "TAG-7K2M-Q9XD-4HNB");
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.equal(Engine.migrate(JSON.parse(JSON.stringify(m))).meta.id, "TAG-7K2M-Q9XD-4HNB", "the carried-over TAG didn't hold");
 });
 
@@ -2772,7 +2772,7 @@ test("W41: migrate() makes every older file TAG'd, and only a real true makes on
   const old = subject();
   delete old.identity.tagless; old.meta.schemaVersion = "0.13";
   const m = Engine.migrate(old);
-  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.47"]);
+  same([m.identity.tagless, m.meta.schemaVersion], [false, "0.48"]);
   for (const junk of ["true", 1, "yes", {}, null])
     assert.equal(Engine.migrate(Object.assign(subject(), { identity: { name: "x", tagless: junk } })).identity.tagless, false, `${JSON.stringify(junk)} made a TAGless character`);
   const t = subject(); t.identity.tagless = true;
@@ -2997,7 +2997,7 @@ test("schema 0.15: an older file keeps rolling if it rolled, and a locked one is
   const a = Engine.migrate(old(true, 15));
   assert.equal(a.creation.statMethod, "rolled");
   assert.equal(a.creation.earlierTable, true);
-  assert.equal(a.meta.schemaVersion, "0.47");
+  assert.equal(a.meta.schemaVersion, "0.48");
   const b = Engine.migrate(old(false, null));
   assert.equal(b.creation.statMethod, "flat");
   assert.equal("earlierTable" in b.creation, false, "a draft was marked as built under the earlier table");
@@ -3464,7 +3464,7 @@ test("CRANK: a schema-0.16 character with no tracker migrates to rep 0", () => {
   delete old.trackers.crank; old.meta.schemaVersion = "0.16";
   const m = Engine.migrate(old);
   assert.deepEqual(JSON.parse(JSON.stringify(m.trackers.crank)), { rep: 0, ledger: [] });
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
 });
 
 test("CRANK: crankState reads the tier at every boundary", () => {
@@ -5797,7 +5797,7 @@ test("schema 0.19: newCharacter has basePowers and optionPicks; migrate keeps wh
   delete old.archetypeChoices.basePowers; delete old.archetypeChoices.optionPicks;
   old.trackers.panel = { "blood-pool": { value: 3, max: 20 }, "sfr": { value: 1 } };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.47", {}, {}, ["sfr"]]);
+  same([m.meta.schemaVersion, m.archetypeChoices.basePowers, m.archetypeChoices.optionPicks, Object.keys(m.trackers.panel)], ["0.48", {}, {}, ["sfr"]]);
   const junk = vampire("draugur");
   junk.archetypeChoices.basePowers = { "battleborn-instinct": "2", "hels-dread": -1, "odins-aegis": 1.7, "spectral-veil": "x", "blood-of-valhalla": 1e9, "x": null };
   junk.archetypeChoices.optionPicks = { "ancient-weapon": "blade", "code": { hunt: "the guilty", bond: 7, word: "<b>kept</b>" }, "n": 5, "a": ["blade"] };
@@ -6034,14 +6034,14 @@ test("Decision 215: migrate() 0.20 normalizes powerCp, gives a Vampire's Innate 
   old.archetypeChoices.basePowers = { "bestial-blessings": 2, "shadow-play": 1 };
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.archetypeChoices.basePowers, { "shadow-play": 1 });
-  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.47", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
+  same([m.meta.schemaVersion, Engine.archetypePowers(m).find(p => p.id === "bestial-blessings").rank, Engine.basePowerState(m).left], ["0.48", 1, 2], "Bestial Blessings 1 granted, 2 Base Powers to place");
   // A saved Werewolf: untouched but for the stamp, its IP in an Origin power still on file.
   const w = werewolf("trueborn"); w.meta.schemaVersion = "0.19"; delete w.archetypeChoices.powerCp;
   assert.ok(Engine.placeBasePower(w, "apex-fury", 1).ok);
   assert.ok(Engine.spendIP(w, "power", "apex-fury").ok && Engine.spendIP(w, "power", "apex-fury").ok);
   w.archetypeChoices.basePowers = {};   // a 0.19 Werewolf held the kit with nothing placed
   const wm = Engine.migrate(JSON.parse(JSON.stringify(w)));
-  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.47", {}, {}, { "apex-fury": 2 }]);
+  same([wm.meta.schemaVersion, wm.archetypeChoices.basePowers, wm.archetypeChoices.powerCp, wm.progression.powerIpe], ["0.48", {}, {}, { "apex-fury": 2 }]);
   // Decision 216 (PQ2): the IP is held again, at the ranks it bought, and versionCheck stops naming it.
   same(Engine.archetypePowers(wm).map(p => p.id), [...WWD().powers.filter(p => !p.origin).map(p => p.id), "apex-fury"]);
   assert.equal(Engine.archetypePowers(wm).find(p => p.id === "apex-fury").rank, 2, "the IP's two ranks");
@@ -8057,7 +8057,7 @@ test("schema 0.21: a 0.20 file's written power gets boughtWithCp false, and only
   old.meta.schemaVersion = "0.20";
   old.powers = [{ id: "pw-AAAAAAAA", custom: true, name: "Fade", uses: "", effect: "", notes: "" }, { id: "pw-BBBBBBBB", name: "Paid", boughtWithCp: true }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.47", [false, true]]);
+  same([m.meta.schemaVersion, m.powers.map(p => p.boughtWithCp)], ["0.48", [false, true]]);
   for (const v of ["yes", 1, {}, [], null, "true"]) {
     const c = Engine.migrate(Object.assign(JSON.parse(JSON.stringify(old)), { powers: [{ id: "pw-CCCCCCCC", name: "X", boughtWithCp: v }] }));
     assert.equal(c.powers[0].boughtWithCp, false, JSON.stringify(v));
@@ -8245,7 +8245,7 @@ test("Decision 217: a Major can be written in; it uses a slot, Admin needs none,
     assert.equal("custom" in e, false, JSON.stringify(v));
     assert.equal("name" in e, false);
   }
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
 });
 
 // ── P6 review fixes (Decision 217) ──────────────────────────────────────
@@ -8567,7 +8567,7 @@ test("P8b 12: house rules survive migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().houseRules.keepDamagePastZero, false);
   const old = Engine.newCharacter(); delete old.houseRules; old.meta.schemaVersion = "0.22";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   eq(m.houseRules, { keepDamagePastZero: false, training: false });
   for (const junk of ["yes", 1, [], null, "true", { keepDamagePastZero: "yes" }, { keepDamagePastZero: 1 }]) {
     const c = Engine.newCharacter(); c.houseRules = junk;
@@ -8777,13 +8777,13 @@ test("P17 8: a gained Bloodline doesn't count for a Bloodline's Majors", () => {
 
 test("P17 9: the Major's power and the gained Bloodlines survive migrate and a hostile file", () => {
   same(Engine.newCharacter().progression.specializationsGained, []);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.47");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.48");
   const ch = vMaj();
   Engine.takeMajorChoice(ch, "splice", { power: "iron-hide" });
   Engine.gainSpecialization(ch, "draugur");
   const round = Engine.migrate(clone17(ch));
   eq(round.progression, ch.progression);
-  assert.equal(round.meta.schemaVersion, "0.47");
+  assert.equal(round.meta.schemaVersion, "0.48");
   const junk = clone17(ch);
   junk.progression.milestones.major = [{ id: "splice", power: 7 }, { id: "x", power: { a: 1 } }, { id: "y", power: "" }, { id: "z", power: "<b>x</b>" }];
   junk.progression.specializationsGained = [1, {}, null, "upyr", "upyr", "strigoi", "no-such", "<img src=x>"];
@@ -9065,12 +9065,12 @@ test("P11 7: a Custom pool's max is read by the engine, and it has no Rate of Us
 
 test("P11 8: the round's count survives migrate and a hostile file", () => {
   assert.equal(Engine.newCharacter().trackers.sfr.turn, 0);
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.47");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.48");
   for (const [label, sfrVal] of [["a string", "x"], ["turn text", { spent: 2, turn: "x" }], ["negative", { turn: -3 }], ["null", null], ["fraction", { turn: 2.7 }], ["infinite", { turn: 1e999 }]]) {
     const m = Engine.migrate({ identity: { archetype: "vampire" }, trackers: { sfr: sfrVal } });
     assert.equal(typeof m.trackers.sfr.turn, "number", label);
     assert.ok(Number.isInteger(m.trackers.sfr.turn) && m.trackers.sfr.turn >= 0, `${label}: turn is ${m.trackers.sfr.turn}`);
-    same(m.meta.schemaVersion, "0.47");
+    same(m.meta.schemaVersion, "0.48");
   }
   same(Engine.migrate({ trackers: { sfr: { turn: -3 } } }).trackers.sfr.turn, 0);
   const ch = rou11(); Engine.adjustPanelTracker(ch, "sfr", 3);
@@ -10730,7 +10730,7 @@ test("L2 6 (engine): migrate to 0.30 keeps a saved type as text, shows it until 
   const old = zipGun({ type: "pistol", name: "Old iron" });
   old.meta.schemaVersion = "0.28";
   const m = Engine.migrate(old);
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.equal(m.weapons[0].type, "pistol");
   for (const k of ["category", "damageType", "range", "acc"]) assert.ok(!Object.hasOwn(m.weapons[0], k), `migrate added ${k}`);
   assert.equal(Engine.weaponLine(m, 0).typeText, "pistol");
@@ -10986,7 +10986,7 @@ test("L3 8 (engine): migrate to 0.30 keeps inUse only where it's true on a catal
   old.gear.push({ custom: true, name: "Rig", type: "tech", notes: "" }, { id: "smart-brace", qty: 1, notes: "" });
   old.meta.schemaVersion = "0.29";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.ok(m.gear.every(r => !Object.hasOwn(r, "inUse")), "migrate added inUse");
   old.gear[0].inUse = true;
   const k = Engine.migrate(JSON.parse(JSON.stringify(old)));
@@ -11149,7 +11149,7 @@ test("L2b 9 (engine): migrate to 0.31 keeps a typed rof, adds nothing, and keeps
     const old = l2bGun({ rof, loaded: "silver-rounds" });
     old.meta.schemaVersion = "0.30";
     const m = Engine.migrate(old);
-    assert.equal(m.meta.schemaVersion, "0.47");
+    assert.equal(m.meta.schemaVersion, "0.48");
     assert.equal(m.weapons[0].rof, rof);
     assert.ok(!Object.hasOwn(m.weapons[0], "rofModes"), "migrate added rofModes");
     assert.equal(m.weapons[0].loaded, "silver-rounds");
@@ -12524,7 +12524,7 @@ test("L5 6 (engine): migrate to 0.32 keeps a well-formed majors list and drops t
     return ch;
   };
   const clean = (w, a) => Engine.migrate(plain(mk(w, a)));
-  assert.equal(clean([]).meta.schemaVersion, "0.47");
+  assert.equal(clean([]).meta.schemaVersion, "0.48");
   const w = clean(["tuned-edge", ["tuned-edge", "tuned-edge"], [5, null, "nope", "custom-fit"], ["iconic-weapon"], ["tuned-edge", "weapon-expert"]]).weapons;
   assert.ok(!Object.hasOwn(w[0], "majors"), "a string");
   assert.deepEqual(w[1].majors, ["tuned-edge"], "once");
@@ -12970,7 +12970,7 @@ test("Decision 266: trackers.running round-trips through migrate(), and junk is 
   old.meta.schemaVersion = "0.32";
   const m = Engine.migrate(JSON.parse(JSON.stringify(old)));
   same(m.trackers.running, []);
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   const junk = Engine.newCharacter();
   junk.trackers.running = ["x", { id: 3 }, { id: "iron-hide", used: 2 }, { id: "iron-hide" }, null, { id: "" }];
   same(Engine.migrate(JSON.parse(JSON.stringify(junk))).trackers.running, [{ id: "iron-hide", used: 2 }]);
@@ -13157,7 +13157,7 @@ test("Decision 267: a running entry keeps a whole used through migrate(), and ju
   ch.trackers.running = [{ id: "null-field", used: 3.7 }, { id: "a", used: -2 }, { id: "b", used: "x" }, { id: "c", used: 5000 }, { id: "d", used: NaN }];
   const m = Engine.migrate(JSON.parse(JSON.stringify(ch)));
   same(m.trackers.running, [{ id: "null-field", used: 3 }, { id: "a", used: 0 }, { id: "b" }, { id: "c", used: 999 }, { id: "d" }]);
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
 });
 
 test("Decision 267: hitAnswers, resolveHit and applyHit are total on junk powers, react and silver", () => {
@@ -14633,7 +14633,7 @@ test("J2: migrate gives pools [] and keeps a file's own", () => {
   old.meta.schemaVersion = "0.34";
   delete old.archetypeChoices.writeIn.pools;
   const m = Engine.migrate(old);
-  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.47", []]);
+  same([m.meta.schemaVersion, m.archetypeChoices.writeIn.pools], ["0.48", []]);
   const two = writtenIn({ mechanics: ["pools"] });
   two.archetypeChoices.writeIn.pools = [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }];
   same(Engine.migrate(two).archetypeChoices.writeIn.pools, [{ id: "pool-aaaaaaaa", name: "Glamour" }, { id: "pool-bbbbbbbb", name: "Chi" }]);
@@ -14978,7 +14978,7 @@ test("324: an older character opens with no listed notes, its free notes and ses
     { date: "2026-11-08", title: "The Listener", ipEarned: 6, milestonePoint: false, notes: "b" },
   ];
   const m = plain324(Engine.migrate(plain324(old)));
-  assert.equal(m.meta.schemaVersion, "0.47");
+  assert.equal(m.meta.schemaVersion, "0.48");
   assert.deepEqual(plain324(m.noteCards), []);
   assert.equal(m.notes, "Contacts");
   assert.equal(m.sessions.length, 2);
@@ -16568,7 +16568,7 @@ test("AE5: migrate keeps an Origin and drops junk", () => {
   assert.equal(Engine.originChosen(orph).missing, true);
   const once = Engine.migrate(file("blood"));
   same(Engine.migrate(JSON.parse(JSON.stringify(once))).archetypeChoices, once.archetypeChoices, "idempotent");
-  assert.equal(once.meta.schemaVersion, "0.47");
+  assert.equal(once.meta.schemaVersion, "0.48");
 });
 
 test("AE5: the Origin readers and writers are total", () => {
@@ -16811,7 +16811,7 @@ test("AE5b: a waiting Nudge survives a save, and junk doesn't", () => {
   const old = JSON.parse(JSON.stringify(ae5b.ch(6)));
   delete old.trackers.interventions; old.meta.schemaVersion = "0.39";
   const m = Engine.migrate(old);
-  same(m.trackers.interventions, []); assert.equal(m.meta.schemaVersion, "0.47");
+  same(m.trackers.interventions, []); assert.equal(m.meta.schemaVersion, "0.48");
   const ch = ae5b.ch(6); Engine.intervene(ch, "nudge");
   const amount = Engine.skillLine(ch, "awareness").checkBonus;
   const back = Engine.migrate(JSON.parse(JSON.stringify(ch)));
@@ -17469,35 +17469,28 @@ test("CH2a: a powered part needs an NCI; an Arcanist carries only mechanical and
   assert.equal(vamp.cyberware.length, 0);
 });
 
-test("CH2a: Frames hold Mods in their slots, and take them out with them", () => {
+test("CH2a: Frames hold Mods, and take them out with them", () => {
   const ch = ch2a.pro(); ch2a.nci(ch);
-  const frame = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 4, energy: 1 }));
+  const frame = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", energy: 1 }));
   assert.equal(ch.cyberware.find(r => r.rid === frame.rid).integrating, 2, "a powered Frame integrates");
-  const passive = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber leg", location: "leg", side: "left", modSlots: 2 }));
+  const passive = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber leg", location: "leg", side: "left" }));
   assert.equal(ch.cyberware.find(r => r.rid === passive.rid).integrating, 0, "a passive Frame takes no Integration");
   ch2a.ok(Engine.removeCyberware(ch, passive.rid));
-  const mod = (name, slots, over = {}) => ({ category: "mod", name, frame: frame.rid, modSlots: slots, ...over });
-  const m3 = ch2a.ok(Engine.installCyberware(ch, mod("Blade housing", 3)));
-  const no = Engine.installCyberware(ch, mod("Holster", 2));
-  same([no.ok, no.why], [false, "That Frame has 1 Mod Slot free."]);
-  const m1 = ch2a.ok(Engine.installCyberware(ch, mod("Jolt contacts", 1, { energy: 3 })));
+  const mod = (name, over = {}) => ({ category: "mod", name, frame: frame.rid, ...over });
+  ch2a.ok(Engine.installCyberware(ch, mod("Blade housing")));
+  const m1 = ch2a.ok(Engine.installCyberware(ch, mod("Jolt contacts", { energy: 3 })));
   const v = Engine.cyberware(ch);
   const left = v.byLocation.find(g => g.id === "arm").rows.find(r => r.rid === frame.rid);
-  same([left.slotsUsed, left.mods.map(m => m.name)], [4, ["Blade housing", "Jolt contacts"]]);
+  same(left.mods.map(m => m.name), ["Blade housing", "Jolt contacts"]);
   for (const m of left.mods) same([m.location, m.side, m.integrating], ["arm", "left", 0]);
   assert.equal(left.mods[1].powered, true);
   assert.equal(ch.cyberware.find(r => r.rid === m1.rid).integrating, 0, "a powered Mod takes no Integration (CHQ46)");
-  const shrink = Engine.editCyberware(ch, frame.rid, { modSlots: 3 });
-  assert.equal(shrink.ok, false);
-  assert.equal(ch.cyberware.find(r => r.rid === frame.rid).modSlots, 4);
-  ch2a.ok(Engine.editCyberware(ch, frame.rid, { modSlots: 5 }));
   const gone = Engine.removeCyberware(ch, frame.rid);
   same(gone, { ok: true, removed: ["Cyber arm", "Blade housing", "Jolt contacts"] });
   same(ch.cyberware.map(r => r.category), ["nci"]);
-  void m3;
   // A Mod outside a Frame, or in a missing one, is refused.
-  assert.equal(Engine.installCyberware(ch, { category: "mod", name: "x", modSlots: 1 }).why, "Choose a Frame.");
-  assert.equal(Engine.installCyberware(ch, { category: "feature", name: "x", modSlots: 1, frame: "CY-NOPENOPE" }).why, "Choose a Frame.");
+  assert.equal(Engine.installCyberware(ch, { category: "mod", name: "x" }).why, "Choose a Frame.");
+  assert.equal(Engine.installCyberware(ch, { category: "feature", name: "x", frame: "CY-NOPENOPE" }).why, "Choose a Frame.");
 });
 
 test("CH2a: an NCI gives TOL's tracker, with no Cascade", () => {
@@ -17568,7 +17561,7 @@ test("CH2a: a part's Integration is the engine's, never a Mod's or an unpowered 
   const rid = r => ch.cyberware.find(x => x.rid === r.rid);
   const up = ch2a.ok(Engine.installCyberware(ch, ch2a.part({ category: "upgrade", name: "Bone lacing", energy: 1, location: "torso" })));
   assert.equal(rid(up).integrating, 1);
-  const rep = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Eye", location: "head", modSlots: 1, energy: 1 }));
+  const rep = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Eye", location: "head", energy: 1 }));
   assert.equal(rid(rep).integrating, 2);
   const rows = Engine.cyberware(ch).rows;
   assert.equal(rows.filter(r => r.dead).length, 0);
@@ -17607,14 +17600,14 @@ test("CH2a: the chrome readers and writers are total", () => {
 
 test("CH2a: cyberware round-trips through migrate(), and a file from before gets none", () => {
   const ch = ch2a.pro(["enforcer"]); Engine.installIssued(ch);
-  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "right", modSlots: 2, sanCost: 3, price: 4000, shop: { name: "Doc", chopshop: true, discount: 25 }, notes: "n", restorative: true }));
-  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Holster", frame: fr.rid, modSlots: 1 }));
+  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "right", sanCost: 3, price: 4000, shop: { name: "Doc", chopshop: true, discount: 25 }, notes: "n", restorative: true }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Holster", frame: fr.rid }));
   const again = Engine.migrate(Engine.buildExport(ch));
   same(again.cyberware, ch.cyberware);
   const old = JSON.parse(JSON.stringify(ch)); delete old.cyberware; old.meta.schemaVersion = "0.40";
   same(Engine.migrate(old).cyberware, []);
-  assert.equal(Engine.migrate(old).meta.schemaVersion, "0.47");
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.47");
+  assert.equal(Engine.migrate(old).meta.schemaVersion, "0.48");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.48");
   same(Engine.newCharacter().cyberware, []);
 });
 
@@ -17629,8 +17622,8 @@ test("CH2a: an install, an edit and a removal undo, and write only inside the ch
     same(ch.cyberware, before.cyberware, label + " undone");
   };
   step("Installed Pain inhibitor", () => { Engine.installCyberware(ch, ch2a.part()); });
-  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
-  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "M", frame: fr.rid, modSlots: 1 }));
+  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "M", frame: fr.rid }));
   step("Edited Arm", () => { Engine.editCyberware(ch, fr.rid, { name: "Arm 2" }); });
   step("Removed Arm and 1 Mod", () => { Engine.removeCyberware(ch, fr.rid); });
   assert.equal(ch.cyberware.length, 3);
@@ -17660,7 +17653,7 @@ test("CH2a: a Clinic carries no discount, in a file or a write; an unplaced Mod'
   const ch = ch2a.pro();
   const r = ch2a.ok(Engine.installCyberware(ch, { category: "nci", class: "class-i", shop: { name: "Clinic", chopshop: false, discount: 30 } }));
   assert.equal(ch.cyberware.find(x => x.rid === r.rid).shop.discount, 0);
-  const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose", frame: null, modSlots: 1 }] })));
+  const m = Engine.migrate(JSON.parse(JSON.stringify({ ...ch, cyberware: [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose", frame: null }] })));
   assert.equal(Engine.cyberware(m).byLocation.find(g => g.id === "unplaced").name, "Not in a Frame");
 });
 
@@ -17690,8 +17683,8 @@ const ch3 = {
     out.booster = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 })).rid;
     ch.cyberware.find(r => r.rid === out.booster).integrating = 0;
     out.optic = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Optic Suite", location: "head", energy: 2 })).rid;
-    const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
-    out.laz = ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, modSlots: 1, energy: 2, draws: "use" })).rid;
+    const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" }));
+    out.laz = ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, energy: 2, draws: "use" })).rid;
     return out;
   },
   on(ch, ...rids) { for (const r of rids) ch2a.ok(Engine.chromeSwitch(ch, r, true)); },
@@ -17825,7 +17818,7 @@ test("CH3: a powered part's bonus counts only while it's on; a passive part's al
   assert.equal(aware(), off);
   const st = Engine.statTable(ch).BOD, base = Engine.baseStatTable(ch).BOD;
   same([st.value, st.chrome, base.value], [10, 2, 8]);
-  assert.equal(Engine.derived(ch).TOL, 5, "a BOD part doesn't raise TOL");
+  assert.equal(Engine.derived(ch).TOL, 7, "a BOD part raises TOL through BOD's synergy bonus (Decision 363)");
   assert.equal(Engine.cyberware(ch).rows.find(r => r.rid === lace).grantText[0], "+2 BOD");
   assert.equal(Engine.cyberware(ch).rows.find(r => r.rid === optic).grantText[0], "+2 to Awareness checks while on");
   // A single-use part gives nothing, and neither does a dead one.
@@ -17971,8 +17964,8 @@ const ch4 = {
     const out = { ch };
     out.booster = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 })).rid;
     out.optic = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Optic Suite", location: "head", energy: 2, grants: [{ type: "checkMod", skills: ["awareness"], amount: 2 }] })).rid;
-    const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
-    out.laz = ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, modSlots: 1, energy: 2, draws: "use" })).rid;
+    const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" }));
+    out.laz = ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, energy: 2, draws: "use" })).rid;
     for (const r of ch.cyberware) if (r.category !== "nci" && r.category !== "frame") r.integrating = 0;
     ch.cyberware.find(r => r.rid === fr.rid).integrating = 0;
     return out;
@@ -18279,7 +18272,7 @@ const ch2b = {
   make(emp = 6, spec = []) { const ch = ch2a.pro(spec); ch.stats.EMP.base = emp - (Engine.statTable(ch2a.pro()).EMP.value - ch2a.pro().stats.EMP.base); ch.cyberware = []; return ch; },
   st: ch => { const s = Engine.sanState(ch); return [s.current, s.max, s.loss]; },
   implant: (ch, sanCost, over = {}) => ch2a.ok(Engine.installCyberware(ch, ch2a.part({ sanCost, ...over }))),
-  frame: (ch, sanCost, over = {}) => ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2, sanCost, ...over })),
+  frame: (ch, sanCost, over = {}) => ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", sanCost, ...over })),
   low: (ch, n) => ch2a.ok(Engine.setSanLost(ch, n)),
   held: (ch, id) => { ch.advantages = [{ id, rank: 1, notes: "" }]; },
 };
@@ -18356,7 +18349,7 @@ test("CH2b 6: a restorative Frame takes half, rounded down, at least 1; its Mods
   ({ ch, r } = frame(0));
   same([row().charge, ch2b.st(ch)[1]], [0, 60]);
   ({ ch, r } = frame(5));
-  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz", frame: r.rid, modSlots: 1, sanCost: 2 }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz", frame: r.rid, sanCost: 2 }));
   same([Engine.chromeSan(ch).take, ch2b.st(ch)[1]], [4, 56]);
   const imp = ch2b.make(); const i = ch2b.implant(imp, 3, { restorative: true });
   assert.equal(imp.cyberware.find(x => x.rid === i.rid).restorative, false);
@@ -18393,9 +18386,9 @@ test("CH2b 8: the NCI costs its class, issued or bought, and a class change hold
 
 test("CH2b 9: removing a Frame gives back its Mods' cost too (CHQ30)", () => {
   const ch = ch2b.make();
-  const f = ch2b.frame(ch, 4, { modSlots: 3 });
-  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz", frame: f.rid, modSlots: 1, sanCost: 2 }));
-  ch2a.ok(Engine.installCyberware(ch, { category: "feature", name: "Skin", frame: f.rid, modSlots: 1, sanCost: 1 }));
+  const f = ch2b.frame(ch, 4, {});
+  ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: "Laz", frame: f.rid, sanCost: 2 }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "feature", name: "Skin", frame: f.rid, sanCost: 1 }));
   same(ch2b.st(ch), [53, 53, 0]);
   ch2a.ok(Engine.removeCyberware(ch, f.rid));
   same(ch2b.st(ch), [53, 60, 7]);
@@ -18426,7 +18419,7 @@ test("CH2b 11: chrome stops at the floor, and buy-back sells only what cut (CHQ8
   c = Engine.chromeSan(ch);
   same([c.room, ch2b.st(ch)[1]], [19, 11]);
   const m = ch2b.make(); ch2b.held(m, "minor-insanity"); m.disadvantages = [{ id: "minor-insanity", rank: 3, notes: "" }]; m.advantages = [];
-  ch2b.frame(m, 20, { modSlots: 1 }); ch2b.frame(m, 20, { name: "Leg", location: "leg" });
+  ch2b.frame(m, 20, {}); ch2b.frame(m, 20, { name: "Leg", location: "leg" });
   // 60 − 15 = 45 before chrome; 40 points of chrome can only cut 35
   const mc = Engine.chromeSan(m);
   same([mc.take, mc.charged, ch2b.st(m)[1]], [40, 35, 10]);
@@ -18579,7 +18572,7 @@ test("CH5 6: the Difficulty reads 20 only for chopshop, Fried or DeSynced hardwa
   same([Engine.chromeUpkeep(ch).check.difficulty, Engine.chromeUpkeep(ch).check.hard], [15, []]);
   ch5.row(ch, clinic).rejected = true;
   assert.equal(Engine.chromeUpkeep(ch).check.difficulty, 15);
-  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
+  const fr = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" }));
   ch2a.ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
   same([Engine.chromeUpkeep(ch).check.difficulty, Engine.chromeUpkeep(ch).check.hard], [20, ["DeSynced hardware"]]);
   Engine.logSession(ch, { title: "x" });
@@ -18710,7 +18703,7 @@ test("CH6 1: a catalog Frame and its Mod resolve, cost SAN and keep their choice
   const ir = ch6.buy(ch, "infrared-uv", { frame: oc.rid });
   assert.equal(Engine.derived(ch).SAN, san0 - 4 - 2);
   const row = ch6.row(ch, oc.rid);
-  same([row.name, row.modSlots, row.slotsUsed, row.sanCost, row.charge], ["Cyber Oculus", 2, 1, 4, 4]);
+  same([row.name, row.sanCost, row.charge], ["Cyber Oculus", 4, 4]);
   assert.equal(ch6.row(ch, ir.rid).frame, oc.rid);
   // What is stored: the id and the choices, never the part's numbers.
   same(Object.keys(ch6.stored(ch, oc.rid)).sort(), ["id", "integrating", "notes", "rid", "sanCost"].sort());
@@ -18761,13 +18754,13 @@ test("CH6 3: the install refuses what the body or the Frame can't take, each wit
   const r3 = Engine.installCatalog(arc, "infrared-uv", { frame: oc.rid });
   same([r3.ok, r3.why], [false, "An NCI would cut your channel to the Aether: mechanical and single-use chrome only."]);
   ch6.buy(arc, "flash-breaker", { frame: oc.rid }); ch6.buy(arc, "navigation", { frame: oc.rid });
-  const r4 = Engine.installCatalog(arc, "snapshot", { frame: oc.rid });
-  same([r4.ok, r4.why], [false, "No Frame here has a free slot."]);
+  const r4 = Engine.installCatalog(arc, "flash-breaker", { frame: oc.rid });
+  same([r4.ok, r4.why], [false, "Every Frame it fits already has one."]);
   // A powered part with no NCI is refused as a custom one is.
   const none = ch2a.pro(); const o2 = ch6.buy(none, "cyber-oculus", { sanCost: 1 });
   assert.equal(Engine.installCatalog(none, "infrared-uv", { frame: o2.rid }).ok, false);
   // The dialog's reading of the same: nothing can take it.
-  assert.equal(typeof Engine.catalogFits(arc, "snapshot").why, "string");
+  assert.equal(typeof Engine.catalogFits(arc, "flash-breaker").why, "string");
   assert.equal(Engine.catalogFits(ch, "arm-hand-replacement").why, undefined);
 });
 
@@ -18794,7 +18787,7 @@ test("CH6 5: an unknown id loads, reads missing, and keeps its choices", () => {
   const r = Engine.cyberware(ch).rows[0];
   same([r.missing, r.name, r.charge], [true, "not-yet", 0]);
   // A part added to the data later picks the choices up.
-  D.cyberware.push({ id: "not-yet", name: "Not Yet", category: "implant", location: "torso", energy: 0, modSlots: 0, san: 2, cost: 100, effect: "x" });
+  D.cyberware.push({ id: "not-yet", name: "Not Yet", category: "implant", location: "torso", energy: 0, san: 2, cost: 100, effect: "x" });
   try { same([Engine.cyberware(ch).rows[0].missing, Engine.cyberware(ch).rows[0].name], [undefined, "Not Yet"]); }
   finally { D.cyberware.pop(); }
 });
@@ -18872,30 +18865,27 @@ test("CH6 8: maintenance, rejection and the downtime clear see a catalog row", (
 
 test("CH6 9: the data matches Gear v2", () => {
   const tsv = readFileSync(join(ROOT, "docs/reference/cyberware-gear-v2.tsv"), "utf8").split(/\r?\n/).filter(Boolean).map(l => l.split("\t"));
-  assert.deepEqual(tsv[0], ["Name", "Location", "Category", "Cost (Ç)", "Energy", "Mod Slots", "SAN Cost", "Effect"]);
+  assert.deepEqual(tsv[0], ["Name", "Location", "Category", "Cost (Ç)", "Energy", "SAN Cost", "Effect"]);
   const rows = tsv.slice(1);
   assert.equal(rows.length, 93); assert.equal(D.cyberware.length, 93);
   const kebab = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const CAT = { "Replacement (Frame)": "frame", Feature: "feature", Mod: "mod", Implant: "implant", Upgrade: "upgrade" };
   const LOC = { Head: "head", Torso: "torso", "Limbs (Arm)": "arm", "Limbs (Leg)": "leg", "Full System": "full" };
   const FRAME = { "Arm / Hand Replacement": "arm", "Hand Replacement": "hand", "Leg / Foot Replacement": "leg", "Foot Replacement": "foot", "Cyber Oculus": "head", "Hyper Sonix": "head" };
-  // CHQ104: nine Mods sit on the body and take no slot. CHQ105: Ad Hoc Override takes 1, Tremor Sensors none.
-  const noSlot = ["Internal Compartment", "Mag Holster", "Snap Holster", "U-Dock", "Proxy Jammer", "Pulse Shielding", "Weapon Mount", "Exo-Reinforcement", "Structural Integrity Reinforcement", "Tremor Sensors"];
-  for (const [name, loc, cat, cost, energy, slots, san] of rows) {
+  for (const [name, loc, cat, cost, energy, san] of rows) {
     const p = D.cyberware.find(x => x.id === kebab(name));
     assert.ok(p, `${name} has an id`);
     same([p.name, p.category, p.location, p.cost, p.energy], [name, CAT[cat], cat.startsWith("Repl") ? FRAME[name] : LOC[loc], Number(cost), Number(energy)], name);
-    assert.equal(p.modSlots, noSlot.includes(name) ? 0 : name === "Ad Hoc Override" ? 1 : Number(slots), `${name} slots`);
     assert.equal(p.san, /^\dd\d$/.test(san) ? san : Number(san), `${name} SAN`);
   }
 });
 
 // ── CH6: the data guards (Decision 135 and this order). Each is mutation-tested by editing a copy of the data. ──
-const ch6Part = (id, over = {}) => ({ id, name: "Test part", category: "implant", location: "torso", energy: 0, modSlots: 0, san: 1, cost: 100, effect: "x", ...over });
+const ch6Part = (id, over = {}) => ({ id, name: "Test part", category: "implant", location: "torso", energy: 0, san: 1, cost: 100, effect: "x", ...over });
 function ch6Guards(parts = D.cyberware) {
   const R = D.cyberwareRules, frames = new Set(parts.filter(p => p.category === "frame").map(p => p.id)), why = [];
   const natural = new Set(D.weaponRules.naturalAttacks.kinds.map(k => k.id)), tags = new Set([...D.weaponTagGlossary, ...D.weaponFeatureGlossary].map(t => t.id));
-  const KEYS = new Set(["id", "name", "category", "location", "fits", "energy", "draws", "modSlots", "san", "cost", "max", "singleUse", "grants", "attack", "effect", "flagged", "flagNote", "playerNote"]);
+  const KEYS = new Set(["id", "name", "category", "location", "fits", "energy", "draws", "san", "cost", "max", "singleUse", "grants", "attack", "effect", "flagged", "flagNote", "playerNote"]);
   const ATTACK = new Set(["kind", "skill", "damage", "damageType", "acc", "range", "rof", "capacity", "reach", "radius", "tags"]);
   const seen = new Set();
   for (const p of parts) {
@@ -18924,7 +18914,6 @@ function ch6Guards(parts = D.cyberware) {
     } else if (p.flagNote || p.playerNote) at("a note on an unflagged part");
     const cat = R.categories.find(c => c.id === p.category);
     if (cat && !R.catalogGroups.some(g => g.locations.includes(p.location) && g.categories.includes(p.category))) at("no catalog group lists it");
-    if (cat && cat.inFrame && !p.fits && p.modSlots !== 0) at("a Mod on the body takes no slot");
   }
   return why;
 }
@@ -18943,7 +18932,7 @@ test("CH6 data guards: the catalog holds the shape, and each guard fails on a co
   bad(ch6Part("x8", { flagged: true, flagNote: "F61: x", playerNote: "See F61." }), /names a flag/);
   bad(ch6Part("x9", { speed: 3 }), /key speed/);
   bad(ch6Part("x11", { attack: { skill: "melee", damage: 3 }, flagged: true, flagNote: "F63: x", playerNote: "n" }), /F63 says no Skill/);
-  bad(ch6Part("x10", { category: "mod", location: "torso", modSlots: 1 }), /takes no slot/);
+  bad(ch6Part("x10", { modSlots: 1 }), /key modSlots/);
 });
 
 test("CH6: every part's grants and attack survive the resolver, and the catalog is in the browser's groups", () => {
@@ -19024,7 +19013,7 @@ const en1 = {
 test("EN1 1: a new character and a file from before have no encounter", () => {
   assert.equal(Engine.newCharacter().trackers.encounter, null);
   assert.equal(Engine.migrate({}).trackers.encounter, null);
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.47");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.48");
 });
 
 test("EN1 2: Start opens Round 1 on a locked sheet and refuses an unlocked one", () => {
@@ -19184,4 +19173,211 @@ test("EN2 1: encounterState names Order of Engagement's roll", () => {
 
 test("EN2 2: one skill row carries initiative", () => {
   assert.equal(D.skills.filter(s => s.initiative === true).length, 1);
+});
+
+// ── CH7: chrome raises TOL and WILL, Frames have no slots, one of each part to a place ──
+const ch7 = {
+  // Every Basic Stat 8, a Professional with a Class I NCI: TOL 7, WILL 7.
+  make(cls = "class-i") {
+    const ch = ch2a.pro(); for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+    ch.cyberware = []; ch2a.nci(ch, cls); ch.trackers.credits.current = 500000; return ch;
+  },
+  lace(ch, plus = 4, over = {}) {
+    const r = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Power Lace", location: "torso", energy: 1, grants: [{ type: "stat", stat: "BOD", plus }], ...over }));
+    ch.cyberware.find(x => x.rid === r.rid).integrating = 0; return r.rid;
+  },
+  buy: (ch, id, choices = {}) => ch2a.ok(Engine.installCatalog(ch, id, choices)),
+  arm: (ch, side = "left") => ch7.buy(ch, "arm-hand-replacement", { side, sanCost: 1 }),
+  refused(r, why) { assert.equal(r.ok, false, "installed"); if (why) assert.equal(r.why, why); },
+  sum: ch => { const d = Engine.derived(ch); return [d.TOL, d.WILL]; },
+};
+
+test("CH7 1: a passive part's stat bonus raises TOL and WILL by its synergy bonus", () => {
+  const ch = ch7.make();
+  const [tol, will] = ch7.sum(ch);
+  same([tol, will], [7, 7]);
+  const san = Engine.derived(ch).SAN;
+  const mf = ch7.buy(ch, "muscle-fiber-reinforcement", {});
+  same(ch7.sum(ch), [10, 10]);
+  assert.equal(Engine.statMod(11) - Engine.statMod(8), 3);
+  assert.equal(Engine.derived(ch).SAN, san - 3, "SAN pays the part's cost and still reads the stored EMP");
+  assert.equal(Engine.removeCyberware(ch, mf.rid).ok, true);
+  same(ch7.sum(ch), [7, 7]);
+});
+
+test("CH7 2: a powered part raises TOL only while it's on, and Exhaustion stays", () => {
+  const ch = ch7.make();
+  const rid = ch7.lace(ch);
+  assert.equal(Engine.gainExhaustion(ch, 3).ok, true);
+  const read = () => { const t = Engine.tolLeft(ch); return [t.left, t.max]; };
+  same(read(), [4, 7]);
+  ch3.on(ch, rid); same(read(), [7, 10]);
+  same(ch.trackers.panel["tol-spent"], { value: 3 });
+  ch2a.ok(Engine.chromeSwitch(ch, rid, false));
+  same(read(), [4, 7]);
+  same(ch.trackers.panel["tol-spent"], { value: 3 });
+});
+
+test("CH7 3: there is no cap", () => {
+  const ch = ch7.make();
+  ch7.buy(ch, "muscle-fiber-reinforcement", {});
+  ch7.lace(ch, 10, { energy: 0 });
+  assert.equal(Engine.statTable(ch).BOD.value, 21);
+  const want = 7 + Engine.statMod(21) - Engine.statMod(8);
+  assert.ok(want > 11, "past the +4 the old question carried");
+  same(ch7.sum(ch), [want, want]);
+});
+
+test("CH7 4: starting spells, requirements and Focus caps don't move", () => {
+  const ch = ch2a.arc(); for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  ch.archetypeChoices.rolls = { startingSpells: 2 };
+  const before = Engine.startingSpells(ch), focus = JSON.stringify(Engine.baseStatTable(ch));
+  assert.equal(before.base, 7);
+  ch.cyberware = [{ rid: "CY-AAAAAAAA", id: "muscle-fiber-reinforcement" }];
+  const after = Engine.startingSpells(ch);
+  same([after.base, after.count], [before.base, before.count]);
+  assert.equal(JSON.stringify(Engine.baseStatTable(ch)), focus);
+  withFixture(() => {
+    const c = subject({ base: 4 });
+    c.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "implant", name: "Lace", location: "torso", grants: [{ type: "stat", stat: "REF", plus: 3 }] }];
+    c.advantages = [{ id: "__fixture-a", rank: 1, notes: "" }];
+    assert.equal(Engine.requirementState(c, "advantage", "__fixture-a").ok, false);
+  });
+});
+
+test("CH7 5: a form still raises neither", () => {
+  const ch = werewolf("trueborn", { base: 8 });
+  const before = ch7.sum(ch), bod = Engine.statTable(ch).BOD.value;
+  assert.equal(Engine.setToggle(ch, "form", "Werewolf").ok, true);
+  assert.ok(Engine.statTable(ch).BOD.value > bod);
+  same(ch7.sum(ch), before);
+});
+
+test("CH7 6: a Frame takes any number of Mods that fit", () => {
+  const ch = ch7.make();
+  const hr = ch7.buy(ch, "hand-replacement", { side: "left", sanCost: 1 });
+  for (const id of ["punch-spike", "talons", "knuckle-studs", "omni-joint"]) ch7.buy(ch, id, { frame: hr.rid });
+  const row = Engine.cyberware(ch).byLocation.flatMap(g => g.rows).find(r => r.rid === hr.rid);
+  assert.equal(row.mods.length, 4);
+  assert.ok(Engine.catalogFits(ch, "triclaws").frames.some(f => f.rid === hr.rid));
+  const custom = ch2a.ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "right" }));
+  for (let i = 0; i < 6; i++) ch2a.ok(Engine.installCyberware(ch, { category: "mod", name: `Widget ${i}`, frame: custom.rid }));
+});
+
+test("CH7 7: an old row's modSlots is dropped on load, and nothing else moves", () => {
+  const file = Engine.newCharacter();
+  file.cyberware = [
+    { rid: "CY-AAAAAAAA", custom: true, category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 4 },
+    { rid: "CY-BBBBBBBB", custom: true, category: "mod", name: "Gun", frame: "CY-AAAAAAAA", modSlots: 2 },
+    { rid: "CY-CCCCCCCC", id: "cyber-oculus", sanCost: 2, modSlots: 2 },
+  ];
+  const m = Engine.migrate(ch6.clone(file));
+  for (const r of m.cyberware) assert.ok(!("modSlots" in r), r.rid);
+  same(Object.keys(m.cyberware[1]), Object.keys(Engine.migrate(ch6.clone(m)).cyberware[1]));
+  assert.equal(m.cyberware[1].frame, "CY-AAAAAAAA");
+  same(Engine.migrate(ch6.clone(m)).cyberware, m.cyberware);
+});
+
+test("CH7 8: no cyberware data names a slot", () => {
+  const walk = (o, path) => {
+    if (typeof o === "string") return assert.doesNotMatch(o, /mod slot/i, path);
+    if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) {
+      assert.ok(k !== "modSlots" && k !== "givesSlots", `${path}.${k}`);
+      walk(v, `${path}.${k}`);
+    }
+  };
+  walk(D.cyberware, "cyberware"); walk(D.cyberwareRules, "cyberwareRules");
+});
+
+test("CH7 11: one of each part to a place", () => {
+  const ch = ch7.make();
+  const l = ch7.arm(ch, "left"), rHand = ch7.buy(ch, "hand-replacement", { side: "right", sanCost: 1 }), lHand = ch7.buy(ch, "hand-replacement", { side: "left", sanCost: 1 });
+  ch7.buy(ch, "punch-spike", { frame: l.rid });
+  ch7.refused(Engine.installCatalog(ch, "punch-spike", { frame: l.rid }), "There's already one in your left arm.");
+  ch7.refused(Engine.installCatalog(ch, "punch-spike", { frame: lHand.rid }), "There's already one in your left arm.");
+  same(Engine.catalogFits(ch, "punch-spike").frames.map(f => f.rid), [rHand.rid]);
+  ch7.buy(ch, "punch-spike", { frame: rHand.rid });
+  ch7.refused(Engine.installCatalog(ch, "punch-spike", { frame: rHand.rid }), "Every Frame it fits already has one.");
+  ch7.buy(ch, "talons", { frame: l.rid });
+
+  ch7.buy(ch, "muscle-fiber-reinforcement", {});
+  ch7.refused(Engine.installCatalog(ch, "muscle-fiber-reinforcement", {}), "You already have one. A body takes one.");
+  for (let i = 0; i < 3; i++) ch7.buy(ch, "flexsteel-skin", {});
+  ch7.refused(Engine.installCatalog(ch, "flexsteel-skin", {}), "You can install 3 of these.");
+
+  ch7.buy(ch, "tremor-sensors", { side: "left" });
+  ch7.refused(Engine.installCatalog(ch, "tremor-sensors", { side: "left" }), "There's already one in your left leg.");
+  same(Engine.catalogFits(ch, "tremor-sensors").sides, ["right"]);
+  ch7.buy(ch, "tremor-sensors", { side: "right" });
+  ch7.refused(Engine.installCatalog(ch, "tremor-sensors", { side: "right" }), "You already have one on each side.");
+
+  // An arm and the hand on its side are one place, and so are a leg and its foot.
+  const c2 = ch7.make();
+  ch7.arm(c2, "left");
+  ch7.refused(Engine.installCatalog(c2, "arm-hand-replacement", { side: "left", sanCost: 1 }), "There's already one in your left arm.");
+  ch7.buy(c2, "hand-replacement", { side: "left", sanCost: 1 });   // a different part shares the place freely
+  // A custom part isn't counted.
+  for (let i = 0; i < 2; i++) ch2a.ok(Engine.installCyberware(c2, { category: "implant", name: "Punch Spike", location: "hand", side: "left" }));
+});
+
+test("CH7 12: moving a Frame can't bring two copies together", () => {
+  const ch = ch7.make();
+  const left = ch7.arm(ch, "left"), right = ch7.buy(ch, "hand-replacement", { side: "right", sanCost: 1 });
+  ch7.buy(ch, "punch-spike", { frame: left.rid }); ch7.buy(ch, "punch-spike", { frame: right.rid });
+  ch7.refused(Engine.editCyberware(ch, right.rid, { side: "left" }), "Punch Spike is already in your left arm. Take one out first.");
+  assert.equal(Engine.cyberware(ch).rows.find(r => r.rid === right.rid).side, "right", "nothing was written");
+  ch2a.ok(Engine.editCyberware(ch, right.rid, { notes: "still works" }));
+
+  const c = ch7.make();
+  const a = ch2a.ok(Engine.installCyberware(c, { category: "frame", name: "Arm", location: "arm", side: "left" }));
+  const h = ch2a.ok(Engine.installCyberware(c, { category: "frame", name: "Hand", location: "hand", side: "right" }));
+  ch7.buy(c, "punch-spike", { frame: a.rid }); ch7.buy(c, "punch-spike", { frame: h.rid });
+  ch7.refused(Engine.editCyberware(c, h.rid, { side: "left" }), "Punch Spike is already in your left arm. Take one out first.");
+  ch2a.ok(Engine.editCyberware(c, h.rid, { name: "Grip", location: "hand", side: "right" }));
+
+  // A loaded row that is already over keeps: a note still edits.
+  const o = ch7.make();
+  const hr = ch7.arm(o, "left"), sp = ch7.buy(o, "punch-spike", { frame: hr.rid });
+  o.cyberware.push({ ...ch6.clone(o.cyberware.find(r => r.rid === sp.rid)), rid: "CY-ZZZZZZZZ" });
+  o.cyberware.push({ ...ch6.clone(o.cyberware.find(r => r.rid === hr.rid)), rid: "CY-YYYYYYYY" });
+  assert.equal(Engine.migrate(ch6.clone(o)).cyberware.length, o.cyberware.length, "migrate never drops a copy");
+  ch2a.ok(Engine.editCyberware(o, sp.rid, { notes: "n" }));
+  ch2a.ok(Engine.editCyberware(o, "CY-YYYYYYYY", { notes: "n" }));
+  // A Frame that already holds two still moves to a place with none: nothing there clashes.
+  const two = ch7.make(), fr = ch7.arm(two, "left"), one = ch7.buy(two, "punch-spike", { frame: fr.rid });
+  two.cyberware.push({ ...ch6.clone(two.cyberware.find(r => r.rid === one.rid)), rid: "CY-ZZZZZZZZ" });
+  ch2a.ok(Engine.editCyberware(two, fr.rid, { side: "right" }));
+  // So does a note on a second copy of a part that has no side.
+  const mf = ch7.buy(two, "muscle-fiber-reinforcement", {});
+  two.cyberware.push({ ...ch6.clone(two.cyberware.find(r => r.rid === mf.rid)), rid: "CY-XXXXXXXX" });
+  ch2a.ok(Engine.editCyberware(two, mf.rid, { notes: "n" }));
+});
+
+test("CH7: derivedStats is total", () => {
+  const junk = [null, undefined, {}, [], "x", 3, { stats: null }, { cyberware: "x" }, Engine.migrate({}),
+    Engine.migrate({ cyberware: [null, 3, { custom: true, category: "implant", name: "x", location: "torso", grants: [{ type: "stat", stat: "NOPE", plus: 99 }] }] })];
+  for (const j of junk) assert.doesNotThrow(() => Engine.derivedStats(j));
+  const bare = Engine.migrate({});
+  same(Engine.derivedStats(bare), Engine.baseStatTable(bare));
+});
+
+test("CH7: a DeSync ending on a Reset gives its TOL back after the bill, and resetTol says so without writing", () => {
+  const ch = ch2a.pro();
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  if (!ch.cyberware.some(r => r.category === "nci")) ch2a.ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Bone Lace", location: "arm", side: "left", grants: [{ type: "stat", stat: "BOD", plus: 4 }] }));
+  const core = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Core", location: "torso", energy: 4 }));
+  for (const r of ch.cyberware) r.integrating = 0;
+  ch2a.ok(Engine.gainExhaustion(ch, 5));
+  ch2a.ok(Engine.chromeSwitch(ch, core.rid, true));
+  ch2a.ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
+  ch.trackers.chrome.timers[0].rounds = 1;
+  const before = JSON.stringify(ch);
+  const said = Engine.resetTol(ch, {}, { chromeCheck: "pass" });
+  same(said, { left: 3, ended: ["Limb DeSync"], sysFail: false });
+  assert.equal(JSON.stringify(ch), before, "a preview writes nothing");
+  const done = ch2a.ok(Engine.applyReset(ch, {}, { chromeCheck: "pass" }));
+  same(done.chrome.exhaustion, { before: 2, after: 3 });
+  assert.equal(Engine.tolLeft(ch).left, 3);
+  for (const j of [null, undefined, {}, [], "x", 5]) assert.doesNotThrow(() => Engine.resetTol(j));
 });
