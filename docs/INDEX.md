@@ -115,7 +115,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `B10` | An orphaned skill id crashed the review screen | closed | Batch 1 · D62 |
 | `C1` | Sheet number inputs vs. the caret fix — forward note | **open** | if a field moves to live `oninput` |
 | `C2` | Admin can't reach archetype-specific choices | **open** | easier now: one array |
-| `C3` | `panelMax` / SFR display copy | **open** | re-read after F6 and F7 |
+| `C3` | `panelMax` / SFR display copy | closed | F6 and F7 are closed, and the "lands with the archetype rules" copy is gone from `src/` (2026-12-21) |
 
 **From the 2026-09-24 audit.** Open unless marked; the plan session that would take each is in the last column. Full text in the audit.
 
@@ -199,7 +199,6 @@ Full text in `SCHEMA.md` §5; who can clear each is in `STATE.md` §3.
 
 | Id | What | Needs |
 |---|---|---|
-| `F6` | Cyborg rewrite (NCI tiers, Set Bonuses, Kicker Dice, TOL pressure) — ships as `status: "… | Design |
 | `F12` | Minor Milestones pool sourced from REF (v3.5); WIP refers to an unwritten Advancement Sec… | Ken |
 | `F32` | Arcanist Major Milestones: bring in REF_CRB's, or wait for 0411? | Ken |
 | `F42` | Which damage Resistance answers: Thermal → Burning and Electric → Electric are mapped; no damage type is cold, so Freezing answers nothing, and no Resistance answers Elemental magic. Stubbed as written (Decision 219) | Deighton |

@@ -2743,8 +2743,6 @@ window.SHADOWS_DATA = {
       "name": "Cyborg",
       "retired": true,
       "status": "tbd",
-      "flagged": true,
-      "flagNote": "F6: Full rewrite queued (rename to Biomech; TOL replaces SAN as primary resource pressure; NCI tiers; Set Bonuses; Kicker Dice rules). Content below is WIP narrative only.",
       "primaryStats": [
         "INT",
         "COOL",

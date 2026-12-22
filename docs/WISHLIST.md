@@ -364,6 +364,9 @@ character, so make that the endpoint for **any** archetype that's removed or
 reshaped out from under its players. It shouldn't happen often, but it's
 cheap hardening against it.
 
+An unlocked Cyborg still reads "Cyborg's rules aren't finished yet" in the wizard (`appCopy.archetypeUnwritten`,
+from its `status: "tbd"`), which stopped being true when F6 closed (2026-12-21). This would replace it.
+
 *The shape Claude proposed.* A data key on the archetype, e.g.
 `"retired": { "into": "custom" }`, and not an id check in `migrate()`
 (Decision 135 bans archetype ids in code). On load, a character on a retired
