@@ -145,8 +145,8 @@ their own section with focus there (Ken, ENQ9).
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. **Built 2026-12-20** (app 0.106.0 unchanged, character schema 0.47, Decisions 359 and 360, PR (this one)). | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Built 2026-12-21** (switched off, no app, data or schema bump, Decisions 361 and 362, PR #500). Its order: [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. Its order: [`encounter-mode/EN3-timers.md`](encounter-mode/EN3-timers.md), **approved 2026-12-22** (ENQ42–ENQ48 all Default); re-pre-flighted after CH7. **Built 2026-12-21** (switched off, character schema 0.49, Decisions 366 and 367). | Rule or shape | EN2 |
-| **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. Its order: [`encounter-mode/EN4-limited-uses.md`](encounter-mode/EN4-limited-uses.md), drafted 2026-12-22, waiting for Ken (ENQ49–ENQ52). | Rule or shape | EN2 (beside EN3) |
-| **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
+| **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. Its order: [`encounter-mode/EN4-limited-uses.md`](encounter-mode/EN4-limited-uses.md), **approved 2026-12-22** (ENQ49–ENQ52 all Default). | Rule or shape | EN2 (beside EN3) |
+| **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; Nine Lives' own rule line rewritten to the free pass (ENQ50); `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
 
 **Order.** EN0 first: the uses and end effects are only as good as its list. EN1 sets the state every later session
 reads. The panel comes second so timers and uses are built into their real home, never a stand-in thrown away later.
@@ -242,11 +242,11 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ48 | EN0 missed the NanoFactory (up to 20 rounds of healing while on, then a recovery time) and Battleborn Instinct (WILL rounds) | **Default** (Ken, 2026-12-22, with EN3's order). Leave both as text, and make them a wish. Battleborn Instinct needs a Start that spends its SFR, which players would see with the switch off. The NanoFactory's 20 rounds are a budget that refills by the hour, not a countdown. |
 | ENQ30 | Uses that never reset (Divine Intervention, Nine Lives, from W128's list)? | In EN4, as a fourth reset, `ever`: the same tag and count, cleared by nothing. |
 
-**Open** (EN4's order, 2026-12-22; its §4 has them in full)
+**Answered with EN4's order** (2026-12-22; its §4 has them in full)
 
 | # | Question | Default |
 |---|---|---|
-| ENQ49 | Where do session and lifetime uses show outside an encounter, where there's no panel? | A small "Limited uses" block on Main, under Conditions, only for a character who has one. |
-| ENQ50 | Nine Lives: `0540` gives a free pass on the At zero check, `0430` extra rolls. Which does the sheet play? | The free pass, as a third answer beside Passed and Failed. Choosing it spends one. |
-| ENQ51 | Can a use be put back? | Yes, "Put one back": the use only, never its SFR or rounds. |
-| ENQ52 | EN0 missed two "once per day" effects, Aether Reservoir and the Wardbreaker rod. Count them? | No. Both stay text, as a wish: the sheet doesn't know a day. |
+| ENQ49 | Where do session and lifetime uses show outside an encounter, where there's no panel? | **Default** (Ken, 2026-12-22, with EN4's order). A small "Limited uses" block on Main, under Conditions, only for a character who has one. |
+| ENQ50 | Nine Lives: `0540` gives a free pass on the At zero check, `0432` extra rolls. Which does the sheet play? | **Default** (Ken, 2026-12-22, with EN4's order). The free pass, as a third answer beside Passed and Failed. Choosing it spends one. |
+| ENQ51 | Can a use be put back? | **Default** (Ken, 2026-12-22, with EN4's order). Yes, "Put one back": the use only, never its SFR or rounds. |
+| ENQ52 | EN0 missed two "once per day" effects, Aether Reservoir and the Wardbreaker rod. Count them? | **Default** (Ken, 2026-12-22, with EN4's order). No. Both stay text, as a wish: the sheet doesn't know a day. |

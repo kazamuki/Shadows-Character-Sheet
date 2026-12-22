@@ -4,7 +4,8 @@
 the **Use** rows of [EN0's inventory](EN0-inventory.md) §1–§3. What a character can do once a fight, a scene, a session or ever
 is counted on the sheet, and comes back when it should.
 
-**Status:** drafted 2026-12-22 by Claude (Opus), EN3's reviewer. **Waiting for Ken's approval** and his answers to §4.
+**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ49–ENQ52 are all Default. Not started.
+Drafted 2026-12-22 by Claude (Opus), EN3's reviewer.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** anything that stays out of `trackers`, `encounterEnd`, `logSession`, the encounter panel, the At Zero checks and
 the SAN Breaker panel. TM2 (GM mode, PR 513) does.
@@ -26,7 +27,9 @@ scratch worktree: the 28 tags, `trackers.uses`, its gate and a reader. All throw
 **What reading found:**
 - **The book's Death Save is the sheet's At zero check.** `0540` gives Nine Lives "a free pass on this check without rolling", nine
   times. It's asked in **two** places, Take a hit (`sheet.js:1610`) and the Reset panel (`1781`), which already say "Nine Lives can
-  pass this check for you without a roll" and count nothing. `0430` words it differently (nine extra rolls). ENQ50.
+  pass this check for you without a roll" and count nothing. `0432` words it differently (nine extra rolls), and so does the
+  Advantage's own rule line in the data ("when one fails, roll again from the pool"). Deighton's note leans to the pass: "spend one
+  of the lives to automatically succeed a Death Save" (`reference/rulings-2026-10-16.md`). ENQ50.
 - **True Faith and Between Forms already have a Start** in the panel (EN3) with no use counted. A second button beside it
   would let a player start one without spending it. One button does both.
 - **Outside an encounter there is no panel**, so a session's or a lifetime's use would have nowhere to be pressed. ENQ49.
@@ -94,7 +97,7 @@ N+1. **Using a limited effect does what the data says it does: pays its SFR, sta
        third answer to an At zero check, and Unfazed to a SAN Breaker Check. What else an effect does stays its words.
      - **Why:** two buttons for one effect would let one be pressed without the other; `0540` gives the free pass at that check.
      - **Rejected:** applying the +4s, kickers and re-rolls (the player rolls, 11, and each fits one roll); Nine Lives as extra
-       rolls (`0430`'s wording; the sheet already follows `0540`).
+       rolls (`0432`'s wording; the sheet's check follows `0540`, and Deighton's note leans the same way).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
      - **Built:** …
@@ -104,10 +107,12 @@ Mark 367 `→ **Superseded in part by**` in SCHEMA §4 and INDEX §3.
 
 ## 4. Questions for Ken
 
+All four answered by Ken, 2026-12-22: **Default**.
+
 | # | Question | Default |
 |---|---|---|
 | **ENQ49** | Session and lifetime uses matter outside a fight (Spirit Guide, Vanish, Nine Lives), where there's no panel. Where do they show? | **A small "Limited uses" block on Main, under Conditions**, only for a character who has one, with only those uses. The panel shows all of them. |
-| **ENQ50** | Nine Lives: `0540` says a free pass on the At zero check, nine times. `0430` says up to nine extra rolls. Which does the sheet play? | **The free pass**, which the sheet already words that way. "Nine Lives" becomes a third answer beside Passed and Failed, and choosing it spends one. The two chapters' wording goes on the book's fix list. |
+| **ENQ50** | Nine Lives: `0540` says a free pass on the At zero check, nine times. `0432` says up to nine extra rolls. Which does the sheet play? | **The free pass**, which the check already words that way. The Advantage's own rule line says extra rolls; EN5 corrects it before launch, since players see it now. "Nine Lives" becomes a third answer beside Passed and Failed, and choosing it spends one. The two chapters' wording goes on the book's fix list. |
 | **ENQ51** | Can a use be put back? | **Yes: a small "Put one back"** once one is spent, as LUCK has +1. Undo covers a slip; this covers "the GM says that one didn't count" three presses later. It gives back the use only, never the SFR or the rounds. |
 | **ENQ52** | EN0 missed two "once per day" effects: Aether Reservoir (an Aberration that recovers 2 TOL) and the Wardbreaker rod. Count them? | **No: leave both as text, and make them a wish.** The sheet doesn't know a day, and a session isn't one. |
 
@@ -183,6 +188,7 @@ the architecture guard on ids in code, `EN3: nothing else moves for chrome's tim
   Surge used?" from `trackers.uses` before End clears it, so clearing is the last thing End does to uses.
 - **The wrap-up** (EN5). It reads the entries' recorded changes, so nothing is stored for it here.
 - Applying a use's bonus to a roll; Favors (a rank change); LUCK (built); anything per day (ENQ52); a scene with no encounter (W208).
+- **Nine Lives' own rule line** ("when one fails, roll again from the pool"). A player sees it with the switch off, so EN5 rewrites it (ENQ50).
 - GM mode showing a player's uses (W204). Vocab rows and turning the switch on (EN5).
 - Whether a Werewolf power needs Werewolf Form to be used. Its card says so; the sheet doesn't check.
 
@@ -382,7 +388,7 @@ Also expected, from the screen: the schema version literals (`grep -n '"0\.49"' 
 - The `close-the-session` skill's items for this tier. `changelog-pending.md`, *EN4: limited uses*: "What you can do once a fight, a scene or a session is counted,
   and comes back when it should." / "Using a power pays its SFR and starts its rounds in one press." / "Nine Lives and Unfazed are there when the check is."
 - The plan: EN4's row built; §3's `limit` shape corrected to §8's; ENQ49–ENQ52 with Ken's answers. ENQ52's wish, the next free `W`. ENQ50's line in
-  `crb-catch-up.md` (`0430` against `0540`). STATE §3's row. The log and the shipped board.
+  `crb-catch-up.md` (`0432` against `0540`). STATE §3's row. The log and the shipped board.
 - **PR title:** `EN4: limited uses, switched off (Decisions N, N+1)`. The body says what each preview width showed, lists the voice pass's strings, and has
   **Where the order didn't fit** (empty is a fine answer).
 
