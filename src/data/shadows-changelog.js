@@ -2,15 +2,17 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.106.0",
+    "version": "0.107.1",
     "date": null,
     "intro": [],
     "items": [
+      "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.",
+      "**Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb.",
       "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does. Add from the Body Shop on Loadout asks which Frame, which side and what you rolled for SAN, and a purchase takes its price, adds the part and costs the Sanity in one Undo. A part's numbers come from the catalog, so a correction reaches your character.",
       "**Chrome weapons show on Main.** Claws and fists join your natural attacks, and arm cannons follow them with range, rate of fire and what a shot costs in Energy. Use them on the Chrome panel.",
       "**Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on.",
       "**Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words.",
-      "**Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods in their slots. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.",
+      "**Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.",
       "TOL reads one way everywhere: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back, on Main's TOL card (or its Chrome card, if you run chrome) and on Trackers. If you have Slow Tide, a point takes two hours, and the button says so.",
       "**When chrome fails.** Past zero TOL, Turn Reset names the BOD check. Fail it and your NCI's Aux takes over, until a fail on Aux crashes you into a System Failure. Its check names your target, you pick what the table gave you, and the sheet puts DeSynced, Standby and the rest on and counts them down.",
       "**EM pulses.** Your Chrome card shows your EMS. Hit by an EM pulse spends it, and with none left it's a System Failure check. Without an NCI, a pulse fries unused single-use parts.",
@@ -22,7 +24,8 @@ window.SHADOWS_CHANGELOG = [
       "**Look after your chrome.** Loadout's Maintenance shows the Cybernetics check's Difficulty and what changes it. Pass or fail, it clears Rejection, brings Fried parts back and takes a session off Integration.",
       "**Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.",
       "**Cyber Psion** skips both: its chrome needs no Maintenance.",
-      "**Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card shows the band in one piece again, and its popover links the word and explains Minor Insanity."
+      "**Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card shows the band in one piece again, and its popover links the word and explains Minor Insanity.",
+      "**Fixed:** an unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now."
     ]
   },
   {

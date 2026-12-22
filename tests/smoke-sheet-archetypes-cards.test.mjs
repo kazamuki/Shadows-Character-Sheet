@@ -405,8 +405,8 @@ test("J4: a count that goes up is added to and taken off, not spent: Call of the
 test("CH2a: print gives chrome a page of its own", () => {
   const ch = lockedCharacter(); ch.identity.archetype = "professional";
   assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok, true);
-  const fr = Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 2, sanCost: 3 });
-  assert.equal(Engine.installCyberware(ch, { category: "mod", name: "Blade housing", frame: fr.rid, modSlots: 1 }).ok, true);
+  const fr = Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", sanCost: 3 });
+  assert.equal(Engine.installCyberware(ch, { category: "mod", name: "Blade housing", frame: fr.rid }).ok, true);
   assert.equal(Engine.installCyberware(ch, { category: "implant", name: "Pain inhibitor", location: "torso" }).ok, true);
   const app = openSheet(ch, "main");
   const pages = html => { const box = app.doc.createElement("div"); box.innerHTML = html; return [...box.querySelectorAll(".p-page")]; };

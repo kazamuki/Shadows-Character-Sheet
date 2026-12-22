@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.47");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.48");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.47");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.48");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2052,7 +2052,7 @@ test("CH2a: a hostile cyberware comes out of migrate() safe, plays as absent whe
     assert.equal(typeof r.notes, "string"); assert.ok(r.notes.length <= 2000);
     if (r.category === "nci") continue;
     assert.ok(r.name.length >= 1 && r.name.length <= 80);
-    assert.ok(num(r.energy, 0, 99) && num(r.modSlots, 0, 9) && num(r.sanCost, 0, 20), JSON.stringify(r));
+    assert.ok(num(r.energy, 0, 99) && !("modSlots" in r) && num(r.sanCost, 0, 20), JSON.stringify(r));
     assert.ok(r.draws === "sustained" || r.draws === "use");
     assert.ok(r.side === null || r.side === "left" || r.side === "right");
     if (r.shop) assert.ok(r.shop.name.length <= 80 && num(r.shop.discount, 0, 100) && typeof r.shop.chopshop === "boolean");
@@ -2061,7 +2061,7 @@ test("CH2a: a hostile cyberware comes out of migrate() safe, plays as absent whe
   assert.equal(by("orphan").frame, null, "a Mod naming no Frame is kept, not in a Frame");
   assert.equal(by("dup").frame, "CY-AAAAAAAA", "a Mod keeps a Frame that's there");
   assert.equal(by("dup").integrating, 0, "a Mod takes no Integration");
-  assert.equal(by("dup").modSlots, 1, "a Mod needs at least one slot");
+  assert.ok(!("modSlots" in by("dup")), "a slot count in a file is dropped");
   assert.equal(m.cyberware.filter(r => r.category === "nci").length, 3, "three NCIs are kept; readers use the first");
   assert.equal(m.cyberware.some(r => r.name === "unknown"), false, "an unknown category is dropped");
   assert.equal(Engine.cyberware(m).extraNci.length, 2);
@@ -2294,7 +2294,7 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.47");
+  assert.equal(a.meta.schemaVersion, "0.48");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
