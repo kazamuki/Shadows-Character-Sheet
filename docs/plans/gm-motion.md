@@ -88,8 +88,8 @@ Timings are the lab's, which Ken has tried. They are where the build starts, not
 | A row is hit | HP counts down, the amount floats up, its health segments empty one by one, the chip flashes magenta | count .3s; float .9s; segments .18s each, 60ms apart; chip .7s |
 | A row is healed | The same, in green, filling | chip .35s |
 | Pain goes up | The Pain line flashes | .8s |
-| A Condition lands | Its tag prints in, and a mark pops on the chip | .28s, .3s |
-| A Condition goes | Its tag fades | .2s |
+| A Condition lands | Its tag prints in, and a mark pops on the chip and stays while they have one (TMQ12) | .28s, .3s |
+| A Condition goes | Nothing: the tag goes at once (TMQ13; a fade landed on the next tag) | — |
 | Armor is Compromised or Scrap | The word stamps | .32s |
 | The Reset opens | Its lines print in, in order | 90ms apart |
 | A round starts | The round stamps, as today, and the chips brighten in order | 45ms apart |
@@ -115,7 +115,7 @@ review apart from the bar's change on phones.
 | # | Session | What it builds | Depends on |
 |---|---|---|---|
 | **TM1** | [**The strip**](gm-motion/TM1-the-strip.md) (order approved 2026-12-21; **built 2026-12-22**, Decision 368, app 0.108.0) | The turn strip for one-at-a-time fights: chips, the marker, folding, tap to jump, the slide. The bar's one line on a phone and End's new place. The strip at the Reset and in a planned, wrapping-up or ended fight (TMQ3) | — |
-| **TM2** | [**Hits you can see**](gm-motion/TM2-hits-you-can-see.md) (order drafted 2026-12-22, not approved) | HP, segments, Pain, Conditions and armor on the row, for Hit, Hurt, Heal, Death Marks and the Reset's own damage; the chip's flash and the slide to a hit | TM1 |
+| **TM2** | [**Hits you can see**](gm-motion/TM2-hits-you-can-see.md) (order approved 2026-12-22) | HP, segments, Pain, Conditions and armor on the row, for Hit, Hurt, Heal, Death Marks and the Reset's own damage; the chip's flash and the slide to a hit | TM1 |
 | **TM3** | **Waves** | The side cards, the opening side, a hit on a closed side, a change of mode mid-fight | TM1, TM2 |
 | **TM4** | **Endings, and the rest of the table** | The Reset printing in, the new round, the fight's end, and §3's smaller beats | TM1 |
 
@@ -148,7 +148,8 @@ the full verify.
 - `tableBeatsFrom` compares the table before and after, and already lends the "before" the seats' copies, so a claimed
   seat's hit can be read the same way. A row with no Health total has no bar to empty and shows only its count.
 - The Reset applies many rows' damage at once: which play, and how it stays short.
-- The hit row may be off the screen while the strip isn't. The strip carries it, and the page doesn't scroll.
+- The hit row may be off the screen while the strip isn't. The strip carries it. The page moves only after the
+  GM's own Hit, Hurt or Heal, and only as far as that row's HP needs (TMQ11).
 
 **TM3**
 - A side's order and rolls stay the engine's (`_encOrder`, Decision 261). Within a side the GM taps, so the strip must

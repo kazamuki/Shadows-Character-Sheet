@@ -7,7 +7,8 @@ Default).
 **Built on:** Decisions 191, 192, 257 (what a hit does to a row), 269 (the row), 316 (`playBeats`, `calm`, `beatRun`),
 318 (`tableBeatsFrom`, `playTableBeats`), 336 (*Hurt* is the word), 368 (the strip).
 
-**Status:** drafted 2026-12-22 by Claude (Opus), **not approved**. TMQ11–TMQ13 (§4) are open.
+**Status:** drafted 2026-12-22 by Claude (Opus). **Approved by Ken 2026-12-22** ("Approve and build"), with
+TMQ11–TMQ13 (§4) answered at their defaults.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM2 build** (Sonnet), then a
 fresh **TM2 review** (Opus).
@@ -86,9 +87,12 @@ N. **A hit, a heal or a new Condition plays once on the row and on the person's 
      - **Built:** app 0.109.0, PR (this one), log entry 2026-12-NN.
 ```
 
-Change the text if TMQ11–TMQ13 are answered another way. Search §4's Touches again before pasting.
+TMQ11–TMQ13 were answered as drafted, so the text stands. Search §4's Touches again before pasting.
 
 ## 4. Questions for Ken
+
+**Answered 2026-12-22, each at its default:** TMQ11 "Yes, just enough", TMQ12 "Stay while they have one", TMQ13 "Leave it
+out".
 
 | # | Question | Default |
 |---|---|---|
