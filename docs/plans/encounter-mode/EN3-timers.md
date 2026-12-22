@@ -5,29 +5,27 @@ counted twice*), ENQ27, and the timer rows of [EN0's inventory](EN0-inventory.md
 rounds counts down in one place, on the Turn Reset the sheet already has.
 
 **Status:** **approved 2026-12-22** by Ken ("Accept and approve"), in the conductor session. ENQ42–ENQ48 are all Default.
-Not started: it waits on CH7, then a re-pre-flight. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
+Not started. Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
 **Branch:** the builder's own, cut from `main`.
-**Runs beside:** nothing until CH7 merges. After that, EN4 can run beside it only if EN4 stays out of `trackers.timers`,
+**Runs beside:** EN4, only if it stays out of `trackers.timers`,
 `applyReset`, `encounterEnd` and the panel's Conditions section.
 **Tier:** Rule or shape, switched off (`FEATURES.encounter`), with a character schema bump.
 
-**Waits on CH7.** It's built after [CH7](../cybernetics/CH7-tol-from-chrome-no-slots.md) merges, and is re-pre-flighted
-against `main` then (`WORK-ORDERS.md`, *An order that waited*). CH7's code didn't exist when this was written, so every
-probe below is of `main` without it. **Re-check:**
-1. **TOL moves with a System Failure timer** (new with CH7; probed on a prototype, below). Ken, 2026-12-22: the fix
-   lives in "CH7's build", not here. Check that it landed and that the countdown's new place keeps it.
-2. The order inside `applyReset`: chrome's bill, then `chromeClear`, then the countdown. CH7 must not have moved it.
-3. `chromeOffline`, `cyberwareLocations`, `chromeGrants`, `chromeLift`: CH7 edits beside them and adds `cySpot` and
-   `partOf`. DeSync still reads the arm and the hand as two places.
-4. The character schema: CH7 takes the next number for `cyberware[].modSlots`, and this takes the one after. The two
-   `migrate()` steps are independent.
-5. Every line number, the expected breaks (§13; CH7 edits the CH2a, CH3 and CH6 tests), the versions, the next free
-   decisions and the next free `ENQ`.
-6. CH7's close-out archives the cybernetics plan, so its links here move to `plans/archive/`.
+**After [CH7](../archive/cybernetics/CH7-tol-from-chrome-no-slots.md)** (`03b4144`, Decisions 363–365), re-checked by running it:
+1. **TOL on a Reset that ends a DeSync is fixed there** (Ken: "CH7's build"). `applyReset` reads `exhaustion.after` last, and the
+   Reset panel's TOL line comes from `Engine.resetTol`, a dry run on a copy. EN3 keeps both, and one word in it needs care:
+   `resetTol().ended` is what the line credits ("then 3 as Limb DeSync ends"), so it stays **System Failure rows only**.
+   Fed every timer, it would say TOL came back "as Stunned ends".
+2. The order inside `applyReset` hasn't moved: the bill, `chromeClear`, the countdown, the check's outcome, `exhaustion.after`,
+   the round.
+3. `chromeOffline`, `cyberwareLocations` and `chromeGrants` are unchanged, and DeSync still reads an arm and its hand as two
+   places (`cySpot`'s one-place rule is for installing). **New: `derived()` now reaches the timer list** (`derivedStats` →
+   `chromeLift` → `cyberware` → `chromeOffline`). §5 says what that forbids.
+4. The next character schema after 0.48, the next decisions after 365, the next `ENQ` after 48, on the day of the build.
 
-**Pre-flight:** against `f6d2c91` (EN2's merge; `f7da04d`, on top of it, is CH7's order and changes docs only). Engine
-probes were run from scratch scripts on `main`, on a prototype of the list's move (20 lines of `engine.js`), on a copy of
-the data with the timer tags in, and on a one-line prototype of CH7's TOL rule. All were thrown away.
+**Pre-flight:** against `a2e936e` (first drafted against `f6d2c91`). Engine probes were run from scratch scripts on `main`, on a
+prototype of the list's move (about 20 lines of `engine.js`, two of `sheet.js`), and on a copy of the data with the timer tags in.
+All were thrown away.
 
 | Probe | On `main` |
 |---|---|
@@ -38,14 +36,17 @@ the data with the timer tags in, and on a one-line prototype of CH7's TOL rule. 
 | Blood of Valhalla stopped, then started again | Starts at once (the book: not until its crash is over) |
 | Nanomed Kit, BOD 8, 20 damage | Proposes 8 HP and heals all 8 on the press (20 → 12); a second dose proposes 4 |
 | **Prototype:** a file saved by `main` with a timer, moved, then its two newest entries undone | The Conditions go back and **the timer doesn't**: the old entries' patches name `trackers.chrome.timers`, which is gone. §8 rewrites those paths |
-| **CH7's rule:** every stat 8, Class II NCI, a passive +4 BOD Mod in the left arm, a 4-Energy part on, 5 Exhaustion | TOL 5/10. The arm DeSyncs: **2/7**, so the next Reset asks a BOD check (TH 2) that wasn't due before. On the Reset that ends the timer the panel says "TOL 0 → −4" and **the character lands on −1**, because the arm's BOD comes back after the bill |
+| Every stat 8, Class II NCI, a passive +4 BOD Mod in the left arm, a 4-Energy part on, 5 Exhaustion; the arm DeSyncs; two Resets | TOL 5/10, then **2/7** with the arm offline, so a BOD check (TH 2) that wasn't due before. First Reset: 2 Exhaustion, 0/7. Second, which ends the DeSync: 4 more, "0 → −4", and `resetTol`, `exhaustion.after` and the character all say **−1** (−1/10) |
+| The same body with 5 Exhaustion on the ending Reset itself | "2 → 0", then 3; lands 3/10 |
+| **HP on that Reset isn't fixed:** the same arm, 20 damage, Bleeding, the second Reset | The panel says "HP left: 19 → 18". The character lands on **48**, because the arm's Health Levels come back after the ticks (40 HP → 70). See §13 |
+| **Prototype:** the list's reader asking `cyberware(ch)` whether a part is held | `derived()` calls it 1,359 deep and swallows the overflow: right numbers, 430 ms in place of 1 ms. Asking `grantSources` or `runningPowers` didn't loop |
 
 **What reading found:**
 - **Hush can't be a countdown.** EN0 called it a timer, but the book has the GM roll its length and keep it from the
   player (`0460`, *Anodyne "Hush"*). ENQ46.
 - **EN0 missed two effects with a length:** the NanoFactory (5 HP a round while on, up to 20 rounds) and Battleborn Instinct
   (WILL rounds). ENQ48.
-- **The nanomed panel's heading can't take focus** (`<h3>` with no `tabindex`, `sheet.js:1784`), and its Apply returns
+- **The nanomed panel's heading can't take focus** (`<h3>` with no `tabindex`, `sheet.js:1797`), and its Apply returns
   focus nowhere. Neither matters on Trackers today; both do once it opens in the panel.
 - **`rules.test.mjs`'s R16 reads Icebound Resilience's `grants[0]`.** The timer tag goes last in its list, never first.
 - **GM mode's row Conditions already have `rounds`** (`_rowConditions`, Decision 182): a Condition at 1 ends on Reset and its
@@ -62,6 +63,10 @@ the data with the timer tags in, and on a one-line prototype of CH7's TOL rule. 
   supernatural SFR).
 - "Nothing reaches the popover" was false: Undo of End brings an encounter back under an open popover. **Undo is a door.**
   §5 lists the states it can restore.
+
+*From CH7's review:* the panel stated a number worked out before a later step of the same press moved it. Every figure a Reset
+line states is checked against the character after Apply. And a fixture built to move a stat must cross a step: the synergy curve
+is flat from BOD 11 to 15.
 
 *The build's:*
 - End's form opened out of sight under the head, and a focus fallback was removed.
@@ -165,24 +170,29 @@ Found with `grep -n "chromeExtrasOf\|\.timers\|timersEnded\|chrome\.ended"`, `gr
 | What | Today (where, `engine.js` unless named) | After |
 |---|---|---|
 | `newCharacter()` | `chrome.timers: []` (`143`) | `trackers.timers: []`; `chrome` has six keys |
-| `chromeExtras` | Gates and returns `timers` (`5719`) | Neither. `chromeSet`, `chromeWrite`, `chromeClear`, `encounterEnd` and `logSession` spread it, so they stop carrying timers with no edit of their own |
-| `chromeTimer` | The gate for one row (`5695`) | The System Failure branch of `timersOf`'s, unchanged in what it accepts (rounds 1–10) |
-| `resolveReset` | `chrome.timers`, and `due` when there are any (`3595`, `3599`) | `timers` at the top level, every kind; `due` reads it, so `encounterState().resetDue` follows |
-| `applyReset` | `chrome.ended` (`3638`, `3647`) | `timersEnded` at the top level |
-| `logSession` | Ends them and names them (`4412`) | `endTimers`, after End's own; the names of both, read before anything ends |
-| `encounterEnd` | Keeps them (`7093`) | §8's `keep.timers` |
-| `chromeOffline`, `chromeTimerLines`, `chromeDeSynced`, `systemFailure`, `clearTimer`, `chromeCountDown` | Read or write `chrome.timers` (`6284`, `6333`, `6439`, `6658`, `6686`, `6676`) | Read `timersOf(ch)`, System Failure rows only. **`clearTimer`'s index is the shared list's**, and `chromeTimerLines` hands out that index |
-| `migrate()` | `chromeMigrate` (`8290`) | §8's move, before it |
-| `undoLastAction` | Gates `encounter` (`8000`) | Gates `timers` too |
-| `sheet.js` | `r.chrome.timers` in the Reset panel (`1699`) and its label (`5987`); `run.timers` (`2097`, `2173`); Log session (`6283`) | The first two read `r.timers`; the rest follow |
-| `_seatStandIn` (GM mode, `13139`) | A player's copy, with the row's Conditions laid over it | Keeps System Failure rows only, so a claimed row reads as on `main`. Otherwise `resolveEncounterReset` would name a kit as healing the row (`roundHeals`, `12899`) |
+| `chromeExtras` | Gates and returns `timers` (`5746`) | Neither. `chromeSet`, `chromeWrite`, `chromeClear`, `encounterEnd` and `logSession` spread it, so they stop carrying timers with no edit of their own |
+| `chromeTimer` | The gate for one row (`5722`) | The System Failure branch of `timersOf`'s, unchanged in what it accepts (rounds 1–10) |
+| `resolveReset` | `chrome.timers`, and `due` when there are any (`3610`, `3614`) | `timers` at the top level, every kind; `due` reads it, so `encounterState().resetDue` follows |
+| `applyReset` | `chrome.ended` (`3653`, `3664`) | `timersEnded` at the top level, every kind. `chrome.ended` stays, System Failure rows only |
+| `resetTol` (CH7, `3669`) | Hands the Reset panel `chrome.ended` to credit for TOL | No edit, because `chrome.ended` keeps its meaning. A test pins it (EN3 18) |
+| `logSession` | Ends them and names them (`4440`) | `endTimers`, after End's own; the names of both, read before anything ends |
+| `encounterEnd` | Keeps them (`7156`) | §8's `keep.timers` |
+| `chromeOffline`, `chromeTimerLines`, `chromeDeSynced`, `systemFailure`, `clearTimer`, `chromeCountDown` | Read or write `chrome.timers` (`6346`, `6395`, `6502`, `6721`, `6749`, `6739`) | Read System Failure rows only. **`clearTimer`'s index is the shared list's**, and `chromeTimerLines` hands out that index |
+| `migrate()` | `chromeMigrate` (`8355`) | §8's move, before it |
+| `undoLastAction` | Gates `encounter` (`8063`) | Gates `timers` too |
+| `sheet.js` | `r.chrome.timers` in the Reset panel (`1712`) and its label (`5994`); `run.timers` (`2111`, `2186`); Log session (`6290`) | The first two read `r.timers`; the rest follow |
+| `_seatStandIn` (GM mode, `13202`) | A player's copy, with the row's Conditions laid over it | Keeps System Failure rows only, so a claimed row reads as on `main`. Otherwise `resolveEncounterReset` would name a kit as healing the row (`roundHeals`, `12964`) |
+
+**`derived()` reads this list.** Since CH7, TOL and WILL go through `chromeOffline`. So `chromeOffline` and `chromeDeSynced` read
+System Failure rows without asking about any other kind, and `timersOf` checks an installed part (the Nano Surgical Factory) in
+`cyRows(ch)`, never `cyberware(ch)`: that one calls `chromeOffline`, which is the loop in the pre-flight.
 
 **Conditions**
 
 | What | Today | After |
 |---|---|---|
-| `removeCondition` (`1624`) | Splices the entry. Every way a sheet's Condition goes calls it: the ✕, `heal`, a form's `ends` (`922`), `applyReset`'s enders, `chromeTimerCond` | Also drops that Condition's timer and clears `cond` on the System Failure row that added it. GM mode calls it on a shim with Conditions only (`12742`): no list, no work |
-| `chromeTimerCond` (`6667`) | By id and note | By id, only while `cond` is true. `removeCondition` keeps `cond` honest, so an edited note can't strand it and one arm's timer can't take another limb's |
+| `removeCondition` (`1639`) | Splices the entry. Every way a sheet's Condition goes calls it: the ✕, `heal`, a form's `ends` (`936`), `applyReset`'s enders, `chromeTimerCond` | Also drops that Condition's timer and clears `cond` on the System Failure row that added it. GM mode calls it on a shim with Conditions only (`12805`): no list, no work |
+| `chromeTimerCond` (`6730`) | By id and note | By id, only while `cond` is true. `removeCondition` keeps `cond` honest, so an edited note can't strand it and one arm's timer can't take another limb's |
 | `conditionState().active[]` | No length | `rounds`, and `counted: "failure"` when a System Failure row owns it |
 | `conditionInfoHtml`, the chip | Effect, recovery, note | Plus "Rounds left"; the chip says "3 rounds" |
 | Drawn by | Main, the popover, the panel, a GM's read-only seat | The first three. The seat (`S.screen==="table"`) and the switched-off sheet draw what `main` does |
@@ -194,18 +204,18 @@ Found with `grep -n "chromeExtrasOf\|\.timers\|timersEnded\|chrome\.ended"`, `gr
 
 | What | Today | After |
 |---|---|---|
-| `startPower` / `stopPower` (`6945`) | Write `running` | Start also writes the timer **when the caller asks** (`{ count:true }`, which the UI passes only with the switch on). Stop drops it |
+| `startPower` / `stopPower` (`7008`) | Write `running` | Start also writes the timer **when the caller asks** (`{ count:true }`, which the UI passes only with the switch on). Stop drops it |
 | Every other way a power stops (`chargeRunning`, leaving a form, End, Log session) | Writes `running` | No edit: a timer whose power isn't running reads as nothing, and the next write drops it. Start always writes a fresh one, so an old count can't come back |
 | `runningPowers` rows | No length | `rounds` or null. `sfrRunsHtml` and a power's card say "running · 2 rounds left" |
 | `startCheck` | Five refusals | A sixth: the crash |
-| `roundHeals` (`3513`) | Form and powers, `_supernaturalHeal` | Then timed heals, each from the last one's result, by `_healMath`; rows gain `hl:null` |
-| `applyReset` never writes `witheringDamage` | True (`3618`'s comment) | It trims it to the damage left, which only a timed heal can need. Fix the comment |
+| `roundHeals` (`3528`) | Form and powers, `_supernaturalHeal` | Then timed heals, each from the last one's result, by `_healMath`; rows gain `hl:null` |
+| `applyReset` never writes `witheringDamage` | True (`3633`'s comment) | It trims it to the damage left, which only a timed heal can need. Fix the comment |
 | `heal({ kind:"nanomed" })` | HP at once; refuses with nothing to heal or clear | `byRound:true` heals nothing now and starts the timer; it refuses only what it refuses today |
 
 **What Undo can bring back** (each needs the gate, and a look at focus): a timer whose Condition is back too; a timer for a
 kit or part since removed; a panel closed by End, over an open popover; an entry written before the move.
 
-**Guards that name functions or shapes:** the CH4 TOL-writer guard (`engine.test.mjs:18255`: `clearTimer`,
+**Guards that name functions or shapes:** the CH4 TOL-writer guard (`engine.test.mjs:18248`: `clearTimer`,
 `chromeCountDown`); the CH4 slice guard, which finds its text by the comment `// ── System Failure (Decision 352) ──`; the
 six/seven-key pins; CH6's part-key list (`KEYS`, gains `timer`); AE2's list of functions reading `tn`/`th` (nothing here
 should join it); the unread-key guard (every key in a `timer` tag is read).
@@ -216,7 +226,7 @@ should join it); the unread-key guard (every key in a `timer` tag is read).
 ## 6. Read first
 
 - `CLAUDE.md`: constraints 5, 7, 8, 9, 10; *Decisions*.
-- SCHEMA §4: 11, 105, 220, 266, 268, 283, 352, 359–362, and CH7's.
+- SCHEMA §4: 11, 105, 220, 266, 268, 283, 352, 359–365.
 - `engine.js`: the functions §5 names, and `modAt`, `grantSources`, `_healMath`, `_supernaturalHeal`, `_arrayDiff`, `_applyOp`.
 - `sheet.js`: `conditionsHtml`, `conditionInfoHtml`, `encounterPanelHtml`, `encendPanelHtml`, `resetPanelHtml`,
   `nanomedPanelHtml`, `sfrRunsHtml`, `newActForm`, `actInput`, `homeOf` to `focusPanelOpener`, `bindVitalControls`,
@@ -283,7 +293,7 @@ Each tag has a `text`, one short line for the row (§9).
 - **`endTimer(ch, index)`**: an effect that isn't tied to a power. Gives `healLeft`.
 - **`setConditionRounds(ch, index, rounds)`**: 1–99, or null to clear. Refuses one a System Failure row is counting.
 - **`startPower(ch, id, { count })`**, **`heal(ch, { kind:"nanomed", dose, byRound })`**: §5.
-- **`resolveReset().timers`** → `timers(ch)`'s rows with `rounds` after the Reset and `ends`. **`applyReset().timersEnded`** → names.
+- **`resolveReset().timers`** → `timers(ch)`'s rows with `rounds` after the Reset and `ends`. **`applyReset().timersEnded`** → names, every kind.
 - **`encounterEnd(ch, { keep:{ powers, chrome, timers:[key] } })`** → adds `timersEnded` (names), `timersKept` (keys), `healed`.
   A kept power keeps its count without being named. `logSession().timersEnded` covers End's and its own.
 
@@ -306,8 +316,8 @@ All new controls are drawn only with `featureOn("encounter")` on a player's own 
 - **Nanomed Kit** is a button in the panel's Actions when the character carries one. The same form as Trackers', opened in the
   panel: `tabindex="-1"` on its heading, no HP box in an encounter, and "Heals 1 HP at each Turn Reset, 8 in all."
 - **The Reset panel** says each ending in its result lines: "Stunned ends: 3 rounds are up.", "Icebound Resilience stops.",
-  "Nanomed Kit heals 1 HP: HP left 12 → 13." The TOL line's second number comes from a dry run of the whole Reset, so
-  it's where the character lands, not the bill alone (re-check 1).
+  "Nanomed Kit heals 1 HP: HP left 12 → 13."
+  The TOL line is CH7's, unchanged.
 - **End's panel** lists timers after chrome: "Stunned · 2 rounds left", **End it** ticked. A heal's row adds "Gives its last
   4 HP now."
 - **Announced:** a Reset in an encounter says "Round 4. Stunned ended." in the one message EN2 sends, never two.
@@ -374,7 +384,8 @@ A new `tests/smoke-sheet-encounter-timers.test.mjs`, at 1300px and 390px:
     reading as today (passes on `main`).
 16. `EN3 16: rounds typed on a chip, on Main, in the popover and in the panel`: the same entry from each.
 17. `EN3 17: Start, End and the kit land as the table says`: each focus row of §9, by a real press.
-18. `EN3 18: the Reset panel names what ends, once`: with an Aberration ending the same Condition.
+18. `EN3 18: the Reset panel names what ends, once`: with an Aberration ending the same Condition; and with Stunned and a DeSync
+    both ending on an overdrawn Reset, the TOL line credits Limb DeSync alone.
 19. `EN3 19: Undo over the panel puts the timer, the Condition and the gear back, and keeps focus on the sheet`.
 20. `EN3 20: a second press of Nanomed Kit keeps the dose picked`, and End's form keeps its ticks when a timer ends under it.
 21. `EN3 21: a GM's copy of a player's sheet draws no controls, and a claimed row heals as it did`.
@@ -382,24 +393,26 @@ A new `tests/smoke-sheet-encounter-timers.test.mjs`, at 1300px and 390px:
 ## 11. Tests beyond the examples
 
 - **Nothing else moves:** `resolveReset`, `applyReset`, `chromeRun` and `logSession` outputs for the CH4 characters, taken in
-  a scratch worktree on `main` first, equal after renaming `chrome.timers` → `timers` and `chrome.ended` → `timersEnded`.
+  a scratch worktree on `main` first, equal after moving `chrome.timers` to `timers` and adding `timersEnded`.
+- **No loop:** `derived()` on a character with an installed Nano Surgical Factory counting and a DeSync reads the list as often as
+  it does with the DeSync alone. A time limit would be flaky; count the calls.
 - **Totality:** every new export on `null`, `{}`, a new character and a hostile one.
 - **Buildable:** no example mixes chrome with a Vampire's or a Werewolf's SFR.
 - **Mutation-test:** the countdown run twice; `removeCondition` not dropping the timer (4); the match by note put back (5);
   `cond` left set (6); the audit rewrite skipped (2); the gate left off Undo (14); `every` ignored (10); End by index
-  instead of key (12); `count` always on (8).
+  instead of key (12); `chrome.ended` given every kind (18); `timersOf` reading `cyberware()` (no loop); `count` always on (8).
 - **`phone-check`**, since jsdom sees no layout. Two new frames at each of `encounterFloors`' sizes: the panel with a chip
   open, two effects counting and a die to roll; End's form with three timers listed. No overflow, 24px or 44px targets, 11px
   text. Everything else is diffed against `main`, which already ends "Over budget at: all."
 
 ## 12. Steps
 
-1. Re-pre-flight (the header's six items). Tell the conductor what moved.
+1. If `main` has moved past `a2e936e` in `src/` or `tests/`, re-run the header's probes and tell the conductor what moved.
 2. In a scratch worktree on `main`: the fixture of §11 and a saved character for examples 1 and 2.
 3. The move, alone: shape, gate, migration, readers, samples. Tests 1, 2, 5, 6, 14. `test:fast`, `test:sheet`.
 4. Conditions' lengths, the countdown, `endTimers`. Tests 3, 4, 11 (its Bleeding half), 12, 13. `test:fast`, `test:table`.
-5. The data tags and effects, Icebound, the crash, the heals. Tests 7–11. `test:fast`. The Reset panel's TOL line, if CH7
-   left it.
+5. The data tags and effects, Icebound, the crash, the heals. Tests 7–11. `test:fast`. `CH7 15`–`17` stay green
+   with only their fixture's path changed.
 6. The UI. Tests 15–21. `test:fast`, `test:sheet`, `test:table`.
 7. The dev preview with `?encounter=on` at 1440px, 900px and 390px, from a scrolled panel each time: a Condition counted to
    its end, a kit, True Faith, Icebound, a DeSync, End with one kept, Undo after each. Look for what jsdom can't show: is the
@@ -409,21 +422,28 @@ A new `tests/smoke-sheet-encounter-timers.test.mjs`, at 1300px and 390px:
 ## 13. Stop and ask
 
 **Stop if:** a player sees a difference with the switch off; a timer needs more stored than §8; a rule needs a length the book
-doesn't give; a second place wants to count rounds; CH7 changed the order inside `applyReset`.
+doesn't give; a second place wants to count rounds;
+the order inside `applyReset` has to change.
 
-**Expected breaks, not stops.** The prototype of the move broke these thirteen, each by naming `chrome.timers` or its
-seven keys:
+**Open, for Ken:** the pre-flight's HP row. On `main`, "HP left" in the Reset panel ignores a part whose BOD comes back on the same
+press. It isn't EN3's doing, but EN3 adds a heal line that would state the same wrong figure. Until Ken says where the fix goes, it isn't
+in this order's scope.
+
+**Expected breaks, not stops.** The prototype of the move, over the whole suite, broke these, each by naming `chrome.timers` or
+its seven keys, or by comparing the sample's shape:
 - `engine.test.mjs`: `CH3: Overdraw at Turn Reset is Exhaustion…`, `CH3: switched off after the round's first Use…`,
   `CH3: a logged session switches everything off…`, `CH3: the chrome tracker has exactly seven keys…`, `CH4 9`, `CH4 12`,
-  `EN1 7`.
+  `EN1 7`, `CH7: a DeSync ending on a Reset gives its TOL back…`.
 - `hostile.test.mjs`: `CH3: a hostile trackers.chrome…`, `CH4: a hostile timers list…`, `CH4: the whole tracker is exactly
   seven keys…`.
-- `smoke-sheet-chrome.test.mjs`: `CH3 16`, `CH3 21`. `smoke-sheet-chrome-fail.test.mjs`: `CH4 20`.
+- `sample-table.test.mjs`: `the committed sample is what the builder makes`, `the gate keeps the sample exactly as written`, until
+  the sample is rebuilt.
+- `smoke-sheet-chrome.test.mjs`: `CH3 16`, `CH3 21`. `smoke-sheet-chrome-fail.test.mjs`: `CH4 20`, and `CH7 15`, `16` and `17`,
+  whose fixture sets `chrome.timers[0].rounds`.
 
-The prototype ran the engine, rules, voice, hostile, chrome and encounter files, not the whole suite. Also expected: the
-schema version literals (`grep -n '"0\.47"' tests/`, or CH7's number), CH6's `KEYS` list, and the TOL-writer guard if a
-function it names is renamed. With the tags in the data and nothing reading them, only CH6's guard, the unread-key
-guard and R16 failed. R16 passes once the tag is last.
+Also expected: the schema version literals (`grep -n '"0\.48"' tests/*.mjs`), CH6's `KEYS` list, and the TOL-writer guard if a
+function it names is renamed. With the tags in the data and nothing reading them, CH6's guard, the unread-key guard and R16
+failed. R16 passes once the tag is last.
 
 ## 14. Close-out
 
@@ -442,12 +462,13 @@ guard and R16 failed. R16 passes once the tag is last.
 - [ ] A `main` character with a DeSync, opened on the branch: the same rounds, then Undo back past the failure.
 - [ ] Every row of §9's table pressed by hand in a scrolled panel at 1440px and 390px: focus in view, Undo pressable.
 - [ ] Switched off: `main` and the branch side by side, with a System Failure running.
-- [ ] TOL in the Reset panel is where the character lands when a DeSync ends on that press.
+- [ ] TOL in the Reset panel is where the character lands when a DeSync ends on that press, and the line credits only the DeSync.
 - [ ] No effect id in `src/engine/` or `src/ui/`.
 
 ## 15. Handing it over
 
 The two prompts in `docs/WORK-ORDERS.md` with this path. Traps:
+- **`derived()` reads the timer list.** Nothing in `timersOf` may ask for a derived number, or for `cyberware(ch)`.
 - **`_fillDefaults` makes the new key before your migration runs.** Test for the old one.
 - **The engine doesn't know the switch.** `startPower` counts only when asked and `heal` goes by the round only when asked, or
   the live app changes.
