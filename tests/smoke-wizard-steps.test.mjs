@@ -1484,3 +1484,64 @@ test("AE5: the starting-spells line says the Origin's part", () => {
   const one = arcanistOnCP(ch => { ch.archetypeChoices.origin = "blood"; ch.archetypeChoices.rolls.startingSpells = 3 - tol; });
   assert.ok(one.$("#main").textContent.includes("= 1 spell ·"), one.$$("#main .pool").map(p => p.textContent).join("|"));
 });
+
+// ── WZ1: you land where you went ─────────────────────────────────────────
+
+const wzAt = id => D.creationFlow.steps.findIndex(s => s.id === id);
+// A draft part-way through, opened on `step`, with every step reachable.
+const midDraft = step => {
+  const ch = Engine.newCharacter();
+  ch.creation.powerLevel = "heroic"; ch.identity.name = "Vesper";
+  const app = boot({ storage: { "shadows.draft.v1": { ch, step, maxReached: D.creationFlow.steps.length } } });
+  app.$$("#main button").find(b => /Resume draft/.test(b.textContent)).click();
+  return app;
+};
+
+test("WZ1: the ledger, its callout, Continue, Back and Enter each land on the new step's title, at the top of the page", () => {
+  const ways = [
+    ["a ledger step", "skills",  app => app.$(`#ledger .step-row[data-goto="${wzAt("stats")}"]`).click()],
+    ["the callout",   "skills",  app => app.$("#ledger .ledger-callout").click()],
+    ["Continue",      "history", app => app.$('#main [data-nav="1"]').click()],
+    ["Back",          "skills",  app => app.$('#main [data-nav="-1"]').click()],
+    ["Enter",         "stats",   app => { const f = typed(app, "stat|BOD"); f.focus(); q11Enter(app, f); }],
+  ];
+  for (const [name, from, go] of ways) {
+    const app = midDraft(wzAt(from)), was = app.$("#main h1").textContent, calls = [];
+    app.window.scrollTo = (...a) => calls.push(a);
+    go(app);
+    const h1 = app.$("#main h1.step-title");
+    assert.notEqual(h1.textContent, was, `${name}: the step didn't change`);
+    assert.ok(calls.some(a => a[0] === 0 && a[1] === 0), `${name}: the page wasn't put at its top`);
+    assert.equal(app.doc.activeElement, h1, `${name}: focus isn't on the new step's title`);
+    assert.equal(h1.tabIndex, -1, `${name}: the title joined the Tab order`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("WZ1: a press on the step you're on leaves the page and the keyboard where they were", () => {
+  const app = midDraft(wzAt("stats")), calls = [];
+  app.window.scrollTo = (...a) => calls.push(a);
+  const plus = () => app.$('#main [data-step="stat|BOD|1"]');
+  plus().focus(); plus().click();
+  assert.deepEqual(calls, [], "a stat press scrolled the page");
+  assert.equal(app.doc.activeElement, plus());
+});
+
+test("WZ1: where the ledger is one sideways line, the step you're on is put in view, and a redraw leaves the line alone", () => {
+  const app = midDraft(0), W = 375, STEP = 110, line = app.$("#ledger");
+  let x = 0;   // jsdom has no layout: a 375px line of 110px steps, scrolled by its own scrollLeft
+  Object.defineProperty(line, "scrollLeft", { configurable: true, get: () => x, set: v => { x = Math.max(0, v); } });
+  app.window.Element.prototype.getBoundingClientRect = function () {
+    const left = this !== line && this.matches("#ledger .step-row") ? Number(this.dataset.goto) * STEP - x : 0;
+    const width = this === line ? W : STEP;
+    return { left, right: left + width, width, top: 0, bottom: 44, height: 44, x: left, y: 0 };
+  };
+  const seen = () => { const r = app.$("#ledger .step-row.active").getBoundingClientRect(); return r.left >= 0 && r.right <= W; };
+  app.$(`#ledger [data-goto="${wzAt("skills")}"]`).click();
+  assert.ok(seen(), `Skills is off the line (scrolled ${x})`);
+  x = 0;       // the player scrolls back to look at an earlier step, then raises a skill
+  app.$('#main [data-step^="skill|"][data-step$="|1"]:not([disabled])').click();
+  assert.equal(x, 0, "a redraw on the same step moved the line");
+  app.$('#main [data-nav="-1"]').click();
+  assert.ok(seen(), "Back left the line behind");
+});
