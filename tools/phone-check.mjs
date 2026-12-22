@@ -1295,6 +1295,91 @@ async function nightFloors(browser, file, rows) {
   }
 }
 
+// TM1 (Decision 368): the turn strip in a running fight's bar, at every table width. The Dead Air clinic fight (7 rows), the
+// same fight with 13 rows, and an ambush's first round, on Next and at the Reset (Finish the round). Header plus bar within
+// 258's share at 375 and 390; the bar's buttons on one line there; exactly one End showing; no chip's initials or word cut;
+// no sideways scroll; and a chip's tap leaving its row just under the bar.
+const STRIP_WIDTHS = [{ width: 375, height: 812 }, { width: 390, height: 844, touch: true }, { width: 768, height: 1024, touch: true },
+  { width: 1024, height: 768 }, { width: 844, height: 390, touch: true }, { width: 1300, height: 900 }, { width: 1980, height: 1080 }];
+const stripMeasure = () => {
+  const bar = document.querySelector("#main .enc-bar"), strip = bar && bar.querySelector(".enc-strip"), hdr = document.querySelector("header.top");
+  if (!strip) return null;
+  const R = el => el.getBoundingClientRect(), shown = el => R(el).width > 0 && R(el).height > 0 && getComputedStyle(el).visibility !== "hidden";
+  const buttons = [...bar.querySelectorAll(":scope > button")].filter(shown);
+  const cut = [];
+  for (const el of strip.querySelectorAll(".enc-item.gone .enc-chip-name, .enc-chip-word")) {
+    const chip = el.closest(".enc-chip"), rg = document.createRange(); rg.selectNodeContents(el);
+    const t = rg.getBoundingClientRect(), c = R(chip);
+    if (el.scrollWidth > el.clientWidth + 0.5 || t.left < c.left - 0.5 || t.right > c.right + 0.5) cut.push(el.textContent);
+  }
+  // A visible word in the status or on Back that the phone hides still reads as one sentence to a reader.
+  const de = document.documentElement;
+  // A header that lets go (a short screen) scrolls away: only what is pinned counts.
+  const pinned = getComputedStyle(hdr).position === "sticky" ? R(hdr).height : 0;
+  return { header: Math.round(pinned), bar: Math.round(R(bar).height), lines: new Set(buttons.map(b => Math.round(R(b).top))).size,
+    ends: [...document.querySelectorAll("#main [data-enc-end]")].filter(shown).length, cut, over: de.scrollWidth - de.clientWidth,
+    chipH: Math.round(Math.min(...[...strip.querySelectorAll(".enc-chip")].map(c => R(c).height))),
+    btnH: Math.round(Math.min(...buttons.map(b => R(b).height))),
+    names: [...strip.querySelectorAll(".enc-item.gone .enc-chip-name")].map(n => n.textContent).join(" ") };
+};
+async function stripFloors(browser, file, rows) {
+  const seed = tableSeed();
+  for (const z of STRIP_WIDTHS) {
+    for (const [name, rowsWanted, ambush] of [["", 7, false], [", 13 rows", 13, false], [", an ambush's first round", 7, true]]) {
+      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+      await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+        localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+        [seed.table, seed.packKey, seed.pack]);
+      const p = await c.newPage(), errors = [], bad = [], info = [];
+      p.on("pageerror", e => errors.push(e.message));
+      const judge = async what => {
+        const m = await p.evaluate(stripMeasure);
+        if (!m) { bad.push(`${what}: no strip`); return; }
+        const share = (m.header + m.bar) / z.height;
+        info.push(`${what} ${m.header + m.bar}px ${(share * 100).toFixed(1)}%`);
+        if (z.width <= 390 && share > ENC_BAR_MAX_SHARE) bad.push(`${what}: header + bar ${m.header + m.bar}px, ${(share * 100).toFixed(1)}%`);
+        if (z.width <= 390 && m.lines !== 1) bad.push(`${what}: the bar's buttons are on ${m.lines} lines`);
+        if (m.ends !== 1) bad.push(`${what}: ${m.ends} End buttons show`);
+        if (m.cut.length) bad.push(`${what}: cut in a chip: ${m.cut.join(", ")}`);
+        if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
+        if (m.chipH < 44 || (z.width <= 640 && m.btnH < 44)) bad.push(`${what}: a chip ${m.chipH}px, a button ${m.btnH}px, 44 wanted`);
+      };
+      await p.goto(pathToFileURL(file).href);
+      await p.click("[data-topen]");
+      await p.click('[data-tn="fight"]');
+      await p.evaluate(([n, ambush]) => {
+        const e = Engine.encounterView(S.table, S.encOpen).encounter;
+        for (let i = e.rows.length; i < n; i++) Engine.addParticipant(S.table, e.id, { kind: "pc", name: ["Wulfgar Mwangi Wolanski", "Mo Wei", "Zed", "Iris Vale", "WMW Mercer", "Lou"][i - 7] });
+        if (ambush) { e.round = 1; e.acted = []; Engine.setOpening(S.table, e.id, { kind: "ambush", side: "crew" }); e.turn = Engine.encounterView(S.table, e.id).rows.find(r => r.opening === "attacker").row.id; }
+        tableChange(() => {});
+      }, [rowsWanted, ambush]);
+      await p.waitForTimeout(150);
+      await judge("as opened");
+      // A chip's tap, near and far: the row lands just under the bar.
+      for (const at of [1, rowsWanted - 3]) {
+        const id = await p.evaluate(i => document.querySelectorAll("#main .enc-strip [data-echip]")[i].dataset.echip, at);
+        await p.click(`#main .enc-strip [data-echip="${id}"]`); await p.waitForTimeout(120);
+        const gap = await p.evaluate(id => { const row = document.querySelector(`#main [data-erow="${id}"]`), bar = document.querySelector("#main .enc-bar");
+          const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+          return { gap: row.getBoundingClientRect().top - bar.getBoundingClientRect().bottom, atEnd, focused: document.activeElement === row }; }, id);
+        if (gap.gap < -0.5 || (gap.gap > 24 && !gap.atEnd)) bad.push(`a tap on chip ${at + 1}: its row is ${Math.round(gap.gap)}px below the bar`);
+        if (!gap.focused) bad.push(`a tap on chip ${at + 1}: its row has no focus`);
+      }
+      // Next, until the Reset: everyone folded, then Finish the round's bar.
+      for (let i = 0; i < 30 && (await p.locator("#main .enc-bar [data-enext]").count()); i++) {
+        await p.click("#main .enc-bar [data-enext]");
+        if (i === 1) { await p.waitForTimeout(700); await judge("after two Nexts"); }
+      }
+      await p.waitForTimeout(700);
+      if (!(await p.locator("#main .enc-bar [data-efinish]").count())) bad.push("never reached the Reset");
+      else await judge("at the Reset (Finish the round)");
+      if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+      rows.push({ width: `strip ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `a running encounter${name}`, layout: bad.length ? bad.join("; ") : `ok (${info.join("; ")})`, ok: !bad.length });
+      await c.close();
+    }
+  }
+}
+
 // I3 (Decision 318): where the table's beats land, measured in a real layout, from where Playwright's own click leaves the control (never
 // a centred one: I2's centred button hid MF1's edge, and its first nudge hid the toast). The Dead Air sample's running encounter at 1280px
 // and 375px: Next four times (the bar's stamped name inside the viewport under the header, the acting row inside the viewport and
@@ -1338,8 +1423,13 @@ async function tableBeatFloors(browser, file, rows) {
       await p.click('[data-tn="fight"]');
       for (let i = 1; i <= 3; i++) {   // the fourth press is the round's reset, which has no acting row
         await p.click("[data-enext]"); await p.waitForTimeout(150);
-        bad.push(...await judge(p, `Next ${i}, the name`, "#main .enc-status [data-eactor]"));
+        if (w.width > 640) bad.push(...await judge(p, `Next ${i}, the name`, "#main .enc-status [data-eactor]"));
         bad.push(...await judge(p, `Next ${i}, the row`, "#main .enc-row.active", "edge"));
+        await p.waitForTimeout(300);   // the strip's slide is .28s
+        const out = await p.evaluate(() => { const s = document.querySelector("#main .enc-strip"), a = s && s.querySelector('[aria-current="true"]');
+          if (!a) return "no acting chip"; const r = s.getBoundingClientRect(), c = a.getBoundingClientRect();
+          return c.left < r.left - 0.5 || c.right > r.right + 0.5 || c.bottom > window.innerHeight + 0.5 ? `the acting chip at ${Math.round(c.left)}–${Math.round(c.right)}, the strip ${Math.round(r.left)}–${Math.round(r.right)}` : ""; });
+        if (out) bad.push(`Next ${i}: ${out}`);
       }
     }
     // A clock's + from Tonight's chip.
@@ -1498,7 +1588,7 @@ if (args.includes("--two-tabs")) {
 }
 // --table-beats: only I3's pass, for the inner loop (the full run still runs it).
 if (args.includes("--table-beats")) {
-  try { await tableBeatFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
+  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
   console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
   process.exit(rows.some(r => !r.ok) ? 1 : 0);
 }
@@ -1700,6 +1790,7 @@ try {
   await tagScanFloors(browser, file, rows);
   await nightFloors(browser, file, rows);
   await tableBeatFloors(browser, file, rows);
+  await stripFloors(browser, file, rows);
   await readoutFloors(browser, file, rows);
   await twoTabsCheck(browser, file, rows);
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.
