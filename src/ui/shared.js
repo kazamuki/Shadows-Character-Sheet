@@ -434,8 +434,26 @@ function commit(kind, label, fn, opts){
   if (r && r.ok){ if (!ch.meta || typeof ch.meta!=="object") ch.meta={}; ch.meta.updated=new Date().toISOString(); }
   S.landed=landedFrom(before, ch);
   S.beats=beatsFrom(before, ch);      // Decision 316: the render after this takes it once (renderMain), playBeats plays it (update)
-  update();
+  if (opts && opts.typed){ saveChar(); afterPress(update); } else update();
   if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label, false, !!(opts && opts.wrap));
+}
+// A typed field commits as it's left, often by the press on the next control. A redraw right then would replace that
+// control before its click, or take focus from where Tab was going, so it waits until the press or the Tab has landed.
+// What was typed is already on the character, so the click reads it.
+let pointerHeld = false;
+document.addEventListener("pointerdown", ()=>{ pointerHeld = true; }, true);
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev, ()=>{ pointerHeld = false; }, true));
+function afterPress(draw){
+  if (!pointerHeld){
+    // Enter leaves the caret in the field, so there's nothing to wait for. On a Tab, focus is between the two.
+    const at = document.activeElement;
+    return void (at && at.tagName==="INPUT" ? draw() : setTimeout(draw, 0));
+  }
+  const done = ()=>{
+    ["pointerup","pointercancel"].forEach(ev=>document.removeEventListener(ev, done, true));
+    setTimeout(draw, 0);
+  };
+  ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev, done, true));
 }
 
 // Q4 (PT7): what a hit will leave, read from the character after the hit. applyHit runs on a copy

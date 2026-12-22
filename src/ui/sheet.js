@@ -191,8 +191,18 @@ function conditionAddHtml(st){
 // Condition's note, and for one with a roll penalty the rule for how penalties
 // stack (Decision 283). Main and the Pain & Conditions popover share this, and
 // bindVitalControls binds the note in both.
+// Two kits are one thing to say; two limbs coming back are two. Only an effect's repeated line is merged.
+const onceForEffects = (rows, text) => [...rows.reduce((m, x, i)=>m.set(x.kind==="effect" ? text(x) : i, text(x)), new Map()).values()];
 // Decision 367: every timer control is drawn only on a player's own sheet with the encounter switched on.
 const timersShown = () => featureOn("encounter") && S.screen==="sheet";
+// S.condInfo is an index. Switched on, a Reset, End or a kit takes Conditions off, so the open chip is followed by its
+// own entry: still there, it stays open; gone, nothing opens in its place.
+function followCondInfo(ch){
+  const o = S.condOf;
+  if (S.condInfo==null || !featureOn("encounter") || !o || o.ch!==ch) return;
+  const i = ch.trackers.conditions.indexOf(o.entry);
+  S.condInfo = i<0 ? null : i;
+}
 // The Rounds left box on an opened chip. A count System Failure owns reads as text.
 function conditionRoundsHtml(a){
   if (!timersShown() || a.missing) return "";
@@ -239,6 +249,7 @@ function conditionCounterHtml(c){
 function conditionsHtml(ch){
   const st = Engine.conditionState(ch), R = D.conditionRules||{};
   let h = "";
+  followCondInfo(ch);
   if (st.isHelpless)
     h += `<div class="cond-alert" role="status"><b>${esc(st.helpless.join(" · "))}</b> — ${esc(R.helpless||"")}</div>`;
   for (const c of st.counters) h += conditionCounterHtml(c);
@@ -1755,8 +1766,8 @@ function resetPanelHtml(ch, st){
       lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${tol || "."}`);
     }
     // Decisions 352 and 366: each timer that ends this press says so, and a System Failure's says what comes off.
-    new Set(r.timers.filter(x=>x.ends).map(x=>x.kind==="failure" ? `${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`
-      : x.run ? `${x.name} stops.` : `${x.name} ends: its rounds are up.`)).forEach(l=>lines.push(l));
+    onceForEffects(r.timers.filter(x=>x.ends), x=>x.kind==="failure" ? `${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`
+      : x.run ? `${x.name} stops.` : `${x.name} ends: its rounds are up.`).forEach(l=>lines.push(l));
     if (lines.length) h+=`<div class="hitresult">${lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
     r.running.forEach(x=>{ h+= x.payable
@@ -5675,7 +5686,7 @@ function bindVitalControls(root){
     addCond(b.dataset.condadd, location);
   });
   root.querySelectorAll("[data-condinfo]").forEach(b=>b.onclick=()=>{
-    const i=Number(b.dataset.condinfo); S.condInfo = S.condInfo===i ? null : i; renderMain();
+    const i=Number(b.dataset.condinfo); S.condInfo = S.condInfo===i ? null : i; S.condOf = { ch, entry:ch.trackers.conditions[i] }; renderMain();
   });
   root.querySelectorAll("[data-condrm]").forEach(b=>b.onclick=()=>{
     const i=Number(b.dataset.condrm), e=ch.trackers.conditions[i];
@@ -5699,7 +5710,7 @@ function bindVitalControls(root){
     const v=inp.value==="" && !(inp.validity && inp.validity.badInput) ? null : inp.validity && inp.validity.badInput ? "x" : inp.value;
     const dry=Engine.setConditionRounds(clone(ch), i, v);
     if (!dry.ok){ const home=homeOf(inp); notice(dry.why); renderMain(); const back=home && home.querySelector(`[data-condrounds="${i}"]`); if (back) takeFocus(back); return; }
-    commit("condition", `${condLabel(e)}: ${dry.rounds==null ? "no count" : `${roundsText(dry.rounds)} left`}`, ()=>{ Engine.setConditionRounds(ch, i, v); });
+    commit("condition", `${condLabel(e)}: ${dry.rounds==null ? "no count" : `${roundsText(dry.rounds)} left`}`, ()=>{ Engine.setConditionRounds(ch, i, v); }, { typed:true });
   });
   root.querySelectorAll("[data-timerroll]").forEach(inp=>inp.oninput=()=>{ const m=timerRolls.get(ch) || {}; m[inp.dataset.timerroll]=inp.value; timerRolls.set(ch, m); });
   root.querySelectorAll("[data-timerstart]").forEach(b=>b.onclick=()=>{
@@ -6077,7 +6088,7 @@ function bindActControls(root){
         if (sfDue){ const row = input.sysFail.held ? null : D.cyberwareRules.systemFailure.rows.find(x=>x.id===input.sysFail.row); ckBits.push(`System Failure: ${row ? row.name : "held"}`); }
       }
       const ended = r.timers.filter(x=>x.ends);
-      new Set(ended.map(x=>`${x.name} ${x.run ? "stopped" : "ended"}`)).forEach(x=>ckBits.push(x));
+      onceForEffects(ended, x=>`${x.name} ${x.run ? "stopped" : "ended"}`).forEach(x=>ckBits.push(x));
       const marks = r.marks + (r.prompts.dyingCheck && st.dyingCheck==="fail" ? 1 : 0);
       const roundBit = r.round && featureOn("encounter") ? `Round ${r.round.closes} ended` : "";
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
@@ -6086,7 +6097,7 @@ function bindActControls(root){
       commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); });
       if (inPanel) panelFocus('[data-actopen="reset"]');
       // One message: the round, and what ended with it.
-      if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList([...new Set(ended.map(x=>x.name))])} ended.` : ""}`);
+      if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList(onceForEffects(ended, x=>x.name))} ended.` : ""}`);
     } else if (st.kind==="rest" || st.kind==="focused" || st.kind==="nanomed"){
       const r=Engine.heal(clone(ch), input);
       if (!r.ok){ notice(r.why); return; }
@@ -6377,10 +6388,11 @@ function bindSheet(){
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
     // Decisions 349, 352: it also switches chrome off and counts Integration down, and the log says which.
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
-    const timers = andList([...new Set(dry.timersEnded || [])]), dt = dry.downtime || {},
+    // ch is still as it was: the rows that end are the ones counting now.
+    const timers = andList(onceForEffects(Engine.timers(ch).filter(x=>!x.run), x=>x.name)), dt = dry.downtime || {},
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
     const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
-    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`, downSaid].filter(Boolean);
+    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid].filter(Boolean);
     commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });

@@ -19701,7 +19701,9 @@ test("EN3: nothing else moves for chrome's timers", () => {
     expect.timers = expect.chrome.timers; delete expect.chrome.timers;
     assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers)), expect, `${name}: the character after`);
     assert.deepEqual(JSON.parse(JSON.stringify(Engine.chromeRun(load()))), was.run, `${name}: chromeRun`);
-    assert.deepEqual(JSON.parse(JSON.stringify(Engine.logSession(load(), { title: "t", date: "2026-12-22" }))), was.logged, `${name}: logSession`);
+    const logged = JSON.parse(JSON.stringify(Engine.logSession(load(), { title: "t", date: "2026-12-22" })));
+    assert.equal(logged.healed, 0, `${name}: no heal to say`); delete logged.healed;   // new with EN3
+    assert.deepEqual(logged, was.logged, `${name}: logSession`);
   }
 });
 
@@ -19734,4 +19736,18 @@ test("EN3: the new exports are total", () => {
       Engine.endTimer(ch, 0); Engine.endTimer(ch, -1); Engine.setConditionRounds(ch, 0, 3); Engine.setConditionRounds(ch, 9, null);
     });
   }
+});
+
+test("EN3 21b: a claimed row is not healed by the player's own kit", () => {
+  const t = Engine.newTable("Fight");
+  const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
+  const file = seatFightFile();
+  file.trackers.timers = [{ effect: "nanomed-kit", rounds: 6, of: 6, every: 1 }];
+  assert.ok(Engine.importSeat(t, pid, file).ok);
+  const e = Engine.addEncounter(t, { name: "Docks" }).id;
+  addPc(t, e, "Dez");
+  assert.ok(Engine.startEncounter(t, e).ok);
+  const res = Engine.resolveEncounterReset(t, e, {});
+  assert.ok(res.ok, res.why);
+  same(res.rows[0].heals, []);
 });

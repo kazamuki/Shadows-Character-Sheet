@@ -238,3 +238,98 @@ test("EN3 21: a GM's copy of a player's sheet draws no controls, and a claimed r
   assert.deepEqual(row.trackers.timers, []);
   assert.deepEqual(app.errors, []);
 });
+
+/** A fighter with a 1-round Stunned ahead of Bleeding and Prone, mid-encounter. */
+function three() {
+  const ch = person();
+  ok(Engine.addCondition(ch, { id: "bleeding" }));
+  ok(Engine.addCondition(ch, { id: "prone" }));
+  ok(Engine.setConditionRounds(ch, 0, 1));
+  return started(ch);
+}
+const openId = app => { const on = app.$(`${DR} .cond-chip.on [data-condinfo]`); return on ? activeChar(app).trackers.conditions[Number(on.dataset.condinfo)].id : null; };
+const conditions = app => activeChar(app).trackers.conditions.map(c => c.id);
+
+test("EN3 22: the open chip follows its Condition through a Reset, End and the kit", () => {
+  for (const [from, after] of [[1, "bleeding"], [0, null]]) {
+    const app = open(three(), "main", WIDE);
+    openChip(app, DR, from);
+    press(app, `${DR} [data-actopen="reset"]`);
+    press(app, `${DR} [data-actapply]`);
+    assert.deepEqual(conditions(app), ["bleeding", "prone"]);
+    assert.equal(openId(app), after, `Reset, chip ${from}`);
+  }
+  const end = open(three(), "main", WIDE);
+  openChip(end, DR, 1);
+  press(end, `${DR} [data-actopen="encend"]`);
+  press(end, `${DR} [data-actapply]`);
+  assert.equal(openId(end) || (end.$("#main .cond-chip.on b") || {}).textContent || null, "Bleeding", "End");
+
+  const kit = open(three(), "main", WIDE);
+  openChip(kit, DR, 2);
+  press(kit, `${DR} [data-actopen="nanomed"]`);
+  press(kit, `${DR} [data-actapply]`);
+  assert.deepEqual(conditions(kit), ["stunned", "prone"]);
+  assert.equal(openId(kit), "prone", "kit");
+});
+
+test("EN3 23: Rounds left saves at once and redraws after the press that left it", async () => {
+  const app = open(started(person()), "main", WIDE);
+  openChip(app, DR);
+  const reset = app.$(`${DR} [data-actopen="reset"]`);
+  const fire = (el, type) => el.dispatchEvent(new app.window.Event(type, { bubbles: true }));
+  const box = app.$(`${DR} [data-condrounds="0"]`);
+  box.focus(); box.value = "3";
+  fire(reset, "pointerdown"); box.blur(); fire(box, "change");
+  assert.deepEqual(activeChar(app).trackers.timers, [{ condition: "stunned", rounds: 3 }], "saved on leaving");
+  assert.equal(reset.isConnected, true, "the pressed button was replaced before its click");
+  fire(reset, "pointerup"); reset.click();
+  await new Promise(r => app.window.setTimeout(r, 5));
+  assert.ok(app.$(`${DR} [data-actpanel="reset"]`), "the click was lost");
+  assert.match(flat(app.$(`${DR} [data-condinfo="0"]`)), /3 rounds$/);
+
+  // Tab: the redraw waits until focus has moved, and keeps it there.
+  const again = app.$(`${DR} [data-condrounds="0"]`), next = app.$(`${DR} [data-condrm="0"]`);
+  again.focus(); again.value = "2"; again.blur(); fire(again, "change"); next.focus();
+  await new Promise(r => app.window.setTimeout(r, 5));
+  assert.equal(focused(app), app.$(`${DR} [data-condrm="0"]`), "focus was dropped");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN3 24: two limbs coming back are two lines, two kits are one", () => {
+  const limbs = () => { const ch = desynced(); ok(Engine.installCyberware(ch, { category: "implant", name: "Kick Booster", location: "leg", side: "right", energy: 1 })); ok(Engine.systemFailure(ch, { row: "limb-desync", location: "leg", side: "right" })); ch.trackers.timers.forEach(t => { t.rounds = 1; }); return ch; };
+  for (const storage of [{}, ENC_ON]) {
+    const app = open(limbs(), "trackers", WIDE, storage);
+    press(app, '#main [data-actopen="reset"]');
+    assert.equal((flat(app.$('#main [data-actpanel="reset"]')).match(/Limb DeSync ends/g) || []).length, 2);
+    press(app, '#main [data-actpanel="reset"] [data-actapply]');
+    assert.match(last(app).label, /Limb DeSync ended, Limb DeSync ended/);
+  }
+  const two = person();
+  two.trackers.timers = [{ effect: "nanomed-kit", rounds: 1, of: 8, every: 1 }, { effect: "nanomed-kit", rounds: 1, of: 8, every: 1 }];
+  const app = open(started(two), "main", WIDE);
+  press(app, `${DR} [data-actopen="reset"]`);
+  press(app, `${DR} [data-actapply]`);
+  assert.equal((last(app).label.match(/Nanomed Kit ended/g) || []).length, 1);
+});
+
+test("EN3 25: a logged session says what it healed", () => {
+  const ch = person({ damage: 30 });
+  ch.trackers.timers = [{ effect: "nanomed-kit", rounds: 8, of: 8, every: 1 }];
+  const app = open(ch, "progression", WIDE);
+  input(app, "[data-seshours]", "3"); input(app, "[data-sesip]", "3");
+  app.click("[data-seslog]");
+  assert.equal(activeChar(app).trackers.damage, 22);
+  assert.match(last(app).label, /Nanomed Kit ended, \+8 HP/);
+});
+
+test("EN3 26: Reset says what ended in its one message, and drops it from what's waiting", async () => {
+  const app = open(three(), "main", WIDE);
+  press(app, `${DR} [data-actopen="reset"]`);
+  const waiting = flat(app.$(`${DR} [data-actpanel="reset"]`)).split("Your GM calls the checks:")[1];
+  assert.match(waiting, /Bleeding/);
+  assert.doesNotMatch(waiting, /Stunned/);
+  press(app, `${DR} [data-actapply]`);
+  await new Promise(r => app.window.setTimeout(r, 50));
+  assert.equal(app.$("#announcer").textContent, "Round 2. Stunned ended.");
+});

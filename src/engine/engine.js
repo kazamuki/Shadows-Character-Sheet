@@ -4472,7 +4472,7 @@ const Engine = (() => {
     // Turn Reset is the only thing that bills.
     const chromeOff = chromeWas;
     // Decisions 352, 353 and 366: the timers end and take their Conditions off; Aux, its TH and EMS stay (rest restores them, CHQ78).
-    endTimers(ch, []);
+    const healed = (enc && enc.healed || 0) + endTimers(ch, []).healed;
     ch.trackers.chrome = { on:[], billed:[], uses:{}, ...chromeExtrasOf(ch) };
     const integrated = integrate(ch);
     const down = chromeDowntime(ch, s && s.downtime);
@@ -4487,7 +4487,7 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, encounter: enc ? { rounds: enc.rounds } : null,
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, healed, encounter: enc ? { rounds: enc.rounds } : null,
             downtime:{ maintained:down.maintained, held:down.held, rejected:down.rejected, kept:down.kept }};
   }
 
