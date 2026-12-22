@@ -74,8 +74,9 @@ Per-session uses clear on Log session and survive End, like LUCK (Ken, ENQ16). "
 | Legendary Weapon | Major Milestone | A signature effect once per session | **Use** |
 | LUCK | Resource | Refreshes each session | **Built**; unchanged |
 | Divine Intervention | Advantage | Once, ever | **Use** (`per: "ever"`), if Ken wants "ever" in EN4 (below) |
-| Nine Lives | Advantage | Nine extra Death Saves in your lifetime; never refills | **Use** (`per: "ever"`, max 9), offered where the Death Save is asked |
+| Nine Lives | Advantage | Nine extra Death Saves in your lifetime; never refills | **Use** (`per: "ever"`, max 9), offered where the Death Save is asked: the sheet's At zero check, in Take a hit and in the Reset panel (EN4's pre-flight) |
 | Favors | Advantage | One favor per rank; spending one lowers the rank | **Text**: spending one is a rank change, not a use |
+| Aether Reservoir · Wardbreaker rod | Aberration; artifact | Once per day: 2 TOL back; one counter | **Text**, missed here and found by EN4's pre-flight (ENQ52): the sheet doesn't know a day |
 
 ## 4. At the end of the encounter
 
