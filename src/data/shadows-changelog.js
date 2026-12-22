@@ -28,7 +28,16 @@ window.SHADOWS_CHANGELOG = [
       "**Fixed:** an unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now.",
       "**Fixed:** in character creation, choosing a step from the list opens it at the top. It used to leave you partway down the page. On a phone the list keeps the step you're on in view, and a screen reader hears each new step's name.",
       "**Fixed:** an open Condition stays the one you opened when another clears or you press Undo. The sheet could open a different one in its place, note box and all.",
-      "**Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too. The same goes for damage and SAN lost when you type the number."
+      "**Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too. The same goes for damage, SAN lost, a tracker's max, custom armor, weapons and gear, a power's notes, and Admin mode.",
+      "**Fixed:** in Rest, Focused Healing and Recover, type your number and press Apply once. Apply lights as you type, and the HP or SAN you get back follows the days."
+    ],
+    "groups": [
+      {
+        "title": "GM mode",
+        "items": [
+          "**Fixed:** type a row's HP, Health Levels, Combat Sense, Awareness or name in an encounter and press straight on to the next button, and the press counts."
+        ]
+      }
     ]
   },
   {

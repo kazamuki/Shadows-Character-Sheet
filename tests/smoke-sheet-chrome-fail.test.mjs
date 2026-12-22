@@ -38,7 +38,7 @@ const card = app => app.$('#main [data-vpop="chrome"]');
 const pop = app => app.$("#vpop");
 const last = app => { const a = activeChar(app).audit; return a[a.length - 1]; };
 const undo = app => app.click("[data-toastundo]");
-const setField = (app, sel, value) => { const el = app.$(sel); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const setField = (app, sel, value) => { const el = app.$(sel); el.focus(); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 const radio = (app, sel) => { const el = app.$(sel); el.checked = true; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 const chrome = app => JSON.parse(JSON.stringify(activeChar(app).trackers.chrome));
 const openReset = app => { app.click('#main [data-vpop="chrome"]'); app.click("#vpop [data-popreset]"); };

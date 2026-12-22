@@ -21,7 +21,7 @@ import { openAddLine, Engine, lockedCharacter, openSheet, clickIn, withDownloads
 const encTab = app => app.click('[data-tsec="encounters"]');
 const changeTo = (app, sel, value) => {
   const el = app.$(sel);
-  el.value = value;
+  el.focus(); el.value = value;
   el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
 };
 const submit = (app, sel) => app.$(sel).dispatchEvent(new app.window.Event("submit", { bubbles: true, cancelable: true }));
@@ -600,7 +600,7 @@ const dayToday = () => { const d = new Date(), p = n => String(n).padStart(2, "0
 const tableReopen = (app, name) => { tableHome(app); tableCard(app, name).querySelector("[data-topen]").click(); };
 const sessTab = app => app.click('[data-tsec="sessions"]');
 const sessionRows = app => app.$$(".sess-open").map(b => b.textContent);
-const typeChange = (app, sel, value) => { const el = app.$(sel); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const typeChange = (app, sel, value) => { const el = app.$(sel); el.focus(); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 const addThreadHere = (app, title) => { type(app, "[data-thadd]", title); keyIn(app, "[data-thadd]", "Enter"); };
 // U2: a session not closed out is the one being played, so a test that wants one behind it closes it out.
 const shutSessions = app => app.window.eval("S.table.sessions.forEach(x => Engine.writeCloseOut(S.table, x.id, { lines: [{ name: 'Mara', present: true }] })); renderTable()");

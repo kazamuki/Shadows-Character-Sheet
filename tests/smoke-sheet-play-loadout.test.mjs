@@ -1207,7 +1207,7 @@ test("J1: a Custom pool's box keeps what was typed, and the adjustment doesn't c
   applyAdj(app, "SFR", -3);
   assert.equal(app.$('[data-trkmax="sfr"]').value, "20", "the box shows the adjusted max");
   assert.match(sfrPanel(app).querySelector(".big").textContent, /\/ 17$/);
-  const box = app.$('[data-trkmax="sfr"]'); box.value = "25"; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  const box = app.$('[data-trkmax="sfr"]'); box.focus(); box.value = "25"; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(activeChar(app).trackers.panel.sfr.max, 25, "an edit stored something other than what was typed");
   assert.equal(Engine.sfr(activeChar(app)).value, 22);
   assert.deepEqual(app.errors, []);
@@ -1289,7 +1289,7 @@ const openAdmin = ch => { const app = openSheet(ch, "main"); app.click("[data-me
 
 const setVal = (app, sel, v) => {
   const el = app.$(sel); assert.ok(el, `no ${sel}`);
-  el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  el.focus(); el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
 };
 
 test("J2: a named pool is a tracker that counts down from the max you type", () => {

@@ -315,7 +315,7 @@ test("Take a hit: Massive with no armor removes levels, asks at zero, and adds D
   app.click('[data-actopen="focused"]');
   const field = app.$('[data-act="massive"]');
   assert.ok(field, "Focused Healing doesn't offer to restore a Massive level");
-  field.value = "1"; field.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  field.focus(); field.value = "1"; field.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   const before = activeChar(app).trackers.massiveLevels;
   app.click("[data-actapply]");
   assert.equal(activeChar(app).trackers.massiveLevels, before - 1);
@@ -526,7 +526,7 @@ test("After the fight: the wear die comes off the worn piece's Integrity", () =>
   const app = openSheet(ch, "trackers");
   app.click('[data-actopen="wear"]');
   const roll = app.$('[data-act="roll"]');
-  roll.value = "4"; roll.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  roll.focus(); roll.value = "4"; roll.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.match(app.$('[data-actpanel="wear"]').textContent, /loses 4 Integrity: 20 → 16/);
   app.click("[data-actapply]");
   assert.equal(activeChar(app).armor[0].integrityLoss, 4);
@@ -987,7 +987,7 @@ const pastZeroSubject = (damage, extra = {}) => {
   return Object.assign(ch, extra);
 };
 
-const setField = (app, sel, value) => { const el = app.$(sel); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const setField = (app, sel, value) => { const el = app.$(sel); el.focus(); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 
 test("P8b 13: Heal 1 from past zero lands on 1 HP", () => {
   const app = openSheet(pastZeroSubject(37), "main");
@@ -1198,7 +1198,7 @@ test("P11 11: a Custom pool gets Main's card once its max is set, with no Rate o
   const app = openSheet(writtenInCharacter(), "trackers");
   assert.equal(app.$('#main [data-trkmax="sfr"]').value, "");
   const inp = app.$('#main [data-trkmax="sfr"]');
-  inp.value = "12"; inp.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  inp.focus(); inp.value = "12"; inp.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.ok(app.$('#main [data-trkmax="sfr"]'), "the max box went away once it was set, so it can't be changed");
   assert.equal(activeChar(app).trackers.panel.sfr.max, 12);
   app.click('[data-sec="main"]');
@@ -1299,7 +1299,7 @@ test("P20b 3b: the Rest panel proposes by every multiplier and names them", () =
   const zero = openSheet(held20b(lockedCharacter(), "advantages", "rapid-healing", 2), "trackers");
   zero.click('[data-actopen="rest"]');
   const days = zero.$('[data-act="days"]');
-  days.value = "0"; days.dispatchEvent(new zero.window.Event("change", { bubbles: true }));
+  days.focus(); days.value = "0"; days.dispatchEvent(new zero.window.Event("change", { bubbles: true }));
   assert.match(zero.$("[data-restsum]").textContent, new RegExp(`^BOD ${bod} × 3 \\(Rapid Healing\\) × 0 days = 0$`));
   assert.deepEqual([...app.errors, ...plain.errors, ...zero.errors], []);
 });
@@ -1335,7 +1335,7 @@ test("P21 11 (sheet): Speed Heal doubles one day, the sum line and the log say s
   const app = openSheet(ch, "trackers");
   app.click('[data-actopen="rest"]');
   const days = app.$('[data-act="days"]');
-  days.value = "3"; days.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  days.focus(); days.value = "3"; days.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   const speed = app.$('[data-act="speed"]');
   speed.checked = true; speed.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(app.$('[data-act="hp"]').value, String(bod * 4), "6 × 2 for the dosed day, + 6 + 6 reads 4 days' worth");
@@ -1407,7 +1407,7 @@ test("W70 (sheet): a custom row folds, opens and folds again, and saves nothing"
   app.click('[data-rowadd="gear"]');
   assert.equal(focused(app), app.$('[data-cell="gear|1|name"]'), "focus isn't in the new gear row");
   const plate = app.$('[data-armorfield="1|name"]');
-  plate.value = "Shield"; plate.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  plate.focus(); plate.value = "Shield"; plate.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.ok(app.$('[data-armorfield="1|name"]'), "naming new armor folded it before Done");
 
   // Done straight from an armor field it hasn't left: one press keeps focus there, commits the edit once, and folds.
@@ -1552,14 +1552,14 @@ test("L2 10 (sheet): each pick on an open custom weapon is one undoable action, 
   assert.equal(activeChar(app).weapons[1].damageType, "blade");
   assert.equal(activeChar(app).weapons[1].range, "Long");
   const acc = open().querySelector('[data-weaponpick="1|acc"]');
-  acc.value = "2"; acc.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  acc.focus(); acc.value = "2"; acc.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(activeChar(app).weapons[1].acc, 2);
   assert.match(audit().at(-1).label, /ACC/);
   assert.ok(open().querySelector('[data-cell="weapons|1|name"]'), "a pick folded the row");
   // A refused ACC stores nothing and says why.
   const n = audit().length;
   const acc2 = open().querySelector('[data-weaponpick="1|acc"]');
-  acc2.value = "-1"; acc2.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  acc2.focus(); acc2.value = "-1"; acc2.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(activeChar(app).weapons[1].acc, 2, "a refused ACC was stored");
   assert.equal(audit().length, n);
   assert.match(app.$("#undotoast").textContent, /ACC is a whole number, 0 or more/, "a refused ACC gave no reason");

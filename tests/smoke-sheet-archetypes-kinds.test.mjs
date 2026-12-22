@@ -372,7 +372,7 @@ test("Add power in play costs a new power's price: the row and the spend are one
 
   // A note is one logged change when the field is left.
   const note = app.$('[data-pwedit$="|notes"]');
-  note.value = "Twice tonight."; note.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  note.focus(); note.value = "Twice tonight."; note.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   c = activeChar(app);
   assert.equal(c.powers[0].notes, "Twice tonight.");
   assert.match(c.audit[c.audit.length - 1].label, /Fade: notes/);
@@ -412,7 +412,7 @@ test("Admin edits a written-in archetype's words and lists, and removes a power 
   app.click("[data-admin-open]");
   const name = app.$('[data-admin-wi="name"]');
   assert.ok(name, "Admin has no written-in archetype block");
-  name.value = "Fetch"; name.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  name.focus(); name.value = "Fetch"; name.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   app.click('[data-admin-wiadd="vulnerabilities"]');
   app.click('[data-admin-wirm="traits|0"]');
   let w = activeChar(app).archetypeChoices.writeIn;
@@ -422,7 +422,7 @@ test("Admin edits a written-in archetype's words and lists, and removes a power 
   // Decision 154: Admin edits a power's words in place, and adds one free.
   assert.equal(app.$$("[data-pwedit]").length, 4, "Admin can't edit a power's words");
   const eff = app.$('[data-pwedit$="|effect"]');
-  eff.value = "Unseen for two rounds."; eff.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  eff.focus(); eff.value = "Unseen for two rounds."; eff.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   let c = activeChar(app);
   assert.equal(c.powers[0].effect, "Unseen for two rounds.");
   assert.match(c.audit[c.audit.length - 1].label, /^Admin: Fade: effect/);

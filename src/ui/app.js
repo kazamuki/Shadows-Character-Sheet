@@ -278,6 +278,7 @@ function releaseMain(){
   if (main) main.onclick=main.onchange=main.oninput=main.onsubmit=main.onkeydown=null;
 }
 function renderMain(){
+  mainDraws++;
   // Decision 316: a beat is taken on every screen, so a commit made where nothing plays it can't replay on the next sheet.
   const beat=S.beats||null; S.beats=null; beatsNow=S.screen==="sheet" ? beat : null;
   const app=$("app");

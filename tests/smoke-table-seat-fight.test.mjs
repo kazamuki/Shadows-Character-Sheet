@@ -30,7 +30,7 @@ function open(ch = dez()) {
   tableCard(app, "Dead Air").querySelector("[data-topen]").click();
   return app;
 }
-const changeTo = (app, sel, value) => { const el = app.$(sel); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const changeTo = (app, sel, value) => { const el = app.$(sel); el.focus(); el.value = value; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 const submit = (app, sel) => app.$(sel).dispatchEvent(new app.window.Event("submit", { bubbles: true, cancelable: true }));
 const ev = (app, expr) => app.window.eval(expr);
 const stored = app => { const ls = app.window.localStorage; for (let i = 0; i < ls.length; i++) if (ls.key(i).startsWith("shadows.table.v1.")) return JSON.parse(ls.getItem(ls.key(i))); return null; };

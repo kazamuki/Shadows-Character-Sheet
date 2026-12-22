@@ -6057,7 +6057,7 @@ function bindActControls(root){
   // Decision 359: Start is one commit; End (Decision 360) is the act panel's Apply below.
   root.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=startEncounter);
   root.querySelectorAll("[data-encresetfirst]").forEach(b=>b.onclick=()=>{ S.act=Object.assign(newActForm("reset"), { owner: ch, where }); renderMain(); if (where) focusActHead(); });
-  root.querySelectorAll("[data-act]").forEach(el=>el.onchange=()=>{
+  const actStore = el => {
     const st=S.act; if (!st) return;
     const k=el.dataset.act, v=el.type==="checkbox" ? el.checked : el.value;
     if (k.startsWith("src:")) st.sources[k.slice(4)]=v;
@@ -6071,7 +6071,23 @@ function bindActControls(root){
       if (k==="shCheck") st.shRoll="";
       if (st.kind==="sanrest" && (k==="days" || k==="vr")) st.san="";     // re-propose 5 a day
     }
-    renderMain();
+  };
+  // A typed number reaches the form as it's typed: Apply greys or lights, and a number it proposes (Days → HP) follows, so the
+  // press straight after works on what's shown. The rest redraws once that press has landed.
+  const actLive = el => {
+    const panel=el.closest("[data-actpanel]"); if (!panel || !S.act) return;
+    const next=document.createElement("template"); next.innerHTML=actPanelHtml(ch);
+    panel.querySelectorAll("[data-act]").forEach(f=>{
+      const now = f!==el && isTextField(f) && next.content.querySelector(attrSel("data-act", f.dataset.act));
+      if (now) f.value=now.value;
+    });
+    const go=panel.querySelector("[data-actapply]"), to=next.content.querySelector("[data-actapply]");
+    if (go && to) go.disabled=to.disabled;
+  };
+  root.querySelectorAll("[data-act]").forEach(el=>{
+    const typed=isTextField(el);
+    if (typed) el.oninput=()=>{ actStore(el); actLive(el); };
+    el.onchange=()=>{ actStore(el); if (typed) afterPress(renderMain); else renderMain(); };
   });
   root.querySelectorAll("[data-actapply]").forEach(b=>b.onclick=()=>{
     const st=S.act; if (!st) return;
@@ -6247,7 +6263,7 @@ function bindSheet(){
     const pid=inp.dataset.trkmax, mx=inp.value===""?null:Math.max(0,Number(inp.value));
     commit("tracker", `${trackerTitle(ch, pid)} max → ${mx==null?"—":mx}`, ()=>{
       const e=ch.trackers.panel[pid]||(ch.trackers.panel[pid]={value:0}); e.max=mx;
-    });
+    }, { typed:true });
   });
 
   // Manual adjustments
@@ -6600,7 +6616,7 @@ function bindSheet(){
     const [id, k] = el.dataset.pwedit.split("|"), p = (ch.powers||[]).find(x=>x && x.id===id);
     if (!p || p[k]===el.value || (k!=="notes" && !S.admin)) return;
     const label = `${p.name||"Power"}: ${k} → ${el.value===""?"—":el.value.slice(0,40)}`;
-    commit(k==="notes"?"power":"admin", k==="notes"?label:`Admin: ${label}`, ()=>{ p[k] = el.value; });
+    commit(k==="notes"?"power":"admin", k==="notes"?label:`Admin: ${label}`, ()=>{ p[k] = el.value; }, { typed:true });
   });
   main.querySelectorAll("[data-pwimprove]").forEach(b=>b.onclick=()=>openImprovePower(ch, b.dataset.pwimprove));
   main.querySelectorAll("[data-pwadd-go]").forEach(b=>b.onclick=()=>{
@@ -6654,13 +6670,13 @@ function bindSheet(){
     const after=clone(ch), pre=Engine.setGearSpellMod(after, idx, mod);
     if (!pre.ok){ notice(pre.why); back(); return; }
     const words = clear ? "Spellcasting cleared" : `Spellcasting → ${Engine.gearLine(after, idx).gives[0]}`;
-    commit("loadout", `${n}: ${words}`, ()=>{ Engine.setGearSpellMod(ch, idx, mod); });
+    commit("loadout", `${n}: ${words}`, ()=>{ Engine.setGearSpellMod(ch, idx, mod); }, { typed:isTextField(el) });
   });
   main.querySelectorAll("[data-armorfield]").forEach(el=>el.onchange=()=>{
     const [i,k]=el.dataset.armorfield.split("|"), e=ch.armor[Number(i)];
     if (!e) return;
     const v = el.type==="number" ? Math.max(0, Math.floor(Number(el.value)||0)) : el.value;
-    commit("loadout", `${e.name||"Custom armor"}: ${k} → ${v===""?"—":v}`, ()=>{ e[k]=v; });
+    commit("loadout", `${e.name||"Custom armor"}: ${k} → ${v===""?"—":v}`, ()=>{ e[k]=v; }, { typed:isTextField(el) });
   });
   // A written-in weapon's picks (Decision 247): each one commit(), through the
   // engine's refusal. The pick changes the row in place, so S.loOpen still holds
@@ -6673,7 +6689,7 @@ function bindSheet(){
     if (!pre.ok){ notice(pre.why); el.value = e && e[f]!=null ? e[f] : ""; return; }
     const names = { category:D.weaponCategories, damageType:D.damageTypes }, what = { category:"type", damageType:"damage type", range:"range", acc:"ACC" }[f];
     const shown = value==="" ? "—" : names[f] ? names[f].find(x=>x.id===value).name : value;
-    commit("loadout", `${(e&&e.name)||"Custom weapon"}: ${what} → ${shown}`, ()=>{ Engine.setCustomWeapon(ch, idx, f, value); });
+    commit("loadout", `${(e&&e.name)||"Custom weapon"}: ${what} → ${shown}`, ()=>{ Engine.setCustomWeapon(ch, idx, f, value); }, { typed:isTextField(el) });
   });
   // A written-in weapon's fire modes (Decision 249): a tick stores the whole
   // set the row shows, toggled, as one audited commit through the engine.
@@ -6747,7 +6763,7 @@ function bindSheet(){
     const k=inp.dataset.adminId;
     const v = inp.type==="number" ? (inp.value===""?null:Number(inp.value)) : inp.value;
     if (ch.identity[k]===v) return;
-    commit("admin", `Admin: ${k} → ${v===null||v===""?"—":String(v).slice(0,40)}`, ()=>{ ch.identity[k]=v; });
+    commit("admin", `Admin: ${k} → ${v===null||v===""?"—":String(v).slice(0,40)}`, ()=>{ ch.identity[k]=v; }, { typed:true });
   });
   main.querySelectorAll("[data-admin-tagless]").forEach(b=>b.onclick=()=>{
     const v = b.dataset.adminTagless==="1";
@@ -6815,7 +6831,7 @@ function bindSheet(){
   });
   main.querySelectorAll(".admin-arch [data-opttext]").forEach(inp=>inp.onchange=()=>{
     const [cid, fid]=inp.dataset.opttext.split("|");
-    commit("admin", `Admin: ${cid} ${fid} → ${inp.value.slice(0,40)||"—"}`, ()=>{ Engine.setOptionPick(ch, cid, inp.value, fid); });
+    commit("admin", `Admin: ${cid} ${fid} → ${inp.value.slice(0,40)||"—"}`, ()=>{ Engine.setOptionPick(ch, cid, inp.value, fid); }, { typed:true });
   });
   main.querySelectorAll('.admin-arch [data-step^="bp|"]').forEach(b=>b.onclick=()=>{
     const parts=b.dataset.step.split("|"), id=parts.slice(1, -1).join("|"), d=Number(parts[parts.length-1]);
@@ -6827,19 +6843,19 @@ function bindSheet(){
   main.querySelectorAll("[data-admin-wi]").forEach(el=>el.onchange=()=>{
     const k = el.dataset.adminWi, v = k==="description" && el.value==="" ? null : el.value;
     if (!wi || wi[k]===v) return;
-    commit("admin", `Admin: archetype ${k} → ${v==null||v===""?"—":v.slice(0,40)}`, ()=>{ wi[k] = v; });
+    commit("admin", `Admin: archetype ${k} → ${v==null||v===""?"—":v.slice(0,40)}`, ()=>{ wi[k] = v; }, { typed:true });
   });
   main.querySelectorAll("[data-admin-wirow]").forEach(el=>el.onchange=()=>{
     const [key, i, f] = el.dataset.adminWirow.split("|"), row = wi && Array.isArray(wi[key]) ? wi[key][Number(i)] : null;
     if (!row || row[f]===el.value) return;
-    commit("admin", `Admin: ${row.name||key} ${f} → ${el.value===""?"—":el.value.slice(0,40)}`, ()=>{ row[f] = el.value; });
+    commit("admin", `Admin: ${row.name||key} ${f} → ${el.value===""?"—":el.value.slice(0,40)}`, ()=>{ row[f] = el.value; }, { typed:true });
   });
   // Pools (Decision 313, JQ14): a rename is one change; Add and Remove are one change each, and Remove takes the count too.
   const poolRow = id => wi && Array.isArray(wi.pools) ? wi.pools.find(r=>r && r.id===id) : null;
   main.querySelectorAll("[data-admin-pool]").forEach(el=>el.onchange=()=>{
     const row = poolRow(el.dataset.adminPool);
     if (!row || row.name===el.value) return;
-    commit("admin", `Admin: pool name → ${el.value===""?"—":el.value.slice(0,40)}`, ()=>{ row.name = el.value; });
+    commit("admin", `Admin: pool name → ${el.value===""?"—":el.value.slice(0,40)}`, ()=>{ row.name = el.value; }, { typed:true });
   });
   main.querySelectorAll("[data-admin-pooladd]").forEach(b=>b.onclick=()=>{
     if (!wi || (Array.isArray(wi.pools) && wi.pools.length>=4)) return;

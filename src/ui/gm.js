@@ -174,7 +174,9 @@ function playTableBeats(){
     b.down.forEach(id=>{ const r=row(id); if (r) mark(r.querySelector(".enc-down"), "beat-stamp"); });
   });
 }
-function tableChange(fn, redraw=true, label){
+// `typed` is a field that saves as it's left: saved now, drawn once the press or Tab that left it has landed (afterPress).
+// Focus goes back to its twin (`typed.back`) only if it never left, as on Enter.
+function tableChange(fn, redraw=true, label, typed){
   const t=S.table;
   fn();
   const typing=typingNow();
@@ -185,7 +187,8 @@ function tableChange(fn, redraw=true, label){
   }
   rebaseTable();
   t.meta.updated=new Date().toISOString();
-  update(redraw);
+  if (typed){ saveTable(); afterPress(()=>{ const stay=document.activeElement===typed.el; update(); if (stay) typed.back(); }); }
+  else update(redraw);
   // A press shows its Undo; typing shows nothing, and a fold is the same entry.
   if (r && r.ok && !r.folded && !typing) paintTableToast(r.entry.label, t, r.entry, true);
 }
@@ -4808,16 +4811,17 @@ function bindEncounters(main){
     const el=ev.target, d=el.dataset;
     if (statsDraft(el)) return;
     keepMore(el);   // a field changed inside More leaves it open through the redraw
-    const row = (key, f) => { edit(el.dataset[key], f(el.value)); focus(attrSel(`data-${key.replace(/[A-Z]/g, c=>"-"+c.toLowerCase())}`, el.dataset[key])); };
+    const typed = (fn, sel) => tableChange(fn, true, undefined, { el, back:()=>focus(sel) });
+    const row = (key, f) => typed(()=>Engine.editParticipant(S.table, eid(), el.dataset[key], f(el.value)), attrSel(`data-${key}`, el.dataset[key]));
     if ("eplan" in d || "eadv" in d) planKey(el);
     else if ("eorder" in d) row("eorder", v=>({ order:v })); else if ("ehp" in d) row("ehp", v=>({ hp:v }));
     else if ("elevels" in d) row("elevels", v=>({ levels:v })); else if ("eaware" in d) row("eaware", v=>({ awareness:v }));
     else if ("eside" in d){ const r=Engine.editParticipant(S.table, eid(), d.eside, { side:el.value }); if (!r.ok){ notice(r.why); return; }
       S.encMore=Object.assign(S.encMore||{}, { [d.eside]:true }); tableChange(()=>{}); focus(attrSel("data-eside", d.eside)); }
-    else if ("esideroll" in d){ let r; change(()=>{ r=Engine.setSideRoll(S.table, eid(), d.esideroll, el.value); }); if (!r.ok) notice(r.why); focus(attrSel("data-esideroll", d.esideroll)); }
+    else if ("esideroll" in d){ let r; typed(()=>{ r=Engine.setSideRoll(S.table, eid(), d.esideroll, el.value); }, attrSel("data-esideroll", d.esideroll)); if (!r.ok) notice(r.why); }
     else if ("esidename" in d){ const r=Engine.renameSide(S.table, eid(), d.esidename, el.value); if (!r.ok){ notice(r.why); return; }
-      tableChange(()=>{}); focus(attrSel("data-esidename", d.esidename)); }
-    else if ("ename" in d) { edit(d.ename, { name:el.value }); focus(attrSel("data-ename", d.ename)); }
+      typed(()=>{}, attrSel("data-esidename", d.esidename)); }
+    else if ("ename" in d) row("ename", v=>({ name:v }));
     else if ("econdId" in d){ S.encCond.id=el.value; S.encCond.loc=""; S.encCond.err=""; redraw(); focus("[data-econd-id]"); }
     else if ("econdLoc" in d) S.encCond.loc=el.value;
     else if ("ehitType" in d){ S.encHit.type=el.value; S.encHit.conds={}; S.encHit.err=""; hitLive(); }

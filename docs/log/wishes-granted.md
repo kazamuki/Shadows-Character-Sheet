@@ -15,6 +15,10 @@ what the app does now, the decision named in the pointer is the authority.
 
 ### Trackers & vitals
 
+**W211 — Other fields that save as you leave them may lose the next click.** *Claude, from W210, 2026-12-22 → built in the same PR (#510), app 0.107.4, no decision. Every typed field a sweep could reach was tried in Chromium: the four named had it, and so did custom weapons' ACC, gear's Spellcasting, Trackers' forms and an encounter row's fields in GM mode*
+
+W210's bug, not yet tried elsewhere: a field that commits as it's left redraws the page under the press that left it, so the press does nothing. A tracker's max, a custom armor row, a custom power and Admin mode's fields save that way. Try each with a real mouse; the fix is `{ typed:true }` on its `commit()`.
+
 **W210 — Set damage or SAN lost by typing, and the next press counts.** *Claude, from the Condition chip fix, 2026-12-22 → built in the same PR (#510), app 0.107.4, no decision. The fields it named but hadn't tried are W211*
 
 Type a number in Trackers' damage box or SAN box and press a button straight after: the number saves, but the press does nothing. Both were seen with a real mouse in Chromium. The save redraws the page as the mouse goes down, as a Condition's note did. The fix is the same `{ typed:true }` on their `commit()`.
