@@ -1441,6 +1441,112 @@ async function stripTurns(browser, file, rows) {
   rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
+// TM2 (Decision 369): hits you can see, in real layout. On the clinic fight and 13 rows, with the undo toast up: after a real
+// Hit on each row (Hurt where a row has no Hit) and a Heal by Enter, the row's HP line is below the pinned bar and above the
+// toast, and nothing scrolls sideways while the float is up. A hit off the strip's edge has the chip in view during the hold
+// and the actor in view at the end. The Condition mark touches no name or initials, measured on the letters.
+const HIT_WIDTHS = [{ width: 375, height: 812 }, { width: 390, height: 844, touch: true }, { width: 844, height: 390, touch: true },
+  { width: 768, height: 1024, touch: true }, { width: 1024, height: 768 }];
+const hitLine = id => {
+  const R = el => el.getBoundingClientRect(), row = document.querySelector(`#main [data-erow="${id}"]`), line = row.querySelector(".enc-health"),
+    bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
+  const floor = toast && !toast.hidden ? R(toast).top : window.innerHeight, de = document.documentElement;
+  return { top: Math.round(R(line).top), bottom: Math.round(R(line).bottom), ceil: Math.round(R(bar).bottom), floor: Math.round(floor),
+    over: de.scrollWidth - de.clientWidth, toast: !!toast && !toast.hidden };
+};
+async function hitFloors(browser, file, rows) {
+  const seed = tableSeed();
+  for (const z of HIT_WIDTHS) {
+    for (const rowsWanted of [7, 13]) {
+      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+      await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+        localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+        [seed.table, seed.packKey, seed.pack]);
+      const p = await c.newPage(), errors = [], bad = [];
+      p.on("pageerror", e => errors.push(e.message));
+      await p.goto(pathToFileURL(file).href);
+      await p.click("[data-topen]");
+      await p.click('[data-tn="fight"]');
+      await p.evaluate(n => {
+        const e = Engine.encounterView(S.table, S.encOpen).encounter;
+        for (let i = e.rows.length; i < n; i++) { const r = Engine.addParticipant(S.table, e.id, { kind: "pc", name: ["WMW Mercer", "Wulfgar Mwangi Wolanski", "Mo Wei", "Zed", "Iris Vale", "Lou"][i - 7] });
+          Engine.editParticipant(S.table, e.id, r.id, { hp: 40, levels: 8 }); }
+        tableChange(() => {});
+      }, rowsWanted);
+      await p.waitForTimeout(150);
+      const ids = await p.evaluate(() => [...document.querySelectorAll("#main [data-erow]")].map(x => x.dataset.erow));
+      const judge = async (id, what) => {
+        const m = await p.evaluate(hitLine, id);
+        if (!m.toast) bad.push(`${what}: no undo toast`);
+        if (m.top < m.ceil - 1) bad.push(`${what}: the HP line is under the bar (${m.top}–${m.bottom}, bar ${m.ceil})`);
+        if (m.bottom > m.floor + 1) bad.push(`${what}: the HP line is under the toast (${m.top}–${m.bottom}, toast ${m.floor})`);
+        if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
+      };
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i], row = `#main [data-erow="${id}"]`;
+        const hit = p.locator(`${row} [data-ehit="${id}"]`);
+        if (await hit.count()) {
+          await hit.click();
+          await p.fill("#main [data-ehit-damage]", "3");
+          if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
+          await p.click("#main [data-ehit-apply]");
+          if (await p.locator("dialog[open]").count()) await p.click("dialog[open] .btn.primary");
+        } else {
+          await p.locator(`${row} [data-emore] summary`).click();
+          await p.click(`${row} [data-edmg="${id}|1"]`); await p.fill("#main [data-edmgn]", "3"); await p.press("#main [data-edmgn]", "Enter");
+        }
+        await p.waitForTimeout(80);
+        await judge(id, `a hit on row ${i + 1}`);
+        await p.waitForTimeout(1100);
+        await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1"); await p.press("#main [data-edmgn]", "Enter");
+        await p.waitForTimeout(80);
+        await judge(id, `a heal on row ${i + 1}`);
+        await p.waitForTimeout(1100);
+      }
+      // A hit off the strip: the first row whose chip is out of view.
+      await p.waitForTimeout(900);
+      const off = await p.evaluate(() => {
+        const s = document.querySelector("#main .enc-strip"), sr = s.getBoundingClientRect();
+        const c = [...s.querySelectorAll("[data-echip]")].find(c => { const r = c.getBoundingClientRect(); return r.left < sr.left - 1 || r.right > sr.right + 1; });
+        return c ? c.dataset.echip : null;
+      });
+      const inView = id => p.evaluate(id => { const s = document.querySelector("#main .enc-strip"), c = s.querySelector(id ? `[data-echip="${id}"]` : '[aria-current="true"]'), a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1; }, id);
+      if (off) {
+        await p.evaluate(id => tableChange(() => Engine.participantDamage(S.table, S.encOpen, id, 2)), off);
+        await p.waitForTimeout(700);
+        if (!await inView(off)) bad.push("the hit chip is off the strip during the hold");
+        await p.waitForTimeout(1500);
+        if (!await inView(null)) bad.push("the actor is off the strip at the end");
+      } else if (z.width <= 390) bad.push("no chip was off the strip to hit");
+      // The mark against every name and initials: everyone with a Condition, then folded by Next.
+      await p.evaluate(() => { const e = Engine.encounterView(S.table, S.encOpen); e.rows.forEach(v => Engine.participantAddCondition(S.table, S.encOpen, v.row.id, { id: "prone" })); tableChange(() => {}); });
+      const marks = () => p.evaluate(() => { const hit = [];
+        for (const chip of document.querySelectorAll("#main .enc-strip .enc-chip")) {
+          const m = chip.querySelector(".enc-chip-cond"), name = chip.querySelector(".enc-chip-name"); if (!m) continue;
+          const rg = document.createRange(); rg.selectNodeContents(name); const a = m.getBoundingClientRect(), t = rg.getBoundingClientRect(), n = name.getBoundingClientRect();
+          const l = Math.max(t.left, n.left), r = Math.min(t.right, n.right);
+          // The letters themselves, not their line box: the font's ink above and below the baseline.
+          const cs = getComputedStyle(name), g = document.createElement("canvas").getContext("2d"); g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const ink = g.measureText(name.textContent), base = t.top + ink.fontBoundingBoxAscent;
+          // A cut name ends in "…", low dots: the letters stop where it starts.
+          const end = name.scrollWidth > name.clientWidth ? n.right - g.measureText("…").width : r;
+          if (a.left < end - 0.5 && a.right > l && a.top < base + ink.actualBoundingBoxDescent && a.bottom > base - ink.actualBoundingBoxAscent + 0.5) hit.push(`${name.textContent} (mark ${Math.round(a.left)}–${Math.round(a.right)} × ${a.top.toFixed(1)}–${a.bottom.toFixed(1)}, letters ${Math.round(l)}–${Math.round(r)} × ${(base - ink.actualBoundingBoxAscent).toFixed(1)}–${(base + ink.actualBoundingBoxDescent).toFixed(1)})`);
+        }
+        return { hit, count: document.querySelectorAll("#main .enc-strip .enc-chip-cond").length }; });
+      for (let i = 0; i < 30; i++) {
+        const m = await marks();
+        if (m.hit.length) { bad.push(`the Condition mark is on ${m.hit.join(", ")}`); break; }
+        if (!m.count) { bad.push("no Condition marks"); break; }
+        if (!(await p.locator("#main .enc-bar [data-enext]").count())) break;
+        await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(400);
+      }
+      if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+      rows.push({ width: `hits ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${rowsWanted} rows`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+      await c.close();
+    }
+  }
+}
+
 // I3 (Decision 318): where the table's beats land, measured in a real layout, from where Playwright's own click leaves the control (never
 // a centred one: I2's centred button hid MF1's edge, and its first nudge hid the toast). The Dead Air sample's running encounter at 1280px
 // and 375px: Next four times (the bar's stamped name inside the viewport under the header, the acting row inside the viewport and
@@ -1649,7 +1755,7 @@ if (args.includes("--two-tabs")) {
 }
 // --table-beats: only I3's pass, for the inner loop (the full run still runs it).
 if (args.includes("--table-beats")) {
-  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
+  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); await hitFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
   console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
   process.exit(rows.some(r => !r.ok) ? 1 : 0);
 }
@@ -1852,7 +1958,7 @@ try {
   await nightFloors(browser, file, rows);
   await tableBeatFloors(browser, file, rows);
   await stripFloors(browser, file, rows);
-  await stripTurns(browser, file, rows);
+  await stripTurns(browser, file, rows); await hitFloors(browser, file, rows);
   await readoutFloors(browser, file, rows);
   await twoTabsCheck(browser, file, rows);
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.

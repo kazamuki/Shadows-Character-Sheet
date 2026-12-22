@@ -104,11 +104,65 @@ const UNDO_ASK = "Undo brings it back, from the toast or ⋮ → Activity.";
 // doesn't redraw and the page draws on the update after. Undo, typing and reduced motion never get a beat.
 let tableBeat=null;
 let coJustWritten=null;
-const BEAT_TABLE_MS=550;
+// The run's length: 550 with nothing hit, 950 once a row is (the float and the segments end by then), 1840 with the
+// strip's trip there and back (Decision 369).
+const BEAT_TABLE_MS=550, BEAT_HIT_MS=950, BEAT_TRIP_MS=1840, TRIP_BACK_MS=1500;
+const HIT_SEG_MS=180, HIT_SEG_BY_MS=950;   // a segment's fill, and when the last of them is done
 const tableEncs = x => x && Array.isArray(x.encounters) ? x.encounters.filter(e=>e && typeof e==="object") : [];
 const downRows = (t, e) => { const down=new Set(); try { Engine.encounterView(t, e.id, packsMemo).rows.forEach(v=>{ if (v && v.health && v.health.down && v.row) down.add(v.row.id); }); } catch(x){} return down; };
+// What a press did to the rows (Decision 369): one entry per row that changed, in any fight that isn't ended. It compares
+// damage (taken and gone), never the HP left, so a typed total, Quick stats or a newer sheet is no hit. The seat copies
+// aren't in the baseline (tableCopy), so the "before" borrows them, as downRows does. A row it can't compare is left out.
+const condKey = c => `${c.id}|${c.location||""}`;
+function rowHit(enc, v, w){
+  const h=v.health, g=w.health;
+  const up=h.taken>g.taken || h.gone>g.gone, kind=up ? "hurt" : h.taken<g.taken ? "heal" : null;
+  const totals=Number.isFinite(h.total) && Number.isFinite(g.total);
+  const n=totals ? (h.left-(h.pastZero||0))-(g.left-(g.pastZero||0)) : h.taken-g.taken;
+  const count=!kind ? null : totals ? (h.down ? null : { from:g.down ? 0 : g.left, to:h.left }) : { from:g.taken, to:h.taken };
+  const share=x=>Math.max(0, Math.min(1, x.down ? 0 : x.left/x.total));
+  const bar=kind && totals && h.total>0 && g.total>0 && !chipWord(v) ? { from:share(g), to:share(h) } : null;
+  let cells=null;
+  if (kind && h.levels===g.levels && h.levels>0 && h.levels<=ENC_SEG_MAX && h.hpPer>0 && g.hpPer>0){
+    const of=x=>hlCellsOf({ levels:x.levels, hpPer:x.hpPer, damage:x.taken, massive:x.gone });
+    const was=of(g);
+    cells=of(h).map((c, i)=>({ i, from:was[i].frac, to:c.frac })).filter(c=>c.from!==c.to);
+    if (kind==="heal") cells.reverse();
+  }
+  // Conditions have no ids: matched by id and place, counting repeats. Marks are read only when the count held.
+  const seen=new Map(), before=new Map(), now=new Map();
+  w.conditions.forEach(c=>{ const k=condKey(c); (before.get(k) || before.set(k, []).get(k)).push(c); });
+  v.conditions.forEach(c=>now.set(condKey(c), (now.get(condKey(c))||0)+1));
+  const added=[], marked=[];
+  v.conditions.forEach(c=>{
+    const k=condKey(c), at=seen.get(k)||0, was=(before.get(k)||[]);
+    seen.set(k, at+1);
+    if (at>=was.length) added.push(c.index);
+    else if (now.get(k)===was.length && c.marks>was[at].marks) marked.push(c.index);
+  });
+  const pain=!!(h.pain && g.pain && h.pain.level>g.pain.level);
+  const broke=k=>!!(v.armor && w.armor && v.armor[k] && !w.armor[k]);
+  const armor=broke("compromised") || broke("scrapped");
+  return kind || pain || added.length || marked.length || armor ? { enc, row:v.row.id, kind, n, count, bar, cells, pain, added, marked, armor } : null;
+}
+function rowHits(before, t){
+  const hits=[];
+  try {
+    const lent=Object.assign({}, before, { copies:t.copies });
+    tableEncs(t).filter(e=>e.status!=="ended").forEach(e=>{
+      try {
+        if (!tableEncs(before).some(x=>x.id===e.id)) return;
+        const was=new Map(Engine.encounterView(lent, e.id, packsMemo).rows.map(v=>[v.row.id, v]));
+        Engine.encounterView(t, e.id, packsMemo).rows.forEach(v=>{
+          try { const w=was.get(v.row.id), hit=w && rowHit(e.id, v, w); if (hit) hits.push(hit); } catch(x){}
+        });
+      } catch(x){}
+    });
+  } catch(x){}
+  return hits;
+}
 function tableBeatsFrom(before, t){
-  const b={ turn:null, round:null, clocks:[], out:[], down:[] };
+  const b={ turn:null, round:null, clocks:[], out:[], down:[], hits:rowHits(before, t) };
   try {
     tableEncs(t).filter(e=>e.status==="running").forEach(e=>{
       const was=tableEncs(before).find(x=>x.id===e.id); if (!was) return;
@@ -139,7 +193,7 @@ function tableBeatsFrom(before, t){
       }
     });
   } catch(x){}
-  return b.turn || b.round || b.clocks.length || b.out.length || b.down.length ? b : null;
+  return b.turn || b.round || b.clocks.length || b.out.length || b.down.length || b.hits.length ? b : null;
 }
 // The post-render pass. Everything runs in the first frame, after the binders' in-place paints and toActive's scroll, so every
 // element is looked up there and a pane that never draws shows the right table and nothing else. Reduced motion still says the round.
@@ -148,16 +202,28 @@ function playTableBeats(){
   if (!b) return;
   if (b.round) announce((((D.appCopy||{}).tableRound)||"Round {n}").replace("{n}", String(b.round.n)));
   if (calm() || typeof requestAnimationFrame!=="function") return;
+  // The strip's trip is the draw's own (placeStrip made it). This run ends only that one.
+  const trip=stripTrip && stripTrip.fresh ? stripTrip : null; if (trip) trip.fresh=false;
   stopBeats();
-  const run=beatRun={ raf:0, timers:[], off:null }, added=[];
+  const run=beatRun={ raf:0, timers:[], off:null }, added=[], undo=[];
+  const hits=b.hits.filter(h=>h.enc===S.encOpen);
+  const length=trip ? BEAT_TRIP_MS : hits.length ? BEAT_HIT_MS : BEAT_TABLE_MS;
+  // The rows' beats are for the page this press drew: a redraw before the frame plays none of them.
+  const page=$("main").firstElementChild;
   // The strip this draw made: landing it must not touch a later one.
   const landing=document.querySelector("#main .enc-strip");
   const mark=(el, cls, delay)=>{ if (!el) return; el.classList.add(cls); if (delay) el.style.animationDelay=`${delay}ms`; added.push([el, cls, !!delay]); };
   run.off=()=>{
     added.forEach(([el, cls, d])=>{ el.classList.remove(cls); if (d) el.style.animationDelay=""; });
-    if (landing && !landing.dataset.touched && landing.dataset.sliding==="1"){ stripAnim++; landing.scrollLeft=stripHome(landing); landing.dataset.sliding=""; }
+    undo.forEach(f=>f());
+    if (trip){
+      if (stripTrip!==trip) return;
+      const s=document.querySelector("#main .enc-strip");
+      if (s && s.dataset.enc===trip.enc && !s.dataset.touched){ stripAnim++; s.scrollLeft=trip.back; s.dataset.sliding=""; }
+      stripTrip=null;
+    } else if (landing && !landing.dataset.touched && landing.dataset.sliding==="1"){ stripAnim++; landing.scrollLeft=stripHome(landing); landing.dataset.sliding=""; }
   };
-  run.timers.push(setTimeout(()=>{ if (beatRun===run){ run.off(); beatRun=null; } }, BEAT_TABLE_MS));
+  run.timers.push(setTimeout(()=>{ if (beatRun===run){ run.off(); beatRun=null; } }, length));
   run.raf=requestAnimationFrame(()=>{
     if (beatRun!==run) return;
     const main=document.getElementById("main"); if (!main) return;
@@ -190,7 +256,78 @@ function playTableBeats(){
     });
     b.out.forEach(id=>{ const r=row(id); if (r && r.classList.contains("out")) mark(r, "beat-fade"); });
     b.down.forEach(id=>{ const r=row(id); if (r) mark(r.querySelector(".enc-down"), "beat-stamp"); });
+    // A trip's chip beats start when the strip arrives.
+    let arrive=0;
+    const strip=main.querySelector(".enc-strip");
+    if (trip && stripTrip===trip && strip && !strip.dataset.touched){
+      if (strip.scrollLeft!==trip.there){ arrive=STRIP_SLIDE_MS; stripSlide(strip, trip.there, STRIP_SLIDE_MS); }
+      else strip.dataset.sliding="";
+      run.timers.push(setTimeout(()=>{
+        const s=main.querySelector(".enc-strip");
+        if (stripTrip===trip && s && !s.dataset.touched) stripSlide(s, trip.back, STRIP_SLIDE_MS);
+      }, TRIP_BACK_MS));
+    }
+    if (main.firstElementChild!==page) return;
+    hits.forEach(h=>playHit(h, { row:row(h.row), chip:strip && [...strip.querySelectorAll("[data-echip]")].find(c=>c.dataset.echip===h.row), arrive, mark, run, undo }));
   });
+}
+// One row's beats. The right values are already in the HTML: a count writes the old number and the run's end writes the
+// new one, and a bar or segment is set back with no transition and then let go. Everything is looked up here, never held.
+function playHit(hit, { row, chip, arrive, mark, run, undo }){
+  // Set a fill back to `from` with no transition, then let it go to `to` over `ms`, `delay` in; the run's end clears the styles.
+  const fill=(el, from, to, ms, delay)=>{
+    if (!el) return;
+    const st=el.style;
+    st.transitionProperty="none"; st.transform=`scaleX(${from.toFixed(3)})`; void el.offsetWidth;
+    st.transitionProperty="transform"; st.transitionDuration=`${ms}ms`; st.transitionTimingFunction="ease-out"; st.transitionDelay=`${delay}ms`;
+    st.transform=`scaleX(${to.toFixed(3)})`;
+    undo.push(()=>{ st.transitionProperty=st.transitionDuration=st.transitionTimingFunction=st.transitionDelay=""; st.transform=`scaleX(${to.toFixed(3)})`; });
+  };
+  if (row){
+    const num=row.querySelector(".enc-health .enc-count");
+    if (hit.kind && hit.count && num){
+      const { from, to }=hit.count;
+      let t0=null;
+      num.textContent=String(Math.round(from));
+      const step=now=>{
+        if (beatRun!==run || !num.isConnected) return;
+        if (t0===null) t0=now;
+        const k=Math.min(1, (now-t0)/BEAT_COUNT_MS);
+        num.textContent=String(Math.round(from+(to-from)*(1-Math.pow(1-k, 3))));
+        if (k<1) run.raf=requestAnimationFrame(step);
+      };
+      run.raf=requestAnimationFrame(step);
+      undo.push(()=>{ num.textContent=String(Math.round(to)); });
+    }
+    const host=row.querySelector(".enc-health .enc-hp, .enc-health .enc-takenbox");
+    if (hit.kind && hit.n && host){
+      const f=document.createElement("span");
+      f.className=`beat-float k-hp ${hit.kind==="hurt" ? "dn" : "up"} enc-float`; f.setAttribute("aria-hidden", "true");
+      f.textContent=(hit.kind==="hurt" ? "−" : "+")+Math.abs(hit.n);
+      host.appendChild(f);
+      f.addEventListener("animationend", ()=>f.remove());
+      undo.push(()=>f.remove());
+    }
+    if (hit.cells && hit.cells.length){
+      const segs=row.querySelectorAll(".enc-segs .seg");
+      const gap=hit.cells.length>1 ? Math.min(BEAT_STEP_MS, Math.floor((HIT_SEG_BY_MS-HIT_SEG_MS)/(hit.cells.length-1))) : 0;
+      hit.cells.forEach((c, n)=>{
+        const seg=segs[c.i]; if (!seg) return;
+        mark(seg, "beat-seg");
+        fill(seg.querySelector("i"), c.from, c.to, HIT_SEG_MS, n*gap);
+      });
+    }
+    if (hit.pain) mark(row.querySelector(".enc-health .tag"), "beat-pain");
+    const lis=row.querySelectorAll(".enc-conds > li");
+    hit.added.forEach(i=>mark(lis[i], "beat-print"));
+    hit.marked.forEach(i=>mark(lis[i] && lis[i].querySelector(".enc-markn"), "beat-stamp"));
+    if (hit.armor) mark(row.querySelector(".enc-armor:not(.enc-seat-armor) .enc-broke"), "beat-stamp");
+  }
+  if (chip){
+    if (hit.kind) mark(chip, hit.kind==="hurt" ? "beat-hurt" : "beat-heal", arrive);
+    if (hit.bar) fill(chip.querySelector(".enc-chip-bar i"), hit.bar.from, hit.bar.to, BEAT_COUNT_MS, arrive);
+    if (hit.added.length) mark(chip.querySelector(".enc-chip-cond"), "beat-pop", arrive);
+  }
 }
 // `typed` is a field that saves as it's left: saved now, drawn once the press or Tab that left it has landed (afterPress).
 // Focus goes back to its twin (`typed.back`) only if it never left, as on Enter.
@@ -200,7 +337,8 @@ function tableChange(fn, redraw=true, label, typed){
   const typing=typingNow();
   let r=null;
   if (tableBase && tableBase.table===t){
-    if (!typing) tableBeat=tableBeatsFrom(tableBase.copy, t);
+    // A typed field never plays (Decision 369), Down's stamp included.
+    if (!typing) tableBeat=typed ? null : tableBeatsFrom(tableBase.copy, t);
     r=Engine.recordTableAction(t, tableBase.copy, label, undefined, { fold:typing });
   }
   rebaseTable();
@@ -3982,8 +4120,9 @@ function encListHtml(t){
 function encHealthHtml(v){
   const h=v.health, bits=[];
   // The HP figure is the readout (U1): styled as one, its words exactly the sentence's.
-  if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone })}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP ${h.left} / ${h.total}`}</span>`);
-  bits.push(`${h.taken} taken`);
+  if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone })}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP <span class="enc-count">${h.left}</span> / ${h.total}`}</span>`);
+  // The number that counts (Decision 369): HP left, or what has been taken where there's no total.
+  bits.push(h.total===null ? `<span class="enc-takenbox"><span class="enc-count">${h.taken}</span></span> taken` : `${h.taken} taken`);
   if (h.levels!==null) bits.push(`${h.levelsLeft} of ${h.levels} Health Levels`);
   if (h.pain) bits.push(`<button type="button" class="tag" data-tip="painlevel" data-term="${esc(h.pain.level)}">${esc(h.pain.label)}</button>`);
   return `<p class="enc-health">${bits.join(" · ")}</p>`;
@@ -3999,23 +4138,25 @@ function encSegsHtml(v){
 function encCondHtml(v, c, ended){
   const id=esc(v.row.id), label=c.name + (c.locationName ? ` (${c.locationName})` : "");
   const name = c.def ? `<button type="button" class="tag" data-tip="condition" data-term="${esc(c.id)}">${esc(label)}</button>` : `<span class="tag plain">${esc(label)}</span>`;
-  const marks = c.counter ? `<span class="enc-marks">${esc(c.counter.label)} ${c.marks}/${c.counter.max}${ended ? "" :
+  const marks = c.counter ? `<span class="enc-marks">${esc(c.counter.label)} <span class="enc-markn">${c.marks}/${c.counter.max}</span>${ended ? "" :
     ` <button class="btn sm" data-emarks="${id}|${c.index}|-1" aria-label="Fewer ${esc(c.counter.label)}">−</button><button class="btn sm" data-emarks="${id}|${c.index}|1" aria-label="More ${esc(c.counter.label)}">+</button>`}</span>` : "";
   return `<li class="cond-chip enc-cond">${name}
     ${c.rounds ? `<small>${esc(encRounds(c.rounds))}</small>` : ""}${c.source ? `<small class="enc-src">${esc(c.source)}</small>` : ""}
     ${c.note ? `<small class="enc-src">${esc(c.note)}</small>` : ""}${marks}
     ${ended ? "" : `<button class="btn sm" data-econdrm="${id}|${c.index}" aria-label="Remove ${esc(label)}">Remove</button>`}</li>`;
 }
+// The word that armor's breaking stamps (Decision 369).
+const brokeHtml = word => ` · <span class="enc-broke">${word}</span>`;
 // A claimed row's worn piece as the sheet reads it (Decision 257): the row's line and its Hit panel's.
-const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? " · Scrap" : w.compromised ? " · Compromised: RES is gone" : ""}`;
+const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? brokeHtml("Scrap") : w.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
 // The armor on one line (Decision 191): the Gear piece, what it stops, its Integrity; or the printed line, marked.
 function encArmorHtml(v){
   const a=v.armor; if (!a || a.line===null) return "";
   let main;
   if (a.seat) main = seatArmorText(a.piece.name, a.die, a);
   else if (!a.piece) main = `${esc(a.line)} · not a piece the book lists`;
-  else if (a.scrapped) main = `${esc(a.piece.name)} · Scrap`;
-  else main = `${esc(a.piece.name)} · stops ${a.stops.prot + (a.compromised ? 0 : a.stops.res)} · INT ${a.integrity}/${a.integrityMax}${a.compromised ? " · Compromised: RES is gone" : ""}`;
+  else if (a.scrapped) main = `${esc(a.piece.name)}${brokeHtml("Scrap")}`;
+  else main = `${esc(a.piece.name)} · stops ${a.stops.prot + (a.compromised ? 0 : a.stops.res)} · INT ${a.integrity}/${a.integrityMax}${a.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
   return `<p class="enc-armor">${main}</p>${a.extra ? `<p class="enc-armor enc-armor-extra">${esc(a.extra)}</p>` : ""}`;
 }
 // What the row's NPC rolls (Decision 336): its best attack, then its next two skills by total, as the block prints them.
@@ -4554,11 +4695,12 @@ function encStripHtml(v){
   const items=v.rows.map(x=>{
     const id=x.row.id, h=x.health, gone=v.atReset || chipGone(x), word=chipWord(x), acted=x.acted && !x.active && !x.row.delay;
     const hp=Number.isFinite(h.total) && Number.isFinite(h.left) ? `HP ${h.left} of ${h.total}` : "";
-    const say=[x.label, hp, word, acted ? "acted" : ""].filter(Boolean).join(", ");
+    const n=x.conditions.length, has=n ? `${n} ${n===1 ? "Condition" : "Conditions"}` : "";
+    const say=[x.label, hp, word, has, acted ? "acted" : ""].filter(Boolean).join(", ");
     const tone=hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone });
     const under=word ? `<span class="enc-chip-word${word==="Down" ? " down" : ""}" aria-hidden="true">${esc(word)}</span>`
       : hp && h.total>0 ? `<span class="enc-chip-bar${tone}" aria-hidden="true"><i style="transform:scaleX(${Math.max(0, Math.min(1, h.left/h.total)).toFixed(3)})"></i></span>` : "";
-    const inner=`<span class="vh">${esc(say)}</span><span class="enc-chip-name" aria-hidden="true">${esc(gone ? initials.get(id) : x.label)}</span>${under}${x.active ? `<i class="enc-mark" aria-hidden="true"></i>` : ""}`;
+    const inner=`<span class="vh">${esc(say)}</span><span class="enc-chip-name" aria-hidden="true">${esc(gone ? initials.get(id) : x.label)}</span>${under}${n ? `<i class="enc-chip-cond" aria-hidden="true"></i>` : ""}${x.active ? `<i class="enc-mark" aria-hidden="true"></i>` : ""}`;
     const title=gone ? ` title="${esc(x.label)}"` : "";
     return `<li class="enc-item${gone ? " gone" : ""}">${v.atReset ? `<span class="enc-chip"${title}>${inner}</span>`
       : `<button type="button" class="enc-chip" data-echip="${esc(id)}"${x.active ? ` aria-current="true"` : ""}${title}>${inner}</button>`}</li>`;
@@ -4566,11 +4708,16 @@ function encStripHtml(v){
   return `<ul class="enc-strip" aria-label="Turn order" data-enc="${esc(e.id)}" data-turn="${esc(e.turn || "")}">${items}</ul>`;
 }
 // Where the actor shows with one folded chip before them. Nobody acting: the start.
-function stripHome(strip){
-  const chip=strip.querySelector('[aria-current="true"]'); if (!chip) return 0;
+function stripAt(strip, chip){
   const max=(strip.scrollWidth || 0)-(strip.clientWidth || 0);
   return Math.max(0, Math.min((chip.offsetLeft || 0)-STRIP_LEAD, max));
 }
+function stripHome(strip){
+  const chip=strip.querySelector('[aria-current="true"]'); return chip ? stripAt(strip, chip) : 0;
+}
+// The strip on its way to who was hit off its edge, and back (Decision 369): { enc, turn, row, back, shown, there, fresh }.
+// `back` is where it returns to, which isn't where it is while it holds; `shown` is whether the actor was in view before.
+let stripTrip=null;
 // Never the browser's smooth scroll: it started about 900ms late in the lab.
 function stripSlide(strip, to, ms){
   const mine=++stripAnim, from=strip.scrollLeft || 0; let t0=null;
@@ -4584,10 +4731,10 @@ function stripSlide(strip, to, ms){
   };
   requestAnimationFrame(step);
 }
-// Whether the actor's chip is wholly on screen, the strip scrolled to `left`.
+// Whether a chip is wholly on screen, the strip scrolled to `left`; `stripShows` asks it of the actor's.
+const stripHolds = (strip, c, left) => (c.offsetLeft || 0)>=left-1 && (c.offsetLeft || 0)+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1;
 const stripShows = (strip, left) => {
-  const c=strip.querySelector('[aria-current="true"]'); if (!c) return false;
-  return (c.offsetLeft || 0)>=left-1 && (c.offsetLeft || 0)+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1;
+  const c=strip.querySelector('[aria-current="true"]'); return !!c && stripHolds(strip, c, left);
 };
 // A strip whose width changes (a phone turned, a column opening) brings the actor back, if they were wholly in view before; a
 // GM who had scrolled away keeps their place. No beat, no slide. What was in view is noted as the strip is placed and scrolled,
@@ -4595,7 +4742,12 @@ const stripShows = (strip, left) => {
 let stripWatch=null;
 function stripResized(s){
   const seen=s.stripSeen; if (!seen || !s.isConnected || (s.clientWidth || 0)===seen.width) return;
-  if (s.dataset.sliding==="1" || (seen.shown && !stripShows(s, s.scrollLeft || 0))){ stripAnim++; s.dataset.sliding=""; s.scrollLeft=stripHome(s); }
+  // A trip ends: the actor's place if they were in view before it (its own scrolls have overwritten `seen.shown`), else back.
+  if (stripTrip && stripTrip.enc===s.dataset.enc){
+    const trip=stripTrip; stripTrip=null;
+    stripAnim++; s.dataset.sliding=""; s.scrollLeft=trip.shown ? stripHome(s) : trip.back;
+  }
+  else if (s.dataset.sliding==="1" || (seen.shown && !stripShows(s, s.scrollLeft || 0))){ stripAnim++; s.dataset.sliding=""; s.scrollLeft=stripHome(s); }
   seen.width=s.clientWidth || 0; seen.shown=stripShows(s, s.scrollLeft || 0);
 }
 function stripWatched(s, shown){
@@ -4615,13 +4767,29 @@ const stripRead = main => {
 // (playTableBeats). The same turn keeps the GM's place, unless a slide was under way, or the redraw moved the actor out of a
 // view it was in (people added ahead of them). Anything else is put home at once.
 function placeStrip(main){
-  const s=main.querySelector(".enc-strip"); if (!s) return;
+  const s=main.querySelector(".enc-strip"); if (!s){ stripTrip=null; return; }
   const was=stripWas && stripWas.enc===s.dataset.enc ? stripWas : null;
-  const moved=was && tableBeat && tableBeat.turn && tableBeat.turn.enc===s.dataset.enc && !calm() && typeof requestAnimationFrame==="function";
+  const plays=!calm() && typeof requestAnimationFrame==="function";
+  const moved=was && tableBeat && tableBeat.turn && tableBeat.turn.enc===s.dataset.enc && plays;
+  // A trip under way when this draw came: the strip goes back to where it started, unless this draw makes another.
+  const old=stripTrip && stripTrip.enc===s.dataset.enc && stripTrip.turn===s.dataset.turn ? stripTrip : null;
+  stripTrip=null;
   if (moved){ s.scrollLeft=was.left; s.dataset.sliding="1"; }
+  else if (old) s.scrollLeft=old.back;
   else if (was && was.turn===s.dataset.turn && !was.sliding && (!was.shown || stripShows(s, was.left))) s.scrollLeft=was.left;
   else s.scrollLeft=stripHome(s);
-  const stop=()=>{ stripAnim++; s.dataset.sliding=""; s.dataset.touched="1"; };
+  // One row hurt or healed, the turn where it was, and their chip off the edge: the strip goes to them and comes back.
+  // A second hit during a trip goes from where the strip is and still returns to the first place.
+  const hurt=!moved && plays && was && was.turn===s.dataset.turn && tableBeat && tableBeat.hits ? tableBeat.hits.filter(h=>h.enc===s.dataset.enc && h.kind) : [];
+  if (hurt.length===1){
+    const chip=[...s.querySelectorAll("[data-echip]")].find(c=>c.dataset.echip===hurt[0].row), back=s.scrollLeft || 0;
+    if (chip && (old || !stripHolds(s, chip, back))){
+      const from=was.left, there=old && stripHolds(s, chip, from) ? from : stripAt(s, chip);
+      stripTrip={ enc:s.dataset.enc, turn:s.dataset.turn, row:hurt[0].row, back, shown:old ? old.shown : was.shown, there, fresh:true };
+      s.scrollLeft=from; s.dataset.sliding="1";
+    }
+  }
+  const stop=()=>{ stripAnim++; s.dataset.sliding=""; s.dataset.touched="1"; if (stripTrip && stripTrip.enc===s.dataset.enc) stripTrip=null; };
   s.addEventListener("pointerdown", stop, { passive:true }); s.addEventListener("wheel", stop, { passive:true });
   stripWatched(s, moved || stripShows(s, s.scrollLeft || 0));   // a slide that's coming ends with them in view
 }
@@ -4691,14 +4859,21 @@ function bindEncounters(main){
   const rowEl = id => $("main").querySelector(attrSel("data-erow", id));
   // A jump to a row clears the bar at its real height, which wraps to more lines with an ambush's words or a long name
   // (Decision 368). The stylesheet's margin stands where nothing is laid out to measure.
-  const scrollRow = (el, block) => { const bar=$("main").querySelector(".enc-bar.has-strip"), h=bar ? bar.offsetHeight : 0;
-    el.style.scrollMarginTop = h ? `calc(var(--hdr-off) + ${h+12}px)` : "";
+  // A row's HP line has no margin of its own in the stylesheet, so it measures the bar whether or not it has a strip.
+  const scrollRow = (el, block) => { const line=el.classList.contains("enc-health"), bar=$("main").querySelector(line ? ".enc-bar" : ".enc-bar.has-strip"), h=bar ? bar.offsetHeight : 0;
+    el.style.scrollMarginTop = h ? `calc(var(--hdr-off) + ${h+(line ? 24 : 12)}px)` : "";
     el.scrollIntoView({ block }); el.style.scrollMarginTop=""; };
   // Decision 318 (IQ19): while the undo toast shows, the row is kept above it: its scroll margin is what the toast covers, plus 8, plus the 8px it is still sliding up (its rect is read mid-slide).
-  const toActive = () => { const el=$("main").querySelector(".enc-row.active"); if (!el || !el.scrollIntoView) return;
+  const rowClear = el => { if (!el || !el.scrollIntoView) return false;
     const toast=document.getElementById("undotoast"), top=toast && !toast.hidden ? toast.getBoundingClientRect().top : 0;
     el.style.scrollMarginBottom = top>0 ? `${Math.ceil(window.innerHeight-top)+16}px` : "";
-    scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; };
+    scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; return true; };
+  const toActive = () => { rowClear($("main").querySelector(".enc-row.active")); };
+  // After the GM's own Hit, Hurt or Heal (Decision 369): the row clear of the toast, and if its HP line is still under the
+  // bar (a row taller than the space, a phone on its side), up to that line. Nothing when it's all in view already.
+  const showNums = id => { const el=rowEl(id); if (!rowClear(el)) return;
+    const line=el.querySelector(".enc-health"), bar=$("main").querySelector(".enc-bar");
+    if (line && bar && line.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) scrollRow(line, "start"); };
   // Next keeps focus on Next and says who acts, once, from the page's one live region (outside <main>, so a redraw leaves it).
   const next = () => { const r=Engine.nextTurn(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encDelay=null; tableChange(()=>{});
     if (r.reset) focus("[data-esrc]") || focus("[data-efinish]");
@@ -4741,7 +4916,7 @@ function bindEncounters(main){
     const hitRow=Engine.encounterView(S.table, eid(), packsMemo).rows.find(x=>x.row.id===row), who=hitRow && String(hitRow.name||"").trim() || "a row";
     const a=Engine.applyEncounterHit(S.table, eid(), row, encHitInput(d, seat), choices);
     if (!a.ok){ d.err=a.why; hitLive(); focus("[data-ehit-apply]"); return; }
-    S.encHit=null; tableChange(()=>{}, true, `Hit ${who}: ${encHitPreviewText({ seat, pc:r.kind==="pc" && !seat, res })}`); focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|-1`)); };
+    S.encHit=null; tableChange(()=>{}, true, `Hit ${who}: ${encHitPreviewText({ seat, pc:r.kind==="pc" && !seat, res })}`); focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|-1`)); showNums(row); };
   const act = {
     "data-enc-new": () => { const input=main.querySelector("[data-enc-name]"); let id; change(()=>{ id=Engine.addEncounter(S.table, { name:input.value }).id; }); open(id); },
     "data-enc-open": b => open(b.dataset.encOpen),
@@ -5009,7 +5184,7 @@ function bindEncounters(main){
     const r=Engine.participantDamage(S.table, eid(), row, Number(raw) * sign);
     if (!r.ok){ notice(r.why); return; }
     const named=Engine.encounterView(S.table, eid(), packsMemo).rows.find(x=>x.row.id===row), who=named && String(named.name||"").trim() || "a row";
-    S.encDmg=null; tableChange(()=>{}, true, sign>0 ? `${who} lost ${Number(raw)}` : `Healed ${who} ${Number(raw)}`); focus(attrSel("data-edmg", `${row}|${sign}`));
+    S.encDmg=null; tableChange(()=>{}, true, sign>0 ? `${who} lost ${Number(raw)}` : `Healed ${who} ${Number(raw)}`); focus(attrSel("data-edmg", `${row}|${sign}`)); showNums(row);
   };
   main.onkeydown = ev => {
     if (ev.key==="Escape" && ev.target.closest("[data-estatsform]")){ ev.preventDefault(); closeStats(); return; }
