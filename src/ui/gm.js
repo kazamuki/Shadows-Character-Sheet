@@ -4689,11 +4689,16 @@ function bindEncounters(main){
   const eid = () => S.encOpen;
   const edit = (rowId, f) => change(()=>Engine.editParticipant(S.table, eid(), rowId, f));
   const rowEl = id => $("main").querySelector(attrSel("data-erow", id));
+  // A jump to a row clears the bar at its real height, which wraps to more lines with an ambush's words or a long name
+  // (Decision 368). The stylesheet's margin stands where nothing is laid out to measure.
+  const scrollRow = (el, block) => { const bar=$("main").querySelector(".enc-bar.has-strip"), h=bar ? bar.offsetHeight : 0;
+    el.style.scrollMarginTop = h ? `calc(var(--hdr-off) + ${h+12}px)` : "";
+    el.scrollIntoView({ block }); el.style.scrollMarginTop=""; };
   // Decision 318 (IQ19): while the undo toast shows, the row is kept above it: its scroll margin is what the toast covers, plus 8, plus the 8px it is still sliding up (its rect is read mid-slide).
   const toActive = () => { const el=$("main").querySelector(".enc-row.active"); if (!el || !el.scrollIntoView) return;
     const toast=document.getElementById("undotoast"), top=toast && !toast.hidden ? toast.getBoundingClientRect().top : 0;
     el.style.scrollMarginBottom = top>0 ? `${Math.ceil(window.innerHeight-top)+16}px` : "";
-    el.scrollIntoView({ block:"nearest" }); el.style.scrollMarginBottom=""; };
+    scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; };
   // Next keeps focus on Next and says who acts, once, from the page's one live region (outside <main>, so a redraw leaves it).
   const next = () => { const r=Engine.nextTurn(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encDelay=null; tableChange(()=>{});
     if (r.reset) focus("[data-esrc]") || focus("[data-efinish]");
@@ -4764,7 +4769,7 @@ function bindEncounters(main){
       const shown=el=>{ for (let n=el; n && n!==main; n=n.parentElement) if (getComputedStyle(n).display==="none") return false; return true; };
       const ends=[...$("main").querySelectorAll("[data-enc-end]")]; const to=ends.find(shown) || ends[0]; if (to) to.focus(); },
     // A chip jumps to its row and never acts (Decision 270).
-    "data-echip": b => { const el=rowEl(b.dataset.echip); if (!el) return; if (el.scrollIntoView) el.scrollIntoView({ block:"start" }); el.focus({ preventScroll:true }); },
+    "data-echip": b => { const el=rowEl(b.dataset.echip); if (!el) return; if (el.scrollIntoView) scrollRow(el, "start"); el.focus({ preventScroll:true }); },
     "data-ew-end": () => { const e=encOpenNow(), w=Engine.encounterWrapUp(S.table, e.id), rows={};
       for (const u of w.rows){
         const st=S.encWrap.rows[u.row.id]||{}, keep=u.kind==="entry" && !!st.keep;

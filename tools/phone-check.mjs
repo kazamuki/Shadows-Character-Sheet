@@ -1300,7 +1300,7 @@ async function nightFloors(browser, file, rows) {
 // 258's share at 375 and 390; the bar's buttons on one line there; exactly one End showing; no chip's initials or word cut;
 // no sideways scroll; and a chip's tap leaving its row just under the bar.
 const STRIP_WIDTHS = [{ width: 375, height: 812 }, { width: 390, height: 844, touch: true }, { width: 768, height: 1024, touch: true },
-  { width: 1024, height: 768 }, { width: 844, height: 390, touch: true }, { width: 1300, height: 900 }, { width: 1980, height: 1080 }];
+  { width: 700, height: 900, touch: true }, { width: 820, height: 1180, touch: true }, { width: 1024, height: 768 }, { width: 844, height: 390, touch: true }, { width: 1300, height: 900 }, { width: 1980, height: 1080 }];
 const stripMeasure = () => {
   const bar = document.querySelector("#main .enc-bar"), strip = bar && bar.querySelector(".enc-strip"), hdr = document.querySelector("header.top");
   if (!strip) return null;
@@ -1353,20 +1353,22 @@ async function stripFloors(browser, file, rows) {
       }, [rowsWanted, ambush]);
       await p.waitForTimeout(150);
       await judge("as opened");
-      // A chip's tap, near and far: the row lands just under the bar.
-      for (const at of [1, rowsWanted - 3]) {
+      // A chip's tap, near and far: the row lands just under the bar. Again after one Next and two, where an ambush's words
+      // wrap the bar to a second line above a phone's width.
+      const taps = async when => { for (const at of [1, rowsWanted - 3]) {
         const id = await p.evaluate(i => document.querySelectorAll("#main .enc-strip [data-echip]")[i].dataset.echip, at);
         await p.click(`#main .enc-strip [data-echip="${id}"]`); await p.waitForTimeout(120);
         const gap = await p.evaluate(id => { const row = document.querySelector(`#main [data-erow="${id}"]`), bar = document.querySelector("#main .enc-bar");
           const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
           return { gap: row.getBoundingClientRect().top - bar.getBoundingClientRect().bottom, atEnd, focused: document.activeElement === row }; }, id);
-        if (gap.gap < -0.5 || (gap.gap > 24 && !gap.atEnd)) bad.push(`a tap on chip ${at + 1}: its row is ${Math.round(gap.gap)}px below the bar`);
-        if (!gap.focused) bad.push(`a tap on chip ${at + 1}: its row has no focus`);
-      }
+        if (gap.gap < -0.5 || (gap.gap > 24 && !gap.atEnd)) bad.push(`${when}, a tap on chip ${at + 1}: its row is ${Math.round(gap.gap)}px below the bar`);
+        if (!gap.focused) bad.push(`${when}, a tap on chip ${at + 1}: its row has no focus`);
+      } };
+      await taps("as opened");
       // Next, until the Reset: everyone folded, then Finish the round's bar.
       for (let i = 0; i < 30 && (await p.locator("#main .enc-bar [data-enext]").count()); i++) {
         await p.click("#main .enc-bar [data-enext]");
-        if (i === 1) { await p.waitForTimeout(700); await judge("after two Nexts"); }
+        if (i < 2) { await p.waitForTimeout(700); if (i === 1) await judge("after two Nexts"); await taps(i ? "after two Nexts" : "after one Next"); }
       }
       await p.waitForTimeout(700);
       if (!(await p.locator("#main .enc-bar [data-efinish]").count())) bad.push("never reached the Reset");
