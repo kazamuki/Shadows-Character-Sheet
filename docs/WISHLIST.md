@@ -189,6 +189,12 @@ A second way to cast beside **Cast**, going into the book. Ken's rule as of 2026
 
 An option to hide Main's attacks and action buttons while the encounter panel has them, leaving Main as pure reference.
 
+**W209 — Battleborn Instinct and the NanoFactory count their rounds.** *Ken, with EN3's order (ENQ48), 2026-12-22 · 💡 · Rule or shape*\
+**Plan:** set aside by [encounter-mode](plans/encounter-mode.md) (EN3): both stay text for now
+
+Battleborn Instinct lasts WILL rounds and needs a Start that spends its SFR, which players would see with the switch off.
+The NanoFactory heals 5 HP a round while on, for up to 20 rounds that refill by the hour: a budget, not a countdown.
+
 **W206 — Social and environmental encounters.** *Ken, planning encounter mode (ENQ11), 2026-12-20 · 💡 · Rule or shape*\
 **Plan:** set aside by [encounter-mode](plans/encounter-mode.md): combat first; the state is built without a kind so these can join it
 
@@ -1129,7 +1135,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W209.** Everything above is open. What was built is in
+- **Next free number: W210.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

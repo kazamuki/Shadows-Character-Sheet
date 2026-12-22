@@ -102,7 +102,9 @@ What End encounter runs (EN5), beside clearing encounter and scene uses.
 | Icebound Resilience | Vampire power, runs (Decision 266) | 3 rounds | **Timer** that stops the run when it ends |
 | Blood of Valhalla's aftermath | Vampire power | −4 to combat actions for 1d4 rounds when it ends; can't restart until then | **Timer**, the 1d4 asked when it stops; the penalty stays text |
 | Hallucinations | Disadvantage | 1d4 rounds | **Timer**, the 1d4 asked |
-| Anodyne "Hush" | Gear | −1 Pain Level for 1d4 rounds | **Timer**; whether it lowers the sheet's Pain while it runs is EN3's question for Ken (it moves a computed number) |
+| Anodyne "Hush" | Gear | −1 Pain Level for 1d4 rounds | **Text** (ENQ46): the GM rolls the length and keeps it from the player |
+| NanoFactory | Cyberware | 5 HP a round while on, up to 20 rounds | **Text**, missed here and found by EN3 (ENQ48, W209) |
+| Battleborn Instinct | Werewolf power | WILL rounds | **Text**, missed here and found by EN3 (ENQ48, W209) |
 | Nanomed Kit | Gear; `recoveryRules.nanomed` | 1 HP a round for BOD rounds | **Timer**; whether each Reset heals through `roundHeals` (as Blood of Valhalla's does, Decision 268) is EN3's question. A second kit in a day thinning out stays text |
 | Nano Surgical Factory | Cyberware | 5 HP a round for 3 rounds | **Timer**, with the Nanomed Kit's question |
 | Monstrous Maw · Ferocious Howl · one-round spells | Powers, spells | 1 round | **Text** (one round) |

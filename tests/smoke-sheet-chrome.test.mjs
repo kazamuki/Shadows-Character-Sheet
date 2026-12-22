@@ -47,7 +47,7 @@ test("CH3 16: Main's Chrome card stands in TOL's place, and Switch on moves the 
   assert.equal(focused(app), app.$(`#vpop [data-chromesw="${booster}|off"]`), "focus stays on the same part's button, now Switch off");
   assert.match(flat(card(app)), /3\s*\/5/);
   undo(app);
-  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0 });
   assert.match(flat(pop(app)), /Draw 0 \/ 5/);
   assert.deepEqual(app.errors, []);
 });
@@ -175,7 +175,7 @@ test("CH3 21: a plain Professional and an Arcanist get no Chrome card, and a log
   app.click('[data-sec="progression"]');
   app.click("[data-seslog]");
   assert.match(last(app).label, /Reflex Booster switched off\. Optic Suite integrated\./);
-  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(activeChar(app).trackers.chrome)), { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0 });
   assert.deepEqual(app.errors, []);
 });
 

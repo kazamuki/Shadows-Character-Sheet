@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.48");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.49");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.48");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.49");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2110,14 +2110,14 @@ test("CH3: a hostile trackers.chrome comes out of migrate() safe (Decision 349)"
   const junk = JSON.parse('{"on":["CY-XXXXXXXX",5,"CY-BOOSTER1","CY-BOOSTER1","CY-LAZCANN1","CY-NNNNNNNN"],"billed":"x","uses":{"__proto__":1,"CY-LAZCANN1":500,"CY-BOOSTER1":2},"acted":"yes"}');
   const ch = hostileCharacter({ archetype: "professional" }); ch.cyberware = rows(); ch.trackers.chrome = junk;
   const m = Engine.migrate(ch);
-  same(m.trackers.chrome, { on: ["CY-BOOSTER1"], billed: ["CY-BOOSTER1"], uses: { "CY-LAZCANN1": 99 }, aux: false, auxTH: 0, emsSpent: 0, timers: [] });
+  same(m.trackers.chrome, { on: ["CY-BOOSTER1"], billed: ["CY-BOOSTER1"], uses: { "CY-LAZCANN1": 99 }, aux: false, auxTH: 0, emsSpent: 0 });
   assert.equal(Object.prototype.polluted, undefined);
   same(Engine.migrate(JSON.parse(JSON.stringify(m))).trackers.chrome, m.trackers.chrome, "migrating twice changes nothing");
   // Another character's part, a number for the whole tracker, and a character with no NCI.
   for (const bad of [7, "x", null, [], { on: "CY-BOOSTER1" }, { uses: [1, 2] }]) {
     const c = hostileCharacter({ archetype: "professional" }); c.cyberware = rows(); c.trackers.chrome = bad;
     const out = Engine.migrate(c).trackers.chrome;
-    same(Object.keys(out), ["on", "billed", "uses", "aux", "auxTH", "emsSpent", "timers"], JSON.stringify(bad));
+    same(Object.keys(out), ["on", "billed", "uses", "aux", "auxTH", "emsSpent"], JSON.stringify(bad));
     same(out.on, []);
   }
   // A use count is a number or a digit string of at least 1; 0, negatives, null, booleans and text are dropped, not turned into one use.
@@ -2130,7 +2130,7 @@ test("CH3: a hostile trackers.chrome comes out of migrate() safe (Decision 349)"
     same(Engine.migrate(c).trackers.chrome.uses, { "CY-LAZCANN1": want }, "kept: " + JSON.stringify(good));
   }
   const stranger = hostileCharacter({ archetype: "professional" }); stranger.cyberware = rows(); stranger.trackers.chrome = { on: ["CY-OTHER001"], billed: ["CY-OTHER001"], uses: { "CY-OTHER001": 3 } };
-  same(Engine.migrate(stranger).trackers.chrome, { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, timers: [] }, "a part of another character's is dropped");
+  same(Engine.migrate(stranger).trackers.chrome, { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0 }, "a part of another character's is dropped");
   const none = hostileCharacter({ archetype: "professional" }); none.cyberware = rows().slice(1); none.trackers.chrome = JSON.parse(JSON.stringify(junk));
   const nm = Engine.migrate(none);
   assert.equal(Engine.chromeRun(nm).show, false);
@@ -2184,29 +2184,32 @@ test("CH4: emsSpent comes out a whole number from 0 to 9 (Decision 353)", () => 
   for (const [bad, want] of [[-3, 0], [40, 9], ["2", 2], [null, 0], ["x", 0], [true, 0], [2.7, 2], [[], 0], [{}, 0]]) same(ch4chrome({ emsSpent: bad }).emsSpent, want, JSON.stringify(bad));
 });
 
+// EN3: the timers moved to trackers.timers, and a file from before still carries them in the chrome tracker.
+const ch4timers = chrome => { const c = hostileCharacter({ archetype: "professional" }); c.cyberware = ch4rows(); c.trackers.chrome = chrome; return { timers: Engine.migrate(c).trackers.timers }; };
+
 test("CH4: a hostile timers list comes out of migrate() safe (Decision 352)", () => {
-  for (const bad of ["x", 7, null, {}, true]) same(ch4chrome({ timers: bad }).timers, [], JSON.stringify(bad));
-  same(ch4chrome({ timers: Array.from({ length: 13 }, () => ch4timer({})) }).timers.length, 12, "capped at 12");
+  for (const bad of ["x", 7, null, {}, true]) same(ch4timers({ timers: bad }).timers, [], JSON.stringify(bad));
+  same(ch4timers({ timers: Array.from({ length: 13 }, () => ch4timer({})) }).timers.length, 12, "capped at 12");
   const dropped = [ch4timer({ from: "nope" }), ch4timer({ from: undefined }), ch4timer({ from: 7 }), ...[0, 11, "x", null, 1.5, -1, true, "2"].map(rounds => ch4timer({ rounds })),
     ch4timer({ rid: "CY-OTHER001" }), ch4timer({ rid: 5 }), ch4timer({ location: "wing" }), ch4timer({ location: 5 }), ch4timer({ rids: ["CY-OTHER001"] }), "x", 5, null, []];
-  for (const t of dropped) same(ch4chrome({ timers: [t] }).timers, [], "dropped: " + JSON.stringify(t));
-  same(ch4chrome({ timers: [ch4timer({ location: "arm", side: "up" })] }).timers, [{ from: "limb-desync", rounds: 2, location: "arm" }], "a bad side is a dropped key");
-  same(ch4chrome({ timers: [ch4timer({ location: "head", side: "left" })] }).timers, [{ from: "limb-desync", rounds: 2, location: "head" }], "a side on a location with none is dropped");
-  same(ch4chrome({ timers: [ch4timer({ location: "arm", side: "left", cond: "yes" })] }).timers[0].cond, undefined);
-  same(ch4chrome({ timers: [ch4timer({ location: "arm", side: "left", cond: true })] }).timers[0].cond, true);
-  same(ch4chrome({ timers: [ch4timer({ extra: "x", acted: 1 })] }).timers, [{ from: "limb-desync", rounds: 2 }], "an extra key is dropped");
-  same(ch4chrome({ timers: [{ from: "sensor-drop", rounds: 2, rids: ["CY-OTHER001", "CY-BOOSTER1", "CY-BOOSTER1", 7] }] }).timers, [{ from: "sensor-drop", rounds: 2, rids: ["CY-BOOSTER1"] }]);
-  same(ch4chrome({ timers: [{ from: "sensor-drop", rounds: 2, rids: [] }] }).timers, [{ from: "sensor-drop", rounds: 2, rids: [] }], "nothing to drop is a timer");
-  same(ch4chrome({ timers: [{ from: "sensor-drop", rounds: 3, rid: "CY-BOOSTER1" }] }).timers, [{ from: "sensor-drop", rounds: 3, rid: "CY-BOOSTER1" }]);
-  const m = ch4chrome({ timers: [ch4timer({ rounds: 10 })] });
+  for (const t of dropped) same(ch4timers({ timers: [t] }).timers, [], "dropped: " + JSON.stringify(t));
+  same(ch4timers({ timers: [ch4timer({ location: "arm", side: "up" })] }).timers, [{ from: "limb-desync", rounds: 2, location: "arm" }], "a bad side is a dropped key");
+  same(ch4timers({ timers: [ch4timer({ location: "head", side: "left" })] }).timers, [{ from: "limb-desync", rounds: 2, location: "head" }], "a side on a location with none is dropped");
+  same(ch4timers({ timers: [ch4timer({ location: "arm", side: "left", cond: "yes" })] }).timers[0].cond, undefined);
+  same(ch4timers({ timers: [ch4timer({ location: "arm", side: "left", cond: true })] }).timers[0].cond, true);
+  same(ch4timers({ timers: [ch4timer({ extra: "x", acted: 1 })] }).timers, [{ from: "limb-desync", rounds: 2 }], "an extra key is dropped");
+  same(ch4timers({ timers: [{ from: "sensor-drop", rounds: 2, rids: ["CY-OTHER001", "CY-BOOSTER1", "CY-BOOSTER1", 7] }] }).timers, [{ from: "sensor-drop", rounds: 2, rids: ["CY-BOOSTER1"] }]);
+  same(ch4timers({ timers: [{ from: "sensor-drop", rounds: 2, rids: [] }] }).timers, [{ from: "sensor-drop", rounds: 2, rids: [] }], "nothing to drop is a timer");
+  same(ch4timers({ timers: [{ from: "sensor-drop", rounds: 3, rid: "CY-BOOSTER1" }] }).timers, [{ from: "sensor-drop", rounds: 3, rid: "CY-BOOSTER1" }]);
+  const m = ch4timers({ timers: [ch4timer({ rounds: 10 })] });
   same(m.timers[0].rounds, 10);
 });
 
-test("CH4: the whole tracker is exactly seven keys, and migrating twice changes nothing (Decisions 351 to 353)", () => {
+test("CH4: the whole tracker is exactly six keys, and migrating twice changes nothing (Decisions 351 to 353)", () => {
   const junk = { on: ["CY-BOOSTER1"], aux: true, auxTH: "4", emsSpent: 1, acted: "yes", timers: [ch4timer({ location: "arm", side: "left", cond: true, junk: 1 })], __proto__: { x: 1 } };
   const out = ch4chrome(JSON.parse(JSON.stringify(junk)));
-  same(Object.keys(out), ["on", "billed", "uses", "aux", "auxTH", "emsSpent", "timers"]);
-  same([out.aux, out.auxTH, out.emsSpent, out.timers], [true, 4, 1, [{ from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true }]]);
+  same(Object.keys(out), ["on", "billed", "uses", "aux", "auxTH", "emsSpent"]);
+  same([out.aux, out.auxTH, out.emsSpent, ch4timers(JSON.parse(JSON.stringify(junk))).timers], [true, 4, 1, [{ from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true }]]);
   const c = hostileCharacter({ archetype: "professional" }); c.cyberware = ch4rows(); c.trackers.chrome = JSON.parse(JSON.stringify(junk));
   const m = Engine.migrate(c);
   same(Engine.migrate(JSON.parse(JSON.stringify(m))).trackers.chrome, m.trackers.chrome);
@@ -2294,7 +2297,7 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.48");
+  assert.equal(a.meta.schemaVersion, "0.49");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
@@ -2363,4 +2366,42 @@ test("EN1 10b: Undo gates trackers.encounter like a load does (Decision 359)", (
   assert.equal(Engine.undoLastAction(ch).ok, true);
   assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.encounter)), { round: 999, from: 0, at: 0 });
   assert.ok(before);
+});
+
+test("EN3 14: a hostile timers list is safe on load and on Undo (Decision 366)", () => {
+  const make = timers => {
+    const ch = Engine.newCharacter(); ch.creation.locked = true; ch.trackers.timers = timers;
+    return JSON.parse(JSON.stringify(Engine.migrate(ch).trackers.timers));
+  };
+  assert.deepEqual(make("x"), []);
+  assert.deepEqual(make({ rounds: 3 }), []);
+  assert.deepEqual(make([null, 3, "x", [], {}, { rounds: 3 }, { effect: "__proto__", rounds: 0 }]), []);
+  // Two kinds at once, a stranger's effect, a huge count and `of` under `rounds`: each comes out typed, or not at all.
+  for (const list of [
+    [{ from: "limb-desync", condition: "stunned", effect: "true-faith", rounds: 2 }],
+    [{ effect: P("timer.effect"), rounds: 1e9, of: 1, every: 1e9 }],
+    [{ effect: "__proto__", rounds: 4, of: 1, every: 1 }],
+    [{ condition: P("timer.condition"), location: P("timer.loc"), rounds: 1e9 }],
+    [{ effect: "nanomed-kit", rounds: "9", of: -1, every: "x" }],
+  ]) for (const t of make(list)) {
+    assert.ok(t.rounds >= 1 && t.rounds <= 99, JSON.stringify(t));
+    if ("of" in t) assert.ok(t.of >= t.rounds && t.of <= 99 && t.every >= 1 && t.every <= 5, JSON.stringify(t));
+    assert.equal([t.from, t.condition, t.effect].filter(v => v !== undefined).length, 1, JSON.stringify(t));
+    for (const k of Object.keys(t)) assert.ok(["from", "condition", "effect", "rounds", "of", "every", "location", "side", "cond"].includes(k), k);
+  }
+  assert.ok(make(Array.from({ length: 40 }, (_, i) => ({ effect: `e${i}`, rounds: 1 }))).length <= 24);
+  assert.equal(({}).rounds, undefined);
+  // The list under both keys: the new one is kept, the old one goes.
+  const both = Engine.newCharacter(); both.trackers.timers = [{ effect: "true-faith", rounds: 3 }];
+  both.trackers.chrome.timers = [{ from: "limb-desync", rounds: 2 }];
+  const got = Engine.migrate(both).trackers;
+  assert.equal("timers" in got.chrome, false);
+  assert.ok(got.timers.length >= 1);
+  // Undo goes through the same gate.
+  const ch = Engine.newCharacter(); ch.creation.locked = true;
+  ch.advantages.push({ id: "true-faith", rank: 1 });
+  ch.audit = [{ seq: 1, date: "2026-01-01T00:00:00.000Z", kind: "edit", label: "x",
+    patch: [{ op: "set", path: ["trackers", "timers"], before: [{ effect: "true-faith", rounds: 1e12 }, { effect: "true-faith", rounds: 99, junk: 1 }, "x"] }] }];
+  assert.equal(Engine.undoLastAction(ch).ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.timers)), [{ effect: "true-faith", rounds: 99 }]);
 });
