@@ -75,6 +75,19 @@ test("TM1: a row that has gone folds to its initials, and a new round opens them
   assert.deepEqual(app.errors, []);
 });
 
+test("TM1: at the Reset a waiting row and an ambushed one fold too, though neither has gone", () => {
+  const app = fight(["Wren", "Dex", "Nox"], `
+    Engine.editParticipant(S.table, e, ids[1], { side: S.table.encounters[0].sides[1].id });
+    Engine.setOpening(S.table, e, { kind: "ambush", side: "crew" });
+  `);
+  app.click(`[data-edelay-open="${actingId(app)}"]`);
+  app.$("[data-edelayform]").dispatchEvent(new app.window.Event("submit", { bubbles: true, cancelable: true }));
+  assert.deepEqual(chips(app).filter(c => !c.closest("li").classList.contains("gone")).length, 3, "all full before the Reset");
+  toReset(app);
+  assert.deepEqual(items(app).map(li => wordIn(li)).filter(Boolean).sort(), ["No turn", "Waiting"]);
+  assert.equal(items(app).filter(li => li.classList.contains("gone")).length, 3, "everyone folded");
+});
+
 test("TM1: waiting isn't gone", () => {
   const app = wrenFight();
   const id = actingId(app);
@@ -215,6 +228,9 @@ test("TM1: Cancel in the wrap-up lands on the End that shows", () => {
   app.click(".enc-foot [data-enc-end]");
   app.click("[data-ew-cancel]");
   assert.equal(focused(app), app.$(".enc-foot [data-enc-end]"));
+  // jsdom focuses a hidden button and a browser doesn't, so what's held here is that a redraw finds the foot's own.
+  app.window.eval("renderTable()");
+  assert.equal(focused(app), app.$(".enc-foot [data-enc-end]"), "a redraw keeps the foot's End");
 });
 
 test("TM1: the marker slides when the turn moves, and not on undo, a redraw or under reduced motion", async () => {

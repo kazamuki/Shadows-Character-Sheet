@@ -1312,15 +1312,13 @@ const stripMeasure = () => {
     const t = rg.getBoundingClientRect(), c = R(chip);
     if (el.scrollWidth > el.clientWidth + 0.5 || t.left < c.left - 0.5 || t.right > c.right + 0.5) cut.push(el.textContent);
   }
-  // A visible word in the status or on Back that the phone hides still reads as one sentence to a reader.
   const de = document.documentElement;
   // A header that lets go (a short screen) scrolls away: only what is pinned counts.
   const pinned = getComputedStyle(hdr).position === "sticky" ? R(hdr).height : 0;
   return { header: Math.round(pinned), bar: Math.round(R(bar).height), lines: new Set(buttons.map(b => Math.round(R(b).top))).size,
     ends: [...document.querySelectorAll("#main [data-enc-end]")].filter(shown).length, cut, over: de.scrollWidth - de.clientWidth,
     chipH: Math.round(Math.min(...[...strip.querySelectorAll(".enc-chip")].map(c => R(c).height))),
-    btnH: Math.round(Math.min(...buttons.map(b => R(b).height))),
-    names: [...strip.querySelectorAll(".enc-item.gone .enc-chip-name")].map(n => n.textContent).join(" ") };
+    btnH: Math.round(Math.min(...buttons.map(b => R(b).height))) };
 };
 async function stripFloors(browser, file, rows) {
   const seed = tableSeed();

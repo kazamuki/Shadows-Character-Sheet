@@ -4638,7 +4638,7 @@ function encPageHtml(e){
     ${wrapping ? encWrapHtml(e, title) : v.atReset ? encResetHtml(e, v) : rows}
     ${ended || v.atReset || wrapping ? "" : encAddHtml(e)}
     ${clocks}
-    ${plan}${strip ? `\n    <p class="enc-foot"><button class="btn" data-enc-end>End the encounter</button></p>` : ""}`;
+    ${plan}${strip ? `\n    <p class="enc-foot"><button class="btn" data-enc-end="foot">End the encounter</button></p>` : ""}`;
 }
 function encountersTabHtml(t){
   const e=encOpenNow();
@@ -4734,7 +4734,8 @@ function bindEncounters(main){
     "data-enc-del": () => { const e=encOpenNow(), t=Engine.encounterTitle(e), n=Engine.clocksOn(S.table, { kind:"encounter", id:e.id }).length;
       askFirst({ title:`Delete ${t}?`, text:n ? `It and its ${n} ${n===1 ? "clock" : "clocks"} go. Undo brings ${n===1 ? "it" : "them"} back, from the toast or ⋮ → Activity.` : UNDO_ASK, yes:"Delete", then(){
         const id=eid(); S.clockEdit=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; change(()=>Engine.removeEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
-    // The End that shows: the bar's, or on a phone the foot's (Decision 368).
+    // The End that shows: the bar's, or on a phone the foot's (Decision 368). The foot's has a value, so a redraw's keepPlace
+    // tells the two apart: by the bare attribute it would find the bar's first, which a phone hides.
     "data-ew-cancel": () => { S.encWrap=null; redraw();
       const shown=el=>{ for (let n=el; n && n!==main; n=n.parentElement) if (getComputedStyle(n).display==="none") return false; return true; };
       const ends=[...$("main").querySelectorAll("[data-enc-end]")]; const to=ends.find(shown) || ends[0]; if (to) to.focus(); },
