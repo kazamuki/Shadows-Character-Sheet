@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, D, lockedCharacter, openSheet, activeChar, focused, CRANK_ON, boundFixture } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, focused, CRANK_ON, boundFixture, lockedVampire } from "./smokekit.mjs";
 
 const ok = r => { assert.equal(r.ok, true, r.why); return r; };
 // The engine's example character (the same as smoke-sheet-chrome's): INT 7, BOD 8, COOL 7 (TOL 5), EMP 5, a Class II NCI with no
@@ -254,6 +254,71 @@ test("CH7 15: a Turn Reset that ends a DeSync says the TOL the character has aft
     assert.equal(r.after, after);
     assert.equal(r.line, line);
   }
+});
+
+/** The panel's HP line, then the HP the character has after Apply. `set` marks what the panel asks first. */
+function resetHpLine(ch, set = () => {}) {
+  const app = openSheet(ch, "main");
+  openReset(app);
+  set(app);
+  const line = app.$$('[data-actpanel="reset"] .hitresult p').map(flat).find(s => /HP left/.test(s));
+  app.click("[data-actapply]");
+  assert.deepEqual(app.errors, []);
+  return { line, after: Engine.hlState(activeChar(app)).hpLeft };
+}
+const bleeding = (ch, damage) => { ch.trackers.damage = damage; ok(Engine.addCondition(ch, { id: "bleeding" })); return ch; };
+
+test("a Turn Reset that ends a DeSync says the HP the character has after Apply", () => {
+  const back = resetHpLine(bleeding(deSynced({ exhaustion: 0, rounds: 1 }), 20));
+  assert.equal(back.after, 49);
+  assert.equal(back.line, "1 damage goes on. HP left: 20 → 19, then 49 as Limb DeSync ends.");
+  // At zero from the ticks still asks its check (Decision 268), and the line says where the body ends up.
+  const zero = resetHpLine(bleeding(deSynced({ exhaustion: 0, rounds: 1 }), 39), app => setField(app, '[data-act="atZero"]', "pass"));
+  assert.equal(zero.after, 30);
+  assert.equal(zero.line, "1 damage goes on. HP left: 1 → 0, then 30 as Limb DeSync ends.");
+  // One that keeps running moves nothing, so nothing is added.
+  const on = resetHpLine(bleeding(deSynced({ exhaustion: 0, rounds: 2 }), 20));
+  assert.equal(on.after, 19);
+  assert.equal(on.line, "1 damage goes on. HP left: 20 → 19.");
+});
+
+test("with a heal after the ticks, the heal's line says where the HP lands, and the ticks' line doesn't", () => {
+  // No archetype in the data heals each round and takes chrome; this fixture opens the vampire to it, in the engine and in the page.
+  const vamp = D.archetypes.find(a => a.id === "vampire"), was = vamp.chrome;
+  vamp.chrome = "all";
+  try {
+    const from = deSynced({ exhaustion: 0, rounds: 1 }), ch = lockedVampire("draugur");
+    for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+    ch.archetypeChoices.basePowers = {}; ch.archetypeChoices.optionPicks = {};
+    ch.archetypeChoices.powerCp = { "blood-of-valhalla": 1 };
+    ch.cyberware = from.cyberware; ch.trackers.chrome = from.trackers.chrome;
+    bleeding(ch, 20);
+    ok(Engine.startPower(ch, "blood-of-valhalla"));
+    const app = openSheet(ch, "trackers");
+    app.window.eval('SHADOWS_DATA.archetypes.find(a => a.id === "vampire").chrome = "all"');
+    app.click('[data-sec="main"]'); app.click('[data-sec="trackers"]');
+    app.click('[data-actopen="reset"]');
+    const lines = app.$$('[data-actpanel="reset"] .hitresult p').map(flat).filter(s => /HP left/.test(s));
+    assert.deepEqual(lines, ["1 damage goes on. HP left: 20 → 19.",
+      "Blood of Valhalla heals 5 HP: HP left 19 → 24, then 54 as Limb DeSync ends."]);
+    app.click("[data-actapply]");
+    assert.equal(Engine.hlState(activeChar(app)).hpLeft, 54);
+    assert.deepEqual(app.errors, []);
+  } finally { if (was === undefined) delete vamp.chrome; else vamp.chrome = was; }
+});
+
+test("a System Failure that takes a limb offline at this Reset is in the HP line too", () => {
+  const ch = bleeding(deSynced({ exhaustion: 9, rounds: 1 }), 20);
+  Engine.clearTimer(ch, 0);
+  ch.trackers.chrome.aux = true; ch.trackers.chrome.auxTH = 2;
+  const r = resetHpLine(ch, app => {
+    setField(app, '[data-act="chromeCheck"]', "fail");
+    radio(app, 'input[data-act="sfOut"][value="broke"]');
+    radio(app, 'input[data-act="sfRow"][value="limb-desync"]');
+    setField(app, '[data-act="sfLimb"]', "arm|left");
+  });
+  assert.equal(r.after, 19);
+  assert.equal(r.line, "1 damage goes on. HP left: 50 → 49, then 19 after System Failure.");
 });
 
 test("CH7 16: a DeSync that keeps running adds nothing to the TOL line, and no overdraw states no TOL", () => {

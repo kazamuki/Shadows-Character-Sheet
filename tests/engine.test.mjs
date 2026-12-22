@@ -19381,3 +19381,22 @@ test("CH7: a DeSync ending on a Reset gives its TOL back after the bill, and res
   assert.equal(Engine.tolLeft(ch).left, 3);
   for (const j of [null, undefined, {}, [], "x", 5]) assert.doesNotThrow(() => Engine.resetTol(j));
 });
+
+test("resetHp is the HP a Reset lands on, read without writing", () => {
+  const ch = ch2a.pro();
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  ch2a.ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Bone Lace", location: "arm", side: "left", grants: [{ type: "stat", stat: "BOD", plus: 4 }] }));
+  for (const r of ch.cyberware) r.integrating = 0;
+  ch2a.ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
+  ch.trackers.chrome.timers[0].rounds = 1;
+  ch.trackers.damage = 20;
+  ch2a.ok(Engine.addCondition(ch, { id: "bleeding" }));
+  const before = JSON.stringify(ch);
+  same(Engine.resetHp(ch, {}, {}), { left: 49, ended: ["Limb DeSync"], sysFail: false });
+  assert.equal(JSON.stringify(ch), before, "a preview writes nothing");
+  assert.equal(Engine.resolveReset(ch, {}).after.hpLeft, 19, "the ticks alone, which At Zero is asked from");
+  ch2a.ok(Engine.applyReset(ch, {}, {}));
+  assert.equal(Engine.hlState(ch).hpLeft, 49);
+  for (const j of [null, undefined, {}, [], "x", 5]) assert.doesNotThrow(() => Engine.resetHp(j));
+});
