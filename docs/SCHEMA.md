@@ -6745,6 +6745,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        in S.act) and 166 (focus goes back where it came from).
      - **Revisit if:** two act panels need to be open at once.
      - **Built:** with Decision 361.
+
 363. **Chrome's stat bonus reaches TOL and WILL through the stat's synergy bonus, with no cap; what a character qualifies for still reads the stored stat.**
      *2026-12-21 · Deighton, via Ken + Claude · Touches: derivedCore, derived TOL, derived WILL, derivedStats, chromeLift, derivedBreakdownStr, startingSpells, tolLeft, chromeCapacity, chromeCheck, spellPower, spellAttack, baseStatTable, Muscle Fiber Reinforcement, Decision 98, Decision 109, Decision 195, Decision 350, CHQ22, CHQ100, CHQ116, CHQ117, CH7*
      - **Decided:** TOL and WILL add the synergy bonuses of the stats as working chrome leaves them: a passive part's always, a
@@ -6758,7 +6759,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        have to unwrite it); starting spells from the raised TOL (chosen at creation, and a part bought in play would add some).
      - **Replaces:** Decision 350 in part (derived stats read the stored stat; TOL and WILL no longer do). Extends 98.
      - **Revisit if:** a powered part that raises its own capacity breaks play; Deighton rules on forms.
-     - **Built:** app 0.107.0, game data 0.74. Log 2026-12-21 (CH7).
+     - **Built:** app 0.107.0, game data 0.74. PR #503, log 2026-12-21.
+
 364. **A Frame has no Mod Slots: it takes any number of Mods and Features that fit it, and Sanity and price are the limit.**
      *2026-12-21 · Ken + Claude · Touches: cyberware[].modSlots (removed), cyberware (data) modSlots, slotsUsedIn, cyCheck, editCyberware, catalogFits, cyberwareLine, cyberwareRules.categories holdsMods, cyPartHtml, the part dialog, the Body Shop browser, print's Cybernetics page, fits, Decision 347, Decision 357, CHQ105, CH7*
      - **Decided:** Parts neither give nor take slots. A Mod or Feature with `fits` still needs a Frame it fits, and leaves with
@@ -6768,7 +6770,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        Frame too (a Jolt-Fist still needs an arm to go in, and DeSync reads where a Mod sits).
      - **Replaces:** Decision 347 in part (Frames with free slots); 357 in part (Mod Slots in the catalog).
      - **Revisit if:** playtests show Sanity and price don't hold.
-     - **Built:** app 0.107.0, game data 0.74, character schema 0.48. Log 2026-12-21 (CH7).
+     - **Built:** app 0.107.0, game data 0.74, character schema 0.48. PR #503, log 2026-12-21.
+
 365. **A place on the body takes one of each Body Shop part, unless the part's `max` says more.**
      *2026-12-21 · Ken + Claude · Touches: catalogFits, cyCatalogChoices, installCatalog, editCatalogRow, editCyberware, cySpot, cyberware (data) max, cyberwareRules.locations partOf, the part dialog, FlexSteel Skin, Muscle Fiber Reinforcement, Snap Reflexes, Punch Spike, Cyber Oculus, Decision 357, CHQ118, CH7*
      - **Decided:** A part can't go in where a copy of it already sits. The places are the head, the torso, each arm, each leg
@@ -6783,7 +6786,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        Punch Spikes on one side); matching custom parts by name (a rename would get round it, and a custom part is the GM's call).
      - **Replaces:** Decision 357 in part (`max` counted the whole body).
      - **Revisit if:** the book sells a part meant to be doubled up in one place (give it a `max`).
-     - **Built:** app 0.107.0, game data 0.74. Log 2026-12-21 (CH7).
+     - **Built:** app 0.107.0, game data 0.74. PR #503, log 2026-12-21.
 
 ## 5. Open Flags
 

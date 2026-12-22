@@ -279,8 +279,8 @@ function derivedBreakdownStr(ch, id){
     s += partsStr;
     if (bonus)     s += ` ${bonus>0?"+":"−"} ${Math.abs(bonus)} bonus`;
     if (bonus || parts.length) s += ` → ${total}`;
-    // Decision 363: chrome's lift is inside a stat's figure above, so it is named once, where it counted.
-    const lifted=def.inputs.filter(sid=>t[sid].chrome).map(sid=>`${sid} +${t[sid].chrome}`);
+    // Decision 363: chrome's lift is inside a stat's figure above, so it is named once, where it counted (the curve has flat steps).
+    const stored=Engine.baseStatTable(ch), lifted=def.inputs.filter(sid=>t[sid].chrome && t[sid].mod!==stored[sid].mod).map(sid=>`${sid} +${t[sid].chrome}`);
     if (lifted.length) s += ` (chrome: ${lifted.join(", ")})`;
     return s;
   }

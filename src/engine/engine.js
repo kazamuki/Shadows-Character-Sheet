@@ -6032,14 +6032,15 @@ const Engine = (() => {
   const cyCopies = (rows, frames, id, key) => rows.filter(r=>r.catalog===true && r.id===id && cySpot(r, frames)===key).length;
   const cyFull = max => max>1 ? `You can install ${max} of these.` : "You already have one.";
   // Moving a Frame carries its Mods: why they can't go to `location`/`side`, or "". `rows` is the list, resolved. A move that
-  // stays in one place is never refused, so an old row that is already over can still be edited.
+  // stays in one place is never refused, nor is one to a place with no copy, so a Frame loaded with two of one Mod can still move.
   function cyMoveClash(rows, frameRid, location, side){
     const frames = cyFrameMap(rows), frame = frames.get(frameRid), to = cySpotKey(location, side);
     if (!frame || !to || cySpotKey(frame.location, frame.side)===to) return "";
     const moving = rows.filter(r=>r.frame===frameRid && r.catalog===true), stay = rows.filter(r=>r.frame!==frameRid && r.rid!==frameRid);
     for (const m of moving){
       const part = cyPartOf({ id:m.id });
-      if (part && cyCopies(stay, frames, m.id, to) + moving.filter(x=>x.id===m.id).length > cyMaxOf(part))
+      const there = part ? cyCopies(stay, frames, m.id, to) : 0;
+      if (there && there + moving.filter(x=>x.id===m.id).length > cyMaxOf(part))
         return `${m.name} is already in your ${cySpotName(location, side)}. Take one out first.`;
     }
     return "";
@@ -6191,7 +6192,7 @@ const Engine = (() => {
               : price>have ? { ok:false, why:`Costs ${price.toLocaleString("en-US")}${cr}. You have ${have.toLocaleString("en-US")}${cr}.` } : { ok:true };
     const energy = cyInt(part.energy, 0, 99), fits = cyHasFits(part);
     return { id:part.id, name:txt(part.name), kind:"cyberware", category:part.category, categoryName:cat.name, location:part.location, locationName:loc ? loc.name : "",
-      price, energy, draws:part.draws==="use" ? "use" : "sustained",       san:cySanText(part), effect:txt(part.effect), flagged:part.flagged===true, playerNote:part.flagged===true ? txt(part.playerNote) : "",
+      price, energy, draws:part.draws==="use" ? "use" : "sustained", san:cySanText(part), effect:txt(part.effect), flagged:part.flagged===true, playerNote:part.flagged===true ? txt(part.playerNote) : "",
       goesIn:fits ? cyOrList(part.fits.map(f=>(cyPart(f) || {}).name).filter(Boolean)) : "", max:Number.isInteger(part.max) && part.max>0 ? part.max : 0,
       tags:[], features:[], availability:null, flavorLine:null, add, buy };
   }
@@ -6420,7 +6421,8 @@ const Engine = (() => {
   }
   const chromeWrite = (ch, st) => { ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses, ...chromeExtrasOf(ch) }; };
   // Switch a sustained part on or off. On closes the free window (every part on is now billed); off takes it out of `on` and
-  // leaves `billed` alone, so a part switched off after the window closed is still billed. Never touches TOL.
+  // leaves `billed` alone, so a part switched off after the window closed is still billed. Never touches Exhaustion; a part that raises a stat moves
+  // max and current TOL together (Decision 363).
   function chromeSwitch(ch, rid, on){
     try {
       const g = chromeGate(ch, rid, false, !on);

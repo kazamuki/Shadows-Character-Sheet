@@ -269,6 +269,11 @@ test("CH7 9: the TOL breakdown adds up with chrome in it", () => {
   }
   const bare = openSheet(liftCharacter(), "trackers");
   assert.doesNotMatch(bare.window.derivedBreakdownStr(activeChar(bare), "TOL"), /chrome/);
+  // BOD 12 and 15 share a synergy bonus, so the part moved nothing here and isn't named.
+  const flatCh = liftCharacter(); flatCh.stats.BOD.base = 12;
+  const plain = bare.window.derivedBreakdownStr(flatCh, "TOL");
+  assert.equal(Engine.installCatalog(flatCh, "muscle-fiber-reinforcement", {}).ok, true);
+  assert.equal(bare.window.derivedBreakdownStr(flatCh, "TOL"), plain);
   assert.deepEqual(app.errors, []);
 });
 

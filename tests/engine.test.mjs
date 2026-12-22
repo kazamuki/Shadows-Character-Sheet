@@ -19343,6 +19343,14 @@ test("CH7 12: moving a Frame can't bring two copies together", () => {
   assert.equal(Engine.migrate(ch6.clone(o)).cyberware.length, o.cyberware.length, "migrate never drops a copy");
   ch2a.ok(Engine.editCyberware(o, sp.rid, { notes: "n" }));
   ch2a.ok(Engine.editCyberware(o, "CY-YYYYYYYY", { notes: "n" }));
+  // A Frame that already holds two still moves to a place with none: nothing there clashes.
+  const two = ch7.make(), fr = ch7.arm(two, "left"), one = ch7.buy(two, "punch-spike", { frame: fr.rid });
+  two.cyberware.push({ ...ch6.clone(two.cyberware.find(r => r.rid === one.rid)), rid: "CY-ZZZZZZZZ" });
+  ch2a.ok(Engine.editCyberware(two, fr.rid, { side: "right" }));
+  // So does a note on a second copy of a part that has no side.
+  const mf = ch7.buy(two, "muscle-fiber-reinforcement", {});
+  two.cyberware.push({ ...ch6.clone(two.cyberware.find(r => r.rid === mf.rid)), rid: "CY-XXXXXXXX" });
+  ch2a.ok(Engine.editCyberware(two, mf.rid, { notes: "n" }));
 });
 
 test("CH7: derivedStats is total", () => {
