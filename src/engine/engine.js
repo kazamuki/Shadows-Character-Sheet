@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.49";
+  const SCHEMA_VERSION = "0.50";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -143,6 +143,8 @@ const Engine = (() => {
                  chrome:{ on:[], billed:[], uses:{}, aux:false, auxTH:0, emsSpent:0 },
                  // Schema 0.49 (Decision 366): everything that lasts a number of rounds, counted down once by each Turn Reset. See timersOf.
                  timers:[],
+                 // Schema 0.50 (Decision 369): how many times each limited effect has been used, { key: n }. See usesOf.
+                 uses:{},
                  // Schema 0.47 (Decision 359): the open encounter, or null. { round, from }: the round (1 to 999) and the Activity Log seq of the Start entry.
                  encounter:null,
                  running:[],                   // schema 0.33 (Decision 266): { id, used? } of each power the player has started; schema 0.34 (Decision 267): `used` is what Null Field has absorbed
@@ -4477,6 +4479,8 @@ const Engine = (() => {
     const integrated = integrate(ch);
     const down = chromeDowntime(ch, s && s.downtime);
     for (const rid of down.integrated) if (!integrated.includes(rid)) integrated.push(rid);
+    const usesCleared = [...(enc && enc.usesCleared || [])];
+    for (const u of clearUses(ch, ["session","encounter","scene"])) if (!usesCleared.some(x=>x.key===u.key)) usesCleared.push(u);
     ch.sessions.push({
       id: newLogSessionId(new Set((ch.sessions||[]).map(e=>e && e.id))),
       date: s.date || localDay(),
@@ -4487,7 +4491,7 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, healed, encounter: enc ? { rounds: enc.rounds } : null,
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, healed, usesCleared, encounter: enc ? { rounds: enc.rounds } : null,
             downtime:{ maintained:down.maintained, held:down.held, rejected:down.rejected, kept:down.kept }};
   }
 
@@ -6592,7 +6596,7 @@ const Engine = (() => {
       return [...timerSources(ch).values()].filter(s=>!s.kit && s.tag.run!==true && !(s.tag.after===true && isRunning(ch, s.id))).map(s=>{
         const why = startBlock(ch, s), die = timerDie(s.tag);
         return { id:s.id, name: s.tag.after===true ? `${s.name}'s crash` : s.name, text:txt(s.tag.text),
-          rounds: die ? null : timerRounds(ch, s.tag, s.rank), die, can:{ ok:!why, why } };
+          rounds: die ? null : timerRounds(ch, s.tag, s.rank), die, limited:taggedLimits().has(s.id), can:{ ok:!why, why } };
       });
     } catch (e) { return []; }
   }
@@ -6640,6 +6644,171 @@ const Engine = (() => {
       ch.trackers.timers = n==null ? rest : rest.concat([ Object.assign({ condition:def.id, rounds:n }, def.location ? { location:e.location } : {}) ]);
       return { ok:true, name:def.name, rounds:n };
     } catch (e) { return { ok:false, why:"No such Condition." }; }
+  }
+  // ── Limited uses (Decisions 369, 370) ──
+  // A `limit` grant says how often an effect may be used and what clears the count: { per, text, max?, pick?, sfr?, gives?, passes?, name? }.
+  // `trackers.uses` stores only how many were used, by key (the effect's id, or id:skill for a `pick`).
+  const USE_PERS = ["encounter","scene","session","ever"], USES_MAX = 99;
+  const limitGrant = def => (isPlainObj(def) && Array.isArray(def.grants) ? def.grants.find(g=>isPlainObj(g) && g.type==="limit" && USE_PERS.includes(g.per)) : null) || null;
+  // Every row the data tags, held or not, in the data's order: a count outlives losing its effect (an `ever` use can't be had twice).
+  let limitRows = null;
+  function taggedLimits(){
+    if (limitRows) return limitRows;
+    const out = new Map();
+    const walk = o => {
+      if (Array.isArray(o)) o.forEach(walk);
+      else if (isPlainObj(o)){
+        const tag = typeof o.id==="string" ? limitGrant(o) : null;
+        if (tag && !out.has(o.id)) out.set(o.id, { tag, def:o, order:out.size });
+        Object.values(o).forEach(walk);
+      }
+    };
+    walk(D());
+    limitRows = out;
+    return out;
+  }
+  const useKeyId = k => k.split(":")[0];
+  // The one normalizer: load, Undo and every reader use it. Built fresh, so a stranger's key never gets in. A key is its id, plus
+  // :option only for a `pick` effect; the count 1 to 99; an encounter's or a scene's only while an encounter is open.
+  function usesOf(ch){
+    const out = {};
+    try {
+      const raw = isPlainObj(ch) && isPlainObj(ch.trackers) ? ch.trackers.uses : null;
+      if (!isPlainObj(raw)) return out;
+      const rows = taggedLimits();
+      for (const key of Object.keys(raw)){
+        const n = raw[key], id = useKeyId(key), row = rows.get(id);
+        if (!row || !Number.isInteger(n) || n<1 || n>USES_MAX) continue;
+        const { tag, def } = row;
+        if (tag.pick){
+          const pick = (Array.isArray(def.picks) ? def.picks : []).find(p=>p.id===tag.pick);
+          if (!pick || !pickOptions(pick, def).some(o=>key===`${id}:${o.id}`)) continue;
+        } else if (key!==id) continue;
+        if ((tag.per==="encounter" || tag.per==="scene") && !encounterOpen(ch)) continue;
+        out[key] = n;
+      }
+    } catch (e) { return {}; }
+    return out;
+  }
+  // How many uses a tag allows this character: a number (1 unless said), a rank's, or a stat's bonus. Never below 0.
+  function limitMax(ch, tag, rank){
+    const M = tag.max;
+    let v = 1;
+    if (typeof M==="number") v = M;
+    else if (isPlainObj(M)) v = typeof M.bonus==="string" ? ((statTable(ch)[normStat(M.bonus)]) || {}).mod : modAt(M, rank);
+    return Math.max(0, Math.floor(finiteOr0(v)));
+  }
+  const usePool = ch => {
+    const sf = sfr(ch), s = ch.trackers && ch.trackers.sfr, panel = sfrTrackerPanel(ch);
+    if (!panel) return { panel:null, left:0, spent:0 };
+    const spent = nonNegInt(isPlainObj(s) ? s.spent : 0);
+    return { panel, spent, left: sf && sf.value!=null ? Math.max(0, sf.value - spent) : Infinity };
+  };
+  // Why a use would be refused, or "". It never refuses because the limit is reached: the sheet warns and never blocks (225).
+  function useBlock(ch, row, timer){
+    if (!chromeLocked(ch)) return "Uses are counted once the character is locked.";
+    if ((row.per==="encounter" || row.per==="scene") && !encounterOpen(ch)) return "Start an encounter first.";
+    if (row.paid) return `${row.name} is already paid for this scene.`;
+    if (row.sfr){
+      const { left } = usePool(ch);
+      if (left < row.sfr) return `${row.name} needs ${row.sfr} SFR, ${left} left.`;
+    }
+    if (timer){
+      const why = startBlock(ch, timer);
+      if (why) return why;
+    }
+    if (row.regain && !row.gives) return "Your SFR is full.";
+    return "";
+  }
+  // The effect's own countdown, where it has one the player starts (True Faith, Between Forms).
+  const useTimer = (sources, id) => { const t = sources.get(id); return t && !t.kit && t.tag.run!==true && !t.heal ? t : null; };
+  // Every limited effect the character holds, in USE_PERS order, then the data's.
+  function limitedUses(ch){
+    try {
+      if (!isPlainObj(ch) || !isPlainObj(ch.trackers)) return [];
+      const rows = taggedLimits(), used = usesOf(ch), out = [], seen = new Set(), sources = timerSources(ch);
+      for (const { def, rank, kind, id:heldId } of grantSources(ch, false)){
+        const id = txt(isPlainObj(def) && def.id) || heldId, row = rows.get(id);
+        if (!row || seen.has(id)) continue;
+        seen.add(id);
+        const tag = limitGrant(def) || row.tag, max = limitMax(ch, tag, Number(rank) || 1);
+        if (!max) continue;
+        const name = txt(tag.name) || txt(def.name);
+        const picks = !tag.pick ? [{ key:id, name }] : (picksFor(ch, kind, id).find(p=>p.pick.id===tag.pick) || { chosen:[], options:[] });
+        const list = !tag.pick ? picks : [...new Set(picks.chosen.filter(v=>v!=null && v!==""))].map(v=>{
+          const o = picks.options.find(x=>x.id===v);
+          return o ? { key:`${id}:${v}`, name:`${name} (${o.name})` } : null;
+        }).filter(Boolean);
+        for (const e of list){
+          const n = used[e.key] || 0, price = nonNegInt(tag.sfr), give = isPlainObj(tag.gives) ? Math.max(0, Math.floor(modAt(tag.gives.sfr, Number(rank) || 1))) : 0;
+          const view = { key:e.key, id, name:e.name, text:txt(tag.text), per:tag.per, max, used:n, left:Math.max(0, max - n), past:Math.max(0, n - max),
+            marks: kind==="disadvantage", sfr:price, regain:give, gives: give ? Math.min(give, usePool(ch).spent) : 0,
+            paid: !!price && tag.per==="scene" && n>0, passes:txt(tag.passes), timer:!!useTimer(sources, id), order:row.order };
+          const why = useBlock(ch, view, useTimer(sources, id));
+          view.can = { ok:!why, why };
+          out.push(view);
+        }
+      }
+      return out.sort((a, b)=>USE_PERS.indexOf(a.per) - USE_PERS.indexOf(b.per) || a.order - b.order);
+    } catch (e) { return []; }
+  }
+  const useRow = (ch, key) => limitedUses(ch).find(r=>r.key===key) || null;
+  // The one place a use is added: its price, its regain and its countdown go with it, so one press is one commit.
+  function useLimited(ch, key){
+    try {
+      const no = why => ({ ok:false, why });
+      if (!chromeLocked(ch)) return no("Uses are counted once the character is locked.");
+      const row = useRow(ch, key);
+      if (!row) return no("That isn't one you can use.");
+      if (!row.can.ok) return no(row.can.why);
+      let gained = 0, rounds = 0;
+      if (row.sfr){
+        const panel = sfrTrackerPanel(ch);
+        adjustPanelTracker(ch, panel.id, row.sfr);
+      }
+      if (row.gives){
+        // Written as feed() does it: the pool refills, and the round's spend (Decision 225) stays.
+        const { panel, spent } = usePool(ch);
+        if (!isPlainObj(ch.trackers[panel.resource])) ch.trackers[panel.resource] = { spent:0 };
+        const next = Math.max(0, spent - row.gives);
+        gained = spent - next;
+        ch.trackers[panel.resource].spent = next;
+      }
+      if (row.timer){
+        const r = startTimer(ch, row.id, {});
+        rounds = r.ok ? r.rounds : 0;
+      }
+      const used = Math.min(USES_MAX, row.used + 1);
+      ch.trackers.uses = { ...usesOf(ch), [row.key]:used };
+      return { ok:true, name:row.name, used, max:row.max, left:Math.max(0, row.max - used), past:Math.max(0, used - row.max), sfr:row.sfr, gained, rounds };
+    } catch (e) { return { ok:false, why:"That couldn't be used." }; }
+  }
+  // One use back, the count only: never the SFR or the rounds (ENQ51). The one place a use is taken back.
+  function putBackUse(ch, key){
+    try {
+      const row = useRow(ch, key);
+      if (!row || !row.used) return { ok:false, why:"There's no use to put back." };
+      const uses = usesOf(ch), used = row.used - 1;
+      if (used) uses[row.key] = used; else delete uses[row.key];
+      ch.trackers.uses = uses;
+      return { ok:true, name:row.name, used, max:row.max, left:Math.max(0, row.max - used) };
+    } catch (e) { return { ok:false, why:"There's no use to put back." }; }
+  }
+  // The row that answers a check and can be used now, or null: Nine Lives for At zero, Unfazed for a SAN Breaker Check.
+  const passFor = (ch, check) => limitedUses(ch).find(r=>r.passes===check && r.left>0 && r.can.ok) || null;
+  // End encounter and a logged session: the one place a count is cleared. Names what the character holds, each once; an effect
+  // it no longer holds is cleared too, unnamed.
+  function clearUses(ch, pers){
+    const raw = isPlainObj(ch.trackers) && isPlainObj(ch.trackers.uses) ? ch.trackers.uses : null;
+    if (!raw) return [];
+    const names = new Map(limitedUses(ch).map(r=>[r.key, r.name])), rows = taggedLimits(), keep = {}, out = [];
+    for (const key of Object.keys(raw)){
+      const row = rows.get(useKeyId(key));
+      if (row && pers.includes(row.tag.per)){ if (names.has(key)) out.push({ key, name:names.get(key), used:raw[key] }); }
+      else keep[key] = raw[key];
+    }
+    ch.trackers.uses = keep;
+    return out;
   }
   const sfRules = () => cyRules().systemFailure || {};
   const sfRow = id => (Array.isArray(sfRules().rows) ? sfRules().rows : []).find(r=>isPlainObj(r) && r.id===id) || null;
@@ -7490,6 +7659,7 @@ const Engine = (() => {
       const parts = chromeParts(ch), st = chromeStored(ch, parts), off = new Set(parts.filter(p=>p.offline).map(p=>p.rid));
       const on = st.on.filter(x=>keepC.includes(x) && !off.has(x));
       ch.trackers.chrome = { on, billed:[], uses:{}, ...chromeExtrasOf(ch) };
+      const usesCleared = clearUses(ch, ["encounter","scene"]);
       ch.trackers.encounter = null;
       const nm = id => names[id] || nameOfRunnable(ch, id);
       return { ok:true, rounds,
@@ -7497,7 +7667,7 @@ const Engine = (() => {
         kept: charged.map(x=>({ id:x.id, name:nm(x.id), sfr:x.sfr })),
         unpaid: stopped.filter(x=>x.why==="unpaid").map(x=>({ id:x.id, name:nm(x.id) })),
         chromeOff: st.on.filter(x=>!on.includes(x)), chromeKept: on,
-        timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed };
+        timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed, usesCleared };
     } catch (e) { return { ok:false, why:"No encounter is running." }; }
   }
   // ── What a power answers a hit with (Decision 267, W132) ──
@@ -8386,6 +8556,7 @@ const Engine = (() => {
     _coerceNumbers(ch);
     _gateEncounter(ch);     // an entry's patch may carry a trackers.encounter the file wrote: the same gate as a load
     _gateTimers(ch);        // and a trackers.timers
+    _gateUses(ch);          // and a trackers.uses, after the encounter's gate (Decision 369)
     return { ok:true, undone:entry };
   }
 
@@ -8455,6 +8626,10 @@ const Engine = (() => {
   // Schema 0.49 (Decision 366): the one gate for `trackers.timers`, run by migrate() and by undo. Total on any character.
   function _gateTimers(c){
     if (isPlainObj(c) && isPlainObj(c.trackers)) c.trackers.timers = timersOf(c);
+  }
+  // Schema 0.50 (Decision 369): the one gate for `trackers.uses`. It runs after the encounter's.
+  function _gateUses(c){
+    if (isPlainObj(c) && isPlainObj(c.trackers)) c.trackers.uses = usesOf(c);
   }
   // Schema 0.49: a file from before kept System Failure's timers in trackers.chrome. They move to trackers.timers, and each
   // Activity Log patch that names them is rewritten, so an old Undo still finds them. The test is the OLD key: _fillDefaults
@@ -8896,6 +9071,7 @@ const Engine = (() => {
     // nothing, never the whole history). Anything else is null; any other key is dropped.
     _gateEncounter(c);
     _gateTimers(c);
+    _gateUses(c);
     _statBonusToFocus(c);
     // meta exists but gamedataVersion is deliberately NOT seeded: inventing it
     // from the loaded data would mask the mismatch versionCheck must report.
@@ -14018,6 +14194,7 @@ const Engine = (() => {
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
+    limitedUses, useLimited, putBackUse, passFor,
     naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,
