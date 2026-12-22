@@ -280,7 +280,7 @@ function derivedBreakdownStr(ch, id){
     if (bonus)     s += ` ${bonus>0?"+":"−"} ${Math.abs(bonus)} bonus`;
     if (bonus || parts.length) s += ` → ${total}`;
     // Decision 363: chrome's lift is inside a stat's figure above, so it is named once, where it counted (the curve has flat steps).
-    const stored=Engine.baseStatTable(ch), lifted=def.inputs.filter(sid=>t[sid].chrome && t[sid].mod!==stored[sid].mod).map(sid=>`${sid} +${t[sid].chrome}`);
+    const stored=Engine.baseStatTable(ch), lifted=def.inputs.filter(sid=>t[sid].chrome && t[sid].mod!==stored[sid].mod).map(sid=>`${sid} ${stored[sid].value} → ${t[sid].value}`);
     if (lifted.length) s += ` (chrome: ${lifted.join(", ")})`;
     return s;
   }
@@ -1697,7 +1697,15 @@ function resetPanelHtml(ch, st){
     // Decisions 349, 351: the round's chrome, billed here and nowhere else. Overdraw is Exhaustion, so TOL is said before and after.
     if (r.chrome.draw>0){
       const t=Engine.tolLeft(ch), over=r.chrome.over;
-      lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${over ? `: ${over} Exhaustion. TOL ${tolText(t ? t.left : 0)} → ${tolText(t ? t.left-over : 0)}.` : "."}`);
+      let tol="";
+      if (over){
+        // Decision 363: the bill lands before the timers count down, so a DeSync ending here gives TOL back after it.
+        const was=t ? t.left : 0, billed=was-over;
+        const end=Engine.resetTol(ch, actInput(ch, st), { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop });
+        const why=!end ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
+        tol=`: ${over} Exhaustion. TOL ${tolText(was)} → ${tolText(billed)}${end && end.left!==billed ? `, then ${tolText(end.left)}${why}` : ""}.`;
+      }
+      lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${tol || "."}`);
     }
     // Decision 352: a timer that ends this press takes its Condition off.
     r.chrome.timers.filter(x=>x.ends).forEach(x=>lines.push(`${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`));
@@ -3694,7 +3702,7 @@ function openPartDialog(rid){
       <label class="field"><span>Category</span><select data-cy-f="category" ${rid ? "disabled" : ""}>${(R.categories||[]).map(c=>cyOpt(c.id, c.name, c.id===r.category)).join("")}</select></label>
       <div data-cy-where><label class="field"><span>Location</span><select data-cy-f="location">${cyOpt("", "Choose", !r.location)}${(R.locations||[]).map(l=>cyOpt(l.id, l.name, l.id===r.location)).join("")}</select></label>
         <label class="field" data-cy-sidewrap><span>Side</span><select data-cy-f="side">${cyOpt("", "Choose", !r.side)}${cyOpt("left", "Left", r.side==="left")}${cyOpt("right", "Right", r.side==="right")}</select></label></div>
-      <div data-cy-inframe><label class="field"><span>Frame</span><select data-cy-f="frame" ${rid ? "disabled" : ""}>${frames.length ? cyOpt("", "Choose", !r.frame) + frames.map(f=>cyOpt(f.rid, f.name, f.rid===r.frame)).join("") : cyOpt("", "Install a Frame first", true)}</select></label></div>
+      <div data-cy-inframe><label class="field"><span>Frame</span><select data-cy-f="frame" ${rid ? "disabled" : ""}>${frames.length ? cyOpt("", "Choose", !r.frame) + frames.map(f=>cyOpt(f.rid, `${f.name}${f.side ? ` (${f.side})` : ""}`, f.rid===r.frame)).join("") : cyOpt("", "Install a Frame first", true)}</select></label></div>
       ${text("energy", "Energy", r.energy ? r.energy : "", 'inputmode="numeric" placeholder="0"')}
       <label class="field"><span>Draws</span><select data-cy-f="draws">${cyOpt("sustained", "Sustained", r.draws!=="use")}${cyOpt("use", "Per use", r.draws==="use")}</select></label>
       ${text("sanCost", "SAN cost", r.sanCost, `inputmode="numeric" placeholder="${esc(cat(r.category).sanHint || "")}"`)}

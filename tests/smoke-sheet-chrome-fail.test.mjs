@@ -219,3 +219,67 @@ test("CH4 27: the strip's TOL pill still opens TOL's popover for chrome", () => 
   assert.equal(app.$("#vpop [data-popreset]"), null, "TOL's own popover, not Chrome's");
   assert.deepEqual(app.errors, []);
 });
+
+// CH7 (Decision 363): a DeSynced part takes its BOD, and the TOL that BOD feeds, back when the Reset ends the DeSync.
+/** Every stat 8, a +4 BOD implant in the left arm, a 4-Energy part on, the arm DeSynced with `rounds` left, then `exhaustion`. */
+function deSynced({ exhaustion, rounds }) {
+  const ch = chromeCharacter({ parts: false });
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  ok(Engine.installCyberware(ch, { category: "implant", name: "Bone Lace", location: "arm", side: "left", grants: [{ type: "stat", stat: "BOD", plus: 4 }] }));
+  const core = ok(Engine.installCyberware(ch, { category: "implant", name: "Core", location: "torso", energy: 4 }));
+  for (const r of ch.cyberware) r.integrating = 0;
+  if (exhaustion) ok(Engine.gainExhaustion(ch, exhaustion));
+  ok(Engine.chromeSwitch(ch, core.rid, true));
+  ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
+  ch.trackers.chrome.timers[0].rounds = rounds;
+  return ch;
+}
+/** The panel's chrome line, then TOL after Apply with the BOD check passed where one is asked. */
+function resetTolLine(ch) {
+  const app = openSheet(ch, "main");
+  openReset(app);
+  if (app.$('[data-act="chromeCheck"]')) setField(app, '[data-act="chromeCheck"]', "pass");
+  const line = app.$$('[data-actpanel="reset"] .hitresult p').map(flat).find(s => /^Chrome drew/.test(s));
+  app.click("[data-actapply]");
+  assert.deepEqual(app.errors, []);
+  return { line, after: Engine.tolLeft(activeChar(app)).left };
+}
+
+test("CH7 15: a Turn Reset that ends a DeSync says the TOL the character has after Apply", () => {
+  for (const [exhaustion, line, after] of [
+    [5, "Chrome drew 4 of 2: 2 Exhaustion. TOL 2 → 0, then 3 as Limb DeSync ends.", 3],
+    [7, "Chrome drew 4 of 0: 4 Exhaustion. TOL 0 → −4, then −1 as Limb DeSync ends.", -1],
+  ]) {
+    const r = resetTolLine(deSynced({ exhaustion, rounds: 1 }));
+    assert.equal(r.after, after);
+    assert.equal(r.line, line);
+  }
+});
+
+test("CH7 16: a DeSync that keeps running adds nothing to the TOL line, and no overdraw states no TOL", () => {
+  const two = resetTolLine(deSynced({ exhaustion: 5, rounds: 2 }));
+  assert.equal(two.after, 0);
+  assert.match(two.line, /TOL 2 → 0\.$/);
+  const app = openSheet(deSynced({ exhaustion: 0, rounds: 1 }), "main");
+  openReset(app);
+  const text = flat(app.$('[data-actpanel="reset"]'));
+  assert.match(text, /Limb DeSync ends/);
+  assert.doesNotMatch(text, /TOL/);
+});
+
+test("CH7 17: a System Failure that takes a limb offline at this Reset is in the TOL line too", () => {
+  const ch = deSynced({ exhaustion: 9, rounds: 1 });
+  Engine.clearTimer(ch, 0);
+  ch.trackers.chrome.aux = true; ch.trackers.chrome.auxTH = 2;
+  const app = openSheet(ch, "main");
+  openReset(app);
+  setField(app, '[data-act="chromeCheck"]', "fail");
+  radio(app, 'input[data-act="sfOut"][value="broke"]');
+  radio(app, 'input[data-act="sfRow"][value="limb-desync"]');
+  setField(app, '[data-act="sfLimb"]', "arm|left");
+  const line = app.$$('[data-actpanel="reset"] .hitresult p').map(flat).find(s => /^Chrome drew/.test(s));
+  assert.equal(line, "Chrome drew 4 of 2: 2 Exhaustion. TOL 1 → −1, then −4 after System Failure.");
+  app.click("[data-actapply]");
+  assert.equal(Engine.tolLeft(activeChar(app)).left, -4);
+  assert.deepEqual(app.errors, []);
+});

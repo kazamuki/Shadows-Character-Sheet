@@ -3655,11 +3655,24 @@ const Engine = (() => {
     if (ck && answer==="fail" && !ck.onAux) chromeSet(ch, { aux:true, auxTH:ck.th });
     else if (ck && answer==="fail"){ chromeSet(ch, { auxTH:ck.th }); sysFail = systemFailure(ch, input.sysFail, { noDamage:true }); }
     else if (ck && answer==="pass" && ck.onAux) chromeSet(ch, { auxTH:ck.th });
+    // Decision 363: a timer ending or a System Failure moves a part's BOD, and TOL with it, so `after` is read once both have landed.
+    if (exhaustion){ const now = tolLeft(ch); if (now) exhaustion.after = now.left; }
     // Decision 359: an open encounter's round closes with the Reset, in the same commit.
     let round = null;
     if (encounterOpen(ch)){ round = Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1); ch.trackers.encounter.round = round; ch.trackers.encounter.at = lastSeq(ch) + 1; }
     return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, round,
              chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:timersEnded } };
+  }
+
+  // What TOL will be once this Reset is applied, read off a copy so nothing is written. A System Failure pick that isn't finished is
+  // left out. Null for a character with no TOL.
+  function resetTol(ch, input, choices){
+    try {
+      const run = c => { const copy = JSON.parse(JSON.stringify(ch)), r = applyReset(copy, input, c); return r.ok ? { copy, r } : null; };
+      const done = run(choices) || run(Object.assign({}, choices, { chromeCheck:undefined }));
+      const t = done && tolLeft(done.copy);
+      return t ? { left:t.left, ended:done.r.chrome.ended, sysFail:!!done.r.chrome.sysFail && !done.r.chrome.sysFail.held } : null;
+    } catch (e) { return null; }
   }
 
   function luckState(ch){
@@ -6030,7 +6043,7 @@ const Engine = (() => {
   const cyMaxOf = part => Number.isInteger(part.max) && part.max>0 ? part.max : 1;
   // How many copies of a catalog part sit in one place. A custom part isn't counted.
   const cyCopies = (rows, frames, id, key) => rows.filter(r=>r.catalog===true && r.id===id && cySpot(r, frames)===key).length;
-  const cyFull = max => max>1 ? `You can install ${max} of these.` : "You already have one.";
+  const cyFull = max => max>1 ? `You can install ${max} of these.` : "You already have one. A body takes one.";
   // Moving a Frame carries its Mods: why they can't go to `location`/`side`, or "". `rows` is the list, resolved. A move that
   // stays in one place is never refused, nor is one to a place with no copy, so a Frame loaded with two of one Mod can still move.
   function cyMoveClash(rows, frameRid, location, side){
@@ -13671,7 +13684,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

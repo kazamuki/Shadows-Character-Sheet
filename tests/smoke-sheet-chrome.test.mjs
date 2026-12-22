@@ -257,7 +257,7 @@ test("CH7 9: the TOL breakdown adds up with chrome in it", () => {
   const app = openSheet(ch, "trackers");
   for (const id of ["TOL", "WILL"]) {
     const s = app.window.derivedBreakdownStr(activeChar(app), id);
-    assert.match(s, /\(chrome: BOD \+3\)$/, s);
+    assert.match(s, /\(chrome: BOD 8 → 11\)$/, s);
     // "1 + INT 2 + BOD 5 + COOL 2 = 10": the figures before "=" sum to the one after it.
     const [terms, rest] = s.split(" = ");
     const sum = terms.split(/(?=[+−])/).reduce((n, part) => {
@@ -315,5 +315,15 @@ test("CH7 13: the dialog offers only the open side, and only open Frames", () =>
   app.click("#modal [data-modalclose]");
   shopAdd(app, "arm", "punch-spike");
   assert.deepEqual([...app.$('#modal [data-cy-f="frame"]').options].map(o => o.value), ["", hand.rid]);
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH7 14: Add your own part's Frame list shows the side", () => {
+  const ch = liftCharacter();
+  for (const side of ["left", "right"]) assert.equal(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side, sanCost: 3 }).ok, true);
+  const app = openSheet(ch, "loadout");
+  app.click("#main [data-cy-add]");
+  setv(app, '#modal [data-cy-f="category"]', "mod");
+  assert.deepEqual([...app.$('#modal [data-cy-f="frame"]').options].slice(1).map(o => o.textContent), ["Arm (left)", "Arm (right)"]);
   assert.deepEqual(app.errors, []);
 });

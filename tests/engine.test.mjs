@@ -19301,7 +19301,7 @@ test("CH7 11: one of each part to a place", () => {
   ch7.buy(ch, "talons", { frame: l.rid });
 
   ch7.buy(ch, "muscle-fiber-reinforcement", {});
-  ch7.refused(Engine.installCatalog(ch, "muscle-fiber-reinforcement", {}), "You already have one.");
+  ch7.refused(Engine.installCatalog(ch, "muscle-fiber-reinforcement", {}), "You already have one. A body takes one.");
   for (let i = 0; i < 3; i++) ch7.buy(ch, "flexsteel-skin", {});
   ch7.refused(Engine.installCatalog(ch, "flexsteel-skin", {}), "You can install 3 of these.");
 
@@ -19359,4 +19359,25 @@ test("CH7: derivedStats is total", () => {
   for (const j of junk) assert.doesNotThrow(() => Engine.derivedStats(j));
   const bare = Engine.migrate({});
   same(Engine.derivedStats(bare), Engine.baseStatTable(bare));
+});
+
+test("CH7: a DeSync ending on a Reset gives its TOL back after the bill, and resetTol says so without writing", () => {
+  const ch = ch2a.pro();
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  if (!ch.cyberware.some(r => r.category === "nci")) ch2a.ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }));
+  ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Bone Lace", location: "arm", side: "left", grants: [{ type: "stat", stat: "BOD", plus: 4 }] }));
+  const core = ch2a.ok(Engine.installCyberware(ch, { category: "implant", name: "Core", location: "torso", energy: 4 }));
+  for (const r of ch.cyberware) r.integrating = 0;
+  ch2a.ok(Engine.gainExhaustion(ch, 5));
+  ch2a.ok(Engine.chromeSwitch(ch, core.rid, true));
+  ch2a.ok(Engine.systemFailure(ch, { row: "limb-desync", location: "arm", side: "left" }));
+  ch.trackers.chrome.timers[0].rounds = 1;
+  const before = JSON.stringify(ch);
+  const said = Engine.resetTol(ch, {}, { chromeCheck: "pass" });
+  same(said, { left: 3, ended: ["Limb DeSync"], sysFail: false });
+  assert.equal(JSON.stringify(ch), before, "a preview writes nothing");
+  const done = ch2a.ok(Engine.applyReset(ch, {}, { chromeCheck: "pass" }));
+  same(done.chrome.exhaustion, { before: 2, after: 3 });
+  assert.equal(Engine.tolLeft(ch).left, 3);
+  for (const j of [null, undefined, {}, [], "x", 5]) assert.doesNotThrow(() => Engine.resetTol(j));
 });

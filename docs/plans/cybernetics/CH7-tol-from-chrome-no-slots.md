@@ -197,11 +197,11 @@ Readers found with `grep -n "baseStatTable\|statTable(\|derived(\|\.TOL\b\|\.WIL
 
 ## 9. The UI
 
-- **The TOL and WILL breakdowns** use the raised stat's bonus and name chrome once where it counted, for example `1 + INT 2 + BOD 5 + COOL 2 = 10 (chrome: BOD +3)`. Wording is a voice pass.
+- **The TOL and WILL breakdowns** use the raised stat's bonus and name chrome once where it counted, for example `1 + INT 2 + BOD 5 + COOL 2 = 10 (chrome: BOD 8 → 11)`: the stored score, then the score with chrome (Ken's voice pass, 2026-12-22).
 - **Switching a bonus part on Main** redraws TOL wherever it shows, with no toast of its own.
 - **The six Frames' Effects** (voice pass): "Eye replacement. Holds any Mods or Features that fit." / "Inner-ear replacement. Holds any Mods or Features that fit." / the four limb Frames: "Holds any Mods or Features that fit."
 - **The part dialog** for a Mod or Feature asks which Frame, and nothing about slots. A side or Frame that already holds a copy isn't offered.
-- **New refusals** (tool voice, voice pass): "You already have one." / "You already have one on each side." / "Every Frame it fits already has one." / "There's already one in your left arm." / "Punch Spike is already in your left arm. Take one out first." (moving a Frame).
+- **New refusals** (tool voice, voice pass): "You already have one. A body takes one." / "You already have one on each side." / "Every Frame it fits already has one." / "There's already one in your left arm." / "Punch Spike is already in your left arm. Take one out first." (moving a Frame).
 
 ## 10. Worked examples, as named tests
 
@@ -249,7 +249,7 @@ In the smoke files: `CH7 9: the TOL breakdown adds up with chrome in it` (the fi
 
 ## 14. Close-out
 
-- The `close-the-session` skill's items for this tier. Changelog, under `[Unreleased]`: "**Chrome raises your TOL.** A part that lifts a stat now lifts the TOL and WILL that stat feeds, while it's working." and "**Fill your Frames.** Frames have no slot count: fit as many Mods as your Sanity and your Çredits will stand. One of each to a limb." Edit **Install chrome**'s "in their slots".
+- The `close-the-session` skill's items for this tier. Changelog, under `[Unreleased]`: "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts." and "**Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb." Edit **Install chrome**'s "in their slots".
 - **This is the plan's last session**, so the same PR closes it: the plan and its orders move to `plans/archive/`, W90 goes to wishes granted, W197–W201 (the turned-down proposals) close, L10 is marked built by CH6 in `loadout-and-gear-v2.md`, and INDEX, STATE and every Plan line follow. If that swamps the diff, it's a Docs PR straight after.
 - **PR title:** `CH7: chrome raises TOL, no Mod Slots, one of each part to a place (Decisions N, N+1, N+2)`.
 - **Review checklist:** the sweep redone by grep; a no-chrome fixture diff that's empty; weapon mod slots intact in the app; the breakdown adds up; starting spells don't move; TOL right in every place at once after a switch, EN2's panel included.

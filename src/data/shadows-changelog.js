@@ -6,8 +6,8 @@ window.SHADOWS_CHANGELOG = [
     "date": null,
     "intro": [],
     "items": [
-      "**Chrome raises your TOL.** A part that lifts a stat now lifts the TOL and WILL that stat feeds, while it's working.",
-      "**Fill your Frames.** Frames have no slot count: fit as many Mods as your Sanity and your Çredits will stand. One of each to a limb.",
+      "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.",
+      "**Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb.",
       "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does. Add from the Body Shop on Loadout asks which Frame, which side and what you rolled for SAN, and a purchase takes its price, adds the part and costs the Sanity in one Undo. A part's numbers come from the catalog, so a correction reaches your character.",
       "**Chrome weapons show on Main.** Claws and fists join your natural attacks, and arm cannons follow them with range, rate of fire and what a shot costs in Energy. Use them on the Chrome panel.",
       "**Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on.",
