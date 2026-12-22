@@ -5490,6 +5490,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     → **Superseded in part by Decision 270** — while the Tonight strip shows, the bar is on every tab, not only on a page.
     → **Superseded in part by Decision 271** — card grids are one, two or three columns by width, not auto-fill.
     → **Superseded in part by Decision 278** — from 1280px a table can have a column on the right, Help's, so "no vitals column" no longer rules out every column.
+    → **Superseded in part by Decision 368** — on a phone a running one-at-a-time fight's bar is one line, and End the encounter is at the page's foot.
 
 259. **On a table, F opens Find and J opens Jot, never while typing, and ⋮ → Keys lists them and turns them off.**
      *2026-10-31 · Ken + Claude · Touches: keyboard shortcuts, keydown, F, J, Find, Jot, openFind, openJot, openModal, closeModal, aria-keyshortcuts, ⋮ menu, Keys, shadows.ui.keys, focus, W139, Decision 111, Decision 140, Decision 161, Decision 164, Decision 166, Decision 208*
@@ -5618,6 +5619,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     → **Superseded in part by Decision 270** — More is grouped as Play, Setup and Remove, and a running row's Combat Sense is under it.
     → **Superseded in part by Decision 336** — a row's Take is Hurt, and a row with a stat block shows its rolls.
     → **Superseded in part by Decision 337** — a row with no HP shows Stats beside Hurt.
+    → **Superseded in part by Decision 368** — a running fight's bar no longer wraps to hold End on a phone: it is one line over the turn strip.
 
 270. **A table at play shows one Tonight strip; the open session is the latest one not closed out, and Jot files to it; Close out ends on its awards and an Export; a running encounter reads as play.**
      *2026-11-06 · Ken + Claude · Touches: Tonight strip, tbl-bar, enc-bar, openSession, nextSession, last session, Jot, jotWhere, addTableNote, _sessionOnDay, Unexported, tableUnexported, exportTable, markTableExported, openTable, scroll, h1 focus, close-out's end, writeCloseOut, Debrief, JOURNAL, Close to full, clocksNearFull, clocks, clockCountText, clock +/−, encounter title, Rename, data-enc-title, Combat Sense, data-eorder, More, Play, Setup, Remove, Hit panel order, encHitHtml, phone-check, Decision 203, Decision 204, Decision 205, Decision 208, Decision 245, Decision 258, Decision 269*
@@ -6148,6 +6150,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. It extends Decisions 316 and 317's kit to GM mode.
      - **Revisit if:** the table learns a seat's Milestone Points (a seat's copy updated by the close-out), or the encounter page draws the Tonight strip.
      - **Built:** app 0.79.0 (unreleased), PR (this one), log entry 2026-11-26.
+    → **Superseded in part by Decision 368** — on a phone the bar hides the actor's name, and the strip's marker shows the turn.
 
 319. **A file reads in: Home's Import and the Threats tab's Slot in a pack print what the file holds for about a second, then land on one line in the toast.**
      *2026-11-26 · Ken + Claude · Touches: readIn, readoutLines, readSeen, #readout, appCopy.readout, Import a file, file-import, gmImportTable, slotPack, bindPackPicker, guardReplace, guardReplaceTable, toast, notice, announce, versionCheck, tableCheck, packCheck, seatImport, phone-check, W62, I4*
@@ -6827,6 +6830,21 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        rejected there; its Revisit if happened). Extends 268.
      - **Revisit if:** EN4's **Use** starts these; the book prices the NanoFactory's recovery.
      - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
+
+368. **A running fight shows everyone on a turn strip in its bar, and people who have gone fold up.**
+     *2026-12-22 · Ken + Claude · Touches: turn strip, enc-strip, enc-chip, enc-mark, enc-bar, data-enc-end, data-enc-back, End the encounter, Finish the round, playTableBeats, toActive, scroll-margin-top, phone-check, Decisions 258, 269, 270, 299, 318, TM1*
+     - **Decided:** A running one-at-a-time fight's bar holds a chip per row in turn order: the name, and a health bar or a word (Down, Waiting, No turn, Out). Gone or Out folds to initials. A cyan marker slides to whoever acts and the strip keeps them in view, through a redraw or a turned screen unless the GM had scrolled away. A chip jumps to its row and never acts. At the Reset everyone is folded and nothing is pressable. On a phone the bar is one line (Back, the round, Next or Finish the round) and End the encounter is at the page's foot.
+     - **Why:** Three of seven rows fit a tablet, so who is next and who is hurt meant scrolling (Ken, after the GM Motion Lab, 2026-12-21).
+     - **Rejected:**
+       - The strip added to the phone's two-line bar: a third of the screen pinned.
+       - A strip that scrolls away on a phone, where it's needed most.
+       - Only the actor and the next two: a hit on anyone else goes unseen (Ken).
+       - A setting for folding: every fight should behave the same.
+       - A chip that takes the turn: a mis-tap changes the fight (270).
+       - The browser's own smooth scroll: it started about 900ms late in the lab.
+     - **Replaces:** 258 and 269 in part (a fight's phone bar), and 318 in part (there the marker, not the bar's name, shows the turn).
+     - **Revisit if:** fights run past about 15 rows, or a GM ends a fight often enough to miss the button.
+     - **Built:** app 0.108.0, PR #511, log entry 2026-12-22.
 
 ## 5. Open Flags
 

@@ -287,6 +287,8 @@ Breakpoints, as the stylesheet has them:
 
 Each page's way out (Back, or Done while editing) sits in a bar that sticks under the header. Below 1060px the bar lets go while a field has focus, and on a screen shorter than 540px it never sticks. Card grids (cast, places, factions, encounters, Threats) hold one count per width band, the same on every tab: **one column below 700px, two to 1279px, three from 1280px** (Decision 271). That keeps a card between 20rem and 36rem in every band. Sessions is a list read down: one column at every width. From 1280px a member's stat block is a sticky panel in a right-hand column; below that it sits in the page after Clocks.
 
+**A running fight's bar** ends in the **turn strip**: a chip per row in the order they act, scrolling sideways inside itself. A chip is the name over a 4px health bar (Ghostly Green, or the row's hurt colour) or one word; a row that has gone folds to its initials; the acting chip holds a 3px cyan bar along its foot. At 640px and below the bar is one line (Back, the round, Next or Finish the round) with the strip under it, and End the encounter is at the foot of the page. A redraw or a change of width (a turned phone) brings the actor back into view, unless the GM had scrolled away.
+
 Spacing isn't tokenized in CSS; the rhythm in use is 4 / 8 / 12 / 18 / 30px — 8–12px between sibling controls, 12–18px inside a card, 24px above a section rule, 30px before the wizard's nav. Density is deliberately high: a sheet, not a landing page.
 
 ## Elevation & Depth
@@ -360,7 +362,7 @@ The Night-Shift Readout itself: the numbers a player comes back for.
 - **Hit landing:** one magenta flash (.7s, ease-out) on each Health Level box as it fills, 60ms apart, on the HP readouts, and twice on the Pain readouts when the Pain Level rose. A heal gets one green line (.35s) instead. Never on undo, never under reduced motion.
 - **Counting:** a tracker's readouts count to their new value over .3s, and the change floats off the one in view, in the colour of what it is. A meter on Main holds its lost part for .25s before it drains. The right number is in the page from the first frame.
 - **The night's end:** under Log session, the night's register line prints in and its IP and MP stamp gold, and History's new row drops in quietly. The Milestone track draws its new point. A Minor gets a small gold burst and its plate; a Major lights every point in turn and gets the one beat past a second (about 1.3s; a tap skips it). The plate holds still while a Milestone is owed and ends on Choose.
-- **At the table:** a turn stamps the name in the bar and draws the acting row's edge; a round stamps its number; a clock draws its segment and stamps *Full*; a row going down stamps *Down*, and one marked out fades; the award log prints in on its end page. A GM's beat never bursts: the big moment is the player's.
+- **At the table:** a turn stamps the name in the bar, slides the strip's marker to the actor (.26s, .42s into a new round) and draws the acting row's edge; a round stamps its number; a clock draws its segment and stamps *Full*; a row going down stamps *Down*, and one marked out fades; the award log prints in on its end page. A GM's beat never bursts: the big moment is the player's.
 - **A file reads in:** a character, a table or a pack slotted in prints what it holds under the header for about a second and lands on one line in the toast; any tap or key ends it; a second load, or reduced motion, gets the line alone.
 - **Nudge:** a button that becomes the next thing to do rings three times, once a sitting, then holds still. Nothing loops: the Admin dot holds still.
 
@@ -380,7 +382,7 @@ The same instrument, read across the table instead of down one character. Every 
 - **A record's name** inside a page (a player, a crew, a site) is the Title voice (display face, 1.15rem, 600). The page's own name is the step title.
 
 **The bar and Tonight:**
-- **The bar** is a sticky row under the header on the ground colour, with a 1px Deep Circuit rule beneath it. It holds the page's way out first (Back, or Done in Edit), then Add to <encounter>. It scrolls sideways and never wraps.
+- **The bar** is a sticky row under the header on the ground colour, with a 1px Deep Circuit rule beneath it. It holds the page's way out first (Back, or Done in Edit), then Add to <encounter>. It scrolls sideways and never wraps. A running encounter's bar is its own: it wraps, and holds the turn strip.
 - **Tonight** shares the bar while a fight runs or a session is open. It's one line of jump chips (14px radius, 1px Deep Circuit line, .74rem): round and actor, the current thread, a clock near full, who's down.
   - Numerals in a chip are Oxanium, the actor is cyan, and a downed row is magenta (read).
   - *Unexported* is a Mono Caps chip in Overcast Steel.
