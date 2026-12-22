@@ -6808,7 +6808,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 352 in part (its timers move; a Condition is matched by what added it, never by its note); 360 in part
        (End lists timers too). Extends 283 (the opened chip) and 359.
      - **Revisit if:** GM mode drives a player's rounds (W204).
-     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #…, log 2026-12-21 (encounter-mode EN3).
+     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
 
 367. **An effect's length is data the player starts; a timed heal lands at Turn Reset.**
      *2026-12-21 · Ken + Claude · Touches: grants timer, cyberware (data) timer, recoveryRules.nanomed, Engine.timerStarts, startTimer, endTimer, startPower, startCheck, stopPower, runningPowers, roundHeals, heal, nanomedKit, witheringDamage, True Faith, Hallucinations, Between Forms, Icebound Resilience, Blood of Valhalla, Nanomed Kit, Nano Surgical Factory, Anodyne Hush, Decision 11, Decision 105, Decision 266, Decision 268, ENQ44–ENQ48, EN3*
@@ -6824,7 +6824,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 105 in part (in an encounter the kit heals by the round); 266 in part ("counting rounds down" was
        rejected there; its Revisit if happened). Extends 268.
      - **Revisit if:** EN4's **Use** starts these; the book prices the NanoFactory's recovery.
-     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #…, log 2026-12-21 (encounter-mode EN3).
+     - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
 
 ## 5. Open Flags
 
