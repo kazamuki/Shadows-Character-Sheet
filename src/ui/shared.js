@@ -769,10 +769,11 @@ function undoToastEl(){
 }
 // W47: the toast's buttons go when it does, and it doesn't know where the
 // change was made, so focus that was on them lands on the page it belongs
-// to: an open dialog's heading, or the tab's first heading.
+// to: an open dialog's heading, an open encounter sheet's (the page is behind it), or the tab's first heading.
 function toastLanding(){
   const m=document.getElementById("modal");
-  takeFocus(m && m.open ? m.querySelector("#modal-title") : document.querySelector("#main h1, #main h2, #main .sect"), true);
+  takeFocus(m && m.open ? m.querySelector("#modal-title")
+    : S.vitalsOpen && encounterHere() ? document.querySelector("#vdrawer [data-enchead]") : document.querySelector("#main h1, #main h2, #main .sect"), true);
 }
 function hideUndoToast(){
   clearTimeout(toastTimer); toastTimer=null; tableToast=null;
