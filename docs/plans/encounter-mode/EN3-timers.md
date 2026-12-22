@@ -425,9 +425,11 @@ A new `tests/smoke-sheet-encounter-timers.test.mjs`, at 1300px and 390px:
 doesn't give; a second place wants to count rounds;
 the order inside `applyReset` has to change.
 
-**Open, for Ken:** the pre-flight's HP row. On `main`, "HP left" in the Reset panel ignores a part whose BOD comes back on the same
-press. It isn't EN3's doing, but EN3 adds a heal line that would state the same wrong figure. Until Ken says where the fix goes, it isn't
-in this order's scope.
+**HP on a Reset that ends a DeSync is fixed first, not here.** Ken, 2026-12-22: "Separate fix first" (the pre-flight's HP row). It
+lands in its own PR before this is built, and changes only what the panel says: `Engine.resetHp`, beside `resetTol`, gives the HP the
+character lands on, and the panel's last HP line ends ", then 49 as Limb DeSync ends". The At Zero check is still asked from the ticks
+(Decision 268). This order's heal lines go before that ending, and `resetHp().ended` stays System Failure rows only, as `resetTol`'s does.
+Re-check the line numbers here once it has merged.
 
 **Expected breaks, not stops.** The prototype of the move, over the whole suite, broke these, each by naming `chrome.timers` or
 its seven keys, or by comparing the sample's shape:
