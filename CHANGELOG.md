@@ -48,7 +48,7 @@ own in the footer.
 - **Fixed:** an unfinished Cyborg's Archetype step no longer shows a "Not settled yet" panel. The Cyborg is retired, and chrome is gear now.
 - **Fixed:** in character creation, choosing a step from the list opens it at the top. It used to leave you partway down the page. On a phone the list keeps the step you're on in view, and a screen reader hears each new step's name.
 - **Fixed:** an open Condition stays the one you opened when another clears or you press Undo. The sheet could open a different one in its place, note box and all.
-- **Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too.
+- **Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too. The same goes for damage and SAN lost when you type the number.
 
 ## v0.99.0 — 2026-12-13
 

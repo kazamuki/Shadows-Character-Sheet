@@ -933,6 +933,34 @@ for (const [where, sec, root, box, next, tabTo, saved] of [
   assert.deepEqual(app.errors, []);
 });
 
+// W210: the damage and SAN boxes save the same way. The press after a typed number counts from that number.
+for (const [what, box, next, read] of [
+  ["damage", "[data-dmgset]", '[data-dmg="1"]', ch => ch.trackers.damage],
+  ["SAN lost", "[data-sanset]", '[data-san="1"]', ch => Engine.sanState(ch).lost],
+]) for (const root of ["#main", "#vpop"]) test(`W210: typed ${what} keeps the next click, and focus after a Tab (${root})`, async () => {
+  const app = openSheet(bleedingProneStunned(), root === "#main" ? "trackers" : "main"), $ = sel => app.$(`${root} ${sel}`);
+  if (root === "#vpop") app.click(`#main [data-vpop="${what === "damage" ? "hp" : "san"}"]`);
+  const fire = (el, type) => el.dispatchEvent(new app.window.Event(type, { bubbles: true }));
+  const settle = () => new Promise(r => app.window.setTimeout(r, 5));
+
+  const typed = $(box);
+  typed.focus(); typed.value = "3"; typed.blur(); fire(typed, "change"); $(next).focus();
+  assert.equal(read(activeChar(app)), 3, "saved on leaving");
+  await settle();
+  assert.equal(typed.isConnected, false, "the page never redrew");
+  assert.equal(focused(app), $(next), "focus was dropped");
+
+  const again = $(box), button = $(next);
+  again.focus(); again.value = "6";
+  fire(button, "pointerdown"); again.blur(); fire(again, "change");
+  assert.equal(button.isConnected, true, "the pressed button was replaced before its click");
+  fire(button, "pointerup"); button.click();
+  await settle();
+  assert.equal(read(activeChar(app)), 7, "the click was lost, or read the old number");
+  assert.equal($(box).value, "7");
+  assert.deepEqual(app.errors, []);
+});
+
 // E5: what the game data dropped wears one chip, wherever it shows.
 export function orphanFixture() {
   const ch = lockedCharacter();

@@ -5661,7 +5661,7 @@ function bindVitalControls(root){
       if (again) again.focus(); }
   });
   const ds=root.querySelector("[data-dmgset]");
-  if (ds) ds.onchange=()=>{ const v=Math.max(0,Number(ds.value)||0); commit("damage", `Set damage → ${v}`, ()=>{ setDamage(v); }); };
+  if (ds) ds.onchange=()=>{ const v=Math.max(0,Number(ds.value)||0); commit("damage", `Set damage → ${v}`, ()=>{ setDamage(v); }, { typed:true }); };
   root.querySelectorAll("[data-dmgheal]").forEach(b=>b.onclick=()=>commit("damage","Heal all",()=>{ setDamage(0); }));
   root.querySelectorAll("[data-hitopen]").forEach(b=>b.onclick=()=>openHitModal(b.closest("#vdrawer") ? "#vdrawer [data-hitopen]" : undefined));
 
@@ -5752,7 +5752,7 @@ function bindVitalControls(root){
     commit("san", d<0 ? `Regain ${-d} Sanity` : `Lose ${d} Sanity`, ()=>{ Engine.sanLoss(ch, d); });
   });
   const ss=root.querySelector("[data-sanset]");
-  if (ss) ss.onchange=()=>{ const v=Math.max(0,Number(ss.value)||0), to=Engine.setSanLost(clone(ch), v).to; commit("san", `Set SAN loss → ${to}`, ()=>{ Engine.setSanLost(ch, v); }); };
+  if (ss) ss.onchange=()=>{ const v=Math.max(0,Number(ss.value)||0), to=Engine.setSanLost(clone(ch), v).to; commit("san", `Set SAN loss → ${to}`, ()=>{ Engine.setSanLost(ch, v); }, { typed:true }); };
 
   // LUCK
   root.querySelectorAll("[data-luckspend]").forEach(b=>b.onclick=()=>{

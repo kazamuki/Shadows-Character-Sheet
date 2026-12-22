@@ -118,10 +118,10 @@ alone (Ken took PQ7's default). A character who plays from paper has the style c
 print renderer for a skill row; the line is `Engine.maneuverChecks`, so print only draws it. Print's front page is full (Decision 96): put it on the skills page.
 *To respect:* Decision 229. Player-visible: a CHANGELOG line and a patch bump.
 
-**W210 — Set damage or SAN lost by typing, and the next press counts.** *Claude, from the Condition chip fix, 2026-12-22 · ⏭ · Fix*\
+**W211 — Other fields that save as you leave them may lose the next click.** *Claude, from W210, 2026-12-22 · 🔎 · Fix*\
 **Plan:** none yet
 
-Type a number in Trackers' damage box or SAN box and press a button straight after: the number saves, but the press does nothing. Both were seen with a real mouse in Chromium. The save redraws the page as the mouse goes down, as a Condition's note did. The fix is the same `{ typed:true }` on their `commit()`. Other fields that commit on leaving (a tracker's max, a custom armor row, a custom power, Admin mode) save the same way and weren't tried.
+W210's bug, not yet tried elsewhere: a field that commits as it's left redraws the page under the press that left it, so the press does nothing. A tracker's max, a custom armor row, a custom power and Admin mode's fields save that way. Try each with a real mouse; the fix is `{ typed:true }` on its `commit()`.
 
 **W159 — Main's vitals row fills its width at 768 and 1280.** *Claude, from E7's pre-flight, 2026-11-14 · 💡 · Rule or shape*\
 **Plan:** none yet
@@ -1140,7 +1140,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W211.** Everything above is open. What was built is in
+- **Next free number: W212.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

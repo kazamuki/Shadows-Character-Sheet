@@ -15,6 +15,10 @@ what the app does now, the decision named in the pointer is the authority.
 
 ### Trackers & vitals
 
+**W210 — Set damage or SAN lost by typing, and the next press counts.** *Claude, from the Condition chip fix, 2026-12-22 → built in the same PR (#510), app 0.107.4, no decision. The fields it named but hadn't tried are W211*
+
+Type a number in Trackers' damage box or SAN box and press a button straight after: the number saves, but the press does nothing. Both were seen with a real mouse in Chromium. The save redraws the page as the mouse goes down, as a Condition's note did. The fix is the same `{ typed:true }` on their `commit()`.
+
 **W134 — Sanity Loss and Recovery on the sheet.** *Claude, from the 2026-10-22 mirror, raised 2026-10-22 → O1, Decision 331, app 0.85.0 (unreleased): the floor of 10, a SAN Breaker Check by severity, the low-SAN bands while they apply, and Recover by days of rest. Maximum SAN from chrome stayed W90's. Order: [sanity-on-the-sheet](../plans/archive/sanity-on-the-sheet.md)*
 
 *the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: a band crossed takes the Pain Level's beat once the book has the rules. It has them now.*
