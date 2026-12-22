@@ -608,7 +608,7 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .enc-cond.beat-print{animation:tagPrint .28s cubic-bezier(.16,1,.3,1) both}
 .enc-markn.beat-stamp, .enc-broke.beat-stamp{animation:nightStamp .32s ease-out both}
 .enc-hp, .enc-takenbox{position:relative}
-.beat-float.enc-float{right:auto; left:calc(100% + 4px); top:-8px}
+.beat-float.enc-float{right:auto; left:calc(100% + 4px); top:-3px}
 @media (prefers-reduced-motion: reduce){
   .enc-mark.beat-slide, .enc-chip.beat-hurt, .enc-chip.beat-heal, .enc-chip-cond.beat-pop, .enc-health .tag.beat-pain,
   .enc-cond.beat-print, .enc-markn.beat-stamp, .enc-broke.beat-stamp,

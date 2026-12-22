@@ -4122,7 +4122,7 @@ function encHealthHtml(v){
   // The HP figure is the readout (U1): styled as one, its words exactly the sentence's.
   if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone })}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP <span class="enc-count">${h.left}</span> / ${h.total}`}</span>`);
   // The number that counts (Decision 369): HP left, or what has been taken where there's no total.
-  bits.push(h.total===null ? `<span class="enc-takenbox"><span class="enc-count">${h.taken}</span></span> taken` : `${h.taken} taken`);
+  bits.push(h.total===null ? `<span class="enc-takenbox"><span class="enc-count">${h.taken}</span> taken</span>` : `${h.taken} taken`);
   if (h.levels!==null) bits.push(`${h.levelsLeft} of ${h.levels} Health Levels`);
   if (h.pain) bits.push(`<button type="button" class="tag" data-tip="painlevel" data-term="${esc(h.pain.level)}">${esc(h.pain.label)}</button>`);
   return `<p class="enc-health">${bits.join(" · ")}</p>`;
