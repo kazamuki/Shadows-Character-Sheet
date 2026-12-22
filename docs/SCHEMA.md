@@ -6844,7 +6844,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - The browser's own smooth scroll: it started about 900ms late in the lab.
      - **Replaces:** 258 and 269 in part (a fight's phone bar), and 318 in part (there the marker, not the bar's name, shows the turn).
      - **Revisit if:** fights run past about 15 rows, or a GM ends a fight often enough to miss the button.
-     - **Built:** app 0.108.0, PR (this one), log entry 2026-12-22.
+     - **Built:** app 0.108.0, PR #511, log entry 2026-12-22.
 
 ## 5. Open Flags
 
