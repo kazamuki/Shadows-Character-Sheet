@@ -24,7 +24,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.107.3
+## [Unreleased] — app 0.107.4
 
 - **Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.
 - **Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb.
@@ -47,6 +47,8 @@ own in the footer.
 - **Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card shows the band in one piece again, and its popover links the word and explains Minor Insanity.
 - **Fixed:** an unfinished Cyborg's Archetype step no longer shows a "Not settled yet" panel. The Cyborg is retired, and chrome is gear now.
 - **Fixed:** in character creation, choosing a step from the list opens it at the top. It used to leave you partway down the page. On a phone the list keeps the step you're on in view, and a screen reader hears each new step's name.
+- **Fixed:** an open Condition stays the one you opened when another clears or you press Undo. The sheet could open a different one in its place, note box and all.
+- **Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too.
 
 ## v0.99.0 — 2026-12-13
 

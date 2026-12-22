@@ -195,13 +195,17 @@ function conditionAddHtml(st){
 const onceForEffects = (rows, text) => [...rows.reduce((m, x, i)=>m.set(x.kind==="effect" ? text(x) : i, text(x)), new Map()).values()];
 // Decision 367: every timer control is drawn only on a player's own sheet with the encounter switched on.
 const timersShown = () => featureOn("encounter") && S.screen==="sheet";
-// S.condInfo is an index. Switched on, a Reset, End or a kit takes Conditions off, so the open chip is followed by its
-// own entry: still there, it stays open; gone, nothing opens in its place.
+// S.condInfo is an index, and the list shifts under it: a kit, a Rest, a Reset, End or an Undo adds or takes Conditions
+// anywhere in it. So the open chip is followed by its own entry: still there, it stays open; gone, nothing opens in its place.
+// An Undo can put back copies of every entry, so one that's missing is looked for by its key before it counts as gone.
 function followCondInfo(ch){
   const o = S.condOf;
-  if (S.condInfo==null || !featureOn("encounter") || !o || o.ch!==ch) return;
-  const i = ch.trackers.conditions.indexOf(o.entry);
+  if (S.condInfo==null || !o || o.ch!==ch) return;
+  const list = ch.trackers.conditions;
+  let i = list.indexOf(o.entry);
+  if (i<0){ const key = Engine.conditionKey(o.entry); i = list.findIndex(e=>Engine.conditionKey(e)===key); }
   S.condInfo = i<0 ? null : i;
+  if (i>=0) o.entry = list[i];
 }
 // The Rounds left box on an opened chip. A count System Failure owns reads as text.
 function conditionRoundsHtml(a){
@@ -5738,7 +5742,7 @@ function bindVitalControls(root){
   root.querySelectorAll("[data-condnote]").forEach(inp=>inp.onchange=()=>{
     const i=Number(inp.dataset.condnote), e=ch.trackers.conditions[i];
     if (!e) return;
-    commit("condition", `Note on ${condLabel(e)}`, ()=>{ if (inp.value) e.note=inp.value; else delete e.note; });
+    commit("condition", `Note on ${condLabel(e)}`, ()=>{ if (inp.value) e.note=inp.value; else delete e.note; }, { typed:true });
   });
 
   // SAN
@@ -6210,7 +6214,7 @@ function bindSheet(){
   main.querySelectorAll("[data-abnote]").forEach(inp=>inp.onchange=()=>{
     const i=Number(inp.dataset.abnote), e=ch.trackers.aberrations[i];
     if (!e) return;
-    commit("aberration", `Note on ${abName(i)}`, ()=>{ if (inp.value) e.note=inp.value; else delete e.note; });
+    commit("aberration", `Note on ${abName(i)}`, ()=>{ if (inp.value) e.note=inp.value; else delete e.note; }, { typed:true });
   });
   // Feeding (Decision 201). The kind and the HL typed are the form's, kept in
   // S.feed across a redraw; Feed and A day unfed are one commit each.
