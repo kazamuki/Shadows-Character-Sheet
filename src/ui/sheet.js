@@ -184,7 +184,7 @@ function conditionAddHtml(st){
         D.bodyLocations.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
       <button class="btn sm primary" data-condadd="${esc(pick.id)}">Add</button>
       <button class="btn sm" data-condpickcancel>Cancel</button></div>` : "";
-  return `<details class="cond-add" data-condpalette ${S.condPalette||pick?"open":""}><summary>Add a Condition</summary>
+  return `<details class="cond-add" data-condpalette ${S.condPalette||pick?"open":""}><summary data-condaddhead>Add a Condition</summary>
     <div class="cond-chips palette">${chips}</div>${where}</details>`;
 }
 // A chip opens its effect and recovery in place (S.condInfo = index), then the
@@ -1710,7 +1710,7 @@ function encounterEndLabel(r){
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
 function encendPanelHtml(ch, st){
   const e = Engine.encounterState(ch);
-  let h = `<div class="hitpanel" data-actpanel="encend"><h3 tabindex="-1">End the encounter after Round ${e.round}?</h3>`;
+  let h = `<div class="hitpanel" data-actpanel="encend"><h3 tabindex="-1" data-acthead>End the encounter after Round ${e.round}?</h3>`;
   if (e.resetDue) h += `<p class="hitnote" data-encresetdue>This round hasn't had its Turn Reset. Ending now clears it unbilled.</p><div class="hitrow"><button class="btn sm" data-encresetfirst="1">Turn Reset first</button></div>`;
   const row = (key, label, note, word="Switch off") => { const kept = !!st.keep[key];
     return `<div class="hitrow"><span class="hitarmor">${esc(label)}</span><label class="check"><input type="checkbox" data-act="keep:${esc(key)}" aria-label="${esc(`${word} ${label}`)}" ${kept ? "" : "checked"}> ${word}</label></div>${note && (word==="End it" ? !kept : kept) ? `<p class="hitnote">${esc(note)}</p>` : ""}`; };
@@ -1728,7 +1728,7 @@ function encendPanelHtml(ch, st){
 }
 function resetPanelHtml(ch, st){
   const r=Engine.resolveReset(ch, actInput(ch, st));
-  let h=`<div class="hitpanel" data-actpanel="reset"><h3 tabindex="-1">Turn Reset</h3>`;
+  let h=`<div class="hitpanel" data-actpanel="reset"><h3 tabindex="-1" data-acthead>Turn Reset</h3>`;
   if (r.ticks.length) h+=`<div class="hitrow">` + r.ticks.map(t=> t.source
     ? actNum({ [`src:${t.index}`]: st.sources[t.index]==null?"":st.sources[t.index] }, `src:${t.index}`, `${esc(t.name)} damage this round`)
     : `<span class="hitarmor">${esc(t.name)}: ${t.hp} HP</span>`).join("") + `</div>`;
@@ -1857,7 +1857,7 @@ function nanomedPanelHtml(ch, st){
   const doses=["First","Second","Third","Fourth","Fifth"], byRound=!!inp.byRound;
   const note = byRound ? `Heals 1 HP ${kit.everyRounds===1 ? "at each Turn Reset" : `every ${kit.everyRounds} Turn Resets`}, ${kit.proposed} in all.`
     : `1 HP every ${kit.everyRounds===1?"round":kit.everyRounds+" rounds"} for ${kit.rounds} rounds. If it's cut short, lower the number.`;
-  let h=`<div class="hitpanel" data-actpanel="nanomed"><h3 tabindex="-1">Nanomed Kit</h3><p class="hitnote">${esc(kit.text)} ${esc(kit.doseText)}</p>
+  let h=`<div class="hitpanel" data-actpanel="nanomed"><h3 tabindex="-1" data-acthead>Nanomed Kit</h3><p class="hitnote">${esc(kit.text)} ${esc(kit.doseText)}</p>
     <div class="hitrow"><label class="field"><span>Kit today</span><select data-act="dose">${doses.map((l,i)=>actOpt(String(i+1), l, String(st.dose)===String(i+1))).join("")}</select></label>
       ${byRound ? "" : actNum({ hp: st.hp==="" ? inp.proposed : st.hp }, "hp", "HP regenerated")}</div>
     <p class="hitnote">${esc(note)}</p>${gearUseHtml(ch, st, ((D.recoveryRules||{}).nanomed||{}).gear, "fromGear")}`;

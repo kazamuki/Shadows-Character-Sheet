@@ -287,12 +287,18 @@ test("EN3 23: Rounds left saves at once and redraws after the press that left it
   await new Promise(r => app.window.setTimeout(r, 5));
   assert.ok(app.$(`${DR} [data-actpanel="reset"]`), "the click was lost");
   assert.match(flat(app.$(`${DR} [data-condinfo="0"]`)), /3 rounds$/);
+  assert.equal(focused(app), app.$(`${DR} [data-actpanel="reset"] h3`), "the form's heading lost focus to the redraw");
 
   // Tab: the redraw waits until focus has moved, and keeps it there.
   const again = app.$(`${DR} [data-condrounds="0"]`), next = app.$(`${DR} [data-condrm="0"]`);
   again.focus(); again.value = "2"; again.blur(); fire(again, "change"); next.focus();
   await new Promise(r => app.window.setTimeout(r, 5));
   assert.equal(focused(app), app.$(`${DR} [data-condrm="0"]`), "focus was dropped");
+  // The next stop after the box is the Add a Condition summary, not the details around it.
+  const box3 = app.$(`${DR} [data-condrounds="0"]`);
+  box3.focus(); box3.value = "4"; box3.blur(); fire(box3, "change"); app.$(`${DR} .cond-add summary`).focus();
+  await new Promise(r => app.window.setTimeout(r, 5));
+  assert.equal(focused(app), app.$(`${DR} .cond-add summary`), "focus left the summary");
   assert.deepEqual(app.errors, []);
 });
 
