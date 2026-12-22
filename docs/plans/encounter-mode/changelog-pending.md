@@ -9,3 +9,8 @@ Until then nothing here goes in `CHANGELOG.md`, and EN1 bumped no app version.
 - Start an encounter and the sheet counts its rounds: every Turn Reset closes one, from Trackers or from Main's popovers.
 - End it and choose what keeps running. What you keep stays on for the next fight, and a power that pays each round pays once for the new scene.
 - Logging a session ends an open encounter first, in the same Undo.
+
+## EN2: the panel
+
+- The encounter has its own panel: the round, Turn Reset, your resources and your attacks in one place.
+- Main's Chrome, TOL and SFR open it while a fight is on.
