@@ -1777,18 +1777,18 @@ test("CH2a: Loadout installs chrome, one Undo each", () => {
   assert.equal(activeChar(app).cyberware.length, 0, "Undo puts the NCI back");
   app.click("#main button[data-cy-nci]"); app.click("#modal [data-cy-go]");
   assert.equal(activeChar(app).cyberware.length, 1);
-  // A Frame with 4 slots, then a powered Mod in it.
+  // A Frame, then a powered Mod in it.
   app.click("#main [data-cy-add]");
   cyFill(app, "name", "Cyber arm"); cyPick(app, '#modal [data-cy-f="category"]', "frame"); cyPick(app, '#modal [data-cy-f="location"]', "arm");
-  cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "energy", "1"); cyFill(app, "modSlots", "4");
+  cyPick(app, '#modal [data-cy-f="side"]', "left"); cyFill(app, "energy", "1");
   app.click("#modal [data-cy-go]");
   assert.equal(cyLast(app).label, "Installed Cyber arm (left arm)");
   const frame = activeChar(app).cyberware.find(r => r.category === "frame");
-  assert.ok(frame && frame.modSlots === 4);
+  assert.ok(frame && !("modSlots" in frame));
   assert.equal(focused(app), app.$(`#main [data-cy-edit="${frame.rid}"]`), "focus goes to the new row's Edit");
   app.click("#main [data-cy-add]");
   cyFill(app, "name", "Jolt contacts"); cyPick(app, '#modal [data-cy-f="category"]', "mod"); cyPick(app, '#modal [data-cy-f="frame"]', frame.rid);
-  cyFill(app, "energy", "3"); cyFill(app, "modSlots", "1");
+  cyFill(app, "energy", "3");
   app.click("#modal [data-cy-go]");
   const rows = () => app.$$("#main [data-cyrow]");
   const jolt = rows().find(r => r.querySelector(".cy-line b").textContent === "Jolt contacts");
@@ -1796,7 +1796,7 @@ test("CH2a: Loadout installs chrome, one Undo each", () => {
   assert.doesNotMatch(jolt.textContent, /Integrating/, "a Mod takes no Integration, powered or not");
   assert.match(jolt.textContent, /Energy 3, sustained/);
   const fr = rows().find(r => r.querySelector(".cy-line b").textContent === "Cyber arm");
-  assert.match(fr.textContent, /1 of 4 Mod Slots used/);
+  assert.doesNotMatch(fr.textContent, /Mod Slot/);
   assert.match(fr.querySelector(".lo-sub.cy-integ").textContent, /Integrating: 2 sessions left/);
   // Edit one: Save is one change.
   const before = activeChar(app).audit.length;
@@ -1863,7 +1863,7 @@ test("CH2a: a body that can't take chrome says why", () => {
   assert.equal(a.$('#main [data-cy-edit="CY-BBBBBBBB"]'), null, "a body that takes none keeps Remove alone: an Edit would only be refused");
   // A Mod left outside a Frame and a catalog row the rules don't hold keep Remove alone too: Edit couldn't save either.
   const odd = cyPro();
-  odd.cyberware = [{ rid: "CY-CCCCCCCC", custom: true, category: "mod", name: "Loose mod", modSlots: 1, frame: null }, { rid: "CY-DDDDDDDD", id: "gone-part", notes: "" }];
+  odd.cyberware = [{ rid: "CY-CCCCCCCC", custom: true, category: "mod", name: "Loose mod", frame: null }, { rid: "CY-DDDDDDDD", id: "gone-part", notes: "" }];
   const o = openSheet(odd, "loadout");
   for (const rid of ["CY-CCCCCCCC", "CY-DDDDDDDD"]) { assert.ok(o.$(`#main [data-cy-rm="${rid}"]`), rid); assert.equal(o.$(`#main [data-cy-edit="${rid}"]`), null, rid); }
   for (const x of [vamp, app, f, a, o]) assert.deepEqual(x.errors, []);
@@ -1918,7 +1918,7 @@ test("CH2a: the Discount field shows only for a Chopshop, and a Clinic install k
 });
 
 test("CH2a: a Mod outside a Frame renders under the heading Not in a Frame", () => {
-  const ch = cyPro(); ch.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose mod", frame: null, modSlots: 1 }];
+  const ch = cyPro(); ch.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "mod", name: "Loose mod", frame: null }];
   const app = openSheet(ch, "loadout");
   const heads = app.$$("#main [data-cysect] .subsect").map(e => e.textContent);
   assert.deepEqual(heads, ["Not in a Frame"]);

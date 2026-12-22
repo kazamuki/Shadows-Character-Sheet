@@ -21,8 +21,8 @@ function chromeCharacter({ spec = [], parts = true, nci = true, archetype = "pro
   if (!parts) return ch;
   ok(Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 }));
   ok(Engine.installCyberware(ch, { category: "implant", name: "Optic Suite", location: "head", energy: 2, grants: [{ type: "checkMod", skills: ["awareness"], amount: 2 }] }));
-  const fr = ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 }));
-  ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, modSlots: 1, energy: 2, draws: "use" }));
+  const fr = ok(Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" }));
+  ok(Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, energy: 2, draws: "use" }));
   for (const r of ch.cyberware) if (r.category !== "nci") r.integrating = 0;
   return ch;
 }

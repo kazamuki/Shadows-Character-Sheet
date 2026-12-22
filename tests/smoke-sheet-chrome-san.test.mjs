@@ -21,8 +21,8 @@ const lace = (ch, sanCost, over = {}) => ok(Engine.installCyberware(ch, { catego
 
 test("CH2b 15: Loadout says what chrome takes", () => {
   const ch = sixty();
-  const f = ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", modSlots: 2, sanCost: 5, restorative: true }));
-  ok(Engine.installCyberware(ch, { category: "mod", name: "Blade housing", frame: f.rid, modSlots: 1, sanCost: 2 }));
+  const f = ok(Engine.installCyberware(ch, { category: "frame", name: "Cyber arm", location: "arm", side: "left", sanCost: 5, restorative: true }));
+  ok(Engine.installCyberware(ch, { category: "mod", name: "Blade housing", frame: f.rid, sanCost: 2 }));
   lace(ch, 3, { name: "Pain inhibitor" });
   lace(ch, null, { name: "Blank lace", location: "head" });
   Engine.grantIP(ch, 20, "test");

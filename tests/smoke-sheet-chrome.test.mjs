@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, lockedCharacter, openSheet, activeChar, focused } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, focused } from "./smokekit.mjs";
 
 // The engine's example character: a locked Professional with INT 7, BOD 8, COOL 7 (TOL 5), a Class II NCI and three custom parts:
 // Reflex Booster 3, Optic Suite 2 doubled to 4 (it gives +2 to Awareness checks while on), Laz Cannon 2 a use.
@@ -17,8 +17,8 @@ function chromeCharacter({ spec = [], parts = true } = {}) {
   const b = Engine.installCyberware(ch, { category: "implant", name: "Reflex Booster", location: "torso", energy: 3 });
   ch.cyberware.find(r => r.rid === b.rid).integrating = 0;
   Engine.installCyberware(ch, { category: "implant", name: "Optic Suite", location: "head", energy: 2, grants: [{ type: "checkMod", skills: ["awareness"], amount: 2 }] });
-  const fr = Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left", modSlots: 2 });
-  Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, modSlots: 1, energy: 2, draws: "use" });
+  const fr = Engine.installCyberware(ch, { category: "frame", name: "Arm", location: "arm", side: "left" });
+  Engine.installCyberware(ch, { category: "mod", name: "Laz Cannon", frame: fr.rid, energy: 2, draws: "use" });
   return ch;
 }
 const rid = (app, name) => activeChar(app).cyberware.find(r => r.name === name).rid;
@@ -154,7 +154,7 @@ test("CH3 20: a stat bonus shows under the stat, and switching a bonus part on m
   const cell = () => app.$('#main .statcell[data-term="BOD"]');
   assert.match(flat(cell()), /10.*\+2 chrome/);
   assert.ok(cell().classList.contains("shifted"));
-  assert.equal(Engine.derived(activeChar(app)).TOL, 5, "a BOD part doesn't raise TOL");
+  assert.equal(Engine.derived(activeChar(app)).TOL, 7, "a BOD part raises TOL through BOD's synergy bonus");
   app.click('[data-sec="skills"]');
   const before = flat(app.$("#main"));
   app.click('[data-sec="main"]');
@@ -199,7 +199,8 @@ test("CH6 10: a Body Shop purchase on Loadout puts a Jolt-Fist in an arm, takes 
   assert.equal(focused(app), app.$("#main [data-cysect]").previousElementSibling, "focus returns to the section's heading");
   buy("jolt-fist");
   const frame = app.$('#modal [data-cy-f="frame"]');
-  assert.match(frame.textContent, /Arm \/ Hand Replacement \(left\) \(\d free\)/);
+  assert.match(frame.textContent, /Arm \/ Hand Replacement \(left\)/);
+  assert.doesNotMatch(frame.textContent, /free/);
   frame.value = frame.options[1].value;
   app.click("#modal [data-cy-go]");
   assert.equal(activeChar(app).trackers.credits.current, 78000 - 1150);
@@ -234,5 +235,80 @@ test("CH6 11: Main's chrome weapon cells follow the header, the sub-line carries
   assert.doesNotMatch(print, /Energy · Range 50m|Energy · 50m/, "print doesn't repeat the range in the notes");
   assert.match(print, /Jolt-Fist[\s\S]*Electric/, "print's natural line");
   assert.match(print, /BOD\+3 Electric damage, Stunning/, "print's Cybernetics page carries the Effect");
+  assert.deepEqual(app.errors, []);
+});
+
+// ── CH7 (Decisions 363, 364, 365): chrome raises TOL, a Frame has no slots, one of each part to a place ──
+function liftCharacter() {
+  const ch = chromeCharacter({ parts: false });
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
+  ch.trackers.credits.current = 500000;
+  return ch;
+}
+const shopAdd = (app, group, id) => {
+  app.click("#main [data-cy-shop]");
+  setv(app, '#modal [data-catf="group"]', group);
+  app.click(`#modal [data-catadd="${id}"]`);
+};
+
+test("CH7 9: the TOL breakdown adds up with chrome in it", () => {
+  const ch = liftCharacter();
+  assert.equal(Engine.installCatalog(ch, "muscle-fiber-reinforcement", {}).ok, true);
+  const app = openSheet(ch, "trackers");
+  for (const id of ["TOL", "WILL"]) {
+    const s = app.window.derivedBreakdownStr(activeChar(app), id);
+    assert.match(s, /\(chrome: BOD \+3\)$/, s);
+    // "1 + INT 2 + BOD 5 + COOL 2 = 10": the figures before "=" sum to the one after it.
+    const [terms, rest] = s.split(" = ");
+    const sum = terms.split(/(?=[+−])/).reduce((n, part) => {
+      const v = Number(part.match(/\d+/)[0]);
+      return n + (part.startsWith("−") ? -v : v);
+    }, 0);
+    assert.equal(sum, parseInt(rest, 10), s);
+    assert.equal(sum, Engine.derived(activeChar(app))[id], s);
+  }
+  const bare = openSheet(liftCharacter(), "trackers");
+  assert.doesNotMatch(bare.window.derivedBreakdownStr(activeChar(bare), "TOL"), /chrome/);
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH7 10: Loadout, the Body Shop, the part dialog and print never say Mod Slot for chrome", () => {
+  const ch = liftCharacter();
+  ch.weapons = [{ id: D.weapons.find(x => x.mods > 0).id }];
+  const arm = Engine.installCatalog(ch, "arm-hand-replacement", { side: "left", sanCost: 3 });
+  assert.equal(Engine.installCatalog(ch, "punch-spike", { frame: arm.rid }).ok, true);
+  const app = openSheet(ch, "loadout");
+  const no = (el, where) => assert.doesNotMatch(flat(el), /mod slot/i, where);
+  no(app.$("#main [data-cysect]"), "Loadout");
+  assert.match(flat(app.$("#main")), /slots? free/, "the weapon still shows its own slots");
+  app.click("#main [data-cy-shop]");
+  no(app.$("#modal"), "Body Shop");
+  assert.ok(![...app.$$("#modal th")].some(h => h.textContent.trim() === "Slots"), "no Slots column");
+  app.click("#modal [data-modalclose]");
+  app.click("#main [data-cy-add]");
+  setv(app, '#modal [data-cy-f="category"]', "mod");
+  no(app.$("#modal"), "the part dialog, Mod");
+  setv(app, '#modal [data-cy-f="category"]', "frame");
+  no(app.$("#modal"), "the part dialog, Frame");
+  app.click("#modal [data-modalclose]");
+  const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
+  const page = [...box.querySelectorAll(".p-page")].find(p => /Cybernetics/.test(p.textContent));
+  assert.ok(page, "no Cybernetics page");
+  no(page, "print");
+  assert.deepEqual(app.errors, []);
+});
+
+test("CH7 13: the dialog offers only the open side, and only open Frames", () => {
+  const ch = liftCharacter();
+  Engine.installCatalog(ch, "tremor-sensors", { side: "left" });
+  const arm = Engine.installCatalog(ch, "arm-hand-replacement", { side: "left", sanCost: 3 });
+  const hand = Engine.installCatalog(ch, "hand-replacement", { side: "right", sanCost: 3 });
+  Engine.installCatalog(ch, "punch-spike", { frame: arm.rid });
+  const app = openSheet(ch, "loadout");
+  shopAdd(app, "leg", "tremor-sensors");
+  assert.deepEqual([...app.$('#modal [data-cy-f="side"]').options].map(o => o.value), ["", "right"]);
+  app.click("#modal [data-modalclose]");
+  shopAdd(app, "arm", "punch-spike");
+  assert.deepEqual([...app.$('#modal [data-cy-f="frame"]').options].map(o => o.value), ["", hand.rid]);
   assert.deepEqual(app.errors, []);
 });

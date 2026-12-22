@@ -1023,12 +1023,13 @@ It renders on the Character tab (Decision 158).
   // Frame), `frame` (a catalog Frame's rid), `sanCost` (a rolled die, 1..die), `restorative`, `shop`, and the marks `issued`, `spent`,
   // `rejected`, `postOp`. It stores no number from the part: the catalog's `data.cyberware` is read through Engine's cyResolve, so a data
   // fix reaches every saved character. An id the data doesn't hold reads as missing and keeps its choices. No conversion; migrate()
-  // (cyNormList) is the gate. Data: `cyberware` lists each part (category, location, `fits`, energy, `draws`, modSlots, san, cost, `max`,
+  // (cyNormList) is the gate. Data: `cyberware` lists each part (category, location, `fits`, energy, `draws`, san, cost, `max`,
   // `grants`, `attack`, effect, `flagged`, `playerNote`); `cyberwareRules` gains `grantTypes`, `naturalArmorCap`, `catalogNote`, `catalogGroups`.
+  // (0.48, Decision 364) A row holds no `modSlots`; migrate() drops one a file carries. A Frame takes any number of Mods that fit.
   cyberware: [ { rid: "CY-XXXXXXXX", custom: true, category: "frame", name: "Cyber arm", location: "arm", side: "left", frame: null,
-                 energy: 0, draws: "sustained", modSlots: 4, sanCost: null, restorative: false, singleUse: false,
+                 energy: 0, draws: "sustained", sanCost: null, restorative: false, singleUse: false,
                  price: null, shop: { name, chopshop, discount }, integrating: 2, issued: false, notes: "" },
-               { rid, custom: true, category: "mod", name, location: null, side: null, frame: "CY-XXXXXXXX", energy: 3, draws: "use", modSlots: 1, ... },
+               { rid, custom: true, category: "mod", name, location: null, side: null, frame: "CY-XXXXXXXX", energy: 3, draws: "use", ... },
                { rid, custom: true, category: "nci", class: "class-i", price, shop, integrating, issued, notes } ],
   // (0.42, Decision 350) A custom part (not the NCI, not a catalog row) may carry `grants`, up to six, kept only when there is one:
   // { type: "stat", stat: "BOD", plus: 1..10 } or { type: "checkMod", skills: ["awareness", ...up to 3], amount: 1..10 }. A powered part's
@@ -6522,6 +6523,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** Ken's catalog (CH6) needs a row field this shape lacks, or Magical beings become an archetype of their own (CHQ44).
      - **Built:** app 0.101.0, game data 0.68, character schema 0.41, PR #485, log 2026-12-18.
      → **Superseded in part by Decision 357**: a catalog row resolves, and a Mod can sit on the body.
+     → **Superseded in part by Decision 364**: a Frame has no slots, and takes any number of Mods that fit.
 
 348. **An NCI is a second way to have TOL's tracker: `tol: true` marks it, and the Cascade stays the caster's.**
      *2026-12-18 · Ken + Claude · Touches: Engine.tolLeft, archPanels, tol, overMax, cyberwareRules.tolPanel, tol-spent, Trackers' Tolerance block, Main's TOL card, the strip's TOL pill, the TOL popover, gearRowsHtml's Spellcasting line, Decision 340, Decision 346, CH1, CH2a*
@@ -6562,6 +6564,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** CH6's catalog needs another grant type.
      - **Built:** app 0.102.0, game data 0.69, character schema 0.42, PR #487, log 2026-12-18.
      → **Superseded in part by Decision 358**: a catalog part carries more grant types.
+     → **Superseded in part by Decision 363**: TOL and WILL read the stat as chrome leaves it.
 
 351. **Past zero: Turn Reset asks the BOD check when its bill leaves TOL at zero or below, a fail hands capacity to Aux, and each check on Aux builds the TH until a fail is a System Failure.**
      *2026-12-18 · Ken + Claude · Touches: trackers.chrome.aux, auxTH, chromeRun, chromeBill, chromeCapacity, chromeCheck, resolveReset prompts.chromeCheck, applyReset choices.chromeCheck, restHours, Turn Reset panel, Main's Chrome card, Aux, nci, Decision 220, Decision 346, Decision 349, CHQ18, CHQ19, CHQ27, CH4*
@@ -6657,6 +6660,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 347 in part (a catalog row read as missing; a known id now resolves, and a Mod can sit on the body). Extends 354 and 356.
      - **Revisit if:** CH6b brings makers, tuning or Frame variants; a part needs a choice at install the shape doesn't store.
      - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
+     → **Superseded in part by Decisions 364 and 365**: the catalog holds no Mod Slots, and `max` counts one place, not the body.
 
 358. **A catalog part speaks the traits' grant vocabulary where a reader can hear it, and its attack joins Main: a natural line through its `kind`, any other after the group, billed per use on the Chrome panel.**
      *2026-12-19 · Ken + Claude · Touches: cyberware[].grants (data), cyberware[].attack, chromeGrants, cyberwareRules.grantTypes, traitRows, naturalArmor, grants painIgnore, takeX, checkMod whenText, naturalAttacks, chromeAttacks, naturalGroupHtml, pNaturalRows, archetypeWeaponRowsHtml, pOwnWeaponRows, weaponDefLine, draws "use", cyberwareRules.naturalArmorCap, Decision 290, Decision 350, CHQ24, CHQ60, CHQ103–CHQ110*
@@ -6741,6 +6745,45 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        in S.act) and 166 (focus goes back where it came from).
      - **Revisit if:** two act panels need to be open at once.
      - **Built:** with Decision 361.
+363. **Chrome's stat bonus reaches TOL and WILL through the stat's synergy bonus, with no cap; what a character qualifies for still reads the stored stat.**
+     *2026-12-21 · Deighton, via Ken + Claude · Touches: derivedCore, derived TOL, derived WILL, derivedStats, chromeLift, derivedBreakdownStr, startingSpells, tolLeft, chromeCapacity, chromeCheck, spellPower, spellAttack, baseStatTable, Muscle Fiber Reinforcement, Decision 98, Decision 109, Decision 195, Decision 350, CHQ22, CHQ100, CHQ116, CHQ117, CH7*
+     - **Decided:** TOL and WILL add the synergy bonuses of the stats as working chrome leaves them: a passive part's always, a
+       powered part's while it's on. There is no cap, on one part's sum or on the stat. Exhaustion doesn't move when a part goes
+       in, out, on or off, so max and current TOL move together. A form's lift still reaches neither (195). SAN reads the stored
+       EMP. Requirements, Focus caps, IP prices and an Arcanist's starting spells read the stored stats.
+     - **Why:** Deighton, 2026-12-21: a stat raised by chrome grants its synergy bonus, and gear that raises a stat has no cap.
+     - **Rejected:** a +4 cap on the BOD bonus for TOL (CHQ100: Deighton ruled there is none); TOL alone, with WILL on the
+       stored stats (both are sums of the same synergy bonuses, and the sheet would need an exception no one ruled, CHQ116);
+       holding current TOL still, as an Aberration does (109: switching a part on would write Exhaustion, and off again would
+       have to unwrite it); starting spells from the raised TOL (chosen at creation, and a part bought in play would add some).
+     - **Replaces:** Decision 350 in part (derived stats read the stored stat; TOL and WILL no longer do). Extends 98.
+     - **Revisit if:** a powered part that raises its own capacity breaks play; Deighton rules on forms.
+     - **Built:** app 0.107.0, game data 0.74. Log 2026-12-21 (CH7).
+364. **A Frame has no Mod Slots: it takes any number of Mods and Features that fit it, and Sanity and price are the limit.**
+     *2026-12-21 · Ken + Claude · Touches: cyberware[].modSlots (removed), cyberware (data) modSlots, slotsUsedIn, cyCheck, editCyberware, catalogFits, cyberwareLine, cyberwareRules.categories holdsMods, cyPartHtml, the part dialog, the Body Shop browser, print's Cybernetics page, fits, Decision 347, Decision 357, CHQ105, CH7*
+     - **Decided:** Parts neither give nor take slots. A Mod or Feature with `fits` still needs a Frame it fits, and leaves with
+       it. `modSlots` leaves the catalog and the stored row (character schema 0.48). Weapon and armor mod slots are unchanged.
+     - **Why:** Ken, 2026-12-21: "you can slot in as much as you want. The soft limit will be sanity loss and cost."
+     - **Rejected:** keeping the count as a guide with no refusal (a number that limits nothing reads as a rule); dropping the
+       Frame too (a Jolt-Fist still needs an arm to go in, and DeSync reads where a Mod sits).
+     - **Replaces:** Decision 347 in part (Frames with free slots); 357 in part (Mod Slots in the catalog).
+     - **Revisit if:** playtests show Sanity and price don't hold.
+     - **Built:** app 0.107.0, game data 0.74, character schema 0.48. Log 2026-12-21 (CH7).
+365. **A place on the body takes one of each Body Shop part, unless the part's `max` says more.**
+     *2026-12-21 · Ken + Claude · Touches: catalogFits, cyCatalogChoices, installCatalog, editCatalogRow, editCyberware, cySpot, cyberware (data) max, cyberwareRules.locations partOf, the part dialog, FlexSteel Skin, Muscle Fiber Reinforcement, Snap Reflexes, Punch Spike, Cyber Oculus, Decision 357, CHQ118, CH7*
+     - **Decided:** A part can't go in where a copy of it already sits. The places are the head, the torso, each arm, each leg
+       and Full System. An arm and the hand on the same side are one place, as are a leg and its foot. A Mod or Feature sits
+       where its Frame does, and moving a Frame can't bring two copies together. `max` is how many one place takes, 1 when a part
+       has none; FlexSteel Skin keeps its 3. Different parts share a place freely. A custom part isn't counted, and a file that
+       already has two keeps both.
+     - **Why:** Ken, 2026-12-21: no fifteen Punch Spikes in one hand, but one in each hand is fine. It also stops a Full System
+       stat part stacking with itself, now that a stat has no cap.
+     - **Rejected:** no limit (six Muscle Fibers was BOD 26 for 18 SAN); one per body (a Punch Spike in each hand should work);
+       arm and hand as two places (an Arm / Hand Replacement includes the hand, so a Hand Replacement beside it would put two
+       Punch Spikes on one side); matching custom parts by name (a rename would get round it, and a custom part is the GM's call).
+     - **Replaces:** Decision 357 in part (`max` counted the whole body).
+     - **Revisit if:** the book sells a part meant to be doubled up in one place (give it a `max`).
+     - **Built:** app 0.107.0, game data 0.74. Log 2026-12-21 (CH7).
 
 ## 5. Open Flags
 
