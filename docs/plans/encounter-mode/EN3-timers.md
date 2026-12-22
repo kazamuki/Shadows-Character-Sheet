@@ -4,8 +4,8 @@
 counted twice*), ENQ27, and the timer rows of [EN0's inventory](EN0-inventory.md) §5. Everything that lasts a number of
 rounds counts down in one place, on the Turn Reset the sheet already has.
 
-**Status:** **not yet approved.** Drafted 2026-12-21 by Claude (Opus), EN2's reviewer. ENQ42–ENQ48 (§4) are Ken's, each
-with a default.
+**Status:** **approved 2026-12-22** by Ken ("Accept and approve"), in the conductor session. ENQ42–ENQ48 are all Default.
+Not started: it waits on CH7, then a re-pre-flight. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing until CH7 merges. After that, EN4 can run beside it only if EN4 stays out of `trackers.timers`,
 `applyReset`, `encounterEnd` and the panel's Conditions section.
@@ -14,8 +14,8 @@ with a default.
 **Waits on CH7.** It's built after [CH7](../cybernetics/CH7-tol-from-chrome-no-slots.md) merges, and is re-pre-flighted
 against `main` then (`WORK-ORDERS.md`, *An order that waited*). CH7's code didn't exist when this was written, so every
 probe below is of `main` without it. **Re-check:**
-1. **TOL moves with a System Failure timer** (new with CH7; probed on a prototype, below). Settle where the fix lives: CH7's
-   build, or step 5 here.
+1. **TOL moves with a System Failure timer** (new with CH7; probed on a prototype, below). Ken, 2026-12-22: the fix
+   lives in "CH7's build", not here. Check that it landed and that the countdown's new place keeps it.
 2. The order inside `applyReset`: chrome's bill, then `chromeClear`, then the countdown. CH7 must not have moved it.
 3. `chromeOffline`, `cyberwareLocations`, `chromeGrants`, `chromeLift`: CH7 edits beside them and adds `cySpot` and
    `partOf`. DeSync still reads the arm and the hand as two places.
@@ -139,6 +139,8 @@ N+1. **An effect's length is data the player starts; a timed heal lands at Turn 
 Mark 352, 360, 105 and 266 `→ **Superseded in part by**` in SCHEMA §4 and INDEX §3.
 
 ## 4. Questions for Ken
+
+All seven answered by Ken, 2026-12-22: **Default**.
 
 | # | Question | Default |
 |---|---|---|
