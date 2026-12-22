@@ -72,7 +72,7 @@ test("I1: a hit fills its Health Levels in order, and a heal gets a green line i
   const ch = lockedCharacter();
   const app = openSheet(ch, "trackers");
   const per = Engine.health(ch).hpPer;
-  const set = app.$("[data-dmgset]"); set.value = String(per * 2);
+  const set = app.$("[data-dmgset]"); set.focus(); set.value = String(per * 2);
   set.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(app.$$(".mended").length, 0, "a hit never carries .mended");
   await wait(60);
@@ -112,7 +112,7 @@ test("I1: on Main a meter holds what you lost, and with the popover open the flo
   const app = openSheet(ch, "main");
   app.click('#main [data-vpop="san"]');
   assert.ok(app.$("#vpop:not([hidden])"), "the popover should be open");
-  const lose = app.$("#vpop [data-sanset]"); lose.value = "2";            // Sanity down by 2
+  const lose = app.$("#vpop [data-sanset]"); lose.focus(); lose.value = "2";            // Sanity down by 2
   lose.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   await wait(60);
   const floats = app.$$(".beat-float");

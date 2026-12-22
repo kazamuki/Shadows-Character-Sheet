@@ -13995,7 +13995,7 @@ const Engine = (() => {
   return {
     // Data: lookups by id, paths and formulas the data holds
     D, dataPath, formulaText, creditSymbol, glossary, skillById, advById, disById,
-    conditionById, locationById, damageTypeById, damageCategoryById, aberrationById, spellById,
+    conditionById, conditionKey, locationById, damageTypeById, damageCategoryById, aberrationById, spellById,
     // The character file: create, load, check, export
     newCharacter, copyCharacter, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
     statMax, statMaxText, statAtCap, humanMax, statOverCaps, statOverCap, derivedParts, startingCredits,

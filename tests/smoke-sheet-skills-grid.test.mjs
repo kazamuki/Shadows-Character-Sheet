@@ -272,7 +272,7 @@ test("W15: a hit lands once — the HP readouts and the boxes that took it flash
 
   // Enough to cross into Pain 1: the Pain readouts get their own beat.
   const cross = D.resources.healthLevels.painLevels.find(p => p.level === 1).hlLostThreshold * hp.hpPer;
-  const set = app.$("[data-dmgset]"); set.value = String(cross);
+  const set = app.$("[data-dmgset]"); set.focus(); set.value = String(cross);
   set.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(landed(), D.resources.healthLevels.painLevels.find(p => p.level === 1).hlLostThreshold, "not every box the damage filled flashed");
   assert.ok(app.$("#main .pick.painup") && app.$("header.top [data-vstrip] .vpill.painup"), "Pain didn't beat when it rose");

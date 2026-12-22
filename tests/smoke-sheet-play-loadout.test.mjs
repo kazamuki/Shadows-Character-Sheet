@@ -851,6 +851,116 @@ test("Decision 283: Clear on an open chip hands focus to the next chip, then to 
   assert.deepEqual(app.errors, []);
 });
 
+// The open chip is an index into a list that shifts, so it follows its own Condition (encounter mode off: players have this now).
+const bleedingProneStunned = () => {
+  const ch = lockedCharacter();
+  ch.trackers.damage = 10;
+  Engine.addLoadout(ch, "gear", "nanomed-kit");
+  for (const id of ["bleeding", "prone", "stunned"]) Engine.addCondition(ch, { id });
+  return ch;
+};
+const openCondition = app => { const b = app.$("#main .cond-chip.on [data-condinfo]"); return b ? activeChar(app).trackers.conditions[Number(b.dataset.condinfo)].id : null; };
+
+test("an open Condition stays the one you opened when a kit clears another", () => {
+  for (const [from, after] of [[0, null], [1, "prone"], [2, "stunned"]]) {
+    const app = openSheet(bleedingProneStunned(), "main");
+    app.click(`#main [data-condinfo="${from}"]`);
+    app.click('[data-sec="trackers"]');
+    app.click('#main [data-actopen="nanomed"]');
+    app.click("#main [data-actapply]");
+    app.click('[data-sec="main"]');
+    assert.deepEqual(activeChar(app).trackers.conditions.map(c => c.id), ["prone", "stunned"], "the kit clears Bleeding");
+    assert.equal(openCondition(app), after, `chip ${from}`);
+    assert.equal(!!app.$("#main [data-condnote]"), after !== null, "the note box goes with its chip");
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("an open Condition stays the one you opened through an Undo, of a Clear or of its own note", () => {
+  const app = openSheet(bleedingProneStunned(), "main");
+  app.click('#main [data-condrm="0"]');
+  app.click('#main [data-condinfo="0"]');
+  assert.equal(openCondition(app), "prone");
+  app.click("[data-toastundo]");
+  assert.deepEqual(activeChar(app).trackers.conditions.map(c => c.id), ["bleeding", "prone", "stunned"]);
+  assert.equal(openCondition(app), "prone");
+  // Undoing a note puts back a copy of every entry.
+  const note = app.$("#main [data-condnote]");
+  note.focus(); note.value = "tripped"; note.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  assert.equal(activeChar(app).trackers.conditions[1].note, "tripped");
+  app.click("[data-toastundo]");
+  assert.equal(activeChar(app).trackers.conditions[1].note, undefined);
+  assert.equal(openCondition(app), "prone", "the chip closed with the Undo of its note");
+  // And the copy is the one followed from there: another Clear ahead of it moves it again.
+  app.click('[data-sec="trackers"]'); app.click('#main [data-actopen="nanomed"]'); app.click("#main [data-actapply]"); app.click('[data-sec="main"]');
+  assert.equal(openCondition(app), "prone");
+  assert.deepEqual(app.errors, []);
+});
+
+// A note commits as its box is left, often by the press on the next control: the redraw waits for that press, or for the Tab, to land.
+for (const [where, sec, root, box, next, tabTo, saved] of [
+  ["a Condition's note on Main", "main", "#main", "[data-condnote]", '[data-condinfo="1"]', '[data-condrm="0"]', ch => ch.trackers.conditions[0].note],
+  ["a Condition's note in the popover", "skills", "#vpop", "[data-condnote]", '[data-condinfo="1"]', '[data-condrm="0"]', ch => ch.trackers.conditions[0].note],
+  ["an Aberration's note", "trackers", "#main", '[data-abnote="0"]', "[data-abpickopen]", '[data-abnote="1"]', ch => ch.trackers.aberrations[0].note],
+]) test(`${where} keeps the next click, and focus after a Tab`, async () => {
+  const ch = bleedingProneStunned();
+  ch.trackers.aberrations = [{ id: "night-eyes", permanence: "permanent" }, { id: "quick-clot", permanence: "permanent" }];
+  const app = openSheet(ch, sec), $ = sel => app.$(`${root} ${sel}`);
+  const fire = (el, type) => el.dispatchEvent(new app.window.Event(type, { bubbles: true }));
+  const settle = () => new Promise(r => app.window.setTimeout(r, 5));
+  if (root === "#vpop") app.click('[data-vpop="pain"]');
+  if (box === "[data-condnote]") app.click(`${root} [data-condinfo="0"]`);
+
+  // Tab: focus is on the next control before the redraw, and stays there after it.
+  const typed = $(box);
+  typed.focus(); typed.value = "first"; typed.blur(); fire(typed, "change");
+  assert.equal(saved(activeChar(app)), "first", "saved on leaving");
+  $(tabTo).focus();
+  await settle();
+  assert.equal(typed.isConnected, false, "the page never redrew");
+  assert.equal(focused(app), $(tabTo), "focus was dropped");
+
+  // A press: the button pressed is still the one on the page when its click comes.
+  const again = $(box), button = $(next);
+  again.focus(); again.value = "second";
+  fire(button, "pointerdown"); again.blur(); fire(again, "change");
+  assert.equal(saved(activeChar(app)), "second", "saved on leaving");
+  assert.equal(button.isConnected, true, "the pressed button was replaced before its click");
+  fire(button, "pointerup"); button.click();
+  await settle();
+  if (box === "[data-condnote]") assert.equal($('[data-condinfo="1"]').getAttribute("aria-expanded"), "true", "the click was lost");
+  else assert.ok(app.$("#modal [data-abpick]"), "the click was lost");
+  assert.deepEqual(app.errors, []);
+});
+
+// W210: the damage and SAN boxes save the same way. The press after a typed number counts from that number.
+for (const [what, box, next, read] of [
+  ["damage", "[data-dmgset]", '[data-dmg="1"]', ch => ch.trackers.damage],
+  ["SAN lost", "[data-sanset]", '[data-san="1"]', ch => Engine.sanState(ch).lost],
+]) for (const root of ["#main", "#vpop"]) test(`W210: typed ${what} keeps the next click, and focus after a Tab (${root})`, async () => {
+  const app = openSheet(bleedingProneStunned(), root === "#main" ? "trackers" : "main"), $ = sel => app.$(`${root} ${sel}`);
+  if (root === "#vpop") app.click(`#main [data-vpop="${what === "damage" ? "hp" : "san"}"]`);
+  const fire = (el, type) => el.dispatchEvent(new app.window.Event(type, { bubbles: true }));
+  const settle = () => new Promise(r => app.window.setTimeout(r, 5));
+
+  const typed = $(box);
+  typed.focus(); typed.value = "3"; typed.blur(); fire(typed, "change"); $(next).focus();
+  assert.equal(read(activeChar(app)), 3, "saved on leaving");
+  await settle();
+  assert.equal(typed.isConnected, false, "the page never redrew");
+  assert.equal(focused(app), $(next), "focus was dropped");
+
+  const again = $(box), button = $(next);
+  again.focus(); again.value = "6";
+  fire(button, "pointerdown"); again.blur(); fire(again, "change");
+  assert.equal(button.isConnected, true, "the pressed button was replaced before its click");
+  fire(button, "pointerup"); button.click();
+  await settle();
+  assert.equal(read(activeChar(app)), 7, "the click was lost, or read the old number");
+  assert.equal($(box).value, "7");
+  assert.deepEqual(app.errors, []);
+});
+
 // E5: what the game data dropped wears one chip, wherever it shows.
 export function orphanFixture() {
   const ch = lockedCharacter();
@@ -1097,7 +1207,7 @@ test("J1: a Custom pool's box keeps what was typed, and the adjustment doesn't c
   applyAdj(app, "SFR", -3);
   assert.equal(app.$('[data-trkmax="sfr"]').value, "20", "the box shows the adjusted max");
   assert.match(sfrPanel(app).querySelector(".big").textContent, /\/ 17$/);
-  const box = app.$('[data-trkmax="sfr"]'); box.value = "25"; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  const box = app.$('[data-trkmax="sfr"]'); box.focus(); box.value = "25"; box.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   assert.equal(activeChar(app).trackers.panel.sfr.max, 25, "an edit stored something other than what was typed");
   assert.equal(Engine.sfr(activeChar(app)).value, 22);
   assert.deepEqual(app.errors, []);
@@ -1179,7 +1289,7 @@ const openAdmin = ch => { const app = openSheet(ch, "main"); app.click("[data-me
 
 const setVal = (app, sel, v) => {
   const el = app.$(sel); assert.ok(el, `no ${sel}`);
-  el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  el.focus(); el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true }));
 };
 
 test("J2: a named pool is a tracker that counts down from the max you type", () => {

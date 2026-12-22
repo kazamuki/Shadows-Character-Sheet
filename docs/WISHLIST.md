@@ -1135,7 +1135,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W210.** Everything above is open. What was built is in
+- **Next free number: W212.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

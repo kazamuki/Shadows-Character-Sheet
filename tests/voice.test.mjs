@@ -99,6 +99,8 @@ function renderedCorpus() {
   const filed = lockedCharacter(); filed.cyberware = [{ rid: "CY-AAAAAAAA", custom: true, category: "nci", class: "class-i" }]; chrome.push(filed);
   const dead = lockedCharacter(); dead.identity.archetype = "professional";
   dead.cyberware = [{ rid: "CY-BBBBBBBB", custom: true, category: "implant", name: "Arm blade", location: "arm", side: "left", energy: 2 }]; chrome.push(dead);
+  // Fixed TAGs: a random one can hold a group that reads as a flag id (F693), and the sheet and the print both show it.
+  chrome.forEach((ch, i) => { ch.meta.id = `TAG-0ABC-0DEF-000${i}`; });
   for (const ch of chrome) {
     const app = boot({ storage: { "shadows.active.v1": { ch, section: "loadout" } } });
     app.$$("#main button").find(b => /Open sheet/.test(b.textContent)).dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));

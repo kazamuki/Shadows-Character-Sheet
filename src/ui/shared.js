@@ -439,11 +439,13 @@ function commit(kind, label, fn, opts){
 }
 // A typed field commits as it's left, often by the press on the next control. A redraw right then would replace that
 // control before its click, or take focus from where Tab was going, so it waits until the press or the Tab has landed.
-// What was typed is already on the character, so the click reads it.
-let pointerHeld = false;
+// What was typed is already on the character, so the click reads it. A press that redraws the page itself has drawn this too:
+// a second draw would only wipe the press's own flash. Every field that saves as it's left goes through here (W211).
+let pointerHeld = false, mainDraws = 0;   // mainDraws: how many times renderMain has run
 document.addEventListener("pointerdown", ()=>{ pointerHeld = true; }, true);
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev, ()=>{ pointerHeld = false; }, true));
-function afterPress(draw){
+function afterPress(redraw){
+  const at0 = mainDraws, draw = () => { if (mainDraws===at0) redraw(); };
   if (!pointerHeld){
     // Enter leaves the caret in the field, so there's nothing to wait for. On a Tab, focus is between the two.
     const at = document.activeElement;
