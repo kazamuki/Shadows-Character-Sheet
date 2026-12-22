@@ -877,25 +877,55 @@ function encounterChars(){
   caster.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
   return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]]]));
 }
-async function encounterFloors(browser, file, rows) {
-  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "tablet, portrait", width: 768, height: 1024 },
+// EN3 (Decisions 366, 367): the panel with a chip open, two effects counting and a die to roll, and End's form with three
+// timers listed. Targets, text size and sideways overflow, at the same sizes as EN2's.
+async function encounterTimerFloors(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("professional");
+  ch.stats.BOD.base = 8;
+  ch.advantages.push({ id: "true-faith", rank: 1 });
+  ch.disadvantages.push({ id: "hallucinations", rank: 1 });
+  ch.trackers.damage = 10;
+  if (!Engine.addCondition(ch, { id: "stunned" }).ok || !Engine.setConditionRounds(ch, 0, 3).ok || !Engine.startTimer(ch, "true-faith", {}).ok)
+    throw new Error("phone-check's timer character didn't build");
+  ch.trackers.timers.push({ effect: "nanomed-kit", rounds: 8, of: 8, every: 1 });
+  const seed = JSON.stringify({ ch, section: "main" });
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900 }, { name: "tablet, portrait", width: 768, height: 1024 },
     { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
-  for (const [who, ch, secs] of encounterChars()) {
-    for (const w of sizes) {
-      const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
-      await c.addInitScript(STILL);
-      await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
-      const page = await c.newPage();
-      const errors = [], bad = [];
-      page.on("pageerror", e => errors.push(e.message));
-      await page.goto(pathToFileURL(file).href);
-      await page.click("[data-open]");
-      await page.waitForSelector("#topnav [data-sec]");
-      let info = "";
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    const page = await c.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    for (const [screen, open, there] of [
+      ["EN3: the panel, a chip open and timers counting", '#vdrawer [data-condinfo="0"]', ["#vdrawer [data-condrounds]", "#vdrawer [data-timerroll]", "#vdrawer [data-timerend]"]],
+      ["EN3: End's form with three timers", '#vdrawer [data-actopen="encend"]', ['#vdrawer [data-act="keep:t:condition:stunned"]', '#vdrawer [data-act="keep:t:effect:true-faith"]', '#vdrawer [data-act="keep:t:effect:nanomed-kit"]']]]) {
+      const bad = [];
       try {
-        await page.click("[data-encstart]");
-        await page.waitForSelector("#vdrawer [data-encpanel]");
-        const m = await page.evaluate(([floor, secs, inlineSrc]) => {
+        if (!(await page.$("#vdrawer [data-encpanel]"))) await page.click("[data-encstart]");
+        await page.click(open);
+        const missing = await page.evaluate(list => list.filter(sel => !document.querySelector(sel)), there);
+        if (missing.length) bad.push(`not drawn: ${missing.join(", ")}`);
+        const m = await page.evaluate(drawerFloors, [w.touch ? 44 : 24, ["actions", "conditions"], INLINE_TERM]);
+        if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+        if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
+        if (m.past.length) bad.push(`past the panel's edge: ${[...new Set(m.past)].join(", ")}`);
+        if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+        if (m.tiny.length) bad.push(`text under 11px: ${m.tiny.join(", ")}`);
+      } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+      if (errors.length) bad.push(errors.join("; "));
+      rows.push({ width: w.name, screen, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    }
+    await c.close();
+  }
+}
+// What the floors measure inside the encounter panel: run in the page.
+function drawerFloors([floor, secs, inlineSrc]){
           const inlineTerm = (0, eval)(inlineSrc), dr = document.querySelector("#vdrawer"), de = document.documentElement;
           dr.querySelectorAll("details").forEach(d => { d.open = true; });
           const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -916,8 +946,27 @@ async function encounterFloors(browser, file, rows) {
           return { small: [...small], tiny: [...tiny], page: de.scrollWidth - de.clientWidth, panel: dr.scrollWidth - dr.clientWidth,
             past: [...dr.querySelectorAll("*")].filter(el => shown(el) && el.getBoundingClientRect().right > box.right + 0.5).map(label),
             box: { x: Math.round(box.left), y: Math.round(box.top), w: Math.round(box.width), h: Math.round(box.height) },
-            missing: secs.concat("actions", "conditions").filter(id => !dr.querySelector(`[data-encsec="${id}"]`)) };
-        }, [w.touch ? 44 : 24, secs, INLINE_TERM]);
+            missing: secs.filter(id => !dr.querySelector(`[data-encsec="${id}"]`)) };
+}
+async function encounterFloors(browser, file, rows) {
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "tablet, portrait", width: 768, height: 1024 },
+    { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
+  for (const [who, ch, secs] of encounterChars()) {
+    for (const w of sizes) {
+      const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+      await c.addInitScript(STILL);
+      await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+      const page = await c.newPage();
+      const errors = [], bad = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      await page.click("[data-open]");
+      await page.waitForSelector("#topnav [data-sec]");
+      let info = "";
+      try {
+        await page.click("[data-encstart]");
+        await page.waitForSelector("#vdrawer [data-encpanel]");
+        const m = await page.evaluate(drawerFloors, [w.touch ? 44 : 24, secs.concat("actions", "conditions"), INLINE_TERM]);
         if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
         if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
         if (m.past.length) bad.push(`past the panel's edge: ${[...new Set(m.past)].join(", ")}`);
@@ -1646,6 +1695,7 @@ try {
   await weaponFloors(browser, file, rows);
   await sheetHelp(browser, file, rows);
   await encounterFloors(browser, file, rows);
+  await encounterTimerFloors(browser, file, rows);
   await printFloors(browser, file, rows);
   await tagScanFloors(browser, file, rows);
   await nightFloors(browser, file, rows);

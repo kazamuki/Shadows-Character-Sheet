@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.48";
+  const SCHEMA_VERSION = "0.49";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -138,9 +138,11 @@ const Engine = (() => {
                  interventions:[],             // schema 0.40 (Decision 343): { id } of each Cosmic Intervention whose effect waits (Nudge's +3), until the player marks it used
                  // Schema 0.42 (Decision 349): the round's chrome. `on` is the sustained parts switched on, `billed` the ones the round bills however they end it,
                  // `uses` the per-use parts' uses. The free window and the draw are read from these, never stored.
-                 // Schema 0.43 (Decisions 351, 352, 353): `aux` is on Auxiliary Power, `auxTH` the TH the next check on it adds to, `emsSpent` the EMS used,
-                 // `timers` what a System Failure put on a count (rounds left). EMS left, Aux's capacity and what a timer took offline are read, never stored.
-                 chrome:{ on:[], billed:[], uses:{}, aux:false, auxTH:0, emsSpent:0, timers:[] },
+                 // Schema 0.43 (Decisions 351, 352, 353): `aux` is on Auxiliary Power, `auxTH` the TH the next check on it adds to, `emsSpent` the EMS used.
+                 // EMS left, Aux's capacity and what a timer took offline are read, never stored.
+                 chrome:{ on:[], billed:[], uses:{}, aux:false, auxTH:0, emsSpent:0 },
+                 // Schema 0.49 (Decision 366): everything that lasts a number of rounds, counted down once by each Turn Reset. See timersOf.
+                 timers:[],
                  // Schema 0.47 (Decision 359): the open encounter, or null. { round, from }: the round (1 to 999) and the Activity Log seq of the Start entry.
                  encounter:null,
                  running:[],                   // schema 0.33 (Decision 266): { id, used? } of each power the player has started; schema 0.34 (Decision 267): `used` is what Null Field has absorbed
@@ -1581,6 +1583,7 @@ const Engine = (() => {
     const active = [];
     let painLevels = 0, rollPenalty = 0;
     const conditional = [], attackDefense = [], helpless = [], ongoing = [], counters = [];
+    const counted = conditionCounts(ch);
     list.forEach((e, index)=>{
       if (!e || typeof e!=="object") return;
       const def = conditionById(e.id);
@@ -1591,6 +1594,8 @@ const Engine = (() => {
                     locationName: loc ? loc.name : (e.location||null),
                     note: typeof e.note==="string" ? e.note : "",
                     missing: !def };
+      const count = counted.get(conditionKey(e));
+      if (count){ row.rounds = count.rounds; if (count.failure) row.counted = "failure"; }
       if (def && def.counter){
         const max = def.counter.max||0;
         row.marks = Math.max(0, Math.min(max, Math.floor(Number(e.marks)||0)));
@@ -1639,7 +1644,8 @@ const Engine = (() => {
   function removeCondition(ch, index){
     const list = ch.trackers.conditions;
     if (!(index>=0 && index<list.length)) return { ok:false, why:"No such Condition." };
-    list.splice(index, 1);
+    const gone = list.splice(index, 1)[0];
+    timersForget(ch, gone);
     return { ok:true };
   }
   function setConditionMarks(ch, index, marks){
@@ -3470,17 +3476,26 @@ const Engine = (() => {
     if (!(hp>=0)) return { ok:false, why:"Enter the HP restored." };
     const t = ch.trackers, conds = t.conditions, hs = hlState(ch);
     const kit = nanomed ? nanomedKit(ch, input.dose) : null;
+    // Decision 367: with `byRound` (an encounter is running) the kit heals nothing now; its HP comes at each Turn Reset.
+    const byRound = nanomed && input.byRound===true;
     const clear = nanomed ? conds.map((e,i)=>i).filter(i=>conds[i] && kit.clears.includes(conds[i].id))
       : focused ? [...new Set((input.clear||[]).map(Number))]
       .filter(i=>conds[i] && (F.clears||[]).includes(conds[i].id)) : [];
     const massive = focused ? Math.min(nonNegInt(input.massive), hs.massive) : 0;
-    const w = _healMath(hs, hp, massive>0, ch.houseRules);
+    const w = _healMath(hs, byRound ? kit.proposed : hp, massive>0, ch.houseRules);
     if (!w.healed && !clear.length && !massive)
       return { ok:false, why: !hs.damage ? "There's no damage to heal." : hs.capacity ? "Enter the HP restored." : "Every Health Level is gone. Focused Healing can bring one back." };
-    t.damage = w.after;
-    t.witheringDamage = Math.min(nonNegInt(t.witheringDamage), t.damage);
-    t.massiveLevels = hs.massive - massive;
+    if (!byRound){
+      t.damage = w.after;
+      t.witheringDamage = Math.min(nonNegInt(t.witheringDamage), t.damage);
+      t.massiveLevels = hs.massive - massive;
+    }
     const cleared = clear.sort((a,b)=>b-a).map(i=>{ const e = conds[i]; removeCondition(ch, i); return e; }).reverse();
+    if (byRound){
+      startKitTimer(ch, kit);
+      return { ok:true, healed:0, restored:0, cleared, discarded:0, before:hs.damage, after:hs.damage,
+               byRound:{ rounds:kit.rounds, every:kit.everyRounds, total:kit.proposed } };
+    }
     return { ok:true, healed:w.healed, restored:massive, cleared, discarded:w.discarded, before:w.before, after:w.after };
   }
   // The one place healing's arithmetic lives (Decision 220), so no panel subtracts
@@ -3541,6 +3556,15 @@ const Engine = (() => {
       if (!g) continue;
       const hl = Math.floor(finiteOr0(g.perRank) * (Number(r.rank) || 1) + finiteOr0(g.plus));
       if (hl>0) push(r.id, r.name, hl, null, false);
+    }
+    // Decision 367: a timed heal comes after the supernatural ones, from each last one's result, and is not held back by
+    // Withering: it trims it to the damage left, as heal() does (applyReset).
+    for (const row of timers(ch)){
+      if (!row.heal) continue;
+      const hs = hlState(ch, { damage }), m = _healMath(hs, row.heal, false, ch.houseRules);
+      damage = m.after;
+      out.push({ id:row.key.slice("effect:".length), name:row.name, hl:null, hp:m.healed, from:m.before, to:m.after, leftFrom:hs.hpLeft,
+                 leftTo:hlState(ch, { damage:m.after }).hpLeft, why: m.healed ? "" : "Nothing to heal.", by:null, note:"" });
     }
     return out;
   }
@@ -3606,15 +3630,19 @@ const Engine = (() => {
     // a flagged rule says it is unsettled (F50, F51), only where it has damage to act on: not every round at full health
     heals.forEach(h=>{ if (h.note && h.from>0 && !notes.includes(h.note)) notes.push(h.note); });
     // Decision 349: Turn Reset bills chrome, every part on and every use (CHQ56).
-    // Decisions 351 and 352: the check it would ask, and each timer a Reset counts down (one that reaches 0 ends).
-    const timers = chromeExtrasOf(ch).timers.map(tm=>({ from:tm.from, name:txt((sfRow(tm.from)||{}).name), rounds:tm.rounds - 1, ends:tm.rounds - 1<=0, cond:tm.cond===true, condition:tm.cond===true ? txt((conditionById((sfRow(tm.from)||{}).condition)||{}).name) : "" }));
-    const chrome = { ...chromeNow, check:chromeCk, sysFail:!!(chromeCk && chromeCk.sysFail), timers };
+    // Decisions 351 and 352: the check it would ask.
+    const chrome = { ...chromeNow, check:chromeCk, sysFail:!!(chromeCk && chromeCk.sysFail) };
+    // Decision 366: each timer a Reset counts down (one that reaches 0 ends). A Condition an Aberration ends this press
+    // is one line already, so its count isn't listed too.
+    const gone = new Set(ends.map(x=>x.index));
+    const counting = timers(ch).filter(x=>!(x.kind==="condition" && gone.has(x.conditionIndex)))
+      .map(x=>({ ...x, rounds:x.rounds - 1, ends:x.rounds - 1<=0 }));
     // Decision 359: an open encounter's round closes with this Reset, and that alone makes it worth applying.
     const round = encounterOpen(ch) ? { closes:ch.trackers.encounter.round, next:Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1) } : null;
-    const due = total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 || chrome.draw>0 || chrome.clears || timers.length>0;
+    const due = total>0 || !!dyingCheck || turnSpend.length>0 || running.length>0 || heals.some(h=>h.hp>0) || ends.length>0 || chrome.draw>0 || chrome.clears || counting.length>0;
     return { ok:true, ticks, total, before, after, dying:d.dying, marks,
              prompts: { atZero:d.atZero, dyingCheck, concentration:d.concentration, chromeCheck:chromeCk ? { th:chromeCk.th, onAux:chromeCk.onAux } : null },
-             recovery, notes, turnSpend, running, heals, ends, final, chrome, round,
+             recovery, notes, turnSpend, running, heals, ends, final, chrome, timers:counting, round,
              due, hasEffect: due || !!round };
   }
   // The one writer, re-resolving from its inputs like applyHit. `choices`:
@@ -3630,7 +3658,9 @@ const Engine = (() => {
     const ck = r.chrome.check, answer = ck && (choices.chromeCheck==="fail" || choices.chromeCheck==="pass") ? choices.chromeCheck : null;
     if (ck && ck.sysFail && answer==="fail"){ const v = systemFailurePick(ch, isPlainObj(input) ? input.sysFail : null); if (v.why) return { ok:false, why:v.why }; }
     const t = ch.trackers;
-    t.damage = r.final.damage;      // the ticks, then the round's heals (Decision 268); Withering is never written
+    t.damage = r.final.damage;      // the ticks, then the round's heals (Decision 268 and, last, Decision 367's timed ones)
+    // Supernatural heals never touch Withering; a timed heal does, and trims it to the damage left, as heal() does.
+    if (r.heals.some(h=>h.hl===null && h.hp>0)) t.witheringDamage = Math.min(nonNegInt(t.witheringDamage), t.damage);
     sfrRoundClear(ch);
     // Decision 266: the round is cleared first, then each kept power is charged into the new one, through the one writer.
     const { charged, stopped } = chargeRunning(ch, stop);
@@ -3649,8 +3679,8 @@ const Engine = (() => {
     let exhaustion = null;
     if (r.chrome.over>0){ const g = gainExhaustion(ch, r.chrome.over); if (g.ok) exhaustion = { before:g.before, after:g.after }; }
     chromeClear(ch);
-    // Decisions 351 and 352: the timers already running count down first (so a row landed now starts at its full count), then the check's outcome.
-    const timersEnded = chromeCountDown(ch);
+    // Decisions 351, 352 and 366: the timers already running count down first (so a row landed now starts at its full count), then the check's outcome.
+    const counted = countDown(ch);
     let sysFail = null;
     if (ck && answer==="fail" && !ck.onAux) chromeSet(ch, { aux:true, auxTH:ck.th });
     else if (ck && answer==="fail"){ chromeSet(ch, { auxTH:ck.th }); sysFail = systemFailure(ch, input.sysFail, { noDamage:true }); }
@@ -3660,8 +3690,8 @@ const Engine = (() => {
     // Decision 359: an open encounter's round closes with the Reset, in the same commit.
     let round = null;
     if (encounterOpen(ch)){ round = Math.min(ENCOUNTER_ROUND_MAX, ch.trackers.encounter.round + 1); ch.trackers.encounter.round = round; ch.trackers.encounter.at = lastSeq(ch) + 1; }
-    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, round,
-             chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:timersEnded } };
+    return { ok:true, result:r, marks, added, charged, stopped, ended: r.ends, round, timersEnded:counted.names,
+             chrome:{ draw:r.chrome.draw, capacity:r.chrome.capacity, over:r.chrome.over, exhaustion, check:ck ? { th:ck.th, onAux:ck.onAux, answer } : null, sysFail, ended:counted.failures } };
   }
 
   // What `read` says once this Reset is applied, read off a copy so nothing is written. A System Failure pick that isn't finished is
@@ -4432,6 +4462,8 @@ const Engine = (() => {
   }
   function logSession(ch, s){
     const stopped = runningPowers(ch).map(r=>r.id);   // Decision 266 (HQ3): a session ending stops every running power
+    // Decision 366: every timer ends, named once. Read before anything ends; a power's own count goes with the power.
+    const timersEnded = timers(ch).filter(x=>!x.run).map(x=>x.name);
     const chromeWas = chromeStored(ch, chromeParts(ch)).on;
     // Decision 359: an open encounter ends first, keeping nothing; what follows switches everything off as it always has.
     const enc = encounterOpen(ch) ? encounterEnd(ch, {}) : null;
@@ -4439,9 +4471,9 @@ const Engine = (() => {
     // Decision 349: it switches every system off and clears the round, and takes one off each Integration count. It bills nothing:
     // Turn Reset is the only thing that bills.
     const chromeOff = chromeWas;
-    // Decisions 352 and 353: the round's timers end and take their Conditions off; Aux, its TH and EMS stay (rest restores them, CHQ78).
-    const timersEnded = chromeExtrasOf(ch).timers.map(tm=>{ chromeTimerCond(ch, tm); return txt((sfRow(tm.from)||{}).name); });
-    ch.trackers.chrome = { on:[], billed:[], uses:{}, ...chromeExtrasOf(ch), timers:[] };
+    // Decisions 352, 353 and 366: the timers end and take their Conditions off; Aux, its TH and EMS stay (rest restores them, CHQ78).
+    endTimers(ch, []);
+    ch.trackers.chrome = { on:[], billed:[], uses:{}, ...chromeExtrasOf(ch) };
     const integrated = integrate(ch);
     const down = chromeDowntime(ch, s && s.downtime);
     for (const rid of down.integrated) if (!integrated.includes(rid)) integrated.push(rid);
@@ -5699,7 +5731,7 @@ const Engine = (() => {
   const cyMintRandom = () => `CY-${randomChars(8)}`;
   const cyMintStable = (i, n) => `CY-${String(i).padStart(4, "0")}${String(n).padStart(4, "0")}`.slice(0, 11);
   // The gate for `trackers.chrome` (migrate()): what is kept is exactly what chromeStored and chromeExtras would read, and it is
-  // exactly seven keys: CH3's three, then `aux`, `auxTH`, `emsSpent` and `timers` (schema 0.43).
+  // exactly six keys: CH3's three, then `aux`, `auxTH` and `emsSpent` (schema 0.43; 0.49 moved the timers to trackers.timers).
   function chromeMigrate(raw, rows){
     const src = isPlainObj(raw) ? raw : {};
     rows = rows.map(cyResolve);
@@ -5711,7 +5743,7 @@ const Engine = (() => {
     const uses = {};
     if (isPlainObj(src.uses)) for (const k of Object.keys(src.uses)) if (per.has(k)){ const n = chromeUseCount(src.uses[k]); if (n) uses[k] = n; }
     if (billed.length || Object.keys(uses).length) billed = [...new Set([...billed, ...on])];
-    return { on, billed, uses, ...chromeExtras(src, rows) };
+    return { on, billed, uses, ...chromeExtras(src) };
   }
   // A whole number, from 0 up to `max`: a number (floored) or a string of digits; anything else (text, null, true, NaN) is 0.
   function chromeCount(v, max){
@@ -5744,13 +5776,12 @@ const Engine = (() => {
     if (raw.cond===true) t.cond = true;
     return t;
   }
-  // The four keys schema 0.43 adds, and `trauma` (0.45, Decision 356), kept only while it holds something: ids from the data, once each,
-  // in data order. `rows` is the character's normalized cyberware list. Total: any input comes out in range.
-  function chromeExtras(src, rows){
-    const own = new Set((Array.isArray(rows) ? rows : []).filter(isPlainObj).map(r=>r.rid)), t = isPlainObj(src) ? src : {};
+  // The three keys schema 0.43 adds, and `trauma` (0.45, Decision 356), kept only while it holds something: ids from the data, once each,
+  // in data order. Total: any input comes out in range.
+  function chromeExtras(src){
+    const t = isPlainObj(src) ? src : {};
     const aux = t.aux===true;
-    const timers = (Array.isArray(t.timers) ? t.timers : []).map(x=>chromeTimer(x, own)).filter(Boolean).slice(0, CHROME_TIMERS_MAX);
-    const out = { aux, auxTH:aux ? chromeCount(t.auxTH, CHROME_AUXTH_MAX) : 0, emsSpent:chromeCount(t.emsSpent, CHROME_EMS_MAX), timers };
+    const out = { aux, auxTH:aux ? chromeCount(t.auxTH, CHROME_AUXTH_MAX) : 0, emsSpent:chromeCount(t.emsSpent, CHROME_EMS_MAX) };
     const trauma = rejectionCauses().filter(c=>Array.isArray(t.trauma) && t.trauma.includes(c.id)).map(c=>c.id);
     if (trauma.length) out.trauma = trauma;
     return out;
@@ -6314,8 +6345,8 @@ const Engine = (() => {
   const CHROME_EMPTY = () => ({ show:false, capacity:0, draw:0, over:0, freeOff:true, locked:false, parts:[], history:[], reminders:[],
     aux:false, auxValue:0, auxTH:0, check:null, nci:null, timers:[] });
   // ── Past zero, System Failure and EM pulses (Decisions 351, 352, 353) ──
-  // The four keys schema 0.43 adds to `trackers.chrome`, read tolerantly (the same reader migrate() runs), and the one writer of them.
-  const chromeExtrasOf = ch => chromeExtras(isPlainObj(ch) && isPlainObj(ch.trackers) ? ch.trackers.chrome : null, cyRows(ch));
+  // The keys schema 0.43 adds to `trackers.chrome`, read tolerantly (the same reader migrate() runs), and the one writer of them.
+  const chromeExtrasOf = ch => chromeExtras(isPlainObj(ch) && isPlainObj(ch.trackers) ? ch.trackers.chrome : null);
   function chromeSet(ch, patch){
     const st = chromeStored(ch, chromeParts(ch));
     const next = { on:st.on, billed:st.billed, uses:st.uses, ...chromeExtrasOf(ch), ...patch };
@@ -6337,6 +6368,277 @@ const Engine = (() => {
       return true;
     } catch (e) { return false; }
   }
+  // ── Everything that lasts a number of rounds (Decision 366) ──
+  // `trackers.timers` is the one list, and countDown() the one thing that lowers a `rounds` in it. Each entry is one of:
+  //   { from, rounds, rid?, rids?, location?, side?, cond? }   a System Failure row (Decision 352)
+  //   { condition, location?, rounds }                         a Condition the character has, one each
+  //   { effect, rounds }                                       an effect, one each
+  //   { effect, rounds, of, every }                            a timed heal; two can run at once
+  // derived() reaches this list through chromeOffline(), so nothing on that path (failureRows, timersOf) may ask for a
+  // derived number or for cyberware(): that one calls chromeOffline, and the loop only shows as a slow derived().
+  const TIMERS_MAX = 24, TIMER_ROUNDS_MAX = 99, TIMER_EVERY_MAX = 5;
+  const rawTimers = ch => isPlainObj(ch) && isPlainObj(ch.trackers) && Array.isArray(ch.trackers.timers) ? ch.trackers.timers : [];
+  const goodRounds = (v, max) => Number.isInteger(v) && v>=1 && v<=(max || TIMER_ROUNDS_MAX);
+  const heldConditions = ch => isPlainObj(ch) && isPlainObj(ch.trackers) && Array.isArray(ch.trackers.conditions) ? ch.trackers.conditions.filter(isPlainObj) : [];
+  const timerCondKey = t => conditionKey({ id:t.condition, location:t.location });
+  // System Failure's rows alone: what chromeOffline, chromeDeSynced and conditionState read, asking about no other kind.
+  function failureRows(ch){
+    const raw = rawTimers(ch).filter(e=>isPlainObj(e) && e.from!==undefined && e.condition===undefined && e.effect===undefined);
+    if (!raw.length) return [];
+    const own = new Set(cyRows(ch).map(r=>r.rid));
+    return raw.map(e=>chromeTimer(e, own)).filter(Boolean).slice(0, CHROME_TIMERS_MAX);
+  }
+  // The rounds each held Condition has left, by conditionKey: { rounds, failure }.
+  function conditionCounts(ch){
+    const out = new Map();
+    if (!rawTimers(ch).length) return out;
+    for (const t of rawTimers(ch)) if (isPlainObj(t) && typeof t.condition==="string" && goodRounds(t.rounds)) out.set(timerCondKey(t), { rounds:t.rounds, failure:false });
+    for (const t of failureRows(ch)) if (t.cond){
+      const id = (sfRow(t.from) || {}).condition;
+      for (const c of heldConditions(ch)) if (c.id===id) out.set(conditionKey(c), { rounds:t.rounds, failure:true });
+    }
+    return out;
+  }
+  // The `timer` grant on a trait, or null.
+  const timerGrant = def => (isPlainObj(def) && Array.isArray(def.grants) ? def.grants.find(g=>isPlainObj(g) && g.type==="timer" && g.rounds!==undefined) : null) || null;
+  const nanomedRules = () => (D().recoveryRules || {}).nanomed || {};
+  // Where an effect's rounds come from (Decision 367): a `timer` grant on a trait the character holds, a `timer` key on an
+  // installed part, or the Nanomed Kit's recovery rule (a kit is used up, so it needs no source on the character).
+  function timerSources(ch){
+    const out = new Map();
+    try {
+      for (const { def, rank } of grantSources(ch, false)){
+        const tag = timerGrant(def);
+        if (tag && typeof def.id==="string" && !out.has(def.id)) out.set(def.id, { id:def.id, tag, name:txt(def.name), rank:Number(rank) || 1, heal:0 });
+      }
+      for (const r of cyRows(ch)){
+        const part = cyKnown(r) && r.catalog===true ? cyPartOf(r) : null;
+        if (part && isPlainObj(part.timer) && !out.has(part.id)) out.set(part.id, { id:part.id, tag:part.timer, name:txt(part.name), rank:1, rid:r.rid, heal:Math.max(0, Math.floor(finiteOr0(part.timer.heal))) });
+      }
+      const N = nanomedRules();
+      if (typeof N.gear==="string") out.set(N.gear, { id:N.gear, kit:true, tag:{ text:`Heals ${N.healPerRound} HP a round.` },
+        name:txt(((D().equipment || []).find(e=>e.id===N.gear) || {}).name), rank:1, heal:Math.max(0, Math.floor(finiteOr0(N.healPerRound))) });
+    } catch (e) { /* a half-made character has no sources */ }
+    return out;
+  }
+  // The one normalizer: load, Undo and every reader use it. Drops an entry with none or more than one of `from`,
+  // `condition` and `effect`; rounds out of range; a Condition the character doesn't have, or a second for one; an effect
+  // with no source, or tied to a power that isn't running; a second of an effect that isn't a heal; any other key.
+  function timersOf(ch){
+    try {
+      const raw = rawTimers(ch);
+      if (!raw.length) return [];
+      const own = new Set(cyRows(ch).map(r=>r.rid)), conds = heldConditions(ch), out = [], seen = new Set();
+      let failures = 0, sources = null;
+      for (const e of raw){
+        if (out.length>=TIMERS_MAX) break;
+        if (!isPlainObj(e) || ["from","condition","effect"].filter(k=>e[k]!==undefined).length!==1) continue;
+        if (e.from!==undefined){
+          const t = failures<CHROME_TIMERS_MAX ? chromeTimer(e, own) : null;
+          if (t){ out.push(t); failures++; }
+          continue;
+        }
+        if (!goodRounds(e.rounds)) continue;
+        if (e.condition!==undefined){
+          const def = conditionById(e.condition);
+          if (!def) continue;
+          const t = { condition:def.id, rounds:e.rounds };
+          if (def.location && typeof e.location==="string") t.location = e.location;
+          const k = timerCondKey(t);
+          if (seen.has("c:" + k) || !conds.some(c=>conditionKey(c)===k)) continue;
+          seen.add("c:" + k); out.push(t); continue;
+        }
+        sources = sources || timerSources(ch);
+        const src = typeof e.effect==="string" ? sources.get(e.effect) : null;
+        if (!src) continue;
+        if (src.heal){
+          if (!Number.isInteger(e.of) || e.of<e.rounds || e.of>TIMER_ROUNDS_MAX || !goodRounds(e.every, TIMER_EVERY_MAX)) continue;
+          out.push({ effect:src.id, rounds:e.rounds, of:e.of, every:e.every }); continue;
+        }
+        if (seen.has("e:" + src.id) || (src.tag.run===true && !isRunning(ch, src.id))) continue;
+        seen.add("e:" + src.id); out.push({ effect:src.id, rounds:e.rounds });
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // A timer's key: kind, id and place, so it stays the same over a redraw (a second kit shares its key).
+  const timerKey = t => t.from!==undefined ? `failure:${t.from}:${t.location || ""}:${t.side || ""}`
+    : t.condition!==undefined ? `condition:${timerCondKey(t)}` : `effect:${t.effect}`;
+  // How many of a heal's rounds up to `n` heal: one in every `every`.
+  const healTicks = (n, every) => Math.floor(n / every);
+  // The list as the screens read it, in stored order; `index` is that list's.
+  function timers(ch){
+    try {
+      const list = timersOf(ch);
+      if (!list.length) return [];
+      const src = timerSources(ch), held = ch.trackers.conditions;
+      return list.map((t, index)=>{
+        const row = { index, key:timerKey(t), kind:"effect", name:"", text:"", rounds:t.rounds, conditionIndex:null, heal:0, healLeft:0, run:false, canEnd:false };
+        if (t.from!==undefined){
+          const def = sfRow(t.from) || {}, cond = t.cond ? conditionById(def.condition) : null;
+          return Object.assign(row, { kind:"failure", name:txt(def.name), text:txt(def.effect), from:t.from, cond:t.cond===true, condition: cond ? txt(cond.name) : "",
+            conditionIndex: cond ? held.findIndex(c=>isPlainObj(c) && c.id===cond.id) : null });
+        }
+        if (t.condition!==undefined){
+          const def = conditionById(t.condition) || {}, loc = locationById(t.location);
+          return Object.assign(row, { kind:"condition", name: txt(def.name) + (loc ? ` (${loc.name})` : ""), text:txt(def.short),
+            conditionIndex: held.findIndex(c=>isPlainObj(c) && conditionKey(c)===timerCondKey(t)) });
+        }
+        const s = src.get(t.effect) || {}, tag = s.tag || {};
+        if (t.every){
+          const done = t.of - t.rounds, next = (done + 1) % t.every===0;
+          row.heal = next ? s.heal : 0;
+          row.healLeft = (healTicks(t.of, t.every) - healTicks(done, t.every)) * s.heal;
+        }
+        return Object.assign(row, { name: tag.after===true ? `${s.name}'s crash` : s.name, text:txt(tag.text), run:tag.run===true, canEnd:tag.run!==true });
+      });
+    } catch (e) { return []; }
+  }
+  // removeCondition's other half: that Condition's count goes, and a System Failure row no longer claims to have added it.
+  function timersForget(ch, gone){
+    if (!isPlainObj(gone) || !isPlainObj(ch.trackers) || !Array.isArray(ch.trackers.timers) || !ch.trackers.timers.length) return;
+    const k = conditionKey(gone);
+    ch.trackers.timers = ch.trackers.timers.filter(t=>!(isPlainObj(t) && t.condition!==undefined && timerCondKey(t)===k)).map(t=>{
+      if (!isPlainObj(t) || t.from===undefined || t.cond!==true || (sfRow(t.from) || {}).condition!==gone.id) return t;
+      const { cond, ...rest } = t;
+      return rest;
+    });
+  }
+  // What ending one timer does, beyond leaving the list: its Condition comes off, or its power stops.
+  function endEntry(ch, t){
+    if (t.from!==undefined) chromeTimerCond(ch, t);
+    else if (t.condition!==undefined){
+      const at = ch.trackers.conditions.findIndex(c=>isPlainObj(c) && conditionKey(c)===timerCondKey(t));
+      if (at>=0) removeCondition(ch, at);
+    } else if ((timerSources(ch).get(t.effect) || { tag:{} }).tag.run===true)
+      ch.trackers.running = runEntries(ch).filter(e=>e.id!==t.effect).map(keepEntry);
+  }
+  // Turn Reset counts each timer down a round; one that reaches 0 ends. The one place a `rounds` in the list is lowered.
+  function countDown(ch){
+    const list = timersOf(ch), rows = timers(ch), keep = [], ended = [];
+    list.forEach((t, i)=>{ if (t.rounds>1) keep.push({ ...t, rounds:t.rounds - 1 }); else ended.push({ t, row:rows[i] }); });
+    if (rawTimers(ch).length) ch.trackers.timers = keep;
+    for (const { t } of ended) endEntry(ch, t);
+    return { names: ended.map(x=>x.row.name), failures: ended.filter(x=>x.t.from!==undefined).map(x=>x.row.name) };
+  }
+  // End encounter and a logged session: every timer not named in `keep` ends, a timed heal giving what it had left. A
+  // count that belongs to a running power stays with the power.
+  function endTimers(ch, keep){
+    const out = { names:[], kept:[], healed:0 };
+    if (!rawTimers(ch).length) return out;
+    const list = timersOf(ch), rows = timers(ch), stay = [], ended = [];
+    list.forEach((t, i)=>{
+      const row = rows[i];
+      if (row.run) stay.push(t);
+      else if (keep.includes(row.key)){ stay.push(t); if (!out.kept.includes(row.key)) out.kept.push(row.key); }
+      else ended.push({ t, row });
+    });
+    ch.trackers.timers = stay;
+    for (const { t, row } of ended){
+      if (row.healLeft) out.healed += healStep(ch, row.healLeft).healed;
+      endEntry(ch, t);
+      out.names.push(row.name);
+    }
+    return out;
+  }
+  // A System Failure's row joins the list; past its twelve, or the list's cap, the oldest goes.
+  function addFailureTimer(ch, tm){
+    let list = timersOf(ch);
+    if (list.filter(t=>t.from!==undefined).length>=CHROME_TIMERS_MAX) list.splice(list.findIndex(t=>t.from!==undefined), 1);
+    if (list.length>=TIMERS_MAX) list.shift();
+    ch.trackers.timers = list.concat([tm]);
+  }
+  // A kit's heal: BOD rounds, one HP in every `dose` of them. Nothing to count when the dose would heal nothing.
+  function startKitTimer(ch, kit){
+    const N = nanomedRules(), of = Math.min(TIMER_ROUNDS_MAX, kit.rounds), every = Math.min(TIMER_EVERY_MAX, kit.everyRounds);
+    const list = timersOf(ch);
+    if (typeof N.gear!=="string" || !kit.proposed || of<1 || list.length>=TIMERS_MAX) return;
+    ch.trackers.timers = list.concat([{ effect:N.gear, rounds:of, of, every }]);
+  }
+  // A tag's rounds for this character; null when a die says it, 0 when it gives none.
+  function timerRounds(ch, tag, rank){
+    const R = tag.rounds;
+    let v = 0;
+    if (typeof R==="number") v = R;
+    else if (isPlainObj(R)){
+      if (R.die!==undefined) return null;
+      if (typeof R.stat==="string") v = ((statTable(ch)[normStat(R.stat)]) || {}).value;
+      else if (typeof R.derived==="string") v = derived(ch)[R.derived];
+      else v = modAt(R, rank);
+    }
+    v = Math.floor(finiteOr0(v));
+    return v<1 ? 0 : Math.min(TIMER_ROUNDS_MAX, v);
+  }
+  const timerDie = tag => { const m = /^1d(\d+)$/.exec(isPlainObj(tag.rounds) ? txt(tag.rounds.die) : ""); return m ? Number(m[1]) : 0; };
+  // Why this effect can't start now, or "". `die` is left to startTimer, which has the roll.
+  function startBlock(ch, src){
+    if (!chromeLocked(ch)) return "Timers start once the character is locked.";
+    if (src.rid){
+      const row = cyberware(ch).rows.find(r=>r.rid===src.rid);
+      if (row && row.dead) return row.dead;
+      if (row && row.offline) return `${row.name} is offline: ${offlineWhy(row.offline)}.`;
+    }
+    if (src.tag.after===true && isRunning(ch, src.id)) return `${src.name} is still running.`;
+    const list = timersOf(ch);
+    if (!src.heal && list.some(t=>t.effect===src.id)) return `${src.tag.after===true ? `${src.name}'s crash` : src.name} is already counting.`;
+    return list.length>=TIMERS_MAX ? "Too much is counting at once." : "";
+  }
+  // What the character could start now. Never a power's own count (it starts with the power) or a kit (it starts by being used).
+  function timerStarts(ch){
+    try {
+      if (!isPlainObj(ch)) return [];
+      return [...timerSources(ch).values()].filter(s=>!s.kit && s.tag.run!==true && !(s.tag.after===true && isRunning(ch, s.id))).map(s=>{
+        const why = startBlock(ch, s), die = timerDie(s.tag);
+        return { id:s.id, name: s.tag.after===true ? `${s.name}'s crash` : s.name, text:txt(s.tag.text),
+          rounds: die ? null : timerRounds(ch, s.tag, s.rank), die, can:{ ok:!why, why } };
+      });
+    } catch (e) { return []; }
+  }
+  // Start an effect's count. `rounds` is what the player rolled, and only for a die.
+  function startTimer(ch, id, input){
+    try {
+      const no = why => ({ ok:false, why }), src = isPlainObj(ch) && isPlainObj(ch.trackers) ? timerSources(ch).get(id) : null;
+      if (!src || src.kit || src.tag.run===true) return no("That isn't one you can start.");
+      const why = startBlock(ch, src);
+      if (why) return no(why);
+      const die = timerDie(src.tag);
+      const n = die ? wholeNum(input && input.rounds) : timerRounds(ch, src.tag, src.rank);
+      if (die && (n==null || n<1 || n>die)) return no(`Type what you rolled, 1 to ${die}.`);
+      if (!n) return no(`${src.name} has no rounds to count.`);
+      let healed = 0;
+      const first = isPlainObj(src.tag.first) ? nonNegInt(src.tag.first.hl) : 0;
+      if (first) healed = healStep(ch, first * hlState(ch).hpPer).healed;
+      const t = src.heal ? { effect:src.id, rounds:n, of:n, every:1 } : { effect:src.id, rounds:n };
+      ch.trackers.timers = timersOf(ch).concat([t]);
+      return { ok:true, name: src.tag.after===true ? `${src.name}'s crash` : src.name, rounds:n, healed };
+    } catch (e) { return { ok:false, why:"That couldn't be started." }; }
+  }
+  // End an effect early. One tied to a power ends with the power; a timed heal gives what it had left.
+  function endTimer(ch, index){
+    try {
+      const row = isPlainObj(ch) && Number.isInteger(index) ? timers(ch)[index] : null;
+      if (!row || !row.canEnd) return { ok:false, why:"That isn't counting." };
+      const list = timersOf(ch), healed = row.healLeft ? healStep(ch, row.healLeft).healed : 0;
+      ch.trackers.timers = list.filter((_, i)=>i!==index);
+      return { ok:true, name:row.name, healed };
+    } catch (e) { return { ok:false, why:"That isn't counting." }; }
+  }
+  // The rounds a Condition has left, typed by the player: 1 to 99, or null to clear.
+  function setConditionRounds(ch, index, rounds){
+    try {
+      const list = isPlainObj(ch) && isPlainObj(ch.trackers) ? ch.trackers.conditions : null;
+      const e = Array.isArray(list) && Number.isInteger(index) ? list[index] : null, def = e && conditionById(e.id);
+      if (!def) return { ok:false, why:"No such Condition." };
+      const k = conditionKey(e), count = conditionCounts(ch).get(k);
+      if (count && count.failure) return { ok:false, why:"System Failure is counting this one." };
+      const n = rounds==null || rounds==="" ? null : wholeNum(rounds);
+      if (rounds!=null && rounds!=="" && (n==null || !goodRounds(n))) return { ok:false, why:`Type 1 to ${TIMER_ROUNDS_MAX} rounds, or leave it blank.` };
+      const rest = timersOf(ch).filter(t=>!(t.condition!==undefined && timerCondKey(t)===k));
+      if (n!=null && rest.length>=TIMERS_MAX) return { ok:false, why:"Too much is counting at once." };
+      ch.trackers.timers = n==null ? rest : rest.concat([ Object.assign({ condition:def.id, rounds:n }, def.location ? { location:e.location } : {}) ]);
+      return { ok:true, name:def.name, rounds:n };
+    } catch (e) { return { ok:false, why:"No such Condition." }; }
+  }
   const sfRules = () => cyRules().systemFailure || {};
   const sfRow = id => (Array.isArray(sfRules().rows) ? sfRules().rows : []).find(r=>isPlainObj(r) && r.id===id) || null;
   const cyLocName = (id, side) => { const l = cyLocation(id); return l ? (side ? `${l.name} (${side})` : l.name) : ""; };
@@ -6346,7 +6648,7 @@ const Engine = (() => {
     const out = new Map();
     try {
       const rows = (cyberwareLocations(list));
-      for (const tm of chromeExtrasOf(ch).timers){
+      for (const tm of failureRows(ch)){
         const def = sfRow(tm.from), mark = (rid, why) => { const cur = out.get(rid); if (!cur || cur.rounds<tm.rounds) out.set(rid, { why, rounds:tm.rounds }); };
         if (!def) continue;
         if (def.offline==="sensors" && tm.rids) for (const rid of tm.rids) mark(rid, "Standby");
@@ -6395,13 +6697,14 @@ const Engine = (() => {
   // The timers as the popover reads them: the book's words, and where each one bites.
   function chromeTimerLines(ch){
     const rows = cyberware(ch).rows;
-    return chromeExtrasOf(ch).timers.map((tm, index)=>{
+    return timersOf(ch).map((tm, index)=>{
+      if (tm.from===undefined) return null;
       const def = sfRow(tm.from) || {};
       let where = "";
       if (def.offline==="limb") where = tm.location ? cyLocName(tm.location, tm.side) : "no chromed limb";
       else if (def.offline==="sensors") where = tm.rids && tm.rids.length ? andListText(tm.rids.map(r=>(rows.find(x=>x.rid===r)||{}).name).filter(Boolean)) : "nothing to drop";
       return { index, from:tm.from, name:txt(def.name), effect:txt(def.effect), rounds:tm.rounds, where, cond:tm.cond===true, early:def.offline==="limb" && !!tm.location };
-    });
+    }).filter(Boolean);
   }
   const andListText = a => a.length<2 ? a.join("") : a.length===2 ? a.join(" and ") : a.slice(0, -1).join(", ") + ", and " + a[a.length-1];
   const offlineWhy = o => `${o.why}, ${o.rounds} round${o.rounds===1 ? "" : "s"}`;
@@ -6502,7 +6805,7 @@ const Engine = (() => {
   // A live Limb DeSync timer covering an installed row.
   const chromeDeSynced = (ch, list) => {
     const rows = cyberwareLocations(list);
-    return chromeExtrasOf(ch).timers.some(tm=>{
+    return failureRows(ch).some(tm=>{
       const def = sfRow(tm.from);
       return !!def && def.offline==="limb" && !!tm.location && rows.some(r=>r.location===tm.location && (!tm.side || r.side===tm.side));
     });
@@ -6720,44 +7023,36 @@ const Engine = (() => {
       if (def.offline==="sensors"){ tm.rids = chromeSensorParts(ch); off = tm.rids; if (!off.length) said.push("Nothing here to drop."); }
       if (def.damage==="aux" && !(opt && opt.noDamage===true)){ applied.damage = n.aux; ch.trackers.damage = (Number(ch.trackers.damage)||0) + n.aux; }
       else if (def.damage==="aux") applied.damage = n.aux;
-      const st = take(off), ex = chromeExtrasOf(ch);
-      let timers = ex.timers;
-      if (tm.rounds>0){ timers = [...timers, tm].slice(-CHROME_TIMERS_MAX); applied.timers.push(tm); }
-      ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses, ...ex, timers };
+      const st = take(off);
+      ch.trackers.chrome = { on:st.on, billed:st.billed, uses:st.uses, ...chromeExtrasOf(ch) };
+      if (tm.rounds>0){ addFailureTimer(ch, tm); applied.timers.push(tm); }
       chromeTrauma(ch, "failure");   // Decision 356: a Break is trauma, Held is not
       return { ok:true, held:false, row:{ id:def.id, name:txt(def.name), effect:txt(def.effect) }, applied, said };
     } catch (e) { return { ok:false, why:"That couldn't be applied." }; }
   }
-  // A DeSynced Condition a timer added comes off when it ends, and a Disoriented one: the first Condition of its id (for a limb, the one
-  // noted with its location).
+  // A DeSynced Condition a timer added comes off when it ends, and a Disoriented one: by id, and only while `cond` says
+  // this timer added it (removeCondition keeps that true, so an edited note can't strand it and one arm's timer can't
+  // take another limb's). A file from before may still claim one the player cleared by hand, so a Condition another
+  // counting row also claims stays.
   function chromeTimerCond(ch, tm){
     if (tm.cond!==true) return;
     const def = sfRow(tm.from), id = def && def.condition, list = ch.trackers && ch.trackers.conditions;
     if (!id || !Array.isArray(list)) return;
-    const note = tm.location ? cyLocName(tm.location, tm.side) : "";
-    const at = list.findIndex(e=>isPlainObj(e) && e.id===id && (!note || e.note===note));
+    if (failureRows(ch).some(t=>t.cond && (sfRow(t.from) || {}).condition===id)) return;
+    const at = list.findIndex(e=>isPlainObj(e) && e.id===id);
     if (at>=0) removeCondition(ch, at);
-  }
-  // Turn Reset counts each timer down a round; one that reaches 0 ends and takes its Condition off. The names of those that ended.
-  function chromeCountDown(ch){
-    const ex = chromeExtrasOf(ch), keep = [], names = [];
-    for (const tm of ex.timers){
-      if (tm.rounds>1) keep.push({ ...tm, rounds:tm.rounds - 1 });
-      else { names.push(txt((sfRow(tm.from)||{}).name)); chromeTimerCond(ch, tm); }
-    }
-    if (ex.timers.length) chromeSet(ch, { timers:keep });
-    return names;
   }
   // **Cleared early**: a Limb DeSync clears with a TECH Essence Check (TN 8, TH 2). The player says it passed; this takes the timer and its Condition off.
   function clearTimer(ch, index){
     try {
       if (!isPlainObj(ch) || !isPlainObj(ch.trackers)) return { ok:false, why:"That's not running." };
-      const ex = chromeExtrasOf(ch), tm = Number.isInteger(index) ? ex.timers[index] : null;
-      if (!tm) return { ok:false, why:"That's not running." };
+      // `index` is the shared list's, as chromeTimerLines and timers() hand it out.
+      const list = timersOf(ch), tm = Number.isInteger(index) ? list[index] : null;
+      if (!tm || tm.from===undefined) return { ok:false, why:"That's not running." };
       const def = sfRow(tm.from) || {};
       if (def.offline!=="limb") return { ok:false, why:"Only a DeSync clears early." };
+      ch.trackers.timers = list.filter((_, i)=>i!==index);
       chromeTimerCond(ch, tm);
-      chromeSet(ch, { timers:ex.timers.filter((_, i)=>i!==index) });
       return { ok:true, name:txt(def.name) };
     } catch (e) { return { ok:false, why:"That's not running." }; }
   }
@@ -6977,7 +7272,10 @@ const Engine = (() => {
       if (!p || seen.has(e.id)) continue;
       seen.add(e.id);
       const cap = absorbCap(p), used = cap==null ? 0 : Math.min(cap, nonNegInt(e.used));
-      out.push({ id:p.id, name:txt(p.name), rank:p.rank, sfr:runCost(ch, p), each: p.run.each==="start" ? "start" : "round", cap, used, absorbLeft: cap==null ? null : cap - used, def:p });
+      // Decision 367: the rounds left on a power that counts itself down, read straight from the list (timersOf asks this).
+      const tag = timerGrant(p), count = tag && tag.run===true ? rawTimers(ch).find(x=>isPlainObj(x) && x.effect===p.id) : null;
+      out.push({ id:p.id, name:txt(p.name), rank:p.rank, sfr:runCost(ch, p), each: p.run.each==="start" ? "start" : "round", cap, used, absorbLeft: cap==null ? null : cap - used,
+                 rounds: count && goodRounds(count.rounds) ? count.rounds : null, def:p });
     }
     return out;
   }
@@ -6992,6 +7290,9 @@ const Engine = (() => {
     if (isRunning(ch, id)) return { ok:false, why:`${name} is already running.`, short:"Already running" };
     const form = runForm(ch);
     if (!inForm(form, p)) return { ok:false, why:`${name} works only in ${form.option} Form.`, short:`${form.option} Form only` };
+    // Decision 367: a power with a crash (its tag says `after`) waits out the crash.
+    const tag = timerGrant(p), crash = tag && tag.after===true ? timersOf(ch).find(t=>t.effect===id) : null;
+    if (crash) return { ok:false, why:`${name}'s crash has ${crash.rounds} round${crash.rounds===1 ? "" : "s"} left.`, short:"Crash not over" };
     // Ken, 2026-11-05: Start refuses what the pool can't pay, as Turn Reset stops it (Decision 266).
     const cost = runCost(ch, p), sf = sfr(ch), s = ch.trackers && ch.trackers.sfr;
     const left = sf && sf.value!=null ? Math.max(0, sf.value - nonNegInt(isPlainObj(s) ? s.spent : 0)) : Infinity;
@@ -7008,11 +7309,23 @@ const Engine = (() => {
   // The most one power may cost in a round, where the archetype says so (`powerCostCap`, as a panel's `turnCap`).
   const powerCostCap = ch => { const a = archetype(ch), c = a && a.powerCostCap==="rou" ? (sfr(ch)||{}).rou : a && a.powerCostCap;
     return typeof c==="number" && Number.isFinite(c) && c>=0 ? c : null; };
-  function startPower(ch, id){
+  // A power's own count goes with it (and Start always writes a fresh one, so an old count can't come back).
+  function dropRunCount(ch, id){
+    const t = ch.trackers;
+    if (Array.isArray(t.timers) && t.timers.some(e=>isPlainObj(e) && e.effect===id)) t.timers = t.timers.filter(e=>!(isPlainObj(e) && e.effect===id));
+  }
+  // `opts.count` writes the power's countdown, if it has one (Decision 367). Only the switched-on encounter passes it.
+  function startPower(ch, id, opts){
     const c = startCheck(ch, id);
     if (!c.ok) return c;
     const cost = runCost(ch, c.p), t = ch.trackers;
     t.running = runEntries(ch).filter(e=>e.id!==id).map(keepEntry).concat([{ id }]);   // starting it again starts it empty
+    const tag = timerGrant(c.p);
+    if (tag && tag.run===true){
+      dropRunCount(ch, id);
+      const n = opts && opts.count===true ? timerRounds(ch, tag, Number(c.p.rank) || 1) : 0;
+      if (n) t.timers = timersOf(ch).concat([{ effect:id, rounds:n }]);
+    }
     const panel = sfrTrackerPanel(ch), w = panel && cost>0 ? adjustPanelTracker(ch, panel.id, cost) : null;
     const cap = powerCostCap(ch);
     return { ok:true, name:txt(c.p.name), sfr:cost, turn: w ? w.turn : null, cap: w ? w.cap : null,
@@ -7022,6 +7335,8 @@ const Engine = (() => {
   function stopPower(ch, id){
     const had = runEntries(ch).some(e=>e.id===id);
     if (!had) return { ok:false, why:`${nameOfRunnable(ch, id)} isn't running.` };
+    const p = runnableDefs(ch).find(x=>x.id===id), tag = timerGrant(p);
+    if (tag && tag.run===true) dropRunCount(ch, id);
     ch.trackers.running = runEntries(ch).filter(e=>e.id!==id).map(keepEntry);
     return { ok:true, name:nameOfRunnable(ch, id) };
   }
@@ -7162,11 +7477,14 @@ const Engine = (() => {
       const keep = isPlainObj(choices) && isPlainObj(choices.keep) ? choices.keep : {};
       const keepP = Array.isArray(keep.powers) ? keep.powers.filter(x=>typeof x==="string") : [];
       const keepC = Array.isArray(keep.chrome) ? keep.chrome.filter(x=>typeof x==="string") : [];
+      const keepT = Array.isArray(keep.timers) ? keep.timers.filter(x=>typeof x==="string") : [];
       const rounds = ch.trackers.encounter.round;
       const run = runningPowers(ch), names = Object.fromEntries(run.map(r=>[r.id, r.name]));
       const stopIds = run.map(r=>r.id).filter(id=>!keepP.includes(id));
       sfrRoundClear(ch);
       const { charged, stopped } = chargeRunning(ch, stopIds);
+      // Decision 366: what isn't kept ends here, before chrome's round clears, so a part a timer held is judged without it.
+      const counted = endTimers(ch, keepT);
       const parts = chromeParts(ch), st = chromeStored(ch, parts), off = new Set(parts.filter(p=>p.offline).map(p=>p.rid));
       const on = st.on.filter(x=>keepC.includes(x) && !off.has(x));
       ch.trackers.chrome = { on, billed:[], uses:{}, ...chromeExtrasOf(ch) };
@@ -7176,7 +7494,8 @@ const Engine = (() => {
         stopped: stopped.filter(x=>x.why==="stop").map(x=>({ id:x.id, name:nm(x.id) })),
         kept: charged.map(x=>({ id:x.id, name:nm(x.id), sfr:x.sfr })),
         unpaid: stopped.filter(x=>x.why==="unpaid").map(x=>({ id:x.id, name:nm(x.id) })),
-        chromeOff: st.on.filter(x=>!on.includes(x)), chromeKept: on };
+        chromeOff: st.on.filter(x=>!on.includes(x)), chromeKept: on,
+        timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed };
     } catch (e) { return { ok:false, why:"No encounter is running." }; }
   }
   // ── What a power answers a hit with (Decision 267, W132) ──
@@ -8064,6 +8383,7 @@ const Engine = (() => {
     // the same guarantee a load gives them.
     _coerceNumbers(ch);
     _gateEncounter(ch);     // an entry's patch may carry a trackers.encounter the file wrote: the same gate as a load
+    _gateTimers(ch);        // and a trackers.timers
     return { ok:true, undone:entry };
   }
 
@@ -8128,6 +8448,23 @@ const Engine = (() => {
       const from = !Number.isFinite(e.from) || e.from<1 ? last : Math.min(last, Math.floor(e.from));
       const at = !Number.isFinite(e.at) || e.at<1 ? last : Math.min(last, Math.floor(e.at));
       t.encounter = { round, from, at: Math.max(from, at) };
+    }
+  }
+  // Schema 0.49 (Decision 366): the one gate for `trackers.timers`, run by migrate() and by undo. Total on any character.
+  function _gateTimers(c){
+    if (isPlainObj(c) && isPlainObj(c.trackers)) c.trackers.timers = timersOf(c);
+  }
+  // Schema 0.49: a file from before kept System Failure's timers in trackers.chrome. They move to trackers.timers, and each
+  // Activity Log patch that names them is rewritten, so an old Undo still finds them. The test is the OLD key: _fillDefaults
+  // has made the new one already.
+  function _moveChromeTimers(c){
+    const t = c.trackers;
+    if (!isPlainObj(t) || !isPlainObj(t.chrome) || !Array.isArray(t.chrome.timers)) return;
+    t.timers = (Array.isArray(t.timers) ? t.timers : []).concat(t.chrome.timers);
+    delete t.chrome.timers;
+    for (const e of (Array.isArray(c.audit) ? c.audit : [])) for (const op of (isPlainObj(e) && Array.isArray(e.patch) ? e.patch : [])){
+      const p = isPlainObj(op) && Array.isArray(op.path) ? op.path : null;
+      if (p && p[0]==="trackers" && p[1]==="chrome" && p[2]==="timers") op.path = ["trackers", "timers"].concat(p.slice(3));
     }
   }
   function _coerceNumbers(c){
@@ -8350,6 +8687,7 @@ const Engine = (() => {
     // missing or taken is reissued, and a Mod naming no Frame is kept, not in a Frame. Nothing is computed into a row.
     // Schema 0.46 (Decision 357): a catalog row keeps the choices install made (cyCatalogRow). A file from before holds none, so there is nothing to convert.
     c.cyberware = cyNormList(c.cyberware, cyMintRandom);
+    _moveChromeTimers(c);
     // Schema 0.42 (Decision 349): `trackers.chrome` is this gate's. It is exactly { on, billed, uses }: rids that name a part of this
     // character's that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), uses whole numbers from 1 to 99, and
     // every part on in `billed` once the round has one. Any other key is dropped.
@@ -8555,6 +8893,7 @@ const Engine = (() => {
     // the round a whole number from 1 to 999, and `from` and `at` whole numbers from 1 to the log's last seq (one past the log reads
     // nothing, never the whole history). Anything else is null; any other key is dropped.
     _gateEncounter(c);
+    _gateTimers(c);
     _statBonusToFocus(c);
     // meta exists but gamedataVersion is deliberately NOT seeded: inventing it
     // from the loaded data would mask the mismatch versionCheck must report.
@@ -13211,6 +13550,9 @@ const Engine = (() => {
       ch.trackers.damage = nonNegInt(r.damage);
       ch.trackers.massiveLevels = nonNegInt(r.massive);
       ch.trackers.conditions = JSON.parse(JSON.stringify(r.conditions));
+      // Decision 366: the fight counts its own rows' rounds; a player's timed effects stay on their sheet, so only System
+      // Failure's rows come across, as they always did.
+      ch.trackers.timers = (Array.isArray(ch.trackers.timers) ? ch.trackers.timers : []).filter(x=>x && x.from!==undefined);
       const w = armorState(ch).worn;
       if (w && r.armorId!==null && (r.armorId===w.id || (r.armorId===WRITTEN_IN && w.custom))){
         ch.armor[w.index].integrityLoss = nonNegInt(r.armorLoss);
@@ -13673,6 +14015,7 @@ const Engine = (() => {
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
+    timers, timerStarts, startTimer, endTimer, setConditionRounds,
     naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,

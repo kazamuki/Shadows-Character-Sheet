@@ -1041,6 +1041,16 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .cond-where{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px}
 .cond-where select{max-width:220px}
 .cond-note-line{margin-bottom:10px}
+/* EN3: what's counting, under the Conditions, and what can start, in the encounter panel. */
+.cond-info .cond-rounds{display:block; margin-top:6px}
+.cond-info .cond-rounds input{width:84px; text-align:center}
+.timer-rows, .timer-starts{display:flex; flex-direction:column; gap:6px; margin:6px 0 10px}
+.timer-row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.timer-words{display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; min-width:0}
+.timer-words .sub{font-size:.78rem}
+.timer-starts .timer-roll{margin:0}
+.timer-starts .timer-roll input{width:72px; text-align:center}
+.cond-chip small.cond-left{color:var(--gold)}
 
 /* horizontal vitals bar — replaces the right rail on every tab except Main
    (Main carries the larger condition strip instead). Sits below the tab bar. */
@@ -1183,7 +1193,8 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 /* A finger's size for what the panel draws (WCAG 2.5.8), and no text under 11px. */
 .vdrawer.encounter .btn.sm{min-height:26px}
 .vdrawer.encounter small{font-size:max(11px, .8em)}
-@media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .encp-stats summary{line-height:44px} }
+.vdrawer.encounter .cond-chip-body{min-height:24px}
+@media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .vdrawer.encounter .cond-chip-body{min-height:44px} .encp-stats summary{line-height:44px} }
 .encp-count .sub{font-size:.78rem; color:var(--dim)}   /* as a popover's own count line reads (.pop-now .sub) */
 .vdrawer .hitpanel{padding:10px 12px}
 .vdrawer.encounter :is(h3, button){scroll-margin-top:64px}   /* clear of the sticky head when focus scrolls to it */

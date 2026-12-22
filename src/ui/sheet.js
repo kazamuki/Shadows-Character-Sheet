@@ -191,13 +191,42 @@ function conditionAddHtml(st){
 // Condition's note, and for one with a roll penalty the rule for how penalties
 // stack (Decision 283). Main and the Pain & Conditions popover share this, and
 // bindVitalControls binds the note in both.
+// Decision 367: every timer control is drawn only on a player's own sheet with the encounter switched on.
+const timersShown = () => featureOn("encounter") && S.screen==="sheet";
+// The Rounds left box on an opened chip. A count System Failure owns reads as text.
+function conditionRoundsHtml(a){
+  if (!timersShown() || a.missing) return "";
+  if (a.counted==="failure") return `<p class="hitnote" data-condfailure>${esc(`System Failure ends this in ${roundsText(a.rounds)}.`)}</p>`;
+  return `<label class="field cond-rounds"><span>Rounds left</span><input type="number" min="1" max="99" data-condrounds="${a.index}" value="${esc(a.rounds==null ? "" : a.rounds)}" aria-label="${esc(a.label)} rounds left"></label>`;
+}
+// What's counting that isn't a Condition or System Failure's (those are on their chips and in Chrome), nor a power's own (on its row in SFR).
+function timerRowsHtml(ch){
+  if (!timersShown()) return "";
+  const rows = Engine.timers(ch).filter(t=>t.kind==="effect" && !t.run);
+  return rows.length ? `<div class="timer-rows">` + rows.map(t=>`<div class="timer-row" data-timerkey="${esc(t.key)}"><div class="timer-words"><b>${esc(t.name)}</b> <span class="sub">${esc(roundsText(t.rounds))} left</span>${t.text?`<span class="sub">${esc(t.text)}</span>`:""}</div>
+    <button type="button" class="btn sm" data-timerend="${t.index}" aria-label="End ${esc(t.name)}">End</button></div>`).join("") + `</div>` : "";
+}
+// What can start now, in the panel. A die's roll is kept beside the character so a redraw doesn't lose what was typed.
+const timerRolls = new WeakMap();
+function timerStartsHtml(ch){
+  const counting = new Set(Engine.timers(ch).filter(t=>t.kind==="effect" && !t.healLeft).map(t=>t.key));
+  const list = Engine.timerStarts(ch).filter(s=>!counting.has("effect:" + s.id));
+  if (!list.length) return "";
+  const typed = timerRolls.get(ch) || {};
+  return `<div class="timer-starts">` + list.map(s=>{
+    const off = s.can.ok ? "" : ` disabled title="${esc(s.can.why)}"`, why = s.can.ok ? "" : `<span class="sub" data-runwhy>${esc(s.can.why)}</span>`;
+    if (!s.die) return `<div class="run-row"><button type="button" class="btn sm" data-timerstart="${esc(s.id)}" aria-label="Start ${esc(s.name)}"${off}>Start ${esc(s.name)}</button>${why}</div>`;
+    return `<div class="run-row"><span class="sub">${esc(s.name)}</span><label class="field timer-roll"><span>Rolled 1d${s.die}</span><input type="number" min="1" max="${s.die}" data-timerroll="${esc(s.id)}" value="${esc(typed[s.id]==null ? "" : typed[s.id])}" aria-label="${esc(s.name)}: rolled 1d${s.die}"></label>
+      <button type="button" class="btn sm" data-timerstart="${esc(s.id)}" aria-label="Start ${esc(s.name)}"${off}>Start</button>${why}</div>`;
+  }).join("") + `</div>`;
+}
 function conditionInfoHtml(st){
   const a = st.active.find(x=>x.index===S.condInfo);
   if (!a) return "";
   const R = D.conditionRules||{}, penalised = !!a.def && typeof a.def.rollPenalty==="number";
   // A Condition the game data no longer has still shows its note (Trackers' card used to).
   return `<div class="cond-info"><b>${esc(a.label)}.</b> ${a.def ? `${esc(a.def.effect)} <b>Recovery:</b> ${esc(a.def.recovery)}` : esc(copyFill("orphanNote", { kind:"Condition" }))}
-    <input type="text" class="cond-note" data-condnote="${a.index}" value="${esc(a.note)}" placeholder="note — source, poison, who did it" aria-label="${esc(a.label)} note">${
+    <input type="text" class="cond-note" data-condnote="${a.index}" value="${esc(a.note)}" placeholder="note — source, poison, who did it" aria-label="${esc(a.label)} note">${conditionRoundsHtml(a)}${
     penalised ? ruleHtml([(R.rollPenalty||{}).text, (R.penaltyStacking||{}).text].filter(Boolean).join(" ")) : ""}</div>`;
 }
 function conditionCounterHtml(c){
@@ -216,10 +245,10 @@ function conditionsHtml(ch){
   if (!st.active.length) h += `<p class="step-note cond-none">No Conditions.</p>`;
   else {
     h += `<div class="cond-chips">` + st.active.map(a=>`<span class="cond-chip${a.def&&a.def.helpless?" bad":""}${S.condInfo===a.index?" on":""}">
-      <button class="cond-chip-body" data-condinfo="${a.index}" aria-expanded="${S.condInfo===a.index}" title="${esc(a.def?a.def.effect:"")}"><b>${esc(a.label)}</b>${a.def?` <small>${esc(a.def.short)}</small>`:""}</button>
+      <button class="cond-chip-body" data-condinfo="${a.index}" aria-expanded="${S.condInfo===a.index}" title="${esc(a.def?a.def.effect:"")}"><b>${esc(a.label)}</b>${a.def?` <small>${esc(a.def.short)}</small>`:""}${a.rounds && timersShown()?` <small class="cond-left">${esc(roundsText(a.rounds))}</small>`:""}</button>
       <button class="x" data-condrm="${a.index}" aria-label="Clear ${esc(a.label)}" title="Clear">✕</button></span>`).join("") + `</div>` + conditionInfoHtml(st);
   }
-  return h + conditionAddHtml(st);
+  return h + timerRowsHtml(ch) + conditionAddHtml(st);
 }
 // What a Condition does to the numbers on this tab, in one line. Flat penalties
 // are already in the totals; attack/defense and conditional ones are not.
@@ -481,8 +510,10 @@ function encounterPanelHtml(ch){
   if (run.show) h += sec("chrome", "Chrome", `<p class="encp-count"><span class="big ${run.over?"bad":""}">Draw ${run.draw} / ${run.capacity}</span>${run.over?`<span class="sub">${run.over} Exhaustion at Turn Reset</span>`:""}</p>`
     + chromeStateHtml(run) + chromeBarHtml(run) + (t ? tolPanelHtml(ch) : "")
     + `<div class="pop-runs" data-popchrome>${run.parts.map(p=>chromePartHtml(run, p)).join("")}</div>` + chromeTimersHtml(run) + chromeNciHtml(run));
-  h += sec("actions", "Actions", `<button type="button" class="btn sm primary" data-hitopen="1">Take a hit</button>` + panelAttacksHtml(ch));
-  h += sec("conditions", "Conditions", conditionsHtml(ch));
+  const kitId=((D.recoveryRules||{}).nanomed||{}).gear, kit=kitId && Engine.carriedGear(ch, kitId);
+  h += sec("actions", "Actions", `<button type="button" class="btn sm primary" data-hitopen="1">Take a hit</button>`
+    + (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch));
+  h += sec("conditions", "Conditions and timers", conditionsHtml(ch) + timerStartsHtml(ch));
   h += `<div class="encp-end"><button type="button" class="btn sm" data-actopen="encend">End encounter</button></div>`;
   return h + `<details class="encp-stats" data-encstats${S.encStatsOpen?" open":""}><summary>Stats</summary>${statRowsHtml(ch)}</details></div>`;
 }
@@ -1367,12 +1398,14 @@ function aberrationResultsHtml(ch){
 // undefined for a power that doesn't run. Whether it runs is the engine's (runningPowers); this only draws it.
 // Ken, 2026-11-05: a refused Start says why on the page, not only in its title (touch, keyboard).
 const runWhyHtml = r => !r.running && !r.can.ok ? `<span class="sub" data-runwhy>${esc(r.can.short)}</span>` : "";
+// Decision 367: a power that counts itself down says so, switched on.
+const runLeft = r => r.rounds && timersShown() ? ` · ${roundsText(r.rounds)} left` : "";
 function runCardHtml(r){
   if (!r) return "";
   const btn = r.running
     ? `<button type="button" class="btn sm" data-runtoggle="${esc(r.id)}|stop" aria-label="Stop ${esc(r.name)}">Stop</button>`
     : `<button type="button" class="btn sm" data-runtoggle="${esc(r.id)}|start" aria-label="Start ${esc(r.name)}"${r.can.ok ? "" : ` disabled title="${esc(r.can.why)}"`}>Start</button>`;
-  return `<div class="run-row">${r.running ? `<span class="sub" data-runline>${esc(runWords(r, "Running"))}</span>` : ""}${btn}${runWhyHtml(r)}</div>`;
+  return `<div class="run-row">${r.running ? `<span class="sub" data-runline>${esc(runWords(r, "Running") + runLeft(r))}</span>` : ""}${btn}${runWhyHtml(r)}</div>`;
 }
 // Decision 268: a power that heals on a press (Vitality Surge). A picker for how many HL, and a button that says what it spends.
 // The engine refuses (Engine.surgePower); a disabled button only shows its reason on the page, as Start does.
@@ -1641,12 +1674,14 @@ function actInput(ch, st){
     clear: Object.keys(st.clear).filter(i=>st.clear[i]).map(Number), massive: st.massive };
   if (st.kind==="nanomed"){
     const proposed=Engine.nanomedKit(ch, st.dose).proposed;
-    return { kind:"nanomed", dose: st.dose, hp: st.hp==="" ? proposed : st.hp, proposed };
+    // Decision 367: in an encounter the kit heals by the round, so there's no HP to type.
+    return { kind:"nanomed", dose: st.dose, hp: st.hp==="" ? proposed : st.hp, proposed, byRound: encounterHere() };
   }
   if (st.kind==="wear") return { difficulty: st.difficulty, roll: st.roll, selfHealCheck: st.shCheck, selfHealRoll: st.shRoll };
   if (st.kind==="encend"){
     const keys = Object.keys(st.keep||{}).filter(k=>st.keep[k]);
-    return { keep: { powers: keys.filter(k=>k.startsWith("p:")).map(k=>k.slice(2)), chrome: keys.filter(k=>k.startsWith("c:")).map(k=>k.slice(2)) } };
+    return { keep: { powers: keys.filter(k=>k.startsWith("p:")).map(k=>k.slice(2)), chrome: keys.filter(k=>k.startsWith("c:")).map(k=>k.slice(2)),
+      timers: keys.filter(k=>k.startsWith("t:")).map(k=>k.slice(2)) } };
   }
   return {};
 }
@@ -1658,6 +1693,7 @@ function encounterEndLabel(r){
   if (r.kept.length){ const sfr = r.kept.reduce((n, x)=>n + x.sfr, 0); parts.push(`Kept ${names(r.kept)}${sfr ? `, paid ${sfr} SFR` : ""}`); }
   if (r.chromeKept.length) parts.push(`Kept ${r.chromeKept.length} system${r.chromeKept.length===1 ? "" : "s"} on`);
   if (r.unpaid.length) parts.push(`${names(r.unpaid)} stopped: not enough SFR`);
+  if (r.timersEnded.length) parts.push(`${andList([...new Set(r.timersEnded)])} ended${r.healed ? `, +${r.healed} HP` : ""}`);
   return parts.join(". ");
 }
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
@@ -1665,12 +1701,17 @@ function encendPanelHtml(ch, st){
   const e = Engine.encounterState(ch);
   let h = `<div class="hitpanel" data-actpanel="encend"><h3 tabindex="-1">End the encounter after Round ${e.round}?</h3>`;
   if (e.resetDue) h += `<p class="hitnote" data-encresetdue>This round hasn't had its Turn Reset. Ending now clears it unbilled.</p><div class="hitrow"><button class="btn sm" data-encresetfirst="1">Turn Reset first</button></div>`;
-  const row = (key, label, note) => { const kept = !!st.keep[key];
-    return `<div class="hitrow"><span class="hitarmor">${esc(label)}</span><label class="check"><input type="checkbox" data-act="keep:${esc(key)}" aria-label="Switch off ${esc(label)}" ${kept ? "" : "checked"}> Switch off</label></div>${kept && note ? `<p class="hitnote">${esc(note)}</p>` : ""}`; };
-  if (e.running.length || e.chrome.length){
+  const row = (key, label, note, word="Switch off") => { const kept = !!st.keep[key];
+    return `<div class="hitrow"><span class="hitarmor">${esc(label)}</span><label class="check"><input type="checkbox" data-act="keep:${esc(key)}" aria-label="${esc(`${word} ${label}`)}" ${kept ? "" : "checked"}> ${word}</label></div>${note && (word==="End it" ? !kept : kept) ? `<p class="hitnote">${esc(note)}</p>` : ""}`; };
+  // Decision 366: what's counting, one line a key (a second kit shares it). A power's own count goes with the power.
+  const counting = [];
+  Engine.timers(ch).filter(t=>!t.run).forEach(t=>{ const c=counting.find(x=>x.key===t.key);
+    if (c) c.healLeft += t.healLeft; else counting.push({ key:t.key, name:t.name, rounds:t.rounds, healLeft:t.healLeft }); });
+  if (e.running.length || e.chrome.length || counting.length){
     h += `<p class="hitnote">Still running:</p>`;
     e.running.forEach(r=>{ h += row("p:" + r.id, `${r.name}${r.each==="round" ? ` · ${r.sfr} SFR a round` : ""}`, r.each==="round" ? `Pays ${r.sfr} SFR for the next scene.` : ""); });
     e.chrome.forEach(c=>{ h += row("c:" + c.rid, c.name, ""); });
+    counting.forEach(t=>{ h += row("t:" + t.key, `${t.name} · ${roundsText(t.rounds)} left`, t.healLeft ? `Gives its last ${t.healLeft} HP now.` : "", "End it"); });
   } else h += `<p class="hitnote">Nothing is running.</p>`;
   return h + actButtons(true, "End encounter") + `</div>`;
 }
@@ -1713,8 +1754,9 @@ function resetPanelHtml(ch, st){
       }
       lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${tol || "."}`);
     }
-    // Decision 352: a timer that ends this press takes its Condition off.
-    r.chrome.timers.filter(x=>x.ends).forEach(x=>lines.push(`${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`));
+    // Decisions 352 and 366: each timer that ends this press says so, and a System Failure's says what comes off.
+    new Set(r.timers.filter(x=>x.ends).map(x=>x.kind==="failure" ? `${x.name} ends${x.condition ? `: ${x.condition} comes off.` : "."}`
+      : x.run ? `${x.name} stops.` : `${x.name} ends: its rounds are up.`)).forEach(l=>lines.push(l));
     if (lines.length) h+=`<div class="hitresult">${lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
     r.running.forEach(x=>{ h+= x.payable
@@ -1732,8 +1774,11 @@ function resetPanelHtml(ch, st){
       if (c.onAux && st.chromeCheck==="fail") h+=sysFailFieldsHtml(ch, st, false);
     }
   }
-  if (r.recovery.length) h+=`<div class="hitconds"><span>What each Condition needs to end. Your GM calls the checks:</span></div>
-    <div class="hitresult">${r.recovery.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.recovery)}</p>`).join("")}</div>`;
+  // Switched on, a Condition that ends on this press isn't listed as waiting for anything.
+  const ending = featureOn("encounter") ? new Set([...(r.ends||[]).map(x=>x.index), ...(r.timers||[]).filter(x=>x.ends && x.conditionIndex!=null).map(x=>x.conditionIndex)]) : new Set();
+  const waiting = r.recovery.filter(c=>!ending.has(c.index));
+  if (waiting.length) h+=`<div class="hitconds"><span>What each Condition needs to end. Your GM calls the checks:</span></div>
+    <div class="hitresult">${waiting.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.recovery)}</p>`).join("")}</div>`;
   return h + actButtons(r.ok && r.hasEffect, "Apply Reset") + `</div>`;
 }
 // The result lines of any healing, from heal()'s own before/after (Decision 220):
@@ -1798,11 +1843,13 @@ function gearUseHtml(ch, st, id, key){
 function nanomedPanelHtml(ch, st){
   const inp=actInput(ch, st), kit=Engine.nanomedKit(ch, st.dose), hs=Engine.hlState(ch);
   const r=Engine.heal(clone(ch), inp);
-  const doses=["First","Second","Third","Fourth","Fifth"];
-  let h=`<div class="hitpanel" data-actpanel="nanomed"><h3>Nanomed Kit</h3><p class="hitnote">${esc(kit.text)} ${esc(kit.doseText)}</p>
+  const doses=["First","Second","Third","Fourth","Fifth"], byRound=!!inp.byRound;
+  const note = byRound ? `Heals 1 HP ${kit.everyRounds===1 ? "at each Turn Reset" : `every ${kit.everyRounds} Turn Resets`}, ${kit.proposed} in all.`
+    : `1 HP every ${kit.everyRounds===1?"round":kit.everyRounds+" rounds"} for ${kit.rounds} rounds. If it's cut short, lower the number.`;
+  let h=`<div class="hitpanel" data-actpanel="nanomed"><h3 tabindex="-1">Nanomed Kit</h3><p class="hitnote">${esc(kit.text)} ${esc(kit.doseText)}</p>
     <div class="hitrow"><label class="field"><span>Kit today</span><select data-act="dose">${doses.map((l,i)=>actOpt(String(i+1), l, String(st.dose)===String(i+1))).join("")}</select></label>
-      ${actNum({ hp: st.hp==="" ? inp.proposed : st.hp }, "hp", "HP regenerated")}</div>
-    <p class="hitnote">${esc(`1 HP every ${kit.everyRounds===1?"round":kit.everyRounds+" rounds"} for ${kit.rounds} rounds. If it's cut short, lower the number.`)}</p>${gearUseHtml(ch, st, "nanomed-kit", "fromGear")}`;
+      ${byRound ? "" : actNum({ hp: st.hp==="" ? inp.proposed : st.hp }, "hp", "HP regenerated")}</div>
+    <p class="hitnote">${esc(note)}</p>${gearUseHtml(ch, st, ((D.recoveryRules||{}).nanomed||{}).gear, "fromGear")}`;
   if (!r.ok) h+=`<p class="hitwhy">${esc(r.why)}</p>`;
   else {
     const lines=[...healLines(r),
@@ -2137,7 +2184,7 @@ const tolLinkHtml = p => `<div class="trk-actions"><button class="btn sm" data-p
 function sfrRunsHtml(ch){
   const runs=Engine.runningPowers(ch), starts=Engine.runnablePowers(ch).filter(r=>!r.running);
   return runs.length || starts.length ? `<div class="pop-runs" data-poprun>` +
-    runs.map(r=>`<div class="run-row"><span class="sub">${esc(runWords(r, r.name, `${r.name} · running`))}</span><button type="button" class="btn sm" data-runtoggle="${esc(r.id)}|stop" aria-label="Stop ${esc(r.name)}">Stop</button></div>`).join("") +
+    runs.map(r=>`<div class="run-row"><span class="sub">${esc(runWords(r, r.name, `${r.name} · running`) + runLeft(r))}</span><button type="button" class="btn sm" data-runtoggle="${esc(r.id)}|stop" aria-label="Stop ${esc(r.name)}">Stop</button></div>`).join("") +
     starts.map(r=>`<div class="run-row"><button type="button" class="btn sm" data-runtoggle="${esc(r.id)}|start" aria-label="Start ${esc(r.name)}"${r.can.ok ? "" : ` disabled title="${esc(r.can.why)}"`}>Start ${esc(r.name)}</button>${runWhyHtml(r)}</div>`).join("") + `</div>` : "";
 }
 // Chrome's Aux and BOD check lines (Decisions 351, 352), the popover's and the panel's.
@@ -5645,6 +5692,38 @@ function bindVitalControls(root){
     const d=Engine.conditionById(e&&e.id);
     commit("condition", `${d&&d.counter?d.counter.label:"Marks"} → ${n}`, ()=>{ Engine.setConditionMarks(ch, i, n); });
   });
+  // Decision 367: a Condition's rounds, typed on its opened chip. A refused value says why and shows what's stored again.
+  root.querySelectorAll("[data-condrounds]").forEach(inp=>inp.onchange=()=>{
+    const i=Number(inp.dataset.condrounds), e=ch.trackers.conditions[i];
+    if (!e) return;
+    const v=inp.value==="" && !(inp.validity && inp.validity.badInput) ? null : inp.validity && inp.validity.badInput ? "x" : inp.value;
+    const dry=Engine.setConditionRounds(clone(ch), i, v);
+    if (!dry.ok){ const home=homeOf(inp); notice(dry.why); renderMain(); const back=home && home.querySelector(`[data-condrounds="${i}"]`); if (back) takeFocus(back); return; }
+    commit("condition", `${condLabel(e)}: ${dry.rounds==null ? "no count" : `${roundsText(dry.rounds)} left`}`, ()=>{ Engine.setConditionRounds(ch, i, v); });
+  });
+  root.querySelectorAll("[data-timerroll]").forEach(inp=>inp.oninput=()=>{ const m=timerRolls.get(ch) || {}; m[inp.dataset.timerroll]=inp.value; timerRolls.set(ch, m); });
+  root.querySelectorAll("[data-timerstart]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.timerstart, home=homeOf(b), roll=(timerRolls.get(ch)||{})[id];
+    const dry=Engine.startTimer(clone(ch), id, { rounds:roll });
+    if (!dry.ok){ notice(dry.why); const box=home && home.querySelector(attrSel("data-timerroll", id)); if (box) takeFocus(box); return; }
+    const m=timerRolls.get(ch); if (m) delete m[id];
+    commit("tracker", `Started ${dry.name}: ${roundsText(dry.rounds)}${dry.healed ? `, +${dry.healed} HP` : ""}`, ()=>{ Engine.startTimer(ch, id, { rounds:roll }); });
+    // The new row's End, in view.
+    const rows = home ? home.querySelectorAll(`${attrSel("data-timerkey", `effect:${id}`)} [data-timerend]`) : [], end = rows[rows.length-1];
+    if (end && takeFocus(end)) showInPanel(end);
+  });
+  root.querySelectorAll("[data-timerend]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.timerend), home=homeOf(b), t=Engine.timers(ch)[i], at=[...home.querySelectorAll("[data-timerend]")].indexOf(b);
+    const dry=Engine.endTimer(clone(ch), i);
+    if (!dry.ok){ notice(dry.why); return; }
+    const id=t.key.slice("effect:".length);
+    commit("tracker", `Ended ${dry.name}${dry.healed ? `, +${dry.healed} HP` : ""}`, ()=>{ Engine.endTimer(ch, i); });
+    // Its Start, else the next End, else the section's heading (on Main, Add a Condition).
+    const ends = home.querySelectorAll("[data-timerend]");
+    const next = home.querySelector(`${attrSel("data-timerstart", id)}:not(:disabled)`) || ends[at] || ends[at-1]
+      || home.querySelector('[data-encsec="conditions"] h3') || home.querySelector("[data-condpalette] > summary");
+    if (next && takeFocus(next, next.tagName==="H3")) showInPanel(next);
+  });
   root.querySelectorAll("[data-condnote]").forEach(inp=>inp.onchange=()=>{
     const i=Number(inp.dataset.condnote), e=ch.trackers.conditions[i];
     if (!e) return;
@@ -5743,10 +5822,11 @@ function bindVitalControls(root){
   root.querySelectorAll("[data-runtoggle]").forEach(b=>b.onclick=()=>{
     const at=b.dataset.runtoggle.lastIndexOf("|"), id=b.dataset.runtoggle.slice(0, at), start=b.dataset.runtoggle.slice(at+1)==="start";
     const home = homeOf(b);
-    const dry = start ? Engine.startPower(clone(ch), id) : Engine.stopPower(clone(ch), id);
+    const count = { count:featureOn("encounter") };
+    const dry = start ? Engine.startPower(clone(ch), id, count) : Engine.stopPower(clone(ch), id);
     if (!dry.ok){ notice(dry.why); return; }
     const label = start ? `Started ${dry.name}: ${dry.sfr} SFR` + (dry.overCap ? `, more than your RoU of ${dry.overCap.rou}.` : "") : `Stopped ${dry.name}`;
-    commit("tracker", label, ()=>{ if (start) Engine.startPower(ch, id); else Engine.stopPower(ch, id); });
+    commit("tracker", label, ()=>{ if (start) Engine.startPower(ch, id, count); else Engine.stopPower(ch, id); });
     const next = home && home.querySelector(attrSel("data-runtoggle", `${id}|${start ? "stop" : "start"}`));
     if (next) takeFocus(next);
   });
@@ -5996,7 +6076,8 @@ function bindActControls(root){
         if (st.chromeCheck==="fail" && !ck.onAux) ckBits.push("on Aux");
         if (sfDue){ const row = input.sysFail.held ? null : D.cyberwareRules.systemFailure.rows.find(x=>x.id===input.sysFail.row); ckBits.push(`System Failure: ${row ? row.name : "held"}`); }
       }
-      r.chrome.timers.filter(x=>x.ends).forEach(x=>ckBits.push(`${x.name} ended`));
+      const ended = r.timers.filter(x=>x.ends);
+      new Set(ended.map(x=>`${x.name} ${x.run ? "stopped" : "ended"}`)).forEach(x=>ckBits.push(x));
       const marks = r.marks + (r.prompts.dyingCheck && st.dyingCheck==="fail" ? 1 : 0);
       const roundBit = r.round && featureOn("encounter") ? `Round ${r.round.closes} ended` : "";
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
@@ -6004,25 +6085,29 @@ function bindActControls(root){
       S.act=null;
       commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); });
       if (inPanel) panelFocus('[data-actopen="reset"]');
-      if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}`);
+      // One message: the round, and what ended with it.
+      if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList([...new Set(ended.map(x=>x.name))])} ended.` : ""}`);
     } else if (st.kind==="rest" || st.kind==="focused" || st.kind==="nanomed"){
       const r=Engine.heal(clone(ch), input);
       if (!r.ok){ notice(r.why); return; }
       const bits=[r.healed?`+${r.healed} HP`:"", r.restored?`${plural(r.restored,"Massive level")} restored`:"",
-        ...r.cleared.map(e=>{ const d=Engine.conditionById(e.id), l=Engine.locationById(e.location); return `cleared ${d?d.name:e.id}${l?` (${l.name})`:""}`; })].filter(Boolean);
+        ...r.cleared.map(e=>{ const d=Engine.conditionById(e.id), l=Engine.locationById(e.location); return `cleared ${d?d.name:e.id}${l?` (${l.name})`:""}`; }),
+        r.byRound && r.byRound.total ? `heals ${r.byRound.total} HP over ${roundsText(r.byRound.rounds)}` : ""].filter(Boolean);
       // A dose doubles one day of a longer rest (0460), so its factor says so: "Speed Heal doubled one day".
       const dosed = (input.factors||[]).filter(f=>f.days && input.days>1), everyDay = (input.factors||[]).filter(f=>!dosed.includes(f));
       const restBits = [everyDay.map(f=>`×${f.x} ${f.name}`).join(", "), ...dosed.map(f=>`${f.name} doubled one day`)].filter(Boolean);
       const label = st.kind==="rest" ? `Rested ${plural(input.days,"day")}${restBits.length?" ("+restBits.join("; ")+")":""}`
                   : st.kind==="nanomed" ? "Nanomed Kit" : "Focused Healing";
       // W17: the kit or the dose comes out of your gear in the same action.
-      const gearId = st.kind==="nanomed" ? "nanomed-kit" : st.kind==="rest" && st.speed ? "speed-heal" : null;
+      const gearId = st.kind==="nanomed" ? ((D.recoveryRules||{}).nanomed||{}).gear : st.kind==="rest" && st.speed ? "speed-heal" : null;
       const carried = gearId && st.fromGear!==false && Engine.carriedGear(ch, gearId);
       S.act=null;
       commit("damage", `${label}: ${bits.join(", ")}${carried?", one from your gear":""}`, ()=>{
         Engine.heal(ch, input);
         if (carried) Engine.useGear(ch, carried.index, 1);
       });
+      // In the panel the kit's button is what opened it; with the last kit used, the section's heading.
+      if (inPanel && st.kind==="nanomed") panelFocus('[data-actopen="nanomed"]') || panelFocus('[data-encsec="actions"] h3');
     } else if (st.kind==="sanbreak"){
       const sev=((D.sanityRules||{}).severities||[]).find(x=>x.id===st.sev), bi=sanBreakInput(st);
       const r=Engine.sanBreak(clone(ch), bi);
@@ -6292,7 +6377,7 @@ function bindSheet(){
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
     // Decisions 349, 352: it also switches chrome off and counts Integration down, and the log says which.
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
-    const timers = andList(dry.timersEnded || []), dt = dry.downtime || {},
+    const timers = andList([...new Set(dry.timersEnded || [])]), dt = dry.downtime || {},
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
     const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
     const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended`, downSaid].filter(Boolean);

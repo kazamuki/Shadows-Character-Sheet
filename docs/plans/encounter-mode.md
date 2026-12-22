@@ -113,9 +113,9 @@ entry starts "Ended the encounter · 3 rounds." and carries the session; EN5's w
 - `trackers.encounter`: `null`, or `{ round, from }` while one is open: the round (1 to a cap) and the Activity Log
   `seq` at Start, which the wrap-up reads from. No `kind` until social and environmental encounters exist (W206).
   GM mode's table encounter has `status` and `round` (Decision 261); the names stay compatible for W204.
-- `trackers.timers`: one list of `{ source, rounds }`, where `source` names a System Failure row, a Condition entry
-  or an effect by id. It replaces `trackers.chrome.timers` (352), which `migrate()` moves across (ENQ27). Turn
-  Reset counts it down whether or not an encounter is open.
+- `trackers.timers`: one list of counts of rounds left, each with exactly one of `from` (a System Failure row), `condition`
+  or `effect` by id, and `rounds` (`SCHEMA.md` §3, Decision 366). It replaces `trackers.chrome.timers` (352), which
+  `migrate()` moves across (ENQ27). Turn Reset counts it down whether or not an encounter is open.
 - `trackers.uses`: `{ effectId: count }`. Its reset (`encounter`, `scene`, `session`, `ever`) and maximum (a number,
   the rank, or a stat's bonus) come from the effect's data tag, never the file (ENQ28, ENQ30).
 
@@ -144,7 +144,7 @@ their own section with focus there (Ken, ENQ9).
 | **EN0** | **The inventory** ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md), drafted 2026-12-20). Every once-per-encounter, per-scene, per-session, end-of-encounter, end-of-scene and N-rounds effect in the data and the CRB mirror, with its text, where it lives, and whether it's tracked or stays text. Closes W128's design question. | Docs | ✅ approved with the plan (Ken, 2026-12-20) |
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. **Built 2026-12-20** (app 0.106.0 unchanged, character schema 0.47, Decisions 359 and 360, PR (this one)). | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Built 2026-12-21** (switched off, no app, data or schema bump, Decisions 361 and 362, PR #500). Its order: [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
-| **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. Its order: [`encounter-mode/EN3-timers.md`](encounter-mode/EN3-timers.md), **approved 2026-12-22** (ENQ42–ENQ48 all Default); re-pre-flighted after CH7. | Rule or shape | EN2 |
+| **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. Its order: [`encounter-mode/EN3-timers.md`](encounter-mode/EN3-timers.md), **approved 2026-12-22** (ENQ42–ENQ48 all Default); re-pre-flighted after CH7. **Built 2026-12-21** (switched off, character schema 0.49, Decisions 366 and 367). | Rule or shape | EN2 |
 | **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. | Rule or shape | EN2 (beside EN3) |
 | **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
 
@@ -162,6 +162,7 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 - **Hiding Main's duplicate controls while an encounter runs** (W205), if playtests find it cluttered.
 - **Social and environmental encounters** (W206), on the same state.
 - **Charging as a pending effect** (W207), once the Jan 7 talk settles what charging does.
+- **Battleborn Instinct's and the NanoFactory's rounds** (W209), left as text by EN3 (ENQ48).
 - **A scene without an encounter** (W208): per-scene effects outside an encounter stay text until the sheet knows a
   scene on its own.
 
@@ -232,4 +233,11 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ39 | Order of Engagement's roll? | **Default.** `initiative: true` on Combat Sense; the head shows it in Round 1 only. |
 | ENQ40 | A tab press while the bottom sheet is open? | **Default.** Closes it; **Round n** reopens it. |
 | ENQ41 | An archetype form's switch in the panel? | **Default.** Not in EN2: it stays on Main. |
+| ENQ42 | Where does a player type how long a Condition lasts? | **Default** (Ken, 2026-12-22, with EN3's order). On its opened chip, a "Rounds left" box beside the note. Adding stays one tap; blank means until something ends it. |
+| ENQ43 | What does End encounter do with timers still counting? Today it leaves System Failure's running | **Default** (Ken, 2026-12-22, with EN3's order). Lists them under Still running, each with End it ticked, as powers and chrome are. Untick one to carry it into a fight that follows. |
+| ENQ44 | Does a Nanomed Kit heal round by round? Today it gives all its HP on the press | **Default** (Ken, 2026-12-22, with EN3's order). Yes, in an encounter: 1 HP at each Turn Reset for BOD rounds, as the book says. Outside one, all at once, as now. The Nano Surgical Factory works the same: 1 Health Level at once, then 5 HP a round for 3 rounds. |
+| ENQ45 | A fight ends with healing still to come. Is it lost? | **Default** (Ken, 2026-12-22, with EN3's order). No. Ending the timer gives the rest at once: the nanites keep working after the shooting stops. |
+| ENQ46 | Anodyne "Hush": EN0 listed it as a timer, but the book has the GM roll its length and not tell the player | **Default** (Ken, 2026-12-22, with EN3's order). No timer. It stays as text, and the sheet's Pain doesn't move. |
+| ENQ47 | Blood of Valhalla can't restart until its crash (1d4 rounds) is over. Refuse Start, or warn? | **Default** (Ken, 2026-12-22, with EN3's order). Refuse, and say how many rounds are left, as Start already refuses what the pool can't pay. The −4 stays text. If the player never starts the crash, nothing is refused. |
+| ENQ48 | EN0 missed the NanoFactory (up to 20 rounds of healing while on, then a recovery time) and Battleborn Instinct (WILL rounds) | **Default** (Ken, 2026-12-22, with EN3's order). Leave both as text, and make them a wish. Battleborn Instinct needs a Start that spends its SFR, which players would see with the switch off. The NanoFactory's 20 rounds are a budget that refills by the hour, not a countdown. |
 | ENQ30 | Uses that never reset (Divine Intervention, Nine Lives, from W128's list)? | In EN4, as a fourth reset, `ever`: the same tag and count, cleared by nothing. |

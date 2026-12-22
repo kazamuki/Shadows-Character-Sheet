@@ -1959,7 +1959,8 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "Whatever’s out there, it blinks first.\n\nThrough sheer faith, you activate an aura that repels supernatural attacks, magic, and psychic assaults for 12 Rounds. This aura applies the following effects:\n\n- Within 10 feet of you, supernatural beings suffer a −3 Pain Penalty on all skill checks even if they're immune to pain effects.\n\n- Reduce Target number of Essence Checks to defend against supernatural abilities and powers by 2.\n\n- Magic and psychic abilities used against you have an 85% chance of failure.\n\nTrue Faith can only be activated once per encounter.",
       "grants": [
-        { "type": "rule", "ruleText": "Once per encounter, a 12-round aura: supernatural beings within 10 feet take a −3 Pain Penalty; your Essence Checks against supernatural powers are TN −2; magic and psychic powers against you fail 85% of the time." }
+        { "type": "rule", "ruleText": "Once per encounter, a 12-round aura: supernatural beings within 10 feet take a −3 Pain Penalty; your Essence Checks against supernatural powers are TN −2; magic and psychic powers against you fail 85% of the time." },
+        { "type": "timer", "rounds": 12, "text": "Supernatural beings near you suffer; their powers on you mostly fail." }
       ]
     },
     {
@@ -2255,7 +2256,8 @@ window.SHADOWS_DATA = {
       "description": "Hallucinations are sporadic and unpredictable. Your Sanity is reduced by 25%. Failed Sanity Checks adds a hallucination as a condition you suffer. While hallucinating:\n\n- Awareness and combat sense checks fail automatically\n\n- Telling friend from foe requires an EMP Essence Check Target 10, Threshold 1. Fail, and everyone looks the same.\n\nHallucinations last 1d4 rounds. What you see might even be pleasant. That was never the dangerous part.",
       "grants": [
         { "type": "derivedMod", "stat": "SAN", "amount": -25 },
-        { "type": "rule", "ruleText": "A failed Sanity Check brings a hallucination for 1d4 rounds: Awareness and Combat Sense checks fail, and telling friend from foe takes an EMP Essence Check (Target 10, Threshold 1)." }
+        { "type": "rule", "ruleText": "A failed Sanity Check brings a hallucination for 1d4 rounds: Awareness and Combat Sense checks fail, and telling friend from foe takes an EMP Essence Check (Target 10, Threshold 1)." },
+        { "type": "timer", "rounds": { "die": "1d4" }, "text": "Awareness and Combat Sense fail." }
       ]
     },
     {
@@ -3321,7 +3323,8 @@ window.SHADOWS_DATA = {
         /* Iron Hide and Icebound Resilience: Natural Armor while running, asked
            for on a hit (Decision 104's `while`, read off a held power's rank). */
         { "id": "icebound-resilience", "origin": "upyr", "name": "Icebound Resilience", "cost": "Rank + 2", "run": { "sfr": { "perRank": 1, "plus": 2 }, "each": "start" }, "effect": "For 3 rounds: +2 BOD, +2 REF, +1 Natural Armor, and resistance to extreme cold, knockdown, and slowing.", "perRank": "+1 round (max 4)", "maxRank": 4,
-          "grants": [{ "type": "naturalArmor", "plus": 1, "while": "while Icebound Resilience is running", "noStack": "built-to-last" }] },
+          "grants": [{ "type": "naturalArmor", "plus": 1, "while": "while Icebound Resilience is running", "noStack": "built-to-last" },
+            { "type": "timer", "rounds": { "plus": 3, "perRank": 1 }, "run": true, "text": "Resists cold, knockdown and slowing." }] },
         { "id": "iron-hide", "origin": "upyr", "name": "Iron Hide", "cost": "Rank per round, sustained", "run": { "sfr": { "perRank": 1 }, "each": "round" }, "effect": "Gain Natural Armor equal to rank + 1.", "perRank": "+1 Natural Armor (max 3)", "maxRank": 3,
           "grants": [{ "type": "naturalArmor", "perRank": 1, "plus": 1, "while": "while Iron Hide is running", "noStack": "built-to-last" }] },
         { "id": "rend-and-tear", "origin": "upyr", "name": "Rend and Tear", "cost": "Rank", "effect": "Claws and fangs gain AP 2 and inflict Bleeding for 2 rounds. A kill refunds the SFR spent on this activation.", "perRank": "+1 round of Bleeding (max 5)", "maxRank": 5,
@@ -3338,7 +3341,8 @@ window.SHADOWS_DATA = {
         { "id": "deathless-resilience", "origin": "draugur", "name": "Deathless Resilience", "cost": "3 SFR, once per encounter", "effect": "Always: you don't bleed, need no air, and are immune to fear. As a reaction, when reduced to 0 Health by anything but Withering, rise with 1 HL.", "perRank": "None", "ranked": false },
         { "id": "blood-of-valhalla", "origin": "draugur", "name": "Blood of Valhalla", "cost": "Rank + 2 per round, sustained", "run": { "sfr": { "perRank": 1, "plus": 2 }, "each": "round" }, "effect": "+2 melee damage and regenerate HL equal to rank each round (never Withering). Vitality Surge can't be used while active. When it ends, −4 to all combat actions for 1d4 rounds, and it can't restart until then.", "perRank": "+1 HL and −1 to the crash penalty (max 4)", "maxRank": 4,
           /* Decision 268: `roundHeal` heals perRank × rank HL at Turn Reset while it runs, never Withering (Engine.roundHeals); `blocks` names the powers that can't be used while it runs (Engine.surgePower). */
-          "grants": [{ "type": "roundHeal", "perRank": 1 }, { "type": "attackMod", "class": "melee", "damage": { "plus": 2 }, "whenText": "while Blood of Valhalla runs" }], "blocks": ["vitality-surge"] },
+          "grants": [{ "type": "roundHeal", "perRank": 1 }, { "type": "attackMod", "class": "melee", "damage": { "plus": 2 }, "whenText": "while Blood of Valhalla runs" },
+            { "type": "timer", "rounds": { "die": "1d4" }, "after": true, "text": "−4 to combat actions, less 1 a rank past the first." }], "blocks": ["vitality-surge"] },
         { "id": "odins-aegis", "origin": "draugur", "name": "Odin's Aegis", "cost": "Rank, as a reaction", "react": { "sfr": { "perRank": 1 } }, "effect": "Reduce the damage of one Elemental, Spirit, or Aether attack by your BOD bonus + 2 × rank. No effect on physical attacks.", "perRank": "+2 reduction (max 5)", "maxRank": 5,
           "grants": [{ "type": "hitTaken", "minus": { "stat": "BOD", "perRank": 2 }, "magical": true }] },
         { "id": "spectral-veil", "origin": "draugur", "name": "Spectral Veil", "cost": "Rank + 2 per round, sustained", "run": { "sfr": { "perRank": 1, "plus": 2 }, "each": "round" }, "effect": "Semi-ethereal: immune to Physical damage, able to pass through walls, +2 Stealth. You can attack only with your Ancient Weapon, and can't handle any other object. Sunlight still burns you, and Elemental, Spirit, and Aether damage still affect you.", "perRank": "+1 Stealth (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["stealth"], "whenText": "while Spectral Veil runs"}, { "type": "hitTaken", "immune": true }] },
@@ -3687,7 +3691,7 @@ window.SHADOWS_DATA = {
           { "id": "trueborn-pheromones", "name": "Trueborn Pheromones", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "While Pheromone Aura is active, allies gain +1 Hit on WILL Essence checks." },
           { "id": "trueborn-howl", "name": "Trueborn Howl", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Ferocious Howl also grants allies +1 MOB and +1 COOL." },
           { "id": "swift-change", "name": "Swift Change", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Shifting takes a Fast Action instead of a full round." },
-          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room." },
+          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room.", "grants": [{ "type": "timer", "rounds": { "derived": "WILL" }, "text": "One piece of the wolf." }] },
           { "id": "wildblood-mark", "name": "Wildblood Mark", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Allies gain +1 to melee and Martial Arts attacks against your marked prey." },
           { "id": "wildblood-tracking", "name": "Wildblood Tracking", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Scent Tracking also locates wounded or bleeding targets." },
           { "id": "wildblood-pheromones", "name": "Wildblood Pheromones", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "While Pheromone Aura is active, allies gain +1 to melee and Martial Arts attacks." },
@@ -5171,7 +5175,7 @@ window.SHADOWS_DATA = {
     { "id": "mag-holster", "name": "Mag Holster", "category": "mod", "location": "torso", "energy": 0, "san": 2, "cost": 500, "effect": "Magnetic weapon holster." },
     { "id": "snap-holster", "name": "Snap Holster", "category": "mod", "location": "torso", "energy": 0, "san": 1, "cost": 95, "effect": "Draw weapon as a Free Action." },
     { "id": "nanofactory", "name": "NanoFactory", "category": "implant", "location": "torso", "energy": 3, "san": 1, "cost": 11600, "effect": "Regen +5 HP a round while on, for up to 20 rounds. Each round used takes 10 minutes to recover." },
-    { "id": "nano-surgical-factory", "name": "Nano Surgical Factory", "category": "implant", "location": "torso", "energy": 0, "san": 1, "cost": 2750, "effect": "Heal 1 Health Level, then Regen 5 HP a round for 3 rounds. 4 doses." },
+    { "id": "nano-surgical-factory", "name": "Nano Surgical Factory", "category": "implant", "location": "torso", "energy": 0, "san": 1, "cost": 2750, "effect": "Heal 1 Health Level, then Regen 5 HP a round for 3 rounds. 4 doses.", "timer": { "rounds": 3, "heal": 5, "first": { "hl": 1 }, "text": "5 HP a round." } },
     { "id": "pain-inhibitor", "name": "Pain Inhibitor", "category": "implant", "location": "torso", "energy": 2, "san": 2, "cost": 4500, "grants": [{"type": "painIgnore", "perRank": 2}], "effect": "Ignore 2 Pain Levels while active." },
     { "id": "power-gills", "name": "Power Gills", "category": "upgrade", "location": "torso", "energy": 0, "san": 3, "cost": 6000, "effect": "Breathe underwater." },
     { "id": "proxy-jammer", "name": "Proxy Jammer", "category": "mod", "location": "torso", "energy": 2, "san": 1, "cost": 2800, "effect": "Jam signals at 20 m.", "flagged": true, "flagNote": "F61: the book's two worksheet tabs disagree on this part, so the sheet shows one. Gear v2 (Dec 19).", "playerNote": "Two of the book's tables disagree about this part. The number here is one of them. Your GM may change it." },
@@ -5310,6 +5314,8 @@ window.SHADOWS_DATA = {
       "clears": ["agonized", "bleeding", "paralyzed", "poisoned"],
       "endsDying": true,
       "roundsStat": "BOD",
+      "gear": "nanomed-kit",
+      "healPerRound": 1,
       "text": "Nanites in the bloodstream. It clears Agonized, Bleeding, Paralyzed and Poisoned, stabilizes the Dying, and regenerates 1 HP a round for BOD rounds.",
       "doseText": "Another kit inside a day still clears and stabilizes, but regenerates slower: 1 HP every two rounds for the second, every three for the third."
     }

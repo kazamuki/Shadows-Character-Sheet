@@ -14,3 +14,9 @@ Until then nothing here goes in `CHANGELOG.md`, and EN1 bumped no app version.
 
 - The encounter has its own panel: the round, Turn Reset, your resources and your attacks in one place.
 - Main's Chrome, TOL and SFR open it while a fight is on.
+
+## EN3: timers
+
+- Give a Condition its rounds and the sheet counts them down. It comes off when they're up.
+- Auras, crashes and hallucinations keep their own count, and Icebound Resilience stops on time.
+- In a fight, a Nanomed Kit heals a round at a time.
