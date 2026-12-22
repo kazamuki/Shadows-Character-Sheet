@@ -282,4 +282,17 @@ test("CH7 17: a System Failure that takes a limb offline at this Reset is in the
   app.click("[data-actapply]");
   assert.equal(Engine.tolLeft(activeChar(app)).left, -4);
   assert.deepEqual(app.errors, []);
+  // A DeSync ends in the same press as a System Failure that moves no stat: the TOL isn't put down to the failure.
+  const both = deSynced({ exhaustion: 6, rounds: 1 });
+  both.trackers.chrome.aux = true; both.trackers.chrome.auxTH = 2;
+  const app2 = openSheet(both, "main");
+  openReset(app2);
+  setField(app2, '[data-act="chromeCheck"]', "fail");
+  radio(app2, 'input[data-act="sfOut"][value="broke"]');
+  radio(app2, 'input[data-act="sfRow"][value="power-short"]');
+  const said = app2.$$('[data-actpanel="reset"] .hitresult p').map(flat).find(s => /^Chrome drew/.test(s));
+  assert.match(said, /TOL 1 → −1, then 2\.$/);
+  app2.click("[data-actapply]");
+  assert.equal(Engine.tolLeft(activeChar(app2)).left, 2);
+  assert.deepEqual(app2.errors, []);
 });

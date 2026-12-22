@@ -1702,7 +1702,8 @@ function resetPanelHtml(ch, st){
         // Decision 363: the bill lands before the timers count down, so a DeSync ending here gives TOL back after it.
         const was=t ? t.left : 0, billed=was-over;
         const end=Engine.resetTol(ch, actInput(ch, st), { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop });
-        const why=!end ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
+        // With both in one press neither is named: the panel's own lines say what ended and what failed.
+        const why=!end || (end.sysFail && end.ended.length) ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
         tol=`: ${over} Exhaustion. TOL ${tolText(was)} → ${tolText(billed)}${end && end.left!==billed ? `, then ${tolText(end.left)}${why}` : ""}.`;
       }
       lines.push(`Chrome drew ${r.chrome.draw} of ${r.chrome.capacity}${tol || "."}`);
