@@ -1,6 +1,6 @@
 # Plan — Cybernetics: chrome on the sheet, as 0470 plays it
 
-**Status:** **approved 2026-12-18** by Ken, proposed that day by Claude (Opus) from a planning talk with him. Every question in §6
+**Status:** **closed 2026-12-21**: CH1–CH7 are built (*The close*, below). **Approved 2026-12-18** by Ken, proposed that day by Claude (Opus) from a planning talk with him. Every question in §6
 is answered: Ken's two rounds, and Deighton's answers that Ken relayed from their talk on 2026-12-17. CH1's work order
 ([`cybernetics/CH1-tol-one-way.md`](cybernetics/CH1-tol-one-way.md)) is approved and built (app 0.100.0, Decision 346). CH2a's ([`cybernetics/CH2a-chrome-on-the-body.md`](cybernetics/CH2a-chrome-on-the-body.md)) is approved (Ken, 2026-12-18) and built (app 0.101.0, Decisions 347 and 348). CH2b's ([`cybernetics/CH2b-chrome-costs-sanity.md`](cybernetics/CH2b-chrome-costs-sanity.md)) is approved (Ken, 2026-12-19, all defaults) and built (app 0.104.0, Decisions 354 and 355).
 **Tier of this document:** *Docs*. Each session names its own tier. Every session, CH6's catalog included (its order explains), is *Rule or
@@ -199,7 +199,7 @@ get an `/impeccable` colorize pass in CH3 (Ken, CHQ16).
 | **CH4** | **When chrome fails** (order: [`cybernetics/CH4-when-chrome-fails.md`](cybernetics/CH4-when-chrome-fails.md), drafted and approved 2026-12-18; Chrome replaces TOL on Main, CHQ74). The BOD check past zero, Aux taking over and the cumulative TH, the System Failure check and table, Standby and DeSynced counted down by Turn Reset, EMS and **Hit by an EM pulse**, a single-use part fried with no NCI, the NCI at half strength while it integrates, and the Firewall's opposed check named. Help rows for Aux and System Failure | Rule or shape | **Built** (app 0.103.0, Decisions 351, 352 and 353, PR #489) |
 | **CH5** | **Maintenance and Rejection** (order: [`cybernetics/CH5-maintenance-and-rejection.md`](cybernetics/CH5-maintenance-and-rejection.md), approved 2026-12-19, all defaults; CHQ89–CHQ98), as playtest rules with their note. Rejection's check offered at a logged session when it's due. Cyber Psion skips both | Rule or shape | **Built** (app 0.105.0, Decision 356, PR #493) |
 | **CH6** | ✅ built (0.106.0, Decisions 357 and 358). **Ken's catalog, as data** (order: [`cybernetics/CH6-the-body-shop.md`](cybernetics/CH6-the-body-shop.md), drafted 2026-12-19 from Ken's *Gear v2* (93 parts), approved 2026-12-19, all defaults; CHQ99–CHQ115; Rule or shape, since the catalog row keeps its install choices and a part carries more grant types; makers, tuning and Frame variants default to a CH6b). Parts with ids, grants, attacks and slot rules (a Feature that fits only a Cyber Oculus). Hand and arm weapons join Main's natural attacks through a data `kind` (loadout-and-gear-v2's L10, Decision 290). Game-data bump | Rule or shape | CH2a's shape; Ken's catalog |
-| **CH7** | **Chrome raises TOL, and Frames have no slots** (order: [`cybernetics/CH7-tol-from-chrome-no-slots.md`](cybernetics/CH7-tol-from-chrome-no-slots.md), **approved 2026-12-21**; CHQ116–CHQ118 answered). Deighton and Ken, 2026-12-21: a stat raised by chrome grants its synergy bonus, so TOL rises, with no cap; Mod Slots go, and Sanity and price are the limit; one of each part to a place. The plan's last session, and its close | Rule or shape | Nothing: EN2 is merged (#500). Re-run the pre-flight greps first |
+| **CH7** | **Chrome raises TOL, and Frames have no slots** (order: [`cybernetics/CH7-tol-from-chrome-no-slots.md`](cybernetics/CH7-tol-from-chrome-no-slots.md), **approved 2026-12-21**; CHQ116–CHQ118 answered). Deighton and Ken, 2026-12-21: a stat raised by chrome grants its synergy bonus, so TOL rises, with no cap; Mod Slots go, and Sanity and price are the limit; one of each part to a place. The plan's last session, and its close | Rule or shape | **Built** (app 0.107.0, Decisions 363, 364 and 365, PR #503) |
 
 **Order.** CH1 first: it's small, it fixes a confusing control today, and every later session draws the TOL it
 settles. CH2a sets the shape. CH2b and CH3 can run beside each other once it lands (Loadout's SAN and Main's panel
@@ -211,7 +211,7 @@ sentence on the sheet changes), and their text is quoted from the CRB word for w
 adds Overdraw, Integration and Energy Capacity; CH4 adds Aux and System Failure; a later session adds whatever words it
 brings.
 
-**Ruled on 2026-12-21** (Ken, relaying Deighton), over what §2, §3 and §6 say, which stand as written until CH7 builds:
+**Ruled on 2026-12-21** (Ken, relaying Deighton), over what §2, §3 and §6 say, which stand as written; CH7 built these:
 - A stat raised by chrome grants its synergy bonus, so it raises TOL. No cap on gear that raises a stat. (CHQ100, and its +4 cap is dropped.)
 - No Mod Slots: a Frame takes as many Mods and Features as fit it. Sanity and price are the soft limit. (Over CHQ2's last sentence.)
 - Chrome raises WILL the same way, and a powered part may raise its own capacity (Ken, CHQ116, CHQ117).
@@ -226,6 +226,20 @@ brings.
 - **Chems and consumables.** 0470 sells them at the same counter, but they aren't cyberware: gear, as the catalog
   already holds the Cybernetics Maintenance Kit.
 - **NPC chrome in GM mode**: a later wish, once a stat block has somewhere to put it.
+
+## The close
+
+**Closed 2026-12-21**, three days after it was approved. CH1–CH7 are app 0.100.0 to 0.107.0 and Decisions 346–358 and 363–365. None of it
+has been released yet: the last release is 0.99.0.
+
+What's left, and where it went:
+- **Deighton:** F61 (the two worksheet tabs disagree), F62 (parts the team filled in) and F63 (no Skill for ranged chrome). Each part it
+  touches carries a note for the player until he answers.
+- **Ken's CRB pass:** `plans/crb-catch-up.md` › 0470, with CH7's three rulings.
+- **The wishlist:** W194 (starting loadouts), W196 (counting a chrome weapon's shots), W202 (left and right for eyes and ears) and W61 (what
+  a retired archetype's characters become).
+- **Turned down** by Deighton (Ken, 2026-12-21): makers, tuning, Frame variants and the other proposals (CHQ99), so W197–W201 closed unbuilt.
+- **Left alone:** Maximum SAN never drops under 10 (Decision 354), so past that point more chrome costs only Çredits (CHQ118).
 
 ## 5. What this costs to get wrong
 

@@ -8,7 +8,7 @@
 
 The first answers CHQ100, which CH6 left for a session of its own, and drops the +4 cap CHQ100 carried. The same day Ken reported that Deighton turned down the makers and the other proposals, so there is no CH6b.
 
-**Status:** **approved by Ken, 2026-12-21.** Not started. EN2 has merged (#500), so it's ready once the pre-flight greps are re-run. Drafted the same day by Claude (Opus) from `main` at `6f65dec`. Ken answered CHQ116–CHQ118 (§4). His third answer added Decision N+2, which was read against the code but not prototyped.
+**Status:** **approved by Ken, 2026-12-21, and built** (PR #503, app 0.107.0, Decisions 363–365). Drafted the same day by Claude (Opus) from `main` at `6f65dec`. Ken answered CHQ116–CHQ118 (§4). His third answer added Decision N+2, which was read against the code but not prototyped.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** nothing. **It waited for EN2's PR to merge** (#500, done): both change `sheet.js`, the versions, STATE, the ledger and the changelog, and EN2 draws the TOL and Chrome blocks this order makes move. Re-run the pre-flight's greps on `main` before the builder starts.
 **Tier:** Rule or shape, with a character schema bump (a stored key goes).

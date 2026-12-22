@@ -433,8 +433,8 @@ test("every open wish says which plan covers it, and the plans agree (WISHLIST.m
     // A plan's session letter: S is GM mode's, L loadout-and-gear's, J pools-and-numbers' (P was the closed sheet-wishlist's).
     for (const [row, order] of read(file).matchAll(/^\| \**([PSLJ]\d+[a-z]?)\** \|.*\|$/gm)) {
       const cells = row.split(" | ");
+      rows++;   // built or not: this counts what the pattern can still read
       if (/Merged|Built/.test(cells[cells.length - 1])) continue;
-      rows++;
       for (const w of named(cells.slice(1, -1).join(" | "))) {
         if (!open.has(w)) continue;
         const links = [...(plan.get(w) || "").matchAll(/\]\((plans\/[^)]+\.md)\)/g)].map(m => m[1]);
@@ -443,7 +443,7 @@ test("every open wish says which plan covers it, and the plans agree (WISHLIST.m
       }
     }
   }
-  assert.ok(rows >= 3, `found only ${rows} pending order rows in docs/plans — did the plans' tables change shape?`);
+  assert.ok(rows >= 3, `found only ${rows} order rows in docs/plans — did the plans' tables change shape?`);
 
   const max = Math.max(...[...open, ...granted].map(w => +w.slice(1)));
   const next = /\*\*Next free number: W(\d+)\.\*\*/.exec(WISH);
