@@ -199,6 +199,7 @@ get an `/impeccable` colorize pass in CH3 (Ken, CHQ16).
 | **CH4** | **When chrome fails** (order: [`cybernetics/CH4-when-chrome-fails.md`](cybernetics/CH4-when-chrome-fails.md), drafted and approved 2026-12-18; Chrome replaces TOL on Main, CHQ74). The BOD check past zero, Aux taking over and the cumulative TH, the System Failure check and table, Standby and DeSynced counted down by Turn Reset, EMS and **Hit by an EM pulse**, a single-use part fried with no NCI, the NCI at half strength while it integrates, and the Firewall's opposed check named. Help rows for Aux and System Failure | Rule or shape | **Built** (app 0.103.0, Decisions 351, 352 and 353, PR #489) |
 | **CH5** | **Maintenance and Rejection** (order: [`cybernetics/CH5-maintenance-and-rejection.md`](cybernetics/CH5-maintenance-and-rejection.md), approved 2026-12-19, all defaults; CHQ89–CHQ98), as playtest rules with their note. Rejection's check offered at a logged session when it's due. Cyber Psion skips both | Rule or shape | **Built** (app 0.105.0, Decision 356, PR #493) |
 | **CH6** | ✅ built (0.106.0, Decisions 357 and 358). **Ken's catalog, as data** (order: [`cybernetics/CH6-the-body-shop.md`](cybernetics/CH6-the-body-shop.md), drafted 2026-12-19 from Ken's *Gear v2* (93 parts), approved 2026-12-19, all defaults; CHQ99–CHQ115; Rule or shape, since the catalog row keeps its install choices and a part carries more grant types; makers, tuning and Frame variants default to a CH6b). Parts with ids, grants, attacks and slot rules (a Feature that fits only a Cyber Oculus). Hand and arm weapons join Main's natural attacks through a data `kind` (loadout-and-gear-v2's L10, Decision 290). Game-data bump | Rule or shape | CH2a's shape; Ken's catalog |
+| **CH7** | **Chrome raises TOL, and Frames have no slots** (order: [`cybernetics/CH7-tol-from-chrome-no-slots.md`](cybernetics/CH7-tol-from-chrome-no-slots.md), **approved 2026-12-21**; CHQ116–CHQ118 answered). Deighton and Ken, 2026-12-21: a stat raised by chrome grants its synergy bonus, so TOL rises, with no cap; Mod Slots go, and Sanity and price are the limit; one of each part to a place. The plan's last session, and its close | Rule or shape | Nothing: EN2 is merged (#500). Re-run the pre-flight greps first |
 
 **Order.** CH1 first: it's small, it fixes a confusing control today, and every later session draws the TOL it
 settles. CH2a sets the shape. CH2b and CH3 can run beside each other once it lands (Loadout's SAN and Main's panel
@@ -209,6 +210,13 @@ in the same PR, never as a wish for later. They are `gameTerms` rows with **no `
 sentence on the sheet changes), and their text is quoted from the CRB word for word (Decision 291; E8 3 checks it). CH3
 adds Overdraw, Integration and Energy Capacity; CH4 adds Aux and System Failure; a later session adds whatever words it
 brings.
+
+**Ruled on 2026-12-21** (Ken, relaying Deighton), over what §2, §3 and §6 say, which stand as written until CH7 builds:
+- A stat raised by chrome grants its synergy bonus, so it raises TOL. No cap on gear that raises a stat. (CHQ100, and its +4 cap is dropped.)
+- No Mod Slots: a Frame takes as many Mods and Features as fit it. Sanity and price are the soft limit. (Over CHQ2's last sentence.)
+- Chrome raises WILL the same way, and a powered part may raise its own capacity (Ken, CHQ116, CHQ117).
+- One of each Body Shop part to a place: one in each hand, never two in one (Ken, CHQ118).
+- Makers, tuning, Frame variants and the other proposals are turned down, so there's no CH6b (CHQ99).
 
 **Not in this plan:**
 - **Starting loadouts in the wizard** (a Gear step for everyone, the Enforcer's "pile of Çredits, go choose your
