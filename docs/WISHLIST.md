@@ -44,7 +44,7 @@ and that Goes with is mutual.
 **W194 — Starting loadouts: a Gear step in the wizard.** *Ken, from the cybernetics plan (CHQ11), 2026-12-18 · 💡 · Rule or shape*\
 **Plan:** none yet
 
-Ken plans a basic loadout for every character, chosen at creation. For most it's a kit; for the Enforcer it's "a pile of Çredits, go choose your parts", installing chrome on top of the Class I NCI that Interpreter gives (the [cybernetics plan](plans/cybernetics.md) §4). Today the wizard has no gear step: starting Çredits are rolled, and gear is bought on Loadout after the lock. *To respect:* Decision 162 (the lock waits until every point that can buy something is spent; do Çredits count?), installing chrome at creation lowers Maximum SAN, so the SAN step's numbers move after it, and `chromeAllowed` gates what's offered.
+Ken plans a basic loadout for every character, chosen at creation. For most it's a kit; for the Enforcer it's "a pile of Çredits, go choose your parts", installing chrome on top of the Class I NCI that Interpreter gives (the [cybernetics plan](plans/archive/cybernetics.md) §4). Today the wizard has no gear step: starting Çredits are rolled, and gear is bought on Loadout after the lock. *To respect:* Decision 162 (the lock waits until every point that can buy something is spent; do Çredits count?), installing chrome at creation lowers Maximum SAN, so the SAN step's numbers move after it, and `chromeAllowed` gates what's offered.
 
 **W181 — Copy as a draft: a variant of a character, from its creation choices.** *Ken, from the characters-you-can-trust plan (TQ6), 2026-11-27 · 💡 · Rule or shape*\
 **Plan:** none yet
@@ -130,35 +130,10 @@ Main's vitals grid has five tracks at 768 and eight of 142px at 1280, so seven c
 
 Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a chrome weapon keeps no round count, and the book prints no magazine for the arm cannons. If the team wants one, it is a stored count per part, read by the Chrome panel.
 
-**W197 — Mule 7's Capacitor Bank.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-A catalog part whose effect is a change to the Energy a body carries. The catalog gives it as Effect text; an engine rule would make it a number the Chrome card reads.
-
-**W198 — A per-Skill cap on cyberware bonuses (+4).** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-The book caps the cyberware bonus to one Skill. Chrome's checkMod grants add without a cap. A cap is a rule the sheet would apply to `chromeGrants`.
-
-**W199 — Trauma Shunt.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-A part that changes what makes Rejection due (Decision 356). The catalog lists it with its Effect text; an engine rule would make `chromeTrauma` read it.
-
-**W200 — Bloom's extra attack.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-A part that gives an extra attack in a round. Main's weapon lines show the part's attack (Decision 358); the extra action is a rule the sheet doesn't model.
-
-**W201 — Hillcrest's 0-Energy part with no NCI.** *Claude, from CH6's order, 2026-12-19 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-A powered part that runs with no NCI. `catalogFits` refuses a powered part without one (Decision 347); a part that draws nothing would need its own case.
-
 **W202 — A `sided` key on a catalog part: a pair of eyes or ears gets left and right.** *Ken, on CH6's review (PR #495), 2026-12-20 · 💡 · Rule or shape*\
 **Plan:** none yet
 
-Two Cyber Oculi (or two Hyper Sonix) read the same today: a head Frame has no side. A `sided` key on the part would ask left or right at install, as an arm's Frame does.
+A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus and one Hyper Sonix, each read as the pair. A `sided` key on the part would ask left or right at install, as an arm's Frame does, and so allow one an eye. (`"max": 2` on the part would allow two without saying which is which.)
 
 **W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
 **Plan:** [encounter-mode](plans/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it); its order, [`EN2-the-panel.md`](plans/encounter-mode/EN2-the-panel.md). **Settled by EN2** (Decision 361, switched off): the panel puts **Cast a spell** before TOL, and Main's TOL card opens it
@@ -335,7 +310,7 @@ and caps (`ipCost`, `canBoost`) must keep reading the rank without the worn
 bonus, or taking armor off would change what the next rank costs.
 
 **W91 — Vehicles you can buy and own, Powered Armor among them.** *Ken, from Brogan · 🔎 · Content, then Rule or shape · raised 2026-10-10*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md) on 2026-11-15 (Ken): it waits on Deighton's vehicle follow-ups. Its shelved order is `plans/archive/loadout-and-gear/L6-vehicles.md` (was sheet-wishlist's P14), to be re-pre-flighted against `main` if it's revived · **Goes with:** W69, W90
+**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md) on 2026-11-15 (Ken): it waits on Deighton's vehicle follow-ups. Its shelved order is `plans/archive/loadout-and-gear/L6-vehicles.md` (was sheet-wishlist's P14), to be re-pre-flighted against `main` if it's revived · **Goes with:** W69
 
 There are no vehicles in the app: only the Pilot skill and Machindo. `0460`
 has the chapter: **Grounders** and **Jumpers** (Seats, PROT, RES, INT, Speed,
@@ -375,11 +350,11 @@ action at the table. P9b leaves merging out of scope (its §7).
 ### Cybernetics
 
 The Cyborg archetype was cut, and cybernetics are gear, Professionals only
-(W90). Everything here waits on that design, and on F6. F19, the install cost, is answered by the book
+(W90, built: `plans/archive/cybernetics.md`). What's left here is the retired archetype. F19, the install cost, is answered by the book
 (`0300`, `0550`: the part's SAN cost off Maximum SAN, closed 2026-12-03).
 
 **W61 — A retired archetype folds its characters into Custom.** *Ken · 🔎 · raised 2026-10-01 with the Cyborg cut; Rule or shape*\
-**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): waits on the cybernetics design (F6), with W90 · **Goes with:** W90
+**Plan:** set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md): the cybernetics plan is built and leaves saved Cyborgs as they are (its CHQ12, Decision 277), so this can be weighed on its own
 
 The team has cut the Cyborg (`plans/crb-catch-up.md`), and an id can never
 just be deleted (constraint 6). Today a removed archetype leaves a character
@@ -388,6 +363,9 @@ Ken's idea: the Custom archetype's write-in fields can hold an orphaned
 character, so make that the endpoint for **any** archetype that's removed or
 reshaped out from under its players. It shouldn't happen often, but it's
 cheap hardening against it.
+
+An unlocked Cyborg still reads "Cyborg's rules aren't finished yet" in the wizard (`appCopy.archetypeUnwritten`,
+from its `status: "tbd"`), which stopped being true when F6 closed (2026-12-21). This would replace it.
 
 *The shape Claude proposed.* A data key on the archetype, e.g.
 `"retired": { "into": "custom" }`, and not an id check in `migrate()`
@@ -436,75 +414,6 @@ and must stay total), Decision 135, Decision 153's write-in shape, and
 Decision 152 (the folded character keeps its classification, so what it may
 buy doesn't change under it). Lands with the Cyborg's retirement, which needs
 its own numbered decision.
-
-**W90 — Cybernetics.** *Ken, from Brogan; rewritten 2026-10-22 with Deighton's system · 🔎 · Rule or shape · raised 2026-10-10 · needs its own plan; Deighton for the questions below*\
-**Plan:** [cybernetics](plans/cybernetics.md), approved 2026-12-18; CH2a's order, chrome on the body, is [`plans/cybernetics/CH2a-chrome-on-the-body.md`](plans/cybernetics/CH2a-chrome-on-the-body.md) (approved and built, app 0.101.0); CH6's, the Body Shop as data, is [`plans/cybernetics/CH6-the-body-shop.md`](plans/cybernetics/CH6-the-body-shop.md) (built, app 0.106.0); CH3's, running chrome, is [`plans/cybernetics/CH3-running-chrome.md`](plans/cybernetics/CH3-running-chrome.md) (approved and built, app 0.102.0); CH4's, when chrome fails, is [`plans/cybernetics/CH4-when-chrome-fails.md`](plans/cybernetics/CH4-when-chrome-fails.md) (approved and built, app 0.103.0); CH2b's, chrome costs Sanity, is [`plans/cybernetics/CH2b-chrome-costs-sanity.md`](plans/cybernetics/CH2b-chrome-costs-sanity.md) (approved and built, app 0.104.0); CH5's, Maintenance and Rejection, is [`plans/cybernetics/CH5-maintenance-and-rejection.md`](plans/cybernetics/CH5-maintenance-and-rejection.md) (approved and built, app 0.105.0); CH6's, the Body Shop as data, is [`plans/cybernetics/CH6-the-body-shop.md`](plans/cybernetics/CH6-the-body-shop.md) (drafted, not yet approved): 0470 joined the mirror and Ken's answers settle the six questions below (its CHQ1–CHQ6). Its hand cyberware joins the natural group in that plan's CH6, as [loadout-and-gear-v2](plans/loadout-and-gear-v2.md) L10 · **Goes with:** W61, W91, W127
-*Natural weapons (L4, Decision 290):* cyberware on the hands is a natural weapon by the 2026-11-12 ruling, so it joins the natural group through a data `kind`, and a worn melee bonus already reaches it. The tri-claws' ladder is +3 / +6 / +8 (the +12 → +8 change), and stacking adds to BOD once.
-
-Playtesters want chrome, and as of 2026-10-22 there is something to build from. The Cyborg archetype was
-cut (STATE §3); cybernetics are **gear, Professionals only**, and the **Enforcer is the cybernetics
-Professional**, confirmed for the MVP by the Q4 scope freeze (`APPROVED_Q4_Scope_Freeze`). Deighton's
-system is accepted in principle (Ken), and two documents carry it in `private/crb/`:
-
-- **`Cybernetics_Systems`** — the rules. Every system runs through a **Neurocybernetic Interpreter (NCI)**
-  with four functions: an **EM Sheath** (blocks a number of EMP hazards, back 1 an hour), **Auxiliary
-  Power** (a reservoir that stands in for TOL once Exhaustion takes it to 0), a **Firewall** (opposed
-  against Hijack) and a **Neurostatic Buffer** (adds to the System Failure check). Powered systems cost
-  **Energy** (NRG): a weapon draws on TOL until the round resets, a defense commits it until released, and
-  each point past TOL is Exhaustion. **System Failure** is a d100 Breaker Check against Sanity, with an
-  eight-row table from "no penalty" to "incapacitated 1d4 rounds".
-- **`Cybernetics_Worksheet_v2`** — the data. Seven NCI models in five classes (Raptor Z4, Class II, 2,000Ç,
-  to the X-127 Viper, Class V, 10,800Ç) with Efficiency Bonus, Load Capacity, Buffer, Firewall and EMP
-  Resistance; about 80 parts as Augmentations, Features, Implants, Mods and Replacements, each with a
-  **Sanity cost**, Energy, Mod Slots, bonuses, vulnerabilities and a price; cyber weapons and defenses;
-  and the chems. Its hidden "Cyber Sheet Baseline" sheet sketches a sheet: NCI block, a body map, augmented
-  stats, cyber weapons.
-
-What it would give the sheet: an **NCI** card (class, Energy = TOL + its bonus, EMP resist, Firewall,
-Buffer, Load used of Load Capacity), cybernetics as **loadout rows** with a location and their mods,
-their bonuses through `grants` like any trait (a +3 BOD, Natural Armor, a Skill bonus, Take 8), cyber
-weapons on Main's attacks, an Energy tracker beside TOL, and **System Failure** as a roll with its table.
-Installing a part lowers **Maximum SAN** by its cost (`0300` › Sanity; removing it or IP brings the ceiling
-back, `0550` › Sanity), which answered F19 (closed 2026-12-03) and gives W127 (Cyber-Prophetical) and Cyber Allergy something to read. The Enforcer's Duty Grade
-(Interpreter: a free NCI; Hardwired: a 1d4 kicker when a system does the work) waits on this too.
-Hardened (the Enforcer's Duty Grade) is text until an Enforcer can be made to resist EMP; then it's a
-choice on that check. Issued Hardware, which `0412` leaves as a placeholder, is added here when it's written (YQ3).
-
-**Questions for Deighton before a plan** (the two documents disagree, or the worksheet is mid-edit):
-1. **The NCI's numbers.** The rules name EM Sheath, Auxiliary Power, Firewall and Buffer; the NCI list
-   has Efficiency Bonus, Load Capacity, Buffer, Firewall and EMP Resistance, and no Auxiliary Power.
-   Is Efficiency Bonus the "NCI bonus" Energy adds (the Enforcer's Interpreter) and the "Power Core"?
-   Is EMP Resistance (+10 to +35) the EM Sheath's count, or a percentage?
-2. **What a Load Capacity counts.** The worksheet lists four options (parts only; parts and mods; a points
-   pool; replacements 3, augments 2, implants 1) and picks none.
-3. **Which list is the rules.** The visible Cybertech sheet and the hidden catalog disagree part by part
-   (Gyro Stabilizers Take 5 or Take 8; TriClaws 12 + BOD or +12; Thunder Plugs against Stun or Daze;
-   Muscle Fiber Reinforcement's mod slots blank; Wrist Rockets 5 or 10 a burst). Several bonuses use words
-   the book doesn't (HP, "HTH Damage", "Death save", "Fragmentation" as a Condition).
-4. **Sanity cost as dice.** Many parts cost 1d4 or 1d6 Sanity: rolled once at install, and is it points
-   or percent of the 10–95% SAN scale?
-5. **Exhaustion's recovery.** "It takes 1 per point of TOL for fully recover": 1 what?
-6. **Stat bonuses past the cap.** +3 BOD and +3 REF parts: do they push past 10, and do they count for
-   Required Stats and Focus caps?
-
-*To respect:* store inputs, compute everything else (constraint 7): a part is a catalog reference on a
-loadout row, never its bonuses copied in. Ids are immutable (constraint 6), so parts get ids before
-anything ships. **Sequence after loadout-and-gear's L6 (archived)** (vehicles, the first new loadout row) and build on its row shape. Retiring
-`cyborg` is W61's question and closes F6; the install cost is the book's (F19, closed 2026-12-03). Vampires, Werewolves and Arcanists
-can't take chrome. A rules question stays a flag, never a guess in code.
-
-*When `cyborg` retires:* `panelRows` (`src/ui/shared.js`) assigns `ch.panelData[key] = []` while it
-draws, so looking at a Cyborg's Loadout saves an empty `augments` (no audit entry, a new changed stamp;
-found in S3c's review, PR #270). `augments` is the only `table` panel in the data, so the retirement ends
-it, but the write stays for the next one. Make the draw read `ch.panelData[key] || []`, and let the add
-handler create the key. Ken chose this over a separate Fix (2026-10-30).
-
-**W127 — Cyber-Prophetical, once cybernetics are gear.** *Ken, from P18's sign-off · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** [cybernetics](plans/cybernetics.md), its CH2b; the order is [`plans/cybernetics/CH2b-chrome-costs-sanity.md`](plans/cybernetics/CH2b-chrome-costs-sanity.md) (**built**, app 0.104.0, Decision 354): computed from installed chrome (CHQ79), and F5 closed so IP buys it in play (CHQ80) · **Goes with:** W90
-
-Cyber-Prophetical means no Sanity loss from cybernetics, and the sheet can't apply it until it knows a character has them. When cybernetics are gear with
-a Sanity cost, this becomes a computed effect that zeroes it.
-*To respect:* the install cost (`0300`: Maximum SAN, by the part's SAN cost; F19, closed 2026-12-03) and Cyber Allergy (no cybernetics at all), which reads the same gear. Waits on cybernetics as gear.
 
 ### Custom characters & custom rows
 
