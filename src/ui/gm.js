@@ -150,8 +150,13 @@ function playTableBeats(){
   if (calm() || typeof requestAnimationFrame!=="function") return;
   stopBeats();
   const run=beatRun={ raf:0, timers:[], off:null }, added=[];
+  // The strip this draw made: landing it must not touch a later one.
+  const landing=document.querySelector("#main .enc-strip");
   const mark=(el, cls, delay)=>{ if (!el) return; el.classList.add(cls); if (delay) el.style.animationDelay=`${delay}ms`; added.push([el, cls, !!delay]); };
-  run.off=()=>added.forEach(([el, cls, d])=>{ el.classList.remove(cls); if (d) el.style.animationDelay=""; });
+  run.off=()=>{
+    added.forEach(([el, cls, d])=>{ el.classList.remove(cls); if (d) el.style.animationDelay=""; });
+    if (landing && !landing.dataset.touched && landing.dataset.sliding==="1"){ stripAnim++; landing.scrollLeft=stripHome(landing); landing.dataset.sliding=""; }
+  };
   run.timers.push(setTimeout(()=>{ if (beatRun===run){ run.off(); beatRun=null; } }, BEAT_TABLE_MS));
   run.raf=requestAnimationFrame(()=>{
     if (beatRun!==run) return;
@@ -161,6 +166,19 @@ function playTableBeats(){
     if (b.turn){
       if (bar && S.encOpen===b.turn.enc) mark(bar.querySelector("[data-eactor]"), "beat-stamp");
       const r=row(b.turn.row); if (r && r.classList.contains("active")) mark(r, "beat-edge");
+      // The strip: the marker slides from where it was, the strip slides home. A draw that isn't this turn's (an undo at once) plays nothing.
+      const strip=main.querySelector(".enc-strip"), chip=strip && strip.querySelector('[aria-current="true"]'), was=stripWas && stripWas.enc===b.turn.enc ? stripWas : null;
+      if (strip && chip && was && strip.dataset.enc===b.turn.enc && chip.dataset.echip===b.turn.row && !strip.dataset.touched){
+        const m=chip.querySelector(".enc-mark"), width=chip.offsetWidth || 0;
+        // After a Reset there's no old marker: it comes from the strip's right end.
+        const from=was.mark || { left:(strip.scrollLeft || 0)+(strip.clientWidth || 0)-width, width };
+        if (m){
+          m.style.setProperty("--mk-dx", `${from.left-(chip.offsetLeft || 0)}px`);
+          m.style.setProperty("--mk-sx", `${width ? from.width/width : 1}`);
+          mark(m, "beat-slide"); if (b.round) mark(m, "long");
+        }
+        stripSlide(strip, stripHome(strip), STRIP_SLIDE_MS);
+      }
     }
     b.clocks.forEach(c=>{
       main.querySelectorAll(attrSel("data-clock", c.id)).forEach(root=>{
@@ -746,12 +764,13 @@ function renderTable(){
     `<h1 class="step-title tbl-title${first ? "" : " sr-only"}">${esc(first ? tableName(t) : here.label)}</h1>
     ${first ? `<p class="step-note">Table${Number.isFinite(made)?` · created ${esc(new Date(made).toLocaleDateString())}`:""}</p>` : ""}${guide}`;
   // A redraw a press causes keeps the keyboard's place (Decision 164).
-  keepPlace(main, ()=>{ main.innerHTML = failed + head + body; paintTonight(); bindTable(); }, ["[data-cadd-name]", "[data-pyadd-name]", "[data-padd-name]", "[data-fadd-name]", "[data-tnew]", "[data-tsearch]", "[data-pslot]", "[data-enc-new]", "[data-thadd]", "[data-snew]", "[data-jumpfilter]"]);
+  keepPlace(main, ()=>{ stripWas=stripRead(main); main.innerHTML = failed + head + body; paintTonight(); bindTable(); placeStrip(main); }, ["[data-cadd-name]", "[data-pyadd-name]", "[data-padd-name]", "[data-fadd-name]", "[data-tnew]", "[data-tsearch]", "[data-pslot]", "[data-enc-new]", "[data-thadd]", "[data-snew]", "[data-jumpfilter]"]);
   syncHelp(); paintHelp();
 }
 function bindTable(){
   // The page's bar is a sideways row like the sheet's tabs: fades, a kept place and the wheel (Decision 165). An encounter's
-  // bar is not: it wraps (U1), so End the encounter is never scrolled out of reach.
+  // bar is not: it wraps (U1), so its buttons are never scrolled out of reach. Its turn strip scrolls inside itself (Decision 368),
+  // and on a phone End the encounter is at the foot of the page.
   const bar=$("main").querySelector(":scope > .tbl-bar:not(.tn-bar)"); if (bar){
     // A row's place is kept by its key, and S.section is "main" on a table, so each page names its own: the next page's bar opens at the start.
     bar.dataset.row += ":" + [S.tsection, S.castOpen, S.placeOpen, S.factionOpen, S.sessOpen, S.closeOut && S.closeOut.id, S.seatOpen, S.seatSheet, S.threatOpen, S.threatGroup, S.encOpen].filter(x=>typeof x==="string" && x).join(":");
@@ -4509,18 +4528,120 @@ function encOpeningHtml(v){
 }
 // Whether the Reset's inputs are complete (a number for each source that ticks): the bar's Finish the round follows the checklist's own (Decision 299).
 const encResetOk = e => Engine.resolveEncounterReset(S.table, e.id, encResetInput()).ok;
+// ── The turn strip (Decision 368, TM1) ───────────────────────────────
+// A chip for every row in a running one-at-a-time fight, in the order they act. Computed from encounterView on every draw;
+// nothing about it is saved. The scroll is view state only, carried across a redraw in module state (never S).
+const STRIP_LEAD = 48;       // one folded chip and the gap after it: what stays visible before the actor
+const STRIP_SLIDE_MS = 280;
+let stripWas = null;         // { enc, turn, left, sliding, mark:{left,width}|null }, read off the old strip before a redraw
+let stripAnim = 0;           // the running slide; any newer slide or the GM's own finger makes it stale
+const encStripOn = e => e.status==="running" && e.by!=="wave" && !encWrapNow(e);
+const chipGone = v => !!v.row.out || (v.acted && !v.active && !v.row.delay);
+const chipWord = v => v.row.out ? "Out" : v.health.down ? "Down" : v.row.delay ? "Waiting" : v.opening==="ambushed" ? "No turn" : "";
+// Initials in the order the rows were added (encounter.rows), so they don't change as the turn moves.
+function chipInitials(rows, labels){
+  const out=new Map(), used=new Set();
+  rows.forEach(r=>{
+    const words=String(labels.get(r.id) ?? "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
+    const base=words.length===0 ? "?" : words.length===1 ? Array.from(words[0]).slice(0, 3).join("") : words.slice(0, 3).map(w=>Array.from(w)[0].toUpperCase()).join("");
+    let made=base; for (let n=2; used.has(made); n++) made=base+n;
+    used.add(made); out.set(r.id, made);
+  });
+  return out;
+}
+function encStripHtml(v){
+  const e=v.encounter, initials=chipInitials(e.rows, new Map(v.rows.map(x=>[x.row.id, x.label])));
+  const items=v.rows.map(x=>{
+    const id=x.row.id, h=x.health, gone=v.atReset || chipGone(x), word=chipWord(x), acted=x.acted && !x.active && !x.row.delay;
+    const hp=Number.isFinite(h.total) && Number.isFinite(h.left) ? `HP ${h.left} of ${h.total}` : "";
+    const say=[x.label, hp, word, acted ? "acted" : ""].filter(Boolean).join(", ");
+    const tone=hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone });
+    const under=word ? `<span class="enc-chip-word${word==="Down" ? " down" : ""}" aria-hidden="true">${esc(word)}</span>`
+      : hp && h.total>0 ? `<span class="enc-chip-bar${tone}" aria-hidden="true"><i style="transform:scaleX(${Math.max(0, Math.min(1, h.left/h.total)).toFixed(3)})"></i></span>` : "";
+    const inner=`<span class="vh">${esc(say)}</span><span class="enc-chip-name" aria-hidden="true">${esc(gone ? initials.get(id) : x.label)}</span>${under}${x.active ? `<i class="enc-mark" aria-hidden="true"></i>` : ""}`;
+    const title=gone ? ` title="${esc(x.label)}"` : "";
+    return `<li class="enc-item${gone ? " gone" : ""}">${v.atReset ? `<span class="enc-chip"${title}>${inner}</span>`
+      : `<button type="button" class="enc-chip" data-echip="${esc(id)}"${x.active ? ` aria-current="true"` : ""}${title}>${inner}</button>`}</li>`;
+  }).join("");
+  return `<ul class="enc-strip" aria-label="Turn order" data-enc="${esc(e.id)}" data-turn="${esc(e.turn || "")}">${items}</ul>`;
+}
+// Where the actor shows with one folded chip before them. Nobody acting: the start.
+function stripHome(strip){
+  const chip=strip.querySelector('[aria-current="true"]'); if (!chip) return 0;
+  const max=(strip.scrollWidth || 0)-(strip.clientWidth || 0);
+  return Math.max(0, Math.min((chip.offsetLeft || 0)-STRIP_LEAD, max));
+}
+// Never the browser's smooth scroll: it started about 900ms late in the lab.
+function stripSlide(strip, to, ms){
+  const mine=++stripAnim, from=strip.scrollLeft || 0; let t0=null;
+  strip.dataset.sliding="1";
+  const step=now=>{
+    if (mine!==stripAnim || !strip.isConnected) return;
+    if (t0===null) t0=now;
+    const k=Math.min(1, (now-t0)/ms);
+    strip.scrollLeft=from+(to-from)*(1-Math.pow(1-k, 3));
+    if (k<1) requestAnimationFrame(step); else strip.dataset.sliding="";
+  };
+  requestAnimationFrame(step);
+}
+// Whether the actor's chip is wholly on screen, the strip scrolled to `left`.
+const stripShows = (strip, left) => {
+  const c=strip.querySelector('[aria-current="true"]'); if (!c) return false;
+  return (c.offsetLeft || 0)>=left-1 && (c.offsetLeft || 0)+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1;
+};
+// A strip whose width changes (a phone turned, a column opening) brings the actor back, if they were wholly in view before; a
+// GM who had scrolled away keeps their place. No beat, no slide. What was in view is noted as the strip is placed and scrolled,
+// since by the time a resize is told, the layout has already changed. One observer for the sitting, moved to each new strip.
+let stripWatch=null;
+function stripResized(s){
+  const seen=s.stripSeen; if (!seen || !s.isConnected || (s.clientWidth || 0)===seen.width) return;
+  if (s.dataset.sliding==="1" || (seen.shown && !stripShows(s, s.scrollLeft || 0))){ stripAnim++; s.dataset.sliding=""; s.scrollLeft=stripHome(s); }
+  seen.width=s.clientWidth || 0; seen.shown=stripShows(s, s.scrollLeft || 0);
+}
+function stripWatched(s, shown){
+  s.stripSeen={ width:s.clientWidth || 0, shown };
+  // A scroll the resize itself causes isn't the GM's: the width has moved, so it's left for stripResized.
+  s.addEventListener("scroll", ()=>{ const seen=s.stripSeen; if ((s.clientWidth || 0)===seen.width) seen.shown=stripShows(s, s.scrollLeft || 0); }, { passive:true });
+  if (typeof ResizeObserver!=="function") return;
+  if (!stripWatch) stripWatch=new ResizeObserver(entries=>entries.forEach(x=>stripResized(x.target)));
+  stripWatch.disconnect(); stripWatch.observe(s);
+}
+const stripRead = main => {
+  const s=main.querySelector(".enc-strip"); if (!s) return null;
+  const c=s.querySelector('[aria-current="true"]');
+  return { enc:s.dataset.enc, turn:s.dataset.turn, left:s.scrollLeft || 0, shown:stripShows(s, s.scrollLeft || 0), sliding:s.dataset.sliding==="1", mark:c ? { left:c.offsetLeft || 0, width:c.offsetWidth || 0 } : null };
+};
+// The new strip, placed. A turn that moves and will be played starts where the old one was, and the beat slides it home
+// (playTableBeats). The same turn keeps the GM's place, unless a slide was under way, or the redraw moved the actor out of a
+// view it was in (people added ahead of them). Anything else is put home at once.
+function placeStrip(main){
+  const s=main.querySelector(".enc-strip"); if (!s) return;
+  const was=stripWas && stripWas.enc===s.dataset.enc ? stripWas : null;
+  const moved=was && tableBeat && tableBeat.turn && tableBeat.turn.enc===s.dataset.enc && !calm() && typeof requestAnimationFrame==="function";
+  if (moved){ s.scrollLeft=was.left; s.dataset.sliding="1"; }
+  else if (was && was.turn===s.dataset.turn && !was.sliding && (!was.shown || stripShows(s, was.left))) s.scrollLeft=was.left;
+  else s.scrollLeft=stripHome(s);
+  const stop=()=>{ stripAnim++; s.dataset.sliding=""; s.dataset.touched="1"; };
+  s.addEventListener("pointerdown", stop, { passive:true }); s.addEventListener("wheel", stop, { passive:true });
+  stripWatched(s, moved || stripShows(s, s.scrollLeft || 0));   // a slide that's coming ends with them in view
+}
 function encPageHtml(e){
   const v=Engine.encounterView(S.table, e.id, packsMemo), title=v.title, ended=e.status==="ended", running=e.status==="running", wrapping=!!encWrapNow(e);
   const canOpen = !ended && !wrapping && (e.status==="planned" || (running && e.round===1 && !(e.acted||[]).length));
   const openingText = v.opening && !canOpen && (ended || (running && e.round===1)) ? ` · ${v.opening.kind==="ambush" ? "Ambush" : "Surprise"} by ${v.opening.title}` : "";
+  const strip = encStripOn(e);
   const actor = running ? v.rows.find(r=>r.active) : null;
   // The round and the name are their own spans, so the turn's beat can stamp each (Decision 318); the words are the same.
-  const statusHtml = (running ? `Round <span data-eround>${esc(e.round)}</span>${actor ? ` · <span data-eactor>${esc(actor.label)}</span>` : ""}` : esc(ended ? (e.round ? `Ended · ${encRounds(e.round)}` : "Ended · not run") : "Planned")) + esc(openingText);
+  // With the strip, what follows the round is one span a phone hides from the eye (the strip shows who's acting).
+  const afterRound = (actor ? ` · <span data-eactor>${esc(actor.label)}</span>` : "") + esc(openingText);
+  const statusHtml = running ? `Round <span data-eround>${esc(e.round)}</span>${strip && afterRound ? `<span class="enc-after">${afterRound}</span>` : afterRound}`
+    : esc(ended ? (e.round ? `Ended · ${encRounds(e.round)}` : "Ended · not run") : "Planned") + esc(openingText);
   const from=backFromLineTitle();
   // Back is the bar's first button, and the bar is the page's first thing (Decision 258).
-  const bar = `<div class="enc-bar"><button class="btn sm" data-enc-back>${from ? `Back to ${esc(from)}` : "Back to encounters"}</button><b class="enc-status">${statusHtml}</b>
+  const backTo = from ? ` to ${esc(from)}` : " to encounters";
+  const bar = `<div class="enc-bar${strip ? " has-strip" : ""}"><button class="btn sm" data-enc-back>Back${strip ? `<span class="enc-backmore">${backTo}</span>` : backTo}</button><b class="enc-status">${statusHtml}</b>
     ${e.status==="planned" ? `<button class="btn primary" data-enc-start>Start</button><button class="btn" data-enc-end>End</button>` : ""}
-    ${running && !wrapping ? `${v.atReset ? `<button class="btn primary" data-efinish${encResetOk(e) ? "" : " disabled"}${keysOn() ? ' aria-keyshortcuts="N" title="Key: N"' : ""}>Finish the round</button>` : `<button class="btn primary" data-enext${keysOn() ? ' aria-keyshortcuts="N" title="Key: N"' : ""}>Next</button>`}<button class="btn" data-enc-end>End the encounter</button>` : ""}</div>`;
+    ${running && !wrapping ? `${v.atReset ? `<button class="btn primary" data-efinish${encResetOk(e) ? "" : " disabled"}${keysOn() ? ' aria-keyshortcuts="N" title="Key: N"' : ""}>Finish the round</button>` : `<button class="btn primary" data-enext${keysOn() ? ' aria-keyshortcuts="N" title="Key: N"' : ""}>Next</button>`}<button class="btn" data-enc-end>End the encounter</button>` : ""}${strip ? encStripHtml(v) : ""}</div>`;
   const turns = `${!ended && !wrapping ? `<div class="enc-turns"><div class="form-toggle" role="group" aria-label="Turns">
         <button type="button" data-eby="person" class="${v.by==="person"?"on":""}" aria-pressed="${v.by==="person"}">One at a time</button>
         <button type="button" data-eby="wave" class="${v.by==="wave"?"on":""}" aria-pressed="${v.by==="wave"}">Wave Initiative</button></div>
@@ -4541,7 +4662,7 @@ function encPageHtml(e){
     ${wrapping ? encWrapHtml(e, title) : v.atReset ? encResetHtml(e, v) : rows}
     ${ended || v.atReset || wrapping ? "" : encAddHtml(e)}
     ${clocks}
-    ${plan}`;
+    ${plan}${strip ? `\n    <p class="enc-foot"><button class="btn" data-enc-end="foot">End the encounter</button></p>` : ""}`;
 }
 function encountersTabHtml(t){
   const e=encOpenNow();
@@ -4568,11 +4689,16 @@ function bindEncounters(main){
   const eid = () => S.encOpen;
   const edit = (rowId, f) => change(()=>Engine.editParticipant(S.table, eid(), rowId, f));
   const rowEl = id => $("main").querySelector(attrSel("data-erow", id));
+  // A jump to a row clears the bar at its real height, which wraps to more lines with an ambush's words or a long name
+  // (Decision 368). The stylesheet's margin stands where nothing is laid out to measure.
+  const scrollRow = (el, block) => { const bar=$("main").querySelector(".enc-bar.has-strip"), h=bar ? bar.offsetHeight : 0;
+    el.style.scrollMarginTop = h ? `calc(var(--hdr-off) + ${h+12}px)` : "";
+    el.scrollIntoView({ block }); el.style.scrollMarginTop=""; };
   // Decision 318 (IQ19): while the undo toast shows, the row is kept above it: its scroll margin is what the toast covers, plus 8, plus the 8px it is still sliding up (its rect is read mid-slide).
   const toActive = () => { const el=$("main").querySelector(".enc-row.active"); if (!el || !el.scrollIntoView) return;
     const toast=document.getElementById("undotoast"), top=toast && !toast.hidden ? toast.getBoundingClientRect().top : 0;
     el.style.scrollMarginBottom = top>0 ? `${Math.ceil(window.innerHeight-top)+16}px` : "";
-    el.scrollIntoView({ block:"nearest" }); el.style.scrollMarginBottom=""; };
+    scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; };
   // Next keeps focus on Next and says who acts, once, from the page's one live region (outside <main>, so a redraw leaves it).
   const next = () => { const r=Engine.nextTurn(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encDelay=null; tableChange(()=>{});
     if (r.reset) focus("[data-esrc]") || focus("[data-efinish]");
@@ -4637,7 +4763,13 @@ function bindEncounters(main){
     "data-enc-del": () => { const e=encOpenNow(), t=Engine.encounterTitle(e), n=Engine.clocksOn(S.table, { kind:"encounter", id:e.id }).length;
       askFirst({ title:`Delete ${t}?`, text:n ? `It and its ${n} ${n===1 ? "clock" : "clocks"} go. Undo brings ${n===1 ? "it" : "them"} back, from the toast or ⋮ → Activity.` : UNDO_ASK, yes:"Delete", then(){
         const id=eid(); S.clockEdit=null; S.encOpen=null; S.encReset=null; S.encDmg=null; S.encHit=null; S.encCond=null; S.encStats=null; change(()=>Engine.removeEncounter(S.table, id)); focus("[data-enc-new]"); } }); },
-    "data-ew-cancel": () => { S.encWrap=null; redraw(); focus("[data-enc-end]"); },
+    // The End that shows: the bar's, or on a phone the foot's (Decision 368). The foot's has a value, so a redraw's keepPlace
+    // tells the two apart: by the bare attribute it would find the bar's first, which a phone hides.
+    "data-ew-cancel": () => { S.encWrap=null; redraw();
+      const shown=el=>{ for (let n=el; n && n!==main; n=n.parentElement) if (getComputedStyle(n).display==="none") return false; return true; };
+      const ends=[...$("main").querySelectorAll("[data-enc-end]")]; const to=ends.find(shown) || ends[0]; if (to) to.focus(); },
+    // A chip jumps to its row and never acts (Decision 270).
+    "data-echip": b => { const el=rowEl(b.dataset.echip); if (!el) return; if (el.scrollIntoView) scrollRow(el, "start"); el.focus({ preventScroll:true }); },
     "data-ew-end": () => { const e=encOpenNow(), w=Engine.encounterWrapUp(S.table, e.id), rows={};
       for (const u of w.rows){
         const st=S.encWrap.rows[u.row.id]||{}, keep=u.kind==="entry" && !!st.keep;

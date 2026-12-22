@@ -2,10 +2,12 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.107.4",
+    "version": "0.108.0",
     "date": null,
     "intro": [],
     "items": [
+      "**A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
+      "**On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.",
       "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.",
       "**Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb.",
       "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does. Add from the Body Shop on Loadout asks which Frame, which side and what you rolled for SAN, and a purchase takes its price, adds the part and costs the Sanity in one Undo. A part's numbers come from the catalog, so a correction reaches your character.",
