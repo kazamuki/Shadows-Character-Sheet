@@ -1963,7 +1963,8 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-chip[aria-current="true"]{background:var(--panel-2)}
 .enc-chip-name{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .enc-item.gone .enc-chip-name{font-size:.72rem; letter-spacing:0}
-.enc-chip-bar{display:block; align-self:stretch; height:4px; border-radius:2px; background:var(--frame); overflow:hidden}
+/* The empty part is see-through inside an edge, as .hl-mini's: in the light theme --green is --frame, so a filled track read full. */
+.enc-chip-bar{display:block; align-self:stretch; height:6px; box-sizing:border-box; border:1px solid var(--frame); border-radius:2px; background:transparent; overflow:hidden}
 .enc-chip-bar i{display:block; height:100%; background:var(--green); transform-origin:left}
 .enc-chip-bar.hurt i{background:var(--magenta-text)}
 .enc-chip-word{display:block; font-family:var(--mono); font-size:.7rem; line-height:1.1; color:var(--dim); white-space:nowrap}

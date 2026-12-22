@@ -307,6 +307,61 @@ test("TM1: the strip slides to keep the acting chip in view, and a redraw keeps 
   assert.equal(left(app), homeAt(actorAt(app)), "reduced motion puts it home at once");
 });
 
+test("TM1: a redraw that moves the chips keeps the actor in view, unless the GM had scrolled away", () => {
+  const before = () => app.window.eval(`
+    const e = S.table.encounters[0].id;
+    for (const name of ["X", "Y", "Z"]) Engine.editParticipant(S.table, e, Engine.addParticipant(S.table, e, { kind: "pc", name }).id, { order: 99 });
+    tableChange(()=>{});
+  `);
+  let app = six();
+  assert.equal(left(app), 0, "the actor is first and in view");
+  before();
+  assert.equal(actorAt(app), 3, "three now act before them");
+  assert.equal(left(app), 252, "and the strip follows");
+  app = six();
+  app.$(".enc-strip").scrollLeft = 250;   // the GM looking at someone else
+  before();
+  assert.equal(left(app), 250, "their place is theirs");
+});
+
+test("TM1: a chip's health bar reads apart, empty, healthy and hurt, in both themes", () => {
+  const css = wizCss().replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
+  const tokens = sel => Object.fromEntries(rules.filter(r => r.sel === sel).flatMap(r => [...r.body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)].map(m => [m[1], m[2].trim()])));
+  const dark = tokens(":root"), light = { ...dark, ...tokens(':root[data-theme="light"]') };
+  const bg = sel => /(?:^|;)\s*background:\s*([^;]+)/.exec(rules.find(r => r.sel === sel).body)[1].trim();
+  const resolve = (v, t) => { const m = /^var\(--([\w-]+)\)$/.exec(v); return m ? resolve(t[m[1]], t) : v.toLowerCase(); };
+  assert.match(rules.find(r => r.sel === ".enc-chip-bar").body, /border:1px solid var\(--frame\)/, "the empty part still has an edge");
+  for (const [theme, t] of [["dark", dark], ["light", light]]){
+    const track = bg(".enc-chip-bar"), healthy = resolve(bg(".enc-chip-bar i"), t), hurt = resolve(bg(".enc-chip-bar.hurt i"), t);
+    // A see-through track shows the chip under it: the panel, or the acting chip's panel-2.
+    const unders = track === "transparent" ? [t.panel, t["panel-2"]] : [track];
+    for (const under of unders.map(v => resolve(v, t))) assert.equal(new Set([under, healthy, hurt]).size, 3, `${theme}: empty ${under}, healthy ${healthy}, hurt ${hurt}`);
+  }
+});
+
+test("TM1: a change of the strip's width keeps the actor in view, unless the GM had scrolled away", async () => {
+  const app = fight(SIX);
+  let width = 300, told = null, watching = [];
+  app.window.ResizeObserver = class { constructor(fn){ told = fn; } observe(el){ watching.push(el); } disconnect(){ watching = []; } };
+  laidOut(app);
+  Object.defineProperty(app.window.Element.prototype, "clientWidth", { configurable: true, get(){ return this.classList.contains("enc-strip") ? width : 0; } });
+  app.window.eval("renderTable()");
+  for (let i = 0; i < 2; i++) app.click("[data-enext]");
+  await wait(800);
+  assert.equal(watching.length, 1, "one strip watched, however many redraws");
+  const turn = w => { width = w; told(watching.map(target => ({ target }))); };
+  const s = app.$(".enc-strip");
+  turn(600);                                    // wide: the actor (third) is in view from the start
+  s.scrollLeft = 0; fire(app, s, "scroll");
+  turn(150);
+  assert.equal(left(app), 152, "turned narrow, the actor is brought back");
+  assert.equal(app.$$(".enc-mark.beat-slide").length, 0, "no beat, no slide");
+  s.scrollLeft = 450; fire(app, s, "scroll");   // the GM looks at the far end
+  turn(300);
+  assert.equal(left(app), 450, "their place is theirs");
+});
+
 test("TM1: a redraw that interrupts a slide puts the strip home", () => {
   const app = six();
   for (let i = 0; i < 3; i++) app.click("[data-enext]");

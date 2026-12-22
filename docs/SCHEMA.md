@@ -6833,7 +6833,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 368. **A running fight shows everyone on a turn strip in its bar, and people who have gone fold up.**
      *2026-12-22 · Ken + Claude · Touches: turn strip, enc-strip, enc-chip, enc-mark, enc-bar, data-enc-end, data-enc-back, End the encounter, Finish the round, playTableBeats, toActive, scroll-margin-top, phone-check, Decisions 258, 269, 270, 299, 318, TM1*
-     - **Decided:** A running one-at-a-time fight's bar holds a chip per row in turn order: the name, and a health bar or a word (Down, Waiting, No turn, Out). Gone or Out folds to initials. A cyan marker slides to whoever acts and the strip keeps them in view. A chip jumps to its row and never acts. At the Reset everyone is folded and nothing is pressable. On a phone the bar is one line (Back, the round, Next or Finish the round) and End the encounter is at the page's foot.
+     - **Decided:** A running one-at-a-time fight's bar holds a chip per row in turn order: the name, and a health bar or a word (Down, Waiting, No turn, Out). Gone or Out folds to initials. A cyan marker slides to whoever acts and the strip keeps them in view, through a redraw or a turned screen unless the GM had scrolled away. A chip jumps to its row and never acts. At the Reset everyone is folded and nothing is pressable. On a phone the bar is one line (Back, the round, Next or Finish the round) and End the encounter is at the page's foot.
      - **Why:** Three of seven rows fit a tablet, so who is next and who is hurt meant scrolling (Ken, after the GM Motion Lab, 2026-12-21).
      - **Rejected:**
        - The strip added to the phone's two-line bar: a third of the screen pinned.

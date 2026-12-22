@@ -1378,6 +1378,67 @@ async function stripFloors(browser, file, rows) {
   }
 }
 
+// TM1: a strip whose width changes keeps the actor in view. Seven rows, third Next onward: landscape, then turned upright.
+// And with 13 rows, a GM who scrolled away keeps their place through a change of width and a turn.
+async function stripTurns(browser, file, rows) {
+  const seed = tableSeed();
+  const open = async (viewport, extra) => {
+    const c = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+      localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+      [seed.table, seed.packKey, seed.pack]);
+    const p = await c.newPage(), errors = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-topen]"); await p.click('[data-tn="fight"]');
+    if (extra) await p.evaluate(extra);
+    await p.waitForTimeout(150);
+    return { c, p, errors };
+  };
+  const look = p => p.evaluate(() => { const s = document.querySelector("#main .enc-strip"), a = s.querySelector('[aria-current="true"]');
+    if (!a) return null;   // Reset: nobody is acting
+    const r = s.getBoundingClientRect(), k = a.getBoundingClientRect();
+    return { shown: k.left >= r.left - 1 && k.right <= r.right + 1, left: Math.round(s.scrollLeft), max: s.scrollWidth - s.clientWidth,
+      anims: document.getAnimations().filter(x => x.animationName === "markSlide").length }; });
+  const turn = async (p, w, h) => { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); return look(p); };
+  const bad = [];
+  { // In view before: in view after, from the third Next on.
+    const { c, p, errors } = await open({ width: 844, height: 390 });
+    let judged = 0;
+    for (let i = 1; i <= 12 && judged < 6; i++) {
+      const go = p.locator("#main .enc-bar [data-enext], #main .enc-bar [data-efinish]:not([disabled])");
+      if (!(await go.count())) break;
+      await go.click(); await p.waitForTimeout(700);
+      if (i < 3) continue;
+      const m = await turn(p, 390, 844);
+      if (!m){ await turn(p, 844, 390); continue; }
+      judged++;
+      if (!m.shown) bad.push(`Next ${i}: turned upright, the actor is off the strip (scrolled ${m.left} of ${m.max})`);
+      if (m.anims) bad.push(`Next ${i}: a resize slid the marker`);
+      await turn(p, 844, 390);
+    }
+    if (judged < 3) bad.push(`only ${judged} turns had an actor to judge`);
+    bad.push(...errors); await c.close();
+  }
+  { // Scrolled away: their place is theirs.
+    const { c, p, errors } = await open({ width: 390, height: 844 }, () => {
+      const e = Engine.encounterView(S.table, S.encOpen).encounter;
+      for (let i = e.rows.length; i < 13; i++) Engine.addParticipant(S.table, e.id, { kind: "pc", name: "Extra " + i });
+      tableChange(() => {});
+    });
+    await p.evaluate(() => { const s = document.querySelector("#main .enc-strip"); s.scrollLeft = s.scrollWidth; });
+    await p.waitForTimeout(200);
+    const was = await look(p);
+    if (was.shown) bad.push("the scrolled-away case never scrolled the actor out of view");
+    for (const [w, h] of [[375, 812], [844, 390]]) {
+      const m = await turn(p, w, h);
+      if (m.shown || Math.abs(m.left - Math.min(was.left, m.max)) > 1) bad.push(`scrolled away, then ${w}x${h}: moved to ${m.left} of ${m.max} from ${was.left}`);
+    }
+    bad.push(...errors); await c.close();
+  }
+  rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+}
+
 // I3 (Decision 318): where the table's beats land, measured in a real layout, from where Playwright's own click leaves the control (never
 // a centred one: I2's centred button hid MF1's edge, and its first nudge hid the toast). The Dead Air sample's running encounter at 1280px
 // and 375px: Next four times (the bar's stamped name inside the viewport under the header, the acting row inside the viewport and
@@ -1586,7 +1647,7 @@ if (args.includes("--two-tabs")) {
 }
 // --table-beats: only I3's pass, for the inner loop (the full run still runs it).
 if (args.includes("--table-beats")) {
-  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
+  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
   console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
   process.exit(rows.some(r => !r.ok) ? 1 : 0);
 }
@@ -1789,6 +1850,7 @@ try {
   await nightFloors(browser, file, rows);
   await tableBeatFloors(browser, file, rows);
   await stripFloors(browser, file, rows);
+  await stripTurns(browser, file, rows);
   await readoutFloors(browser, file, rows);
   await twoTabsCheck(browser, file, rows);
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.

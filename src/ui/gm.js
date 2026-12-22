@@ -4584,22 +4584,46 @@ function stripSlide(strip, to, ms){
   };
   requestAnimationFrame(step);
 }
+// Whether the actor's chip is wholly on screen, the strip scrolled to `left`.
+const stripShows = (strip, left) => {
+  const c=strip.querySelector('[aria-current="true"]'); if (!c) return false;
+  return (c.offsetLeft || 0)>=left-1 && (c.offsetLeft || 0)+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1;
+};
+// A strip whose width changes (a phone turned, a column opening) brings the actor back, if they were wholly in view before; a
+// GM who had scrolled away keeps their place. No beat, no slide. What was in view is noted as the strip is placed and scrolled,
+// since by the time a resize is told, the layout has already changed. One observer for the sitting, moved to each new strip.
+let stripWatch=null;
+function stripResized(s){
+  const seen=s.stripSeen; if (!seen || !s.isConnected || (s.clientWidth || 0)===seen.width) return;
+  if (s.dataset.sliding==="1" || (seen.shown && !stripShows(s, s.scrollLeft || 0))){ stripAnim++; s.dataset.sliding=""; s.scrollLeft=stripHome(s); }
+  seen.width=s.clientWidth || 0; seen.shown=stripShows(s, s.scrollLeft || 0);
+}
+function stripWatched(s, shown){
+  s.stripSeen={ width:s.clientWidth || 0, shown };
+  // A scroll the resize itself causes isn't the GM's: the width has moved, so it's left for stripResized.
+  s.addEventListener("scroll", ()=>{ const seen=s.stripSeen; if ((s.clientWidth || 0)===seen.width) seen.shown=stripShows(s, s.scrollLeft || 0); }, { passive:true });
+  if (typeof ResizeObserver!=="function") return;
+  if (!stripWatch) stripWatch=new ResizeObserver(entries=>entries.forEach(x=>stripResized(x.target)));
+  stripWatch.disconnect(); stripWatch.observe(s);
+}
 const stripRead = main => {
   const s=main.querySelector(".enc-strip"); if (!s) return null;
   const c=s.querySelector('[aria-current="true"]');
-  return { enc:s.dataset.enc, turn:s.dataset.turn, left:s.scrollLeft || 0, sliding:s.dataset.sliding==="1", mark:c ? { left:c.offsetLeft || 0, width:c.offsetWidth || 0 } : null };
+  return { enc:s.dataset.enc, turn:s.dataset.turn, left:s.scrollLeft || 0, shown:stripShows(s, s.scrollLeft || 0), sliding:s.dataset.sliding==="1", mark:c ? { left:c.offsetLeft || 0, width:c.offsetWidth || 0 } : null };
 };
 // The new strip, placed. A turn that moves and will be played starts where the old one was, and the beat slides it home
-// (playTableBeats). The same turn keeps the GM's place, unless a slide was under way. Anything else is put home at once.
+// (playTableBeats). The same turn keeps the GM's place, unless a slide was under way, or the redraw moved the actor out of a
+// view it was in (people added ahead of them). Anything else is put home at once.
 function placeStrip(main){
   const s=main.querySelector(".enc-strip"); if (!s) return;
   const was=stripWas && stripWas.enc===s.dataset.enc ? stripWas : null;
   const moved=was && tableBeat && tableBeat.turn && tableBeat.turn.enc===s.dataset.enc && !calm() && typeof requestAnimationFrame==="function";
   if (moved){ s.scrollLeft=was.left; s.dataset.sliding="1"; }
-  else if (was && was.turn===s.dataset.turn && !was.sliding) s.scrollLeft=was.left;
+  else if (was && was.turn===s.dataset.turn && !was.sliding && (!was.shown || stripShows(s, was.left))) s.scrollLeft=was.left;
   else s.scrollLeft=stripHome(s);
   const stop=()=>{ stripAnim++; s.dataset.sliding=""; s.dataset.touched="1"; };
   s.addEventListener("pointerdown", stop, { passive:true }); s.addEventListener("wheel", stop, { passive:true });
+  stripWatched(s, moved || stripShows(s, s.scrollLeft || 0));   // a slide that's coming ends with them in view
 }
 function encPageHtml(e){
   const v=Engine.encounterView(S.table, e.id, packsMemo), title=v.title, ended=e.status==="ended", running=e.status==="running", wrapping=!!encWrapNow(e);
