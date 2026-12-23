@@ -1502,7 +1502,8 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "The gods favor you. Once.\n\nDivine Intervention can restore you to full health, cure toxins, magical illness, or a horrifying curse, or automatically succeed a single Death Save. The form it takes is the GM's call. Once called, it never answers again.",
       "grants": [
-        { "type": "rule", "ruleText": "Once, ever: full health, a cure, a lifted curse, or an automatic Death Save. Your GM picks the form." }
+        { "type": "rule", "ruleText": "Once, ever: full health, a cure, a lifted curse, or an automatic Death Save. Your GM picks the form." },
+        { "type": "limit", "per": "ever", "text": "Full health, a cure, a lifted curse or an automatic Death Save. Your GM picks." }
       ]
     },
     {
@@ -1554,7 +1555,8 @@ window.SHADOWS_DATA = {
       "maxRank": 5,
       "description": "Choose a Skill. Once per encounter you may re-roll a botch for that selected skill, taking the second result. LUCK cannot be used to modify this second result.\n\nChoose a new skill for each rank in Favored Skill.",
       "grants": [
-        { "type": "rule", "ruleText": "Once per encounter, re-roll a botch on your chosen Skill; no LUCK on the re-roll. A different Skill each rank.", "heldText": "Once per encounter, re-roll a botch on {choice}; no LUCK on the re-roll." }
+        { "type": "rule", "ruleText": "Once per encounter, re-roll a botch on your chosen Skill; no LUCK on the re-roll. A different Skill each rank.", "heldText": "Once per encounter, re-roll a botch on {choice}; no LUCK on the re-roll." },
+        { "type": "limit", "per": "encounter", "pick": "skill", "text": "Re-roll a botch and take the second result. No LUCK on it." }
       ]
     },
     {
@@ -1684,7 +1686,8 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "NYTE City is full of broken things. Most people see junk. You see potential.\n\nWith your sense of how technology works you can apply it in ways that most people don't. Once per encounter, you can improvise a device using the materials and technology around you. This device offers a +3 synergy bonus to TECH-related skill checks as long as the device is operational.\n\nYou cannot use this Advantage if there is no technology or machinery within reach. This also requires that you have access to basic tools if the gadget is complex enough. At the end of the encounter, the device falls inert but can be properly reconstructed later, if desired.",
       "grants": [
-        { "type": "rule", "ruleText": "Once per encounter, improvise a device from tech in reach: +3 to TECH Skill Checks while it works. A complex one needs basic tools." }
+        { "type": "rule", "ruleText": "Once per encounter, improvise a device from tech in reach: +3 to TECH Skill Checks while it works. A complex one needs basic tools." },
+        { "type": "limit", "per": "encounter", "text": "Improvise a device: +3 to TECH Skill Checks while it works." }
       ]
     },
     {
@@ -1793,7 +1796,8 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "Most people get one chance. You get nine. The city will catch up eventually.\n\nWhen called to make a Death Save, roll up to 9 times. Each time a Death Save is rolled it counts against the available pool. This pool of Death Saves can't be replenished. If all extra Death Saves have been rolled the next Death Save check is treated as normal. Unless you've utterly failed all saves and are currently deceased.",
       "grants": [
-        { "type": "rule", "ruleText": "Nine extra Death Saves in your lifetime: when one fails, roll again from the pool. It never refills." }
+        { "type": "rule", "ruleText": "Nine extra Death Saves in your lifetime: when one fails, roll again from the pool. It never refills." },
+        { "type": "limit", "per": "ever", "max": 9, "passes": "atZero", "text": "Pass the check at zero without a roll." }
       ]
     },
     {
@@ -1910,7 +1914,8 @@ window.SHADOWS_DATA = {
       "maxRank": 3,
       "description": "Something followed you back. It means well. Probably.\n\nA guide from beyond the veil has taken an interest in you. They steer you toward the right course when they can. Spirit Guides wear many forms: angels, disfigured spirits, fey, even dark shadows on the wall. Whatever their shape, their help arrives in strange ways.\n\nMake an EMP Essence Check (Target 8, Threshold 2) to call on your guide. On success, the guide assists — options include:\n\n- Add a 1d4 kicker die to your next Skill Check\n\n- Reveal a small secret unknown to you (GM’s discretion)\n\n- Reduce the difficulty of an unopposed check by 5\n\nCall on your guide once per rank per session.",
       "grants": [
-        { "type": "rule", "ruleText": "Once per rank per session, an EMP Essence Check (Target 8, Threshold 2) calls your guide: a 1d4 kicker, a small secret, or −5 difficulty on an unopposed check.", "heldText": "Calls per session: {rank}. An EMP Essence Check (Target 8, Threshold 2) calls your guide: a 1d4 kicker, a small secret, or −5 difficulty on an unopposed check." }
+        { "type": "rule", "ruleText": "Once per rank per session, an EMP Essence Check (Target 8, Threshold 2) calls your guide: a 1d4 kicker, a small secret, or −5 difficulty on an unopposed check.", "heldText": "Calls per session: {rank}. An EMP Essence Check (Target 8, Threshold 2) calls your guide: a 1d4 kicker, a small secret, or −5 difficulty on an unopposed check." },
+        { "type": "limit", "per": "session", "max": { "plus": 1, "perRank": 1 }, "text": "Call your guide: EMP, TN 8, TH 2." }
       ]
     },
     {
@@ -1949,7 +1954,8 @@ window.SHADOWS_DATA = {
       "description": "Your sense of time is perfect. Underground, unconscious, or on another plane of existence, you always know the actual time. Once per session, Take 8 on any Skill Check focused on time or timing.",
       "universal": true,
       "grants": [
-        { "type": "rule", "ruleText": "Always know the time. Once per session, Take 8 on a Skill Check about time or timing." }
+        { "type": "rule", "ruleText": "Always know the time. Once per session, Take 8 on a Skill Check about time or timing." },
+        { "type": "limit", "per": "session", "text": "Take 8 on a check about time." }
       ]
     },
     {
@@ -1960,7 +1966,8 @@ window.SHADOWS_DATA = {
       "description": "Whatever’s out there, it blinks first.\n\nThrough sheer faith, you activate an aura that repels supernatural attacks, magic, and psychic assaults for 12 Rounds. This aura applies the following effects:\n\n- Within 10 feet of you, supernatural beings suffer a −3 Pain Penalty on all skill checks even if they're immune to pain effects.\n\n- Reduce Target number of Essence Checks to defend against supernatural abilities and powers by 2.\n\n- Magic and psychic abilities used against you have an 85% chance of failure.\n\nTrue Faith can only be activated once per encounter.",
       "grants": [
         { "type": "rule", "ruleText": "Once per encounter, a 12-round aura: supernatural beings within 10 feet take a −3 Pain Penalty; your Essence Checks against supernatural powers are TN −2; magic and psychic powers against you fail 85% of the time." },
-        { "type": "timer", "rounds": 12, "text": "Supernatural beings near you suffer; their powers on you mostly fail." }
+        { "type": "timer", "rounds": 12, "text": "Supernatural beings near you suffer; their powers on you mostly fail." },
+        { "type": "limit", "per": "encounter", "text": "A 12-round aura against the supernatural." }
       ]
     },
     {
@@ -1980,7 +1987,8 @@ window.SHADOWS_DATA = {
       "maxRank": 3,
       "description": "Close only counts to the people missing.\n\nEach rank grants 1 use per combat encounter. Spend a use when making a Dodge Skill Check to add your Acrobatics rank as a Synergy Bonus. A natural 1 on this check doesn’t botch.",
       "grants": [
-        { "type": "rule", "ruleText": "Once per combat per rank, add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch.", "heldText": "Uses per combat: {rank}. Spend one to add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch." }
+        { "type": "rule", "ruleText": "Once per combat per rank, add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch.", "heldText": "Uses per combat: {rank}. Spend one to add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch." },
+        { "type": "limit", "per": "encounter", "max": { "plus": 1, "perRank": 1 }, "text": "Add your Acrobatics rank to a Dodge. A natural 1 doesn't botch." }
       ]
     },
     {
@@ -2040,7 +2048,8 @@ window.SHADOWS_DATA = {
       "description": "This isn't just a short temper; there's a brewing storm of fury always within you. It is a challenge to keep it at bay especially if you're in the presence of violence.\n\nSanity is reduced by 15%.\n\nAt the start of combat, roll a Sanity check. Failure means you have lost your ability to keep the beast inside and the following effects are active.\n\n- You're consumed by the need to commit violence. You will attack anyone you consider to be a threat or anyone that attempts to stop you from drawing blood while berserk. This lasts until the end of the encounter and triggers only once per encounter.\n\n- You suffer a −2 penalty to all defensive actions during combat as you aren't concerned about taking injury or avoiding pain.\n\n- Hand to hand attacks with Martial Arts or Melee skills get a +2 to hit and +4 to damage.\n\n- Target Number for other COOL Essence checks increase by 1 while berserk.\n\n- You may attempt to break from berserk once per turn with a COOL Essence Check (Target 9, Threshold 3).\n\n- If you are about to attack an ally, you may make COOL Essence Check (Target 9, Threshold 2) to stop yourself. On a successful check you stop the attack but you're still berserk.",
       "grants": [
         { "type": "derivedMod", "stat": "SAN", "amount": -15 },
-        { "type": "rule", "ruleText": "Start of combat: a Sanity Check. Fail, and you're berserk for the encounter: attack any threat, −2 on defense, +2 to hit and +4 damage hand to hand, COOL TN +1. Break it with COOL (Target 9, Threshold 3) each turn; stop an attack on an ally with COOL (Target 9, Threshold 2)." }
+        { "type": "rule", "ruleText": "Start of combat: a Sanity Check. Fail, and you're berserk for the encounter: attack any threat, −2 on defense, +2 to hit and +4 damage hand to hand, COOL TN +1. Break it with COOL (Target 9, Threshold 3) each turn; stop an attack on an ally with COOL (Target 9, Threshold 2)." },
+        { "type": "limit", "per": "encounter", "text": "The Sanity Check at the start of combat." }
       ]
     },
     {
@@ -2052,7 +2061,8 @@ window.SHADOWS_DATA = {
       "grants": [
         { "type": "derivedMod", "stat": "SAN", "amount": -5 },
         { "type": "rule", "ruleText": "First blood in an encounter: a Sanity Check. Pass, and it's off until the next one." },
-        { "type": "failOn", "faces": [2, 3], "skills": ["combat-sense"], "whenText": "after you fail first blood's Sanity Check, for the encounter" }
+        { "type": "failOn", "faces": [2, 3], "skills": ["combat-sense"], "whenText": "after you fail first blood's Sanity Check, for the encounter" },
+        { "type": "limit", "per": "encounter", "text": "The Sanity Check at first blood." }
       ]
     },
     {
@@ -2211,7 +2221,8 @@ window.SHADOWS_DATA = {
       "description": "Fanaticism is a powerful obsession. This describes a psychological rigidity that is nearly impossible to break and is rigorously defended. You decide what the character is fanatical about and discuss it with the GM. It could be a religious belief, an ideal, or personal code of your own making that shapes the way you live your life. Whoever challenges your fanatical beliefs will likely be met with hostility or possibly even violence and it doesn't matter if this person is a friend or loved one.\n\n- Once per encounter, you may make a Sanity Check to stop yourself from overreacting.\n\n- Sanity is reduced by 15%.\n\n- Target Number of all EMP Essence Checks are increased by 1.",
       "grants": [
         { "type": "derivedMod", "stat": "SAN", "amount": -15 },
-        { "type": "rule", "ruleText": "EMP Essence Checks: TN +1. Once per encounter, a Sanity Check keeps you from lashing out at whoever challenges your belief." }
+        { "type": "rule", "ruleText": "EMP Essence Checks: TN +1. Once per encounter, a Sanity Check keeps you from lashing out at whoever challenges your belief." },
+        { "type": "limit", "per": "encounter", "text": "The Sanity Check that holds you back." }
       ]
     },
     {
@@ -2880,7 +2891,8 @@ window.SHADOWS_DATA = {
               "REF": 8
             } },
             "grants": [
-              { "type": "kicker", "die": "1d6", "skills": ["stealth"], "name": "Vanish" }
+              { "type": "kicker", "die": "1d6", "skills": ["stealth"], "name": "Vanish" },
+              { "type": "limit", "per": "session", "name": "Vanish", "max": { "bonus": "REF" }, "text": "Pass a Stealth check." }
             ],
             "focusedSkills": { "ids": ["acrobatics", "combat-sense", "security", "stealth"], "choose": { "count": 2, "category": "combat" } },
             "tweak": {
@@ -2955,7 +2967,8 @@ window.SHADOWS_DATA = {
                 "All skills are treated as Focused Skills and may be improved at 3 x current rank up to rank 4. From rank 5 on, the standard 5 x current rank applies.",
                 "Master of None doesn't raise any skill's starting rank past your Campaign Power Level's Max Skill Rank."
               ]
-            }
+            },
+            "grants": [{ "type": "limit", "per": "encounter", "name": "Master of None", "text": "+1d4 on as many Skills as your INT bonus, until the encounter ends." }]
           },
           {
             "id": "mercenary",
@@ -3338,7 +3351,7 @@ window.SHADOWS_DATA = {
           "grants": [{ "type": "hitTaken", "immune": true }] },
 
         { "id": "battleborn-instinct", "origin": "draugur", "name": "Battleborn Instinct", "cost": "Rank + 2", "effect": "With an Ancient Weapon: +2 to all combat checks and one extra attack per round for WILL rounds. Ends if you are immobilized or incapacitated.", "perRank": "+1 to combat checks (max 5)", "maxRank": 5, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["melee"], "whenText": "with an Ancient Weapon, while Battleborn Instinct runs"}] },
-        { "id": "deathless-resilience", "origin": "draugur", "name": "Deathless Resilience", "cost": "3 SFR, once per encounter", "effect": "Always: you don't bleed, need no air, and are immune to fear. As a reaction, when reduced to 0 Health by anything but Withering, rise with 1 HL.", "perRank": "None", "ranked": false },
+        { "id": "deathless-resilience", "origin": "draugur", "name": "Deathless Resilience", "cost": "3 SFR, once per encounter", "effect": "Always: you don't bleed, need no air, and are immune to fear. As a reaction, when reduced to 0 Health by anything but Withering, rise with 1 HL.", "perRank": "None", "ranked": false, "grants": [{ "type": "limit", "per": "encounter", "sfr": 3, "text": "Dropped to 0 Health? Rise with 1 Health Level. Not against Withering." }] },
         { "id": "blood-of-valhalla", "origin": "draugur", "name": "Blood of Valhalla", "cost": "Rank + 2 per round, sustained", "run": { "sfr": { "perRank": 1, "plus": 2 }, "each": "round" }, "effect": "+2 melee damage and regenerate HL equal to rank each round (never Withering). Vitality Surge can't be used while active. When it ends, −4 to all combat actions for 1d4 rounds, and it can't restart until then.", "perRank": "+1 HL and −1 to the crash penalty (max 4)", "maxRank": 4,
           /* Decision 268: `roundHeal` heals perRank × rank HL at Turn Reset while it runs, never Withering (Engine.roundHeals); `blocks` names the powers that can't be used while it runs (Engine.surgePower). */
           "grants": [{ "type": "roundHeal", "perRank": 1 }, { "type": "attackMod", "class": "melee", "damage": { "plus": 2 }, "whenText": "while Blood of Valhalla runs" },
@@ -3637,22 +3650,22 @@ window.SHADOWS_DATA = {
       "powers": [
         { "id": "predators-mark", "name": "Predator's Mark", "cost": "1 SFR", "effect": "Mark one target you can sense: +1 to melee attacks against it until it is removed as a threat or the encounter ends. Regain 2 SFR when you remove it.", "perRank": "+1 to melee attacks (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "skills": ["melee"], "whenText": "on melee attacks against your marked target, while Predator's Mark runs"}] },
         { "id": "primal-leap", "name": "Primal Leap", "cost": "1 SFR", "effect": "Leap BOD × 2 meters horizontally or BOD meters vertically in one motion.", "perRank": "+2 meters across and +1 meter up (max 3)", "maxRank": 3 },
-        { "id": "scent-tracking", "name": "Scent Tracking", "cost": "1 SFR per scene", "effect": "+2 to Tracking checks for creatures within a mile.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["tracking"], "whenText": "for creatures within a mile, while Scent Tracking runs"}] },
-        { "id": "pheromone-aura", "name": "Pheromone Aura", "cost": "1 SFR per scene", "effect": "+2 to Intimidation checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intimidation"], "whenText": "while Pheromone Aura runs"}] },
+        { "id": "scent-tracking", "name": "Scent Tracking", "cost": "1 SFR per scene", "effect": "+2 to Tracking checks for creatures within a mile.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["tracking"], "whenText": "for creatures within a mile, while Scent Tracking runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Tracking creatures within a mile." }] },
+        { "id": "pheromone-aura", "name": "Pheromone Aura", "cost": "1 SFR per scene", "effect": "+2 to Intimidation checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intimidation"], "whenText": "while Pheromone Aura runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Intimidation." }] },
         { "id": "ferocious-howl", "name": "Ferocious Howl", "cost": "2 SFR", "effect": "Allies within 20 meters gain +1 Hit on WILL Essence checks for 1 round.", "perRank": "+1 round (max 3)", "maxRank": 3 },
 
         { "id": "apex-fury", "origin": "trueborn", "name": "Apex Fury", "cost": "3 SFR", "effect": "In Werewolf form under the night sky, gain +2 REF, BOD, and MOB until the encounter ends.", "perRank": "Rank 2: anywhere. Rank 3: anytime.", "maxRank": 3 },
         { "id": "moonlit-vitality", "origin": "trueborn", "name": "Moonlit Vitality", "cost": "None", "effect": "+1 SFR per 10-minute interval under the night sky, on top of your base recovery.", "perRank": "+1 SFR per interval (max 3)", "maxRank": 3 },
-        { "id": "ancestral-wisdom", "origin": "trueborn", "name": "Ancestral Wisdom", "cost": "1 SFR per scene", "effect": "+3 to Occult Lore checks about supernatural matters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 2, "skills": ["occult-lore"], "whenText": "about supernatural matters, while Ancestral Wisdom runs"}] },
+        { "id": "ancestral-wisdom", "origin": "trueborn", "name": "Ancestral Wisdom", "cost": "1 SFR per scene", "effect": "+3 to Occult Lore checks about supernatural matters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 2, "skills": ["occult-lore"], "whenText": "about supernatural matters, while Ancestral Wisdom runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Occult Lore on the supernatural." }] },
         { "id": "ancestral-dominance", "origin": "trueborn", "name": "Ancestral Dominance", "cost": "Rank", "effect": "Targets within 10 meters make a WILL Essence check (TN 8, TH 2) or gain Frightened for 1 minute.", "perRank": "+1 TH (max 3)", "maxRank": 3 },
         { "id": "spirit-pack", "origin": "trueborn", "name": "Spirit Pack", "cost": "1 SFR per wolf (up to 3)", "effect": "Spirit wolves for recon: unseen by mortals, able to pass through walls, immune to Physical damage, and sharing what they see and smell. They don't attack, but they count as allies for Pack Mentality.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
         { "id": "shield-of-the-tribe", "origin": "trueborn", "name": "Shield of the Tribe", "cost": "Rank, as a reaction", "effect": "When an ally at Close range is hit, take the hit instead and reduce its damage by 2.", "perRank": "+2 reduction (max 3)", "maxRank": 3 },
 
-        { "id": "predators-allure", "origin": "wildblood", "name": "Predator's Allure", "cost": "1 SFR per scene", "effect": "+2 to Persuasion or Seduction checks within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["persuasion", "seduction"], "whenText": "within 10 meters, while Predator's Allure runs"}] },
-        { "id": "instinctive-awareness", "origin": "wildblood", "name": "Instinctive Awareness", "cost": "1 SFR per scene", "effect": "+2 to Intuition checks to sense threats or the emotional state of a target within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intuition"], "whenText": "to sense threats or the emotional state of a target within 10 meters, while Instinctive Awareness runs"}] },
+        { "id": "predators-allure", "origin": "wildblood", "name": "Predator's Allure", "cost": "1 SFR per scene", "effect": "+2 to Persuasion or Seduction checks within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["persuasion", "seduction"], "whenText": "within 10 meters, while Predator's Allure runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Persuasion and Seduction within 10 meters." }] },
+        { "id": "instinctive-awareness", "origin": "wildblood", "name": "Instinctive Awareness", "cost": "1 SFR per scene", "effect": "+2 to Intuition checks to sense threats or the emotional state of a target within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intuition"], "whenText": "to sense threats or the emotional state of a target within 10 meters, while Instinctive Awareness runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Intuition for threats and moods within 10 meters." }] },
         { "id": "predators-silence", "origin": "wildblood", "name": "Predator's Silence", "cost": "1 SFR for 5 minutes", "effect": "+2 to Stealth checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["stealth"], "whenText": "while Predator's Silence runs"}] },
         { "id": "shadow-pack", "origin": "wildblood", "name": "Shadow Pack", "cost": "1 SFR per wolf (up to 3)", "effect": "Shadow wolves built for ambush: +2 to attacks in darkness. They dissolve in bright light.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
-        { "id": "the-passengers-eyes", "origin": "wildblood", "name": "The Passenger's Eyes", "cost": "1 SFR per scene", "effect": "Let the spirit look out: you see Unbodied spirits, and you can sense where the veil runs thin. Spirits know you can see them.", "perRank": "Rank 2: you can speak with what you see. Rank 3: you sense what holds a spirit here, a glimpse of its anchor or of what it needs to be laid to rest.", "maxRank": 3 },
+        { "id": "the-passengers-eyes", "origin": "wildblood", "name": "The Passenger's Eyes", "cost": "1 SFR per scene", "effect": "Let the spirit look out: you see Unbodied spirits, and you can sense where the veil runs thin. Spirits know you can see them.", "perRank": "Rank 2: you can speak with what you see. Rank 3: you sense what holds a spirit here, a glimpse of its anchor or of what it needs to be laid to rest.", "maxRank": 3, "grants": [{ "type": "limit", "per": "scene", "sfr": 1, "text": "See Unbodied spirits, and where the veil runs thin." }] },
         { "id": "let-it-loose", "origin": "wildblood", "name": "Let It Loose", "cost": "Rank, sustained", "run": { "sfr": { "perRank": 1 }, "each": "round" }, "effect": "While active, the spirit pours into your claws and fangs. Your natural weapons deal Spirit damage instead of Physical and can strike Unbodied creatures.", "perRank": "+1 damage with natural weapons (max 3)", "maxRank": 3,
           "grants": [{ "type": "attackMod", "kinds": ["claw","bite"], "damage": { "plus": 0, "perRank": 1 }, "damageType": "Spirit", "text": "Spirit damage, and it strikes Unbodied creatures", "whenText": "while Let It Loose runs" }] },
 
@@ -3660,7 +3673,7 @@ window.SHADOWS_DATA = {
           "grants": [{ "type": "attackMod", "kinds": ["bite"], "damage": { "plus": 2, "perRank": 1 }, "text": "AP", "whenText": "while your Steel Fangs are out" }] },
         { "id": "serrated-claws", "origin": "forge-fang", "name": "Serrated Claws", "cost": "Rank", "effect": "Extend until retracted or the scene ends: claw attacks cause Bleeding for rounds equal to rank. Extending again costs again.", "perRank": "+1 round of Bleeding (max 3)", "maxRank": 3,
           "grants": [{ "type": "attackMod", "kinds": ["claw"], "rounds": { "plus": 1, "perRank": 1 }, "text": "Bleeding for {rounds}", "whenText": "while your Serrated Claws are out" }] },
-        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3 },
+        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3, "grants": [{ "type": "limit", "per": "encounter", "gives": { "sfr": { "plus": 3, "perRank": 3 } }, "text": "Take SFR back now. One withdrawal step when the encounter ends; no dose clears it before a night's rest." }] },
         { "id": "drone-pack", "origin": "forge-fang", "name": "Drone Pack", "cost": "1 SFR / drone (up to 3)", "effect": "Wolf drones with Natural Armor 1 and EMP Vulnerable. They power down at the end of the duration, and destroyed drones cost Çredits to replace.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
         { "id": "combat-analytics", "origin": "forge-fang", "name": "Combat Analytics", "cost": "Rank", "effect": "Scan one target you can see. You learn its defenses, immunities, and vulnerabilities, and gain +1 to your attacks against it for the scene.", "perRank": "+1 to attacks (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "skills": ["archery", "beam-weapons", "handguns", "heavy-weapons", "martial-arts", "melee", "rifles", "smgs"], "whenText": "on attacks against the scanned target, for the scene"}] },
         { "id": "null-field", "origin": "forge-fang", "name": "Null Field", "cost": "Rank", "run": { "sfr": { "perRank": 1 }, "each": "start" }, "effect": "Absorbs up to 5 Elemental, Spirit, or Aether damage, until used up or the scene ends.", "perRank": "+5 absorbed (max 3)", "maxRank": 3,
@@ -3691,7 +3704,7 @@ window.SHADOWS_DATA = {
           { "id": "trueborn-pheromones", "name": "Trueborn Pheromones", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "While Pheromone Aura is active, allies gain +1 Hit on WILL Essence checks." },
           { "id": "trueborn-howl", "name": "Trueborn Howl", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Ferocious Howl also grants allies +1 MOB and +1 COOL." },
           { "id": "swift-change", "name": "Swift Change", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Shifting takes a Fast Action instead of a full round." },
-          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room.", "grants": [{ "type": "timer", "rounds": { "derived": "WILL" }, "text": "One piece of the wolf." }] },
+          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room.", "grants": [{ "type": "timer", "rounds": { "derived": "WILL" }, "text": "One piece of the wolf." }, { "type": "limit", "per": "scene", "text": "One piece of the wolf, for up to WILL rounds." }] },
           { "id": "wildblood-mark", "name": "Wildblood Mark", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Allies gain +1 to melee and Martial Arts attacks against your marked prey." },
           { "id": "wildblood-tracking", "name": "Wildblood Tracking", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Scent Tracking also locates wounded or bleeding targets." },
           { "id": "wildblood-pheromones", "name": "Wildblood Pheromones", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "While Pheromone Aura is active, allies gain +1 to melee and Martial Arts attacks." },
@@ -3892,7 +3905,8 @@ window.SHADOWS_DATA = {
             ]
           }
         },
-        "benefit": "Once per encounter, when you succeed on two consecutive Defensive Actions in the same round, your next Defensive Action gains a +4 bonus."
+        "benefit": "Once per encounter, when you succeed on two consecutive Defensive Actions in the same round, your next Defensive Action gains a +4 bonus.",
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two Defensive Actions that succeed in a row in one round: +4 on the next." }]
       },
       {
         "id": "bullet-ballet",
@@ -3904,7 +3918,8 @@ window.SHADOWS_DATA = {
             "note": "Rank 1+ in a Ranged Weapon skill"
           }
         },
-        "benefit": "Once per encounter, when you succeed on two consecutive Ranged attacks in the same round, your next attack with that weapon gains a +4 bonus."
+        "benefit": "Once per encounter, when you succeed on two consecutive Ranged attacks in the same round, your next attack with that weapon gains a +4 bonus.",
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two ranged hits in a row in one round: +4 on your next attack with that weapon." }]
       },
       {
         "id": "martial-momentum",
@@ -3925,7 +3940,8 @@ window.SHADOWS_DATA = {
             ]
           }
         },
-        "benefit": "Once per encounter, when you succeed on two consecutive Melee or Martial Arts attacks in the same round, your next attack with that weapon gains a +4 bonus."
+        "benefit": "Once per encounter, when you succeed on two consecutive Melee or Martial Arts attacks in the same round, your next attack with that weapon gains a +4 bonus.",
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two Melee or Martial Arts hits in a row in one round: +4 on your next attack with that weapon." }]
       },
       {
         "id": "custom-fit",
@@ -4025,7 +4041,7 @@ window.SHADOWS_DATA = {
         "flagged": true,
         "flagNote": "F46: do kicker dice stack, and do two combine into the next die size up (Ken believes so; Weapon Expert's text is the evidence)? Each kicker shows on its own until D rules (P21). On Survival Instinct because its conditional 1d4 is what makes the overlaps reachable; a flagged Advantage would stop IP selling it (Decision 227).",
         "playerNote": "When two Kicker Dice meet on one roll, your GM rules how they combine.",
-        "grants": [{ "type": "kicker", "die": "1d4", "skills": ["dodge", "melee"], "whenText": "once per encounter, on a Defensive Action (such as Dodge or Parry)" }],
+        "grants": [{ "type": "kicker", "die": "1d4", "skills": ["dodge", "melee"], "whenText": "once per encounter, on a Defensive Action (such as Dodge or Parry)" }, { "type": "limit", "per": "encounter", "text": "+1d4 on a Defensive Action." }],
         "benefit": "Once per encounter, add a 1d4 Kicker Die when taking a Defensive Action."
       },
       {
@@ -4054,7 +4070,8 @@ window.SHADOWS_DATA = {
         "prerequisites": {
           "majorCount": 1
         },
-        "benefit": "Once per encounter, automatically succeed on a Sanity Breaker Check."
+        "benefit": "Once per encounter, automatically succeed on a Sanity Breaker Check.",
+        "grants": [{ "type": "limit", "per": "encounter", "passes": "sanBreak", "text": "Pass a SAN Breaker Check." }]
       },
       {
         "id": "quick-study",
@@ -4264,7 +4281,8 @@ window.SHADOWS_DATA = {
           ]
         },
         "row": { "follows": "signature-weapon", "grants": [{ "type": "modSlots", "amount": 1 }] },
-        "benefit": "Upgrade it: +1 Mod Slot (total 4), +1 Upgrade (total 3). Signature Effect: a cinematic combat move or reactive ability once per session (work with GM; e.g. Vampiric weapon, Phasing attack, Surestrike). Attunement: bound to your identity - anyone else using it suffers significant penalties unless ritually attuned or part of your legacy."
+        "benefit": "Upgrade it: +1 Mod Slot (total 4), +1 Upgrade (total 3). Signature Effect: a cinematic combat move or reactive ability once per session (work with GM; e.g. Vampiric weapon, Phasing attack, Surestrike). Attunement: bound to your identity - anyone else using it suffers significant penalties unless ritually attuned or part of your legacy.",
+        "grants": [{ "type": "limit", "per": "session", "text": "Its signature effect." }]
       }
     ],
     "majorGeneralNote": "The General Major Milestones are the Professional's alone (Deighton's ruling, F9). Every other archetype is offered its own list, as it is written; a character that already took a General Major keeps it."

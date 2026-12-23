@@ -104,11 +104,11 @@ test("EN3 17: Start, End and the kit land as the table says", () => {
   const app = open(started(person()), "main", WIDE);
   const sec = () => app.$(`${DR} [data-encsec="conditions"]`);
   assert.equal(flat(sec().querySelector("h3")), "Conditions and timers");
-  // Start: the row, and focus on its End.
-  press(app, `${DR} [data-timerstart="true-faith"]`);
-  assert.equal(last(app).label, "Started True Faith: 12 rounds");
+  // True Faith has a limit, so its one button is Use (Decision 370): the row, and a commit that says so.
+  press(app, `${DR} [data-useit="true-faith"]`);
+  assert.equal(last(app).label, "Used True Faith: 12 rounds");
+  assert.equal(focused(app), app.$(`${DR} [data-useback="true-faith"]`), "Use is off while it counts");
   assert.match(flat(app.$(`${DR} [data-timerkey="effect:true-faith"]`)), /True Faith 12 rounds left/);
-  assert.equal(focused(app), app.$(`${DR} [data-timerkey="effect:true-faith"] [data-timerend]`));
   assert.equal(app.$(`${DR} [data-timerstart="true-faith"]`), null, "one at a time");
   // A die with nothing typed: a notice, and focus on the box.
   press(app, `${DR} [data-timerstart="hallucinations"]`);

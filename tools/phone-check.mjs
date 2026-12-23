@@ -924,6 +924,79 @@ async function encounterTimerFloors(browser, file, rows) {
     await c.close();
   }
 }
+// EN4 (Decisions 369, 370): Limited uses with a long list: a forge-fang Werewolf with the six scene powers (half of them paid),
+// Seta-16 Surge and Favored Skill twice, one past its limit, in the panel; and Main's block (Nine Lives, Spirit Guide). Targets, text
+// size and sideways overflow, at the same sizes as EN2's.
+async function encounterUseFloors(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("werewolf");
+  ch.creation.powerLevel = "heroic"; ch.archetypeChoices.specialization = ["wildblood"];
+  // The longest names the panel can hold at once: one Origin's scene powers, and the rest.
+  const scene = ["predators-allure", "instinctive-awareness", "the-passengers-eyes"];
+  ch.archetypeChoices.basePowers = Object.fromEntries(scene.map(id => [id, 1]));
+  ch.stats.BOD.base = 8; ch.skills.rifles = { rank: 2, ipe: 0 }; ch.skills.stealth = { rank: 2, ipe: 0 };
+  ch.advantages.push({ id: "favored-skill", rank: 2, selections: { skill: ["rifles", "stealth"] } }, { id: "nine-lives", rank: 1 }, { id: "spirit-guide", rank: 1 },
+    { id: "untouchable", rank: 2 }, { id: "true-faith", rank: 1 }, { id: "divine-intervention", rank: 1 });
+  if (!Engine.encounterStart(ch).ok) throw new Error("phone-check's uses character can't start an encounter");
+  // Half paid: written as counts, since the pool can't pay three at once.
+  ch.trackers.uses = Object.fromEntries(scene.slice(0, 2).map(id => [id, 1]));
+  for (const key of ["favored-skill:rifles", "favored-skill:rifles"]) if (!Engine.useLimited(ch, key).ok) throw new Error("phone-check couldn't use Favored Skill");
+  const keys = Engine.limitedUses(ch).map(r => r.key);
+  for (const k of [...scene, "untouchable", "true-faith", "divine-intervention", "favored-skill:rifles", "favored-skill:stealth", "nine-lives", "spirit-guide"])
+    if (!keys.includes(k)) throw new Error(`phone-check's uses character has no ${k}`);
+  const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900 }, { name: "tablet, portrait", width: 768, height: 1024 },
+    { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    const page = await c.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    const floor = w.touch ? 44 : 24;
+    let bad = [];
+    try {
+      const m = await page.evaluate(([floor]) => {
+        const box = document.querySelector("#main .main-uses"), de = document.documentElement, small = [], tiny = [];
+        if (!box) return null;
+        const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        for (const el of box.querySelectorAll("button")) if (shown(el)) { const r = el.getBoundingClientRect(); if (Math.min(r.width, r.height) < floor - 0.5) small.push(`${el.textContent.trim()} ${Math.round(r.width)}x${Math.round(r.height)}`); }
+        for (const el of box.querySelectorAll("*")) if (shown(el) && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 11) tiny.push(el.className);
+        const right = box.getBoundingClientRect().right;
+        return { small, tiny, page: de.scrollWidth - de.clientWidth, past: [...box.querySelectorAll("*")].filter(el => shown(el) && el.getBoundingClientRect().right > right + 0.5).map(el => el.className) };
+      }, [floor]);
+      if (!m) bad.push("Main draws no block");
+      else {
+        if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+        if (m.past.length) bad.push(`past the block's edge: ${[...new Set(m.past)].join(", ")}`);
+        if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+        if (m.tiny.length) bad.push(`text under 11px: ${m.tiny.join(", ")}`);
+      }
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN4: Main's limited uses", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    bad = [];
+    try {
+      // Pinned, the column is already open in the encounter; narrower, the header's Round pill opens it.
+      if (!(await page.$("#vdrawer [data-encpanel]"))) await page.click("header.top [data-encround]");
+      await page.waitForSelector('#vdrawer [data-encsec="uses"]');
+      const m = await page.evaluate(drawerFloors, [floor, ["uses"], INLINE_TERM]);
+      if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+      if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
+      if (m.past.length) bad.push(`past the panel's edge: ${[...new Set(m.past)].join(", ")}`);
+      if (m.missing.length) bad.push(`no section: ${m.missing.join(", ")}`);
+      if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+      if (m.tiny.length) bad.push(`text under 11px: ${m.tiny.join(", ")}`);
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN4: the panel's limited uses", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    await c.close();
+  }
+}
 // What the floors measure inside the encounter panel: run in the page.
 function drawerFloors([floor, secs, inlineSrc]){
           const inlineTerm = (0, eval)(inlineSrc), dr = document.querySelector("#vdrawer"), de = document.documentElement;
@@ -1847,6 +1920,7 @@ try {
   await sheetHelp(browser, file, rows);
   await encounterFloors(browser, file, rows);
   await encounterTimerFloors(browser, file, rows);
+  await encounterUseFloors(browser, file, rows);
   await printFloors(browser, file, rows);
   await tagScanFloors(browser, file, rows);
   await nightFloors(browser, file, rows);

@@ -208,6 +208,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0540_Conditions_and_Recovery
 
+- ☐ ⚖ **Nine Lives** (ENQ50, Ken 2026-12-22). `0540` gives a free pass on the check at zero, nine times; `0432` gives up to nine extra rolls. Say one. *The sheet plays `0540`'s free pass (Decision 370); EN5 rewrites the Advantage's own rule line.*
 - ☐ ⚖ **Dying › ongoing damage** (F24) (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). When Bleeding or Burning ticks on a Dying character, they make **the WILL check as usual, plus** take a Death Mark per ticking source. Say both. *The sheet has this built (Decision 220); the book still needs to say it.*
 - ☐ ⚖ **Healing past zero** (F36) (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). **Healing counts from 0 HP**; damage taken past zero only shows how bad things are while Dying. A GM can keep it for grittier play, as an optional rule. *The sheet has this built (Decision 220, an Admin option); the book still needs to say it.*
 - ☐ ⚖ **Conditions table.** Add a **Dying** row (CQ9). Effect: Helpless; WILL Essence TN 8 TH 2 at every Reset; a failure or any damage is a Death Mark; three Death Marks and you die. Recovery: Medical (Difficulty 20) or a Nanomed Kit.

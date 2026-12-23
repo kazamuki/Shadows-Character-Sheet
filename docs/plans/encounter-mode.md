@@ -116,10 +116,11 @@ entry starts "Ended the encounter · 3 rounds." and carries the session; EN5's w
 - `trackers.timers`: one list of counts of rounds left, each with exactly one of `from` (a System Failure row), `condition`
   or `effect` by id, and `rounds` (`SCHEMA.md` §3, Decision 366). It replaces `trackers.chrome.timers` (352), which
   `migrate()` moves across (ENQ27). Turn Reset counts it down whether or not an encounter is open.
-- `trackers.uses`: `{ effectId: count }`. Its reset (`encounter`, `scene`, `session`, `ever`) and maximum (a number,
-  the rank, or a stat's bonus) come from the effect's data tag, never the file (ENQ28, ENQ30).
+- `trackers.uses`: `{ effectId: count }`, or `effectId:skill` where the effect is used once for each thing picked. Its reset
+  (`encounter`, `scene`, `session`, `ever`) and maximum (a number, the rank, or a stat's bonus) come from the effect's data
+  tag, never the file (ENQ28, ENQ30; `SCHEMA.md` §3, Decision 369).
 
-**Data.** A `limit` tag on an effect (`{ per: "encounter" | "scene" | "session", max }`), an `endsWith` tag for
+**Data.** A `limit` tag on an effect (`{ per: "encounter" | "scene" | "session" | "ever", text, max?, pick?, sfr?, gives?, passes?, name? }`), an `endsWith` tag for
 "at the end of the encounter / scene", and `rounds` on an effect that lasts N rounds, in the P18 `grants` shape
 W128 points to. EN0's list ([`encounter-mode/EN0-inventory.md`](encounter-mode/EN0-inventory.md)) tags about 40
 effects; the rest stay text.
@@ -145,7 +146,7 @@ their own section with focus there (Ken, ENQ9).
 | **EN1** | **The encounter as state.** `trackers.encounter`, Start and End (End's switch-off list, ENQ14, ENQ20), the round on Turn Reset wherever it's pressed, Undo, reload, `migrate()` and hostile files, Log session ending it first. A bare button and line behind `FEATURES.encounter`. **Built 2026-12-20** (app 0.106.0 unchanged, character schema 0.47, Decisions 359 and 360, PR (this one)). | Rule or shape | EN0 |
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Built 2026-12-21** (switched off, no app, data or schema bump, Decisions 361 and 362, PR #500). Its order: [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. Its order: [`encounter-mode/EN3-timers.md`](encounter-mode/EN3-timers.md), **approved 2026-12-22** (ENQ42–ENQ48 all Default); re-pre-flighted after CH7. **Built 2026-12-21** (switched off, character schema 0.49, Decisions 366 and 367). | Rule or shape | EN2 |
-| **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. Its order: [`encounter-mode/EN4-limited-uses.md`](encounter-mode/EN4-limited-uses.md), **approved 2026-12-22** (ENQ49–ENQ52 all Default). | Rule or shape | EN2 (beside EN3) |
+| **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. Its order: [`encounter-mode/EN4-limited-uses.md`](encounter-mode/EN4-limited-uses.md), **approved 2026-12-22** (ENQ49–ENQ52 all Default). **Built 2026-12-22** (switched off, character schema 0.50, Decisions 369 and 370). | Rule or shape | EN2 (beside EN3) |
 | **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; Nine Lives' own rule line rewritten to the free pass (ENQ50); `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
 
 **Order.** EN0 first: the uses and end effects are only as good as its list. EN1 sets the state every later session
@@ -163,6 +164,7 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 - **Social and environmental encounters** (W206), on the same state.
 - **Charging as a pending effect** (W207), once the Jan 7 talk settles what charging does.
 - **Battleborn Instinct's and the NanoFactory's rounds** (W209), left as text by EN3 (ENQ48).
+- **Aether Reservoir and the Wardbreaker rod** (W212), once a day, left as text by EN4 (ENQ52).
 - **A scene without an encounter** (W208): per-scene effects outside an encounter stay text until the sheet knows a
   scene on its own.
 
