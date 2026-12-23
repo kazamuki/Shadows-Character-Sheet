@@ -6886,7 +6886,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        everything is answered; storing a dose when it's taken (a new field for one question).
      - **Replaces:** nothing. Extends 100, 196, 360, 366, 367, 369.
      - **Revisit if:** the sheet knows a scene (W208), or the book changes one of these effects.
-     - **Built:** no app or game data bump (switched off), no schema change. Log 2026-12-22 (encounter-mode EN5).
+     - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
 
 372. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
      *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
@@ -6900,7 +6900,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        correction from a refill, and Undo already leaves nothing behind).
      - **Replaces:** nothing. Extends 49 and 359.
      - **Revisit if:** an entry records its after as well as its before, or the log gets a limit on its length.
-     - **Built:** no app or game data bump (switched off), no schema change. Log 2026-12-22 (encounter-mode EN5).
+     - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
 
 ## 5. Open Flags
 
