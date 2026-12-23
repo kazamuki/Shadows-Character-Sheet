@@ -19,6 +19,10 @@ applies, and nothing above it does.
       aside or dropped this batch has its Plan line rewritten.
 - [ ] A `W` item this batch built moved, whole, to `docs/log/wishes-granted.md`
       with its pointer (Decision 144); a leftover half stays as a new `W` id.
+- [ ] A batch that closes its plan retires the plan's "nothing else moves"
+      recordings: the `tests/*.fixture.json` file, its test, and any script that
+      made it. First break the code they cover, and give anything only they catch
+      a plain test. An old save file stays: it tests that players' files still open.
 
 ## Fix: a player can see it
 
