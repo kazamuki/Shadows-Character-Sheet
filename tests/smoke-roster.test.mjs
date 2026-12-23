@@ -40,13 +40,13 @@ test("What's new: a returning player sees one quiet line, and opening the notes 
   app.click("#homenews [data-whatsnew]");
   const rels = app.$$("#modal .wn-rel");
   assert.ok(rels.length > 10, `only ${rels.length} releases in What's new`);
-  // Everything after 0.19.0 is New and open; 0.19.0 itself and older are neither.
+  // Everything after 0.19.0 is Unread and open; 0.19.0 itself and older are neither.
   const fresh = rels.filter(r => r.querySelector(".wn-new")).map(r => r.querySelector(".wn-ver").textContent);
   const newer = v => { const [a,b,c] = v.split(".").map(Number); return a > 0 || b > 19 || (b === 19 && c > 0); };
   const want = [...app.window.SHADOWS_CHANGELOG].map(r => r.version).filter(newer);   // out of the page's realm
-  assert.deepEqual([...fresh], [...want], "New should mark exactly the releases after 0.19.0");
-  assert.ok(fresh.includes("0.19.1") && !fresh.includes("0.19.0"), "the version they'd already seen is marked New");
-  for (const r of rels) assert.equal(r.open, !!r.querySelector(".wn-new"), "a New release is closed, or an old one open");
+  assert.deepEqual([...fresh], [...want], "Unread should mark exactly the releases after 0.19.0");
+  assert.ok(fresh.includes("0.19.1") && !fresh.includes("0.19.0"), "the version they'd already seen is marked Unread");
+  for (const r of rels) assert.equal(r.open, !!r.querySelector(".wn-new"), "an Unread release is closed, or an old one open");
   assert.equal(app.window.localStorage.getItem("shadows.seenVersion"), APP_V(), "opening the notes didn't mark them seen");
   assert.ok(!app.$("#homenews .wn-note"), "the notice outlived opening the notes");
   // A release's groups (### in CHANGELOG.md) each draw their title above their own list.

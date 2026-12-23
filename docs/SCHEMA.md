@@ -6966,6 +6966,24 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** no app, data or schema change. PR (this one), log 2026-12-23; the evidence is
        `audits/2026-12-23_test-suite-audit.md` §8.
 
+377. **A release's notes are sorted by area, and each line has a chip saying what kind of change it is.**
+     *2026-12-23 · Ken + Claude · Touches: What's new, CHANGELOG, changelog.mjs, SHADOWS_CHANGELOG, whatsNewHtml, wn-group, wn-new, Unread, chip colors, --cl-new, --cl-improved, --cl-look, --cl-fixed, light theme, Lucide icons, release notes, Decision 90, Decision 123, WN1*
+     - **Decided:** after 0.99.0, a release's lines sit under an area (The Sheet, Character Creation, GM Mode, Shadows Character App) and a
+       type (New, Improved, Look and feel, Fixed), in those orders. In the app each line has its type's chip, an icon and a
+       word, and the release's summary counts each type. The tag on a release you haven't opened reads Unread. Older
+       releases keep their plain lists.
+     - **Why:** Ken, on the longest list yet: areas and types "will help someone parsing a massive update", and with chips "at
+       a glance someone can tell the types of updates to expect". New was the release tag's word, and is a type's now.
+     - **Rejected:**
+       - Type headings in the window: three levels of heading, and no glance at a line's kind.
+       - The palette's own tokens: the light theme folds four of them into two colors (90), and there's no red.
+       - Icons alone: nobody would know what they mean, and color can't be the only sign.
+       - Re-sorting older releases: their lines are the record of what shipped.
+       - A filter by type: a release this size is read once.
+     - **Replaces:** nothing. Extends 123. Adds four colors of its own beside 90's folded tokens.
+     - **Revisit if:** a release has a change none of the four types fits, or the chips' colors are wanted elsewhere.
+     - **Built:** app 0.112.0, no data or schema move. PR (this one), log 2026-12-23.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data

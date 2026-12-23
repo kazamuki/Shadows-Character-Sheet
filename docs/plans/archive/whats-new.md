@@ -8,11 +8,11 @@ new", "red with bug icon for fixes", "paint pallet and gold for look and feel", 
 can tell the types of updates to expect". Claude proposed the up arrow for improvements, the counts beside the version,
 **Unread** for the release tag, and plain lists for older releases, showed Ken a mockup, and Ken said "Draft it".
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken
+**Status:** **built 2026-12-23** (Decision 377, app 0.112.0). Drafted 2026-12-23 by Claude (Opus). **Approved by Ken
 2026-12-23**, answering §4: "WNQ2: I think you can just say 'Shadows Character app' rather than 'everywhere'? I agree with the
 other defaults". That includes §9's short text (WNQ1). **Ready to build** once this order is on `main`.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **WN1 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WN1 build** (Sonnet), then a fresh
 **WN1 review** (Opus).
 **Beside other work:** build it before TM3 and WZ1, so their changelog lines land in the new shape. Any PR that adds a line to
 `CHANGELOG.md` while this is open conflicts with it; whichever merges second puts its line under its area and type.
