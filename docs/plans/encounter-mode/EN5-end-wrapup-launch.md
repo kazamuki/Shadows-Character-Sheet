@@ -4,7 +4,8 @@
 and the **At End** and **Ask at End** rows of [EN0's inventory](EN0-inventory.md). End does what a fight's end does, says what the
 fight cost, and then every player gets encounter mode.
 
-**Status:** drafted 2026-12-22 by Claude (Opus), EN4's reviewer. **Waiting on Ken:** the order, and ENQ53–ENQ59 (§4).
+**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ53–ENQ59 are all Default. Not started.
+Drafted 2026-12-22 by Claude (Opus), EN4's reviewer.
 **Branch:** the builder's own, cut from `main`. Two PRs, one after the other (ENQ53): **PR 1** is Part A, **PR 2** is Part B.
 **Runs beside:** anything that stays out of `encounterEnd`, `logSession`, the End form, After the fight and the Activity Log. TM2
 (PR 516, GM mode) is open: it moves the app's minor and touches `shadows.css`, `shared.js` and `phone-check.mjs`. It merges first,
@@ -133,6 +134,8 @@ Mark 359 `→ **Superseded in part by**` in SCHEMA §4 and INDEX §3, with PR 2.
 
 ## 4. Questions for Ken
 
+All seven answered by Ken, 2026-12-22: **Default**. ENQ58 changes plan §2, which had Log session ask End's questions.
+
 | # | Question | Default | Why |
 |---|---|---|---|
 | **ENQ53** | One PR for everything, or End first and the launch after it? | **Two PRs, one order, the same builder.** Part A merges switched off; Part B turns it on. | Launch touches every locked sheet's header, so its review should be about that and nothing else. If launch has to come back out, it's one small PR. GM mode's launch was its own PR too (#279). |
@@ -141,7 +144,6 @@ Mark 359 `→ **Superseded in part by**` in SCHEMA §4 and INDEX §3, with PR 2.
 | **ENQ56** | Quickstitch takes back 1 Health Level a dose. Does the player type the doses, or does End fill in what left their gear? | **Fill it in, and let them change it.** Two used from the strip since Start reads 2. | A blank box is how a debt gets forgotten. The player lowers it if one went into a crewmate. Book: `0460_Gear.md`, line 1054. |
 | **ENQ57** | Nine Lives' rule line becomes the free pass (ENQ50). The description above it is still `0432`'s: "roll up to 9 times". Change that too? | **Yes: cut its rules paragraph on the sheet**, and leave the line in the book's voice. The rule line says the rule. | At launch the card would say both on one screen. `0540:220` has the pass, `0432_Advantages.md:406` the rolls, and it's already on the book's fix list. |
 | **ENQ58** | Logging a session mid-fight ends the fight. Should it ask End's questions too? The plan says yes. | **No. It says what it ends, and has an "End encounter first" button.** What needs no answer still happens. | It would be End's whole form again inside another form. Someone with doses to count or armor to roll for presses one button. |
-
 | **ENQ59** | On a phone, Start encounter takes a second line of the header on every tab, fight or no fight. Keep it there? | **Yes, as a pill the size of Round n.** The header grows from about 132px to 160px, and stays inside its budget. | 361 put it there so a fight starts from any tab in one press. The other way is to show it below 768px only on Main and Trackers: a shorter header, and one more press from the other tabs. Shortening the word to "Start" isn't enough for the longest strips. |
 
 **Not asked**, because the plan or an earlier answer settles it: armor wear is part of End and its Undo (plan §2); totals, with one
