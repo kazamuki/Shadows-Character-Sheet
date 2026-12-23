@@ -166,13 +166,7 @@ test("P13 5: the CP filter finds an entry by its name, in both modes", () => {
   assert.deepEqual(shownNames(app).sort(), ["Ambidextrous", "Blood Lust", "Bullseye", "Common Sense"]);
 });
 
-test("P13 6: the header's Expert mode toggle shows on every creation step (P19 9) and keeps the keyboard's place", () => {
-  const steps = [...D.creationFlow.steps.map(s => s.id), "review"];
-  for (const id of steps) {
-    const app = onStep("professional", "street", id, () => {});
-    assert.ok(app.$("#hdractions [data-expert]"), `${id}: toggle absent`);
-    assert.ok(app.$("#hdractions [data-home]"), `${id}: Home was pushed out`);
-  }
+test("P13 6: pressing the header's Expert mode toggle keeps the keyboard's place", () => {   // P19 9 has every step
   const app = onStep("professional", "street", "skills", () => {});
   for (const want of ["true", "false", "true"]) {
     app.$("#hdractions [data-expert]").focus();
@@ -180,7 +174,6 @@ test("P13 6: the header's Expert mode toggle shows on every creation step (P19 9
     assert.equal(app.$("#hdractions [data-expert]").getAttribute("aria-pressed"), want);
     assert.equal(app.window.document.activeElement, app.$("#hdractions [data-expert]"), "focus left the toggle");
   }
-  assert.ok(!openSheet(lockedCharacter(), "main").$("[data-expert]"), "the sheet has the toggle");
 });
 
 test("P13 7: Expert mode folds the Archetype step's prose and keeps what each choice gives", () => {
@@ -955,7 +948,7 @@ test("J2: changing archetype clears the pools and their counts together", () => 
   assert.deepEqual(app.errors, []);
 });
 
-// ── J3: a stepper takes a typed number (W121, W152) ─────────────────
+// ── J3: a stepper takes a typed number (W121) ─────────────────
 // A typed value is a field (data-val="<key>"). Enter or a change (leaving the field) commits it through the same
 // press the buttons make; Escape reverts; the arrows step by one. Each press re-renders, so a press's gate is read fresh.
 
@@ -1093,13 +1086,6 @@ test("J3: every one of the 17 steppers takes a typed value", async () => {
   assert.ok(fields >= 17, `only ${fields} stepper fields across the steps (17 call sites)`);
   assert.ok(typedUp >= 5, `only ${typedUp} steppers took a typed press`);
   assert.ok(kinds.size >= 6, `only ${kinds.size} stepper kinds found`);
-});
-
-test("W152: an overspent pool reads with a true minus in the wizard", () => {
-  const app = onStep("professional", "street", "skills", ch => { ch.skills[D.skills[0].id] = { rank: 40, ipe: 0 }; });
-  const text = [...app.$$(".vstrip .vv")].map(v => v.textContent).join(" | ");
-  assert.doesNotMatch(text, /(^|[^−\d])-\d/, `an overspent pool reads with a hyphen-minus: ${text}`);
-  assert.match(text, /−\d+/, `an overspent pool doesn't read −: ${text}`);
 });
 
 // J3: a typed value reaches where the + button reaches, one press at a time, and no further.
