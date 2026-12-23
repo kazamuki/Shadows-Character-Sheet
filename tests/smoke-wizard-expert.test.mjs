@@ -1371,7 +1371,8 @@ test("Q1: a chip isn't a Tab stop: the field is the keyboard path, field, −, +
   const chips = app.$$("#main .qchip");
   assert.ok(chips.length > 0);
   assert.ok(chips.every(c => c.getAttribute("tabindex") === "-1"), "a chip is a Tab stop");
-  const tabbable = [...app.$$("#main .alloc.skills button, #main .alloc.skills input")].filter(el => !el.disabled && el.getAttribute("tabindex") !== "-1");
+  // WZ4: CSS shows the field or the number button, never both (the button is drawn only below 640px), so it isn't in this list.
+  const tabbable = [...app.$$("#main .alloc.skills button:not(.rankbtn), #main .alloc.skills input")].filter(el => !el.disabled && el.getAttribute("tabindex") !== "-1");
   const i = tabbable.indexOf(typed(app, "skill|archery"));
   assert.equal(tabbable[i + 1].dataset.step, "skill|archery|1", "+ doesn't follow the field");
   assert.equal(tabbable[i + 2].dataset.val, "skill|beam-weapons", "the next field isn't the third stop");
@@ -1621,4 +1622,191 @@ test("Q3: a character locked with a blank roll still opens", () => {
   const app = openSheet(old, "main");
   assert.ok(app.$("#main h1"), "the sheet didn't open");
   assert.deepEqual(app.errors, []);
+});
+
+// ── WZ4: on a phone a skill's number opens its ranks (Decision 378) ──
+// The field and the number button are both in the page and CSS shows one, so these name which they mean. jsdom lays out on
+// a 1024px screen and won't focus what's hidden there, so these boot at a phone's width (the harness's `width`).
+const phone = (pl, mutate) => onStep("professional", pl, "skills", mutate, {}, { width: 375 });
+const numberOf = (app, id) => app.$(`#main [data-ranks="skill|${id}"]`);
+const openRanks = (app, id) => numberOf(app, id).click();
+const stripOf = app => app.$$("#main .ranks [data-rankset]");
+const chipAt = (app, id, v) => app.$(`#main [data-rankset="skill|${id}|${v}"]`);
+const rankOf = (app, id) => (draft(app).skills[id] || { rank: 0 }).rank;
+const spy = app => { const calls = [], real = app.window.announce; app.window.announce = t => { calls.push(t); return real(t); }; return calls; };
+const rankOpen = app => app.window.eval("S.rankOpen");
+// Fills other rows until `left` Skill Points remain (a negative `left` overspends).
+const leave = (ch, left, keep) => {
+  const total = Engine.skillPool(ch).total;
+  for (const s of D.skills) {
+    if (keep.includes(s.id)) continue;
+    const room = total - left - Engine.skillSpent(ch);
+    if (room <= 0) break;
+    ch.skills[s.id] = { rank: Math.min(4, room), ipe: 0 };
+  }
+};
+
+test("WZ4: a number opens a strip of 0 to the row's cap", () => {
+  const heroic = phone("heroic", () => {});
+  assert.equal(heroic.$$("#main .ranks").length, 0, "a strip is open before anything is tapped");
+  openRanks(heroic, "stealth");
+  const cap = Engine.skillRankCap(draft(heroic), "stealth");
+  assert.deepEqual(stripOf(heroic).map(b => Number(b.textContent)), Array.from({ length: cap + 1 }, (_, i) => i));
+  assert.equal(numberOf(heroic, "stealth").getAttribute("aria-expanded"), "true");
+  assert.equal(numberOf(heroic, "stealth").getAttribute("aria-label"), "Stealth, rank 0. Pick a rank");
+  assert.equal(heroic.$("#main .ranks").getAttribute("aria-label"), "Stealth: pick a rank");
+  assert.equal(chipAt(heroic, "stealth", 4).getAttribute("aria-label"), "Set Stealth to 4");
+  assert.equal(chipAt(heroic, "stealth", 0).getAttribute("aria-label"), "Stealth is at 0");
+  // a Professional's Focused Skill at World Coming Down
+  const wcd = phone("wcd", ch => { ch.archetypeChoices.specialization = ["mercenary"]; });
+  const fid = Engine.focusedSkillIds(draft(wcd))[0], fcap = Engine.skillRankCap(draft(wcd), fid);
+  assert.ok(fcap > D.powerLevels.find(p => p.id === "wcd").maxSkillRank, "not a Focused Skill's cap");
+  openRanks(wcd, fid);
+  assert.equal(stripOf(wcd).length, fcap + 1);
+  assert.equal(wcd.$("#main .rank-hint").textContent, "Tap a skill's number to pick its rank.");
+  assert.deepEqual(heroic.errors.concat(wcd.errors), []);
+});
+
+test("WZ4: a rank sets the skill through the presses, closes the strip, focuses the number and announces once", () => {
+  const app = phone("heroic", () => {});
+  const calls = spy(app);
+  openRanks(app, "stealth");
+  chipAt(app, "stealth", 4).click();
+  assert.equal(rankOf(app, "stealth"), 4);
+  assert.equal(app.$("#main .ranks"), null, "the strip stayed open");
+  assert.equal(rankOpen(app), null);
+  assert.equal(app.doc.activeElement, numberOf(app, "stealth"), "focus isn't on the number");
+  assert.deepEqual(calls, ["Stealth 4"]);
+  const by = phone("heroic", () => {});
+  for (let i = 0; i < 4; i++) by.click('#main [data-step="skill|stealth|1"]');
+  assert.deepEqual(draft(app).skills.stealth, draft(by).skills.stealth, "not the same as four presses");
+  openRanks(app, "stealth");
+  chipAt(app, "stealth", 0).click();
+  assert.equal(draft(app).skills.stealth, undefined);
+  assert.deepEqual(app.errors.concat(by.errors), []);
+});
+
+test("WZ4: the pool dims what it can't reach, and says how short", () => {
+  const app = phone("heroic", ch => { ch.skills.stealth = { rank: 1, ipe: 0 }; leave(ch, 2, ["stealth"]); });
+  assert.equal(Engine.skillPool(draft(app)).total - Engine.skillSpent(draft(app)), 2, "the setup didn't leave 2 points");
+  openRanks(app, "stealth");
+  assert.deepEqual(stripOf(app).map(b => b.disabled).slice(0, 4), [false, false, false, false]);
+  assert.ok(stripOf(app).slice(4).every(b => b.disabled), "a rank past the pool is pressable");
+  assert.equal(chipAt(app, "stealth", 4).getAttribute("aria-label"), "Stealth to 4: 1 more Skill Point needed");
+  assert.equal(chipAt(app, "stealth", 5).getAttribute("aria-label"), "Stealth to 5: 2 more Skill Points needed");
+  // overspent: nothing above the current rank, everything below; the shortfall counts what is owed
+  const over = phone("heroic", ch => { ch.skills.stealth = { rank: 2, ipe: 0 }; leave(ch, -3, ["stealth"]); });
+  assert.equal(Engine.skillPool(draft(over)).total - Engine.skillSpent(draft(over)), -3);
+  openRanks(over, "stealth");
+  assert.ok(stripOf(over).slice(0, 3).every(b => !b.disabled), "a rank at or under the current one is dimmed");
+  assert.ok(stripOf(over).slice(3).every(b => b.disabled), "an overspent pool can raise");
+  assert.equal(chipAt(over, "stealth", 3).getAttribute("aria-label"), "Stealth to 3: 4 more Skill Points needed");
+  chipAt(over, "stealth", 1).click();
+  assert.equal(rankOf(over, "stealth"), 1, "a lower rank didn't work in an overspent pool");
+  assert.deepEqual(app.errors.concat(over.errors), []);
+});
+
+test("WZ4: the current rank closes the strip and spends nothing", () => {
+  const app = phone("heroic", ch => { ch.skills.stealth = { rank: 2, ipe: 0 }; });
+  const before = JSON.stringify(draft(app));
+  openRanks(app, "stealth");
+  assert.equal(chipAt(app, "stealth", 2).getAttribute("aria-pressed"), "true");
+  chipAt(app, "stealth", 2).click();
+  assert.equal(app.$("#main .ranks"), null);
+  assert.equal(JSON.stringify(draft(app)), before);
+  assert.equal(app.doc.activeElement, numberOf(app, "stealth"));
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ4: one strip at a time; the number closes its own; Escape closes and focuses the number", () => {
+  const app = phone("heroic", () => {});
+  const press = (el, key) => el.dispatchEvent(new app.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  openRanks(app, "stealth");
+  openRanks(app, "archery");
+  assert.equal(app.$$("#main .ranks").length, 1);
+  assert.equal(chipAt(app, "stealth", 1), null);
+  assert.ok(chipAt(app, "archery", 1));
+  openRanks(app, "archery");
+  assert.equal(app.$("#main .ranks"), null, "the open number didn't close its strip");
+  openRanks(app, "archery");
+  chipAt(app, "archery", 3).focus();
+  press(chipAt(app, "archery", 3), "Escape");
+  assert.equal(app.$("#main .ranks"), null, "Escape in the strip didn't close it");
+  assert.equal(app.doc.activeElement, numberOf(app, "archery"));
+  openRanks(app, "archery");
+  press(numberOf(app, "archery"), "Escape");
+  assert.equal(app.$("#main .ranks"), null, "Escape on the number didn't close it");
+  openRanks(app, "archery");
+  press(numberOf(app, "stealth"), "Escape");
+  assert.ok(app.$("#main .ranks"), "Escape on another row's number closed this one");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ4: - and + leave the strip open and it shows the new rank", () => {
+  const app = phone("heroic", () => {});
+  openRanks(app, "stealth");
+  app.click('#main [data-step="skill|stealth|1"]');
+  assert.equal(chipAt(app, "stealth", 1).getAttribute("aria-pressed"), "true");
+  assert.equal(numberOf(app, "stealth").textContent, "1");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ4: a typed value left in another field commits before the rank is set", () => {
+  const app = phone("heroic", () => {});
+  openRanks(app, "beam-weapons");
+  setField(app, "skill|archery", "2");       // typed, not yet committed
+  const down = new app.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  chipAt(app, "beam-weapons", 4).dispatchEvent(down);
+  assert.ok(down.defaultPrevented, "the press lets the field blur and redraw before its click");
+  chipAt(app, "beam-weapons", 4).click();
+  assert.equal(rankOf(app, "archery"), 2, "the typed 2 was lost");
+  assert.equal(rankOf(app, "beam-weapons"), 4);
+  setField(app, "skill|stealth", "3");       // and before a number opens
+  openRanks(app, "archery");
+  assert.equal(rankOf(app, "stealth"), 3, "opening a strip lost the typed 3");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ4: leaving the step closes the strip, which is never saved", () => {
+  const app = phone("heroic", () => {});
+  openRanks(app, "stealth");
+  assert.equal(rankOpen(app), "skill|stealth");
+  assert.ok(!JSON.stringify(draft(app)).includes("rankOpen"), "the open strip is in the saved character");
+  app.click('#main [data-nav="-1"]');
+  app.click('#main [data-nav="1"]');
+  assert.equal(app.$("#main .ranks"), null);
+  assert.equal(rankOpen(app), null);
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ4: a rank over the cap draws 0 to the cap, none pressed, and each works", () => {
+  const app = phone("street", ch => { ch.skills.stealth = { rank: 7, ipe: 0 }; });
+  openRanks(app, "stealth");
+  assert.deepEqual(stripOf(app).map(b => b.textContent), ["0", "1", "2", "3", "4"]);
+  assert.ok(stripOf(app).every(b => b.getAttribute("aria-pressed") === "false" && !b.disabled));
+  chipAt(app, "stealth", 2).click();
+  assert.equal(rankOf(app, "stealth"), 2);
+  for (let i = 0; i < 5; i++) app.window.eval('applyStep("skill|stealth", 1); update()');
+  assert.equal(rankOf(app, "stealth"), 4, "a raise went past the cap");
+  const by = phone("street", ch => { ch.skills.stealth = { rank: 7, ipe: 0 }; });
+  by.click('#main [data-step="skill|stealth|-1"]');
+  assert.equal(rankOf(by, "stealth"), 6, "the minus button didn't bring a rank over the cap down");
+  assert.deepEqual(app.errors.concat(by.errors), []);
+});
+
+test("WZ4: the field or the number shows, never both, at a zoomed browser's fractional width too", () => {
+  for (const [width, number] of [[639, true], [639.2, true], [640, false]]) {
+    const app = onStep("professional", "heroic", "skills", () => {}, {}, { width });
+    const shown = el => app.window.getComputedStyle(el).display !== "none";
+    assert.equal(shown(numberOf(app, "stealth")), number, `the number at ${width}px`);
+    assert.equal(shown(typed(app, "skill|stealth")), !number, `the field at ${width}px`);
+  }
+});
+
+test("WZ4: only a skill's stepper has a rank number", () => {
+  for (const step of ["stats", "character-points"]) {
+    const app = onStep("professional", "heroic", step, () => {});
+    assert.ok(app.$$("#main .stepper").length, `${step} has no stepper to check`);
+    assert.equal(app.$$("#main [data-ranks]").length, 0, step);
+  }
 });

@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.112.0";
+const APP_VERSION = "0.113.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -286,7 +286,7 @@ function renderMain(){
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);
   if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");
-  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; }   // Decision 276: browser state, gone when the step is left
+  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; }   // Decision 276: browser state, gone when the step is left
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }
   const fill = html => same ? keepPlace(main, ()=>{ main.innerHTML=html; }) : (main.innerHTML=html);
   if (S.screen==="home") return renderHome();

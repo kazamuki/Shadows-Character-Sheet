@@ -2237,6 +2237,64 @@ async function twoTabsCheck(browser, file, rows) {
   rows.push({ width: "all", screen: "two tabs (Decision 325)", layout: layout || "page B is told with no press, and a press there writes nothing", ok: !layout });
 }
 
+// WZ4 (Decision 378): a skill's rank strip on a phone, for a Professional's Focused Skill at World Coming Down (0 to 12).
+// The presses are clicks made inside the page: Playwright's own tap() scrolls first, which would hide a jump.
+async function rankStripFloors(page, w, rows) {
+  await page.evaluate(() => {
+    S.ch.creation.powerLevel = "wcd";
+    S.ch.identity.archetype = "professional";
+    S.ch.archetypeChoices.specialization = ["mercenary"];
+    S.ch.skills = {};
+    S.step = STEPS.findIndex(s => s.id === "skills");
+    update();
+  });
+  const m = await page.evaluate(() => {
+    const num = key => document.querySelector(`#main [data-ranks="${key}"]`);
+    const top = key => num(key).getBoundingClientRect().top;
+    const strip = () => document.querySelector("#main .ranks");
+    const navTop = () => document.querySelector("#main .wiznav").getBoundingClientRect().top;
+    const close = () => { if (S.rankOpen) num(S.rankOpen).click(); };
+    const keys = [...document.querySelectorAll("#main [data-ranks]")].map(b => b.dataset.ranks);
+    const focused = "skill|" + Engine.focusedSkillIds(S.ch)[0];
+    const bad = [];
+    // Every rank of the Focused Skill: 44px each and inside the page.
+    num(focused).scrollIntoView({ block: "center" });
+    num(focused).click();
+    const chips = [...strip().querySelectorAll("button")];
+    if (chips.length !== Engine.skillRankCap(S.ch, focused.split("|")[1]) + 1) bad.push(`${chips.length} ranks`);
+    for (const c of chips) {
+      const r = c.getBoundingClientRect();
+      if (r.width < 43.5 || r.height < 43.5) bad.push(`a rank ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (r.left < -0.5 || r.right > innerWidth + 0.5) bad.push("a rank past the page");
+    }
+    const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    if (over > 0) bad.push(`page ${over}px wide`);
+    const lines = new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size;
+    close();
+    // The lowest row on the screen: its strip comes up clear of Continue's bar.
+    num(focused).scrollIntoView({ block: "center" });
+    const low = keys.filter(k => num(k).getBoundingClientRect().bottom < navTop()).pop();
+    num(low).click();
+    const gap = navTop() - strip().getBoundingClientRect().bottom;
+    if (gap < 7.5) bad.push(`the lowest row's strip ${Math.round(gap)}px clear of Continue's bar`);
+    close();
+    // With a strip open above, opening one below leaves the tapped number where it was. The one above is put near the top
+    // of the screen, so the one below has room for its strip over Continue's bar.
+    const above = focused, below = keys[keys.indexOf(focused) + 2];
+    num(above).scrollIntoView({ block: "start" });
+    __pg().scrollTop -= 200;
+    num(above).click();
+    const was = top(below);
+    num(below).click();
+    const moved = top(below) - was;
+    if (Math.abs(moved) > 1) bad.push(`the tapped number moved ${Math.round(moved)}px`);
+    close();
+    return { bad, n: chips.length, lines };
+  });
+  rows.push({ width: w.name, screen: `wizard: a skill's ranks open (${m.n} ranks, ${m.lines} lines)`, header: "", overflow: "",
+    name: "", targets: m.bad.join(", ") || "ok", text: "", fold: "", ok: !m.bad.length });
+}
+
 // Home, every sheet tab, the widest strips and the wizard, at each width.
 async function everyTab(browser, file, rows, sizes = WIDTHS) {
   for (const w of sizes) {
@@ -2414,6 +2472,7 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
     await measure("wizard: points, Expert mode", NEW);
     await measure("wizard: points, a cap passed (Dwarf, MOB 5)", ".effects, .etag.over");
     await page.click("header [data-expert]");                 // off, so the next run starts as a new player
+    if (w.width < 640) await rankStripFloors(page, w, rows);
     await page.click("header [data-home]");
     await page.waitForSelector("#btn-new");
     await ctx.close();
