@@ -607,7 +607,7 @@ window.SHADOWS_DATA = {
           "distinct": true,
           "addInPlay": true,
           "addText": "Add a style",
-          "note": "Up to two at creation. More may be trained later in play (Decision 56).",
+          "note": "Up to two at creation. More may be trained later in play.",
           "from": { "optionsFrom": "styles" }
         }
       ],

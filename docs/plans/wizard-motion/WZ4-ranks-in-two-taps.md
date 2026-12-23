@@ -8,6 +8,7 @@ WZQ1–WZQ4 above all).
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve with the hint"),
 so WZQ7 is its default: yes (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
+**Built** as Decision 378, app 0.113.0.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ4 build** (Sonnet), then a fresh
 **WZ4 review** (Opus).
 **Beside TM3:** they share no code but `shadows.css` and `phone-check.mjs`. Both take the next minor version and the next

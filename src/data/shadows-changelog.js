@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.112.0",
+    "version": "0.113.0",
     "date": null,
     "intro": [
       "Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip."
@@ -55,10 +55,16 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "Character Creation",
         "items": [
+          "**Set a skill's rank in two taps on a phone.** Tap its number, then the rank you want.",
+          "Martial Arts' note about styles no longer ends with a stray reference.",
+          "A skill left above its Max Rank, after a lower Power Level for example, can be lowered again.",
           "Choosing a step from the list opens it at the top, not partway down the page.",
           "An unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now."
         ],
         "types": [
+          "improved",
+          "fixed",
+          "fixed",
           "fixed",
           "fixed"
         ]
