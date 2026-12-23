@@ -678,6 +678,8 @@ test("ci-passed: the jobs it believes can't fail quietly or leave part of their 
     assert.equal(job(yml, name).trimEnd().split("\n").at(-1).trim(), last, `${name}: its own work comes last`);
     assert.equal(lines(name, /timeout-minutes:/).length, 1, `${name}: a hung job would hold the check for six hours`);
   }
+  assert.match(job(yml, "changes"), /\n    outputs:\n      docs_only: \$\{\{ steps\.diff\.outputs\.docs_only \}\}\n      paths: .*\n    steps:\n/, "a fixed answer would skip the suite every time");
+  assert.match(job(yml, "changes"), /\n        id: diff\n/);
   assert.match(job(yml, "verify"), /\n    strategy:\n      fail-fast: false\n      matrix:\n        shard: \[1, 2, 3, 4\]\n    steps:\n/);
   assert.equal(job(yml, "verify").split("\n        run: |\n")[1].trimEnd(), `          files=$(node tools/test-run.mjs shard "$SHARD/4")
           if [ -z "$files" ]; then echo "shard $SHARD/4 is empty" >&2; exit 1; fi
