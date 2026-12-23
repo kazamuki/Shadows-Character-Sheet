@@ -2132,10 +2132,10 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 @container (min-width:420px){ .enc-hit-foot .enc-preview{min-height:4.2em} }
 @container (min-width:640px){ .enc-hit-foot .enc-preview{min-height:2.8em} }
 /* Room for focus: a control's scroll margins clear the bar above and, below, the pinned foot and the page's footer. */
-.enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-top:calc(var(--hdr-off) + 136px); scroll-margin-bottom:calc(var(--ftr-live, 0px) + 164px)}
-@container (min-width:420px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + 144px)} }
-@container (min-width:640px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + 124px)} }
-@container (min-width:875px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + 84px)} }
+.enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-top:calc(var(--hdr-off) + 136px); scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 164px)}
+@container (min-width:420px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 144px)} }
+@container (min-width:640px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 124px)} }
+@container (min-width:875px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 84px)} }
 .enc-hit .enc-hit-foot button{scroll-margin:0}
 .enc-seat{margin:2px 0 4px; overflow-wrap:anywhere; font-size:.85rem; color:var(--dim)}
 .enc-seat-asks{display:contents}

@@ -773,11 +773,14 @@ function playNight(b, run){
 // pops it), so a leftover toast can't take back a later action. Lives outside
 // #main so a re-render doesn't wipe it.
 // The undo toast sits above an open hit form's result, Cancel and Apply (HF1). The foot is pinned only while the form runs
-// past the screen and moves with the page otherwise, so it is measured, not styled.
+// past the screen and moves with the page otherwise, so it is measured, not styled. `--toast-lift` is the room the toast
+// takes above the foot, which the form's scroll margins leave, so the field the GM is put in isn't under it.
 function toastAboveFoot(){
   const el=document.getElementById("undotoast"); if (!el) return;
   el.style.bottom="";
-  const foot=el.hidden ? null : document.querySelector("#main .enc-hit-foot"); if (!foot) return;
+  const foot=el.hidden ? null : document.querySelector("#main .enc-hit-foot"), root=document.documentElement.style;
+  if (!foot){ root.removeProperty("--toast-lift"); return; }
+  root.setProperty("--toast-lift", `${el.offsetHeight + 8}px`);
   const at=foot.getBoundingClientRect(), rest=window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
   if (rest > at.top - 8 && rest - el.offsetHeight < at.bottom) el.style.bottom=`${Math.ceil(window.innerHeight - at.top) + 8}px`;
 }
@@ -809,6 +812,7 @@ function hideUndoToast(){
   const el=document.getElementById("undotoast"); if (!el) return;
   const had=el.contains(document.activeElement);
   el.hidden=true; el.innerHTML="";
+  toastAboveFoot();
   if (had) toastLanding();
 }
 function showUndoToast(ch, entry, label, done, wrap){

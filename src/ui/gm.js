@@ -5050,7 +5050,7 @@ function bindEncounters(main){
     "data-ehit": b => { S.encHit=encHitNew(b.dataset.ehit);
       // Decision 266: a seat's running power starts its Natural Armor box ticked, as on the player's own sheet.
       const hr=encHitRow(); if (encSeatOn(hr)){ const copyCh=Engine.rowCharacter(S.table, S.encOpen, hr.id); S.encHit.nat=runningNatural(copyCh); S.encHit.pw=Object.fromEntries(Engine.hitAnswers(copyCh).immune.map(x=>[x.id, true])); }
-      S.encDmg=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-ehit-damage]"); },
+      S.encDmg=null; S.encCond=null; S.encStats=null; redraw(); toastAboveFoot(); focus("[data-ehit-damage]"); },   // the toast's room is known before focus scrolls
     "data-ehit-cancel": () => { const row=S.encHit.row; S.encHit=null; redraw(); focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|-1`)); },
     "data-ehit-cat": b => { const d=S.encHit; d.cat=b.dataset.ehitCat; d.conds={}; d.shock=""; d.atZero=""; d.err=""; redraw(); stay(attrSel("data-ehit-cat", d.cat)); },
     "data-ehit-ap": () => { const d=S.encHit; d.ap=!d.ap; d.err=""; redraw(); stay("[data-ehit-ap]"); },

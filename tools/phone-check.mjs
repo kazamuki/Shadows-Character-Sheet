@@ -1732,6 +1732,13 @@ const formToast = () => {
   const a = t.getBoundingClientRect(), b = f.getBoundingClientRect();
   return a.bottom > b.top + 1 && a.top < b.bottom - 1 ? `the toast (${Math.round(a.top)}–${Math.round(a.bottom)}) covers the foot (${Math.round(b.top)}–${Math.round(b.bottom)})` : "";
 };
+// A field the GM is put in is clear of an undo toast still up from the last hit.
+const formUnder = () => {
+  const t = document.getElementById("undotoast"), e = document.activeElement;
+  if (!t || t.hidden || !e || !e.closest(".enc-hit")) return "no toast or no field";
+  const a = t.getBoundingClientRect(), b = e.getBoundingClientRect();
+  return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left && a.left < b.right ? `the toast (${Math.round(a.top)}–${Math.round(a.bottom)}) covers the focused field (${Math.round(b.top)}–${Math.round(b.bottom)})` : "";
+};
 const formContrast = () => {
   const lum = c => { const m = c.match(/[\d.]+/g).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
   const ground = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)$/.test(c) && c !== "transparent") return c; } return "rgb(255,255,255)"; };
@@ -1805,12 +1812,17 @@ async function hitForm(browser, file, rows) {
     }
     if (!seats) bad.push("no row asked for a PROT roll");
     if (!typed) bad.push("no typed PC");
-    // Apply from the form's end leaves the HP line in view.
+    // Apply from the form's end leaves the HP line in view. The next row's Hit, its undo toast still up, leaves the field clear of it.
+    let after = 0;
     for (const id of ids) {
       const hit = p.locator(`#main [data-ehit="${id}"]`);
       if (!await hit.count()) continue;
       const who = (await p.locator(`#main [data-erow="${id}"] .enc-name`).textContent()).trim();
       await hit.click();
+      if (after++) {
+        await p.waitForTimeout(450);
+        const under = await p.evaluate(formUnder); if (under) bad.push(`${who}: after Hit with a toast up, ${under}`);
+      }
       await p.fill("#main [data-ehit-damage]", "3");
       if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
       await p.evaluate(() => document.querySelector("#main [data-ehit-apply]").scrollIntoView({ block: "end" }));
