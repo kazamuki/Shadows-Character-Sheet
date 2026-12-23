@@ -6982,7 +6982,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A filter by type: a release this size is read once.
      - **Replaces:** nothing. Extends 123. Adds four colors of its own beside 90's folded tokens.
      - **Revisit if:** a release has a change none of the four types fits, or the chips' colors are wanted elsewhere.
-     - **Built:** app 0.112.0, no data or schema move. PR (this one), log 2026-12-23.
+     - **Built:** app 0.112.0, no data or schema move. PR #529, log 2026-12-23.
 
 ## 5. Open Flags
 
