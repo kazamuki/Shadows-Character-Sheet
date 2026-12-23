@@ -4242,15 +4242,15 @@ function encHitCheckHtml(d, st){
   if (p.atZero) return box(`At zero: ${who}${esc(p.atZero.check)}${pc ? " on their sheet" : ""}. Passed: ${esc(names(p.atZero.onPass))}. Failed: ${esc(names(p.atZero.onFail))}.`, "atZero", "At Zero check");
   return `<p class="enc-nocheck">No check to make.</p>`;
 }
-// What Type and Kind say the hit can cause, drawn from the start: the notes, a Death Mark, and the Conditions. A tick is
-// kept while armor stops the hit; only then is its box disabled.
+// What Type and Kind say the hit can cause, drawn from the start: the notes, a Death Mark, and the Conditions. Once the hit
+// resolves and can't: the Death Mark line goes, keeping its room, and a Condition's box is disabled with its tick kept.
 function encHitCondsHtml(d, st){
   const { res, ahead } = st;
   const on = id => id in d.conds ? d.conds[id] : ahead.always.includes(id);
   const out=[];
   if (ahead.enemy) out.push(`<p class="enc-armor enc-armor-extra">${esc(D.armorRules.enemyText)}</p>`);
   ahead.notes.forEach(n=>out.push(`<p class="enc-armor enc-armor-extra">${esc(n)}</p>`));
-  if (ahead.deathMark) out.push(`<div class="enc-prompt"><p>Dying: this hit is a Death Mark.</p></div>`);
+  if (ahead.deathMark) out.push(`<div class="enc-prompt enc-hit-mark${res.ok && !res.prompts.deathMark ? " off" : ""}"><p>Dying: this hit is a Death Mark.</p></div>`);
   if (ahead.conditions.length){
     out.push(`<div class="enc-prompt"><p>This hit can cause:</p><ul class="enc-offered">${ahead.conditions.map(id=>{
       const c=Engine.conditionById(id), loc=c.location ? Engine.locationById(ahead.location) : null, off=res.ok && !res.prompts.conditions.includes(id);

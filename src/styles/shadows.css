@@ -2128,7 +2128,7 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-hit-btns .btn{min-height:44px; white-space:nowrap}
 .enc-hit-btns [data-ehit-cancel], .enc-hit-btns [data-ehit-apply]{min-width:88px}
 .enc-hit-cue{min-width:104px; padding-left:8px; padding-right:8px}
-.enc-hit-cue.off{visibility:hidden}
+.enc-hit-cue.off, .enc-hit-mark.off{visibility:hidden}
 @container (min-width:420px){ .enc-hit-foot .enc-preview{min-height:4.2em} }
 @container (min-width:640px){ .enc-hit-foot .enc-preview{min-height:2.8em} }
 /* Room for focus: a control's scroll margins clear the bar above and, below, the pinned foot and the page's footer. */

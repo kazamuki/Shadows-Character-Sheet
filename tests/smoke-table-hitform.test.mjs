@@ -202,3 +202,27 @@ test("HF1: the form opens and types on a row with nothing behind it", () => {
   for (const b of seat.$$("[data-ehit]")) { b.click(); type(seat, "[data-ehit-damage]", "7"); assert.ok(seat.$("[data-ehit-preview]").textContent); }
   assert.deepEqual(app.errors.concat(seat.errors), []);
 });
+
+test("HF1: a Dying row's Death Mark line goes while armor stops the hit, and no mark is added", () => {
+  const app = npcApp();
+  app.window.eval(`const t = S.table, e = t.encounters[0];
+    S.encOpen = e.id; update();`);
+  app.click(`[data-econdopen="${rowByName(app, "Dez").dataset.erow}"]`); changeTo(app, "[data-econd-id]", "dying"); app.click("[data-econd-add]");
+  const marks = () => app.window.eval(`JSON.stringify(S.table.encounters[0].rows[0].conditions.filter(c => c.marks !== undefined).map(c => c.marks))`);
+  const line = () => app.$("[data-ehit-conds] .enc-hit-mark");
+  const before = marks();
+  hit(app, "Dez"); changeTo(app, "[data-ehit-type]", "ballistic");
+  assert.match(line().textContent, /this hit is a Death Mark/);
+  assert.ok(!line().classList.contains("off"), "drawn on opening");
+  type(app, "[data-ehit-damage]", "1");
+  assert.match(app.$("[data-ehit-preview]").textContent, /0 through/);
+  assert.ok(line().classList.contains("off"), "a stopped hit is no Death Mark");
+  app.click("[data-ehit-apply]");
+  assert.equal(marks(), before, "and adds none");
+  hit(app, "Dez"); changeTo(app, "[data-ehit-type]", "ballistic");
+  type(app, "[data-ehit-damage]", "1"); type(app, "[data-ehit-damage]", "20");
+  assert.ok(!line().classList.contains("off"), "damage gets through: the line is back");
+  app.click("[data-ehit-apply]");
+  assert.notEqual(marks(), before, "and the mark is added");
+  assert.deepEqual(app.errors, []);
+});
