@@ -1517,6 +1517,47 @@ async function stripTurns(browser, file, rows) {
   rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
+// A running fight's bar rests where it sticks (Ken, TM2): at the top of the page it sits right under the header, turn by
+// turn, through Finish the round and into the next, by turn and by side. A planned fight's bar keeps its place in the page.
+const BAR_WIDTHS = [{ width: 1940, height: 1000 }, { width: 768, height: 1024, touch: true }, { width: 390, height: 844, touch: true }];
+async function barRests(browser, file, rows) {
+  const seed = tableSeed();
+  for (const z of BAR_WIDTHS) {
+    const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+    await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+      localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+      [seed.table, seed.packKey, seed.pack]);
+    const p = await c.newPage(), errors = [], bad = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-topen]");
+    await p.click('[data-tn="fight"]');
+    await p.waitForTimeout(200);
+    // The bar's top less the header's foot, at the top of the page and again well down it.
+    const gap = () => p.evaluate(() => {
+      const at = y => { __pg().scrollTop = y; return Math.round((document.querySelector("#main .enc-bar").getBoundingClientRect().top - document.querySelector("header.top").getBoundingClientRect().bottom) * 10) / 10; };
+      const top = at(0), down = at(400); __pg().scrollTop = 0; return { top, down };
+    });
+    let measured = 0;
+    const rests = async what => { const g = await gap(); measured++; if (Math.abs(g.top) > 0.6 || Math.abs(g.down) > 0.6) bad.push(`${what}: ${g.top}px under the header at the top of the page, ${g.down}px scrolled`); };
+    const next = async () => { await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(150); };
+    await rests("opened");
+    for (let i = 0; i < 20 && !(await p.locator("#main .enc-bar [data-efinish]").count()); i++) { await next(); await rests(`turn ${i + 2}`); }
+    for (const inp of await p.locator("#main [data-esrc]").all()) await inp.fill("4");
+    await p.click("#main .enc-bar [data-efinish]"); await p.waitForTimeout(700);
+    await rests("after Finish the round");
+    for (let i = 0; i < 3; i++) { await next(); await rests(`the next round's turn ${i + 2}`); }
+    await p.click('#main [data-eby="wave"]'); await p.waitForTimeout(200);
+    await rests("by side");
+    await p.evaluate(() => { S.encOpen = Engine.addEncounter(S.table, { name: "Later" }).id; renderTable(); __pg().scrollTop = 0; });
+    const planned = await p.evaluate(() => { const bar = document.querySelector("#main .enc-bar"); return Math.round(bar.getBoundingClientRect().top - document.querySelector("#main").getBoundingClientRect().top); });
+    if (planned !== (z.width <= 1060 ? 20 : 26)) bad.push(`a planned fight's bar is ${planned}px into the page`);
+    if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+    rows.push({ width: `bar ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${measured} places`, layout: bad.length ? bad.slice(0, 6).join("; ") : "ok", ok: !bad.length });
+    await c.close();
+  }
+}
+
 // TM2 (Decision 371): hits you can see, in real layout. On the clinic fight and 13 rows, with the undo toast up: after a real
 // Hit on each row (Hurt where a row has no Hit) and a Heal by Enter, the row's HP line is below the pinned bar and above the
 // toast, and nothing scrolls sideways while the float is up. A hit off the strip's edge has the chip in view during the hold
@@ -1857,7 +1898,7 @@ if (args.includes("--two-tabs")) {
 }
 // --table-beats: only I3's pass, for the inner loop (the full run still runs it).
 if (args.includes("--table-beats")) {
-  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); await hitFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
+  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); await hitFloors(browser, file, rows); await barRests(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
   console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
   process.exit(rows.some(r => !r.ok) ? 1 : 0);
 }
@@ -2147,6 +2188,7 @@ try {
       layout: diffs.length ? `${diffs.length} differ: ${diffs.slice(0, 8).join("; ")}` : "no difference", ok: !diffs.length });
   }
   await hitFloors(browser, file, rows);
+  await barRests(browser, file, rows);
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });

@@ -149,7 +149,7 @@ nav.ledger{border-right:1px solid var(--frame); padding:20px 0 28px; background:
 .ledger-callout:hover{background:rgba(216,168,64,.18)}
 
 /* ── Main column ────────────────────────────────────────────────────── */
-main{padding:26px 30px 80px; max-width:920px; min-width:0}
+main{--main-top:26px; padding:var(--main-top) 30px 80px; max-width:920px; min-width:0}
 .eyebrow{font-family:var(--mono); font-size:.7rem; letter-spacing:.2em; text-transform:uppercase; color:var(--magenta-text); margin-bottom:4px}
 h1.step-title{font-family:var(--display); font-weight:600; font-size:1.7rem; letter-spacing:.04em; color:var(--text); margin-bottom:6px}
 /* W45: on a phone a sheet tab's title, and the name on Main, give the screen
@@ -1491,7 +1491,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .ledger h2{display:none}
   .step-row{white-space:nowrap; border-left:0; border-bottom:2px solid transparent; padding:8px 12px}
   .step-row.active{border-bottom-color:var(--cyan)}
-  main{padding:20px 16px 70px}
+  main{--main-top:20px; padding:var(--main-top) 16px 70px}
   .grid-2,.grid-3{grid-template-columns:1fr}
 }
 /* Undo toast (W12): bottom-centre, above the footer, below the drawer. */
@@ -1971,6 +1971,9 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
 /* Encounters (Decisions 188–190). Built for a tablet at the table: the status bar and Next stay in view while the rows scroll, and everything a GM or a
    pack wrote wraps. The active row has a rule down its left side and nothing else moves, so it reads at a glance. */
 .enc-bar{position:sticky; top:var(--hdr-off); z-index:20; display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--ground); padding:8px 0; margin:0 0 10px; border-bottom:1px solid var(--frame)}
+/* A running fight's bar rests where it sticks: main's top padding shows only at the top of the page, so the bar dropped
+   there and jumped back on the next scroll. Only a running fight's status has a round. */
+.app.table-mode main > .enc-bar:first-child:has([data-eround]){margin-top:calc(-1 * var(--main-top))}
 .enc-status{font-family:var(--mono); font-size:.8rem; letter-spacing:.1em; text-transform:uppercase; margin-right:auto}
 /* The turn strip (Decision 368): the bar's last line, scrolling sideways inside itself. A chip folds to its initials once its
    row has gone; the cyan marker sits in the acting chip and slides there. Wherever it shows, a row jumped to clears the taller bar. */
