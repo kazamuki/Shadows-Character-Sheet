@@ -25,4 +25,4 @@ Until then nothing here goes in `CHANGELOG.md`, and EN1 bumped no app version.
 
 - What you can do once a fight, a scene or a session is counted, and comes back when it should.
 - Using a power pays its SFR and starts its rounds in one press.
-- Nine Lives and Unfazed are there when the check is.
+- Nine Lives and Unfazed are offered right where you mark the check.

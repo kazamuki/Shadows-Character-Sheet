@@ -115,6 +115,17 @@ test("EN4 15: Use, Mark and Put one back land as the table says, from the panel 
   press$(app, "berserker");
   assert.equal(last(app).label, "Marked Berserker");
   assert.match(flat(row(app, "berserker")), /Marked this encounter/);
+  // Marked once: Mark goes, Unmark is the only button and takes focus; unmarking puts it back on Mark.
+  const unmark = () => app.$(`${DR} [data-useback="berserker"]`);
+  assert.equal(useKey(app, "berserker"), null, "it can't be marked twice");
+  assert.equal(row(app, "berserker").querySelectorAll("button").length, 1);
+  assert.equal(flat(unmark()), "Unmark");
+  assert.equal(unmark().getAttribute("aria-label"), "Unmark Berserker");
+  assert.equal(focused(app), unmark());
+  back(app, "berserker");
+  assert.equal(last(app).label, "Unmarked Berserker");
+  assert.match(flat(row(app, "berserker")), /Not yet this encounter/);
+  assert.equal(unmark(), null);
   assert.equal(focused(app), useKey(app, "berserker"));
   // True Faith: its one button starts the rounds, then it's greyed with a reason and focus goes to Put one back.
   press$(app, "true-faith");
@@ -135,7 +146,7 @@ test("EN4 15: Use, Mark and Put one back land as the table says, from the panel 
   assert.equal(last(main).label, "Put back Spirit Guide: 1 of 1 left this session");
   assert.equal(focused(main), useKey(main, "spirit-guide", "#main"));
   press$(main, "nine-lives", "#main");
-  assert.equal(last(main).label, "Used Nine Lives: 8 of 9 left ever");
+  assert.equal(last(main).label, "Used Nine Lives: 8 of 9 left in your lifetime");
   assert.deepEqual(main.errors, []);
 
   // A price: SFR moves, and the pool that can't pay greys the button with the reason.
@@ -157,6 +168,9 @@ test("EN4 15: Use, Mark and Put one back land as the table says, from the panel 
   assert.match(flat(row(w, "scent-tracking")), /Paid this scene/);
   assert.equal(useKey(w, "scent-tracking"), null);
   assert.equal(focused(w), w.$(`${DR} [data-useback="scent-tracking"]`));
+  back(w, "scent-tracking");
+  assert.equal(last(w).label, "Put back Scent Tracking: not paid this scene");
+  assert.equal(focused(w), useKey(w, "scent-tracking"));
   const s = started(wolf("forge-fang", { "seta-16-surge": 2 })); s.trackers.sfr = { spent: 8, turn: 4 };
   const forge = open(s, "main", WIDE);
   assert.equal(flat(useKey(forge, "seta-16-surge")), "Use, +6 SFR");
@@ -241,7 +255,7 @@ test("EN4 19: a Reset form left open doesn't spend a life that's gone", () => {
   press(app, `${DR} [data-actapply]`);
   assert.equal(activeChar(app).audit.length, log, "nothing applied");
   assert.deepEqual(activeChar(app).trackers.uses, { "nine-lives": 9 }, "no tenth life");
-  assert.match(flat(app.$("#toasts, .toast, body")), /None left\./);
+  assert.match(flat(app.$("#toasts, .toast, body")), /No lives left\. Mark the check at zero as passed or failed\./);
   assert.equal(app.$(`${DR} [data-act="atZero"]`).value, "");
   // Take a hit asks again on Apply, as the Reset does.
   const last9 = person(); last9.trackers.uses = { "nine-lives": 8 };

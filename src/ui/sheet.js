@@ -236,7 +236,7 @@ function timerStartsHtml(ch){
 }
 // Decisions 369 and 370: limited uses. One renderer for the panel (all of them) and Main's block (a session's and a lifetime's),
 // drawn only on a player's own sheet with the encounter switched on; one binder in bindVitalControls serves both.
-const USE_WHEN = { encounter:"this encounter", scene:"this scene", session:"this session", ever:"ever" };
+const USE_WHEN = { encounter:"this encounter", scene:"this scene", session:"this session", ever:"in your lifetime" };
 const useLeftWords = r => r.past ? `${r.past} past its limit` : `${r.left} of ${r.max} left ${USE_WHEN[r.per]}`;
 function useCountWords(r){
   if (r.past) return `${r.past} past its limit. Your GM's call.`;
@@ -245,13 +245,14 @@ function useCountWords(r){
   return useLeftWords(r);
 }
 // What the button says: what a use costs or gives back, else Use (Mark for a Disadvantage).
+// A marked Disadvantage has one button, Unmark, so it can't be marked twice (Decision 369).
 const useWord = r => r.marks ? "Mark" : r.sfr ? `Use, ${r.sfr} SFR` : r.gives ? `Use, +${r.gives} SFR` : "Use";
 function useRowHtml(r){
   const why = r.can.ok || r.paid ? "" : `<span class="sub use-why" data-runwhy>${esc(r.can.why)}</span>`;
   const word = useWord(r), label = `${r.marks ? "Mark" : "Use"} ${r.name}${r.sfr ? `, ${r.sfr} SFR` : r.gives ? `, +${r.gives} SFR` : ""}`;
   return `<div class="use-row" data-userow="${esc(r.key)}"><div class="timer-words"><b>${esc(r.name)}</b> <span class="sub use-count${r.past ? " bad" : ""}">${esc(useCountWords(r))}</span><span class="sub">${esc(r.text)}</span>${why}</div>
-    <div class="use-btns">${r.paid ? "" : `<button type="button" class="btn sm" data-useit="${esc(r.key)}" aria-label="${esc(label)}"${r.can.ok ? "" : ` disabled title="${esc(r.can.why)}"`}>${esc(word)}</button>`}${
-      r.used ? `<button type="button" class="btn sm" data-useback="${esc(r.key)}" aria-label="${esc(`Put one back: ${r.name}`)}">Put one back</button>` : ""}</div></div>`;
+    <div class="use-btns">${r.paid || (r.marks && r.used) ? "" : `<button type="button" class="btn sm" data-useit="${esc(r.key)}" aria-label="${esc(label)}"${r.can.ok ? "" : ` disabled title="${esc(r.can.why)}"`}>${esc(word)}</button>`}${
+      r.used ? `<button type="button" class="btn sm" data-useback="${esc(r.key)}" aria-label="${esc(r.marks ? `Unmark ${r.name}` : `Put one back: ${r.name}`)}">${r.marks ? "Unmark" : "Put one back"}</button>` : ""}</div></div>`;
 }
 const usesRowsHtml = rows => `<div class="use-rows">` + rows.map(useRowHtml).join("") + `</div>`;
 // What a press is logged as.
@@ -261,6 +262,12 @@ function useLabel(row, r){
   if (r.gained) return `Used ${r.name}: +${r.gained} SFR`;
   if (r.sfr && row.per==="scene") return `Paid ${r.name}: ${r.sfr} SFR this scene`;
   return `Used ${r.name}: ${r.sfr ? `${r.sfr} SFR, ` : ""}${useLeftWords({ ...row, left:r.left, past:r.past })}`;
+}
+// What taking one back is logged as.
+function putBackLabel(row, r){
+  if (row.marks) return `Unmarked ${r.name}`;
+  if (row.sfr && row.per==="scene") return `Put back ${r.name}: not paid this scene`;
+  return `Put back ${r.name}: ${useLeftWords({ ...row, left:r.left, past:Math.max(0, r.used - r.max) })}`;
 }
 // The third answer to At zero: the row the data says answers that check (Decision 370). It spends one of its uses as a pass.
 const FREE_PASS = "free";
@@ -5254,7 +5261,7 @@ function bindHitModal(body, foot){
     if (hitPending(st, r)) return;          // the footer already says why
     // Decision 370: a free pass counts in the same commit, and only if one is still there to spend.
     const free = r.prompts.atZero && st.atZero===FREE_PASS ? freeRow(ch) : null;
-    if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("None left. Mark the check at zero as passed or failed."); redraw('data-hit="atZero"'); return; }
+    if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); redraw('data-hit="atZero"'); return; }
     const choices=hitChoices(ch, st, r);
     S.hit=null;
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
@@ -5791,7 +5798,7 @@ function bindVitalControls(root){
     const key=b.dataset.useback, home=homeOf(b), row=Engine.limitedUses(ch).find(r=>r.key===key);
     const dry=Engine.putBackUse(clone(ch), key);
     if (!dry.ok || !row){ notice(dry.why); return; }
-    commit("tracker", `Put back ${dry.name}: ${useLeftWords({ ...row, left:dry.left, past:Math.max(0, dry.used - dry.max) })}`, ()=>{ Engine.putBackUse(ch, key); }, { wrap:true });
+    commit("tracker", putBackLabel(row, dry), ()=>{ Engine.putBackUse(ch, key); }, { wrap:true });
     useFocus(home, key, "back");
   });
   root.querySelectorAll("[data-usepass]").forEach(b=>b.onclick=()=>{
@@ -6184,7 +6191,7 @@ function bindActControls(root){
       if (r.prompts.atZero && !st.atZero){ notice("Mark the check at zero as passed or failed first."); return; }
       // Decision 370: asked again at Apply, so a form left open can't spend one that's gone.
       const free = r.prompts.atZero && st.atZero===FREE_PASS ? freeRow(ch) : null;
-      if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("None left. Mark the check at zero as passed or failed."); renderMain(); return; }
+      if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); renderMain(); return; }
       if (r.prompts.dyingCheck && !st.dyingCheck){ notice("Mark the Dying check as passed or failed first."); return; }
       if (r.prompts.chromeCheck && !st.chromeCheck){ notice("Mark the BOD check as passed or failed first."); return; }
       const sfDue = !!(r.chrome.check && r.chrome.check.sysFail && st.chromeCheck==="fail");

@@ -6853,7 +6853,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Decided:** `trackers.uses` holds how many times each limited effect was used. The effect's `limit` tag says how many it
        has (a number, a rank's, a stat's bonus) and what clears it: an encounter, a scene, a session, or nothing. End encounter
        clears the first two; a logged session clears those and its own. Past the limit the sheet warns and never blocks. A count
-       outlives losing the effect, so an *ever* use can't be had twice. A use can be put back.
+       outlives losing the effect, so an *ever* use can't be had twice. A use can be put back. A marked Disadvantage
+       offers only **Unmark**.
      - **Why:** the count is the input and the rest is computed (constraint 7); a GM may allow one more, as with Rate of Use (225).
      - **Rejected:** storing what's left (a rank bought mid-fight would be wrong); refusing past the limit; dropping a count
        with its effect, as timers do (366): an *ever* count was lost through two Undos; uses inside `trackers.encounter` (ENQ28).

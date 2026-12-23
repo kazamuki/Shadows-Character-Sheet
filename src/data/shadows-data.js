@@ -1503,7 +1503,7 @@ window.SHADOWS_DATA = {
       "description": "The gods favor you. Once.\n\nDivine Intervention can restore you to full health, cure toxins, magical illness, or a horrifying curse, or automatically succeed a single Death Save. The form it takes is the GM's call. Once called, it never answers again.",
       "grants": [
         { "type": "rule", "ruleText": "Once, ever: full health, a cure, a lifted curse, or an automatic Death Save. Your GM picks the form." },
-        { "type": "limit", "per": "ever", "text": "Your GM picks the form." }
+        { "type": "limit", "per": "ever", "text": "Full health, a cure, a lifted curse or an automatic Death Save. Your GM picks." }
       ]
     },
     {
@@ -1687,7 +1687,7 @@ window.SHADOWS_DATA = {
       "description": "NYTE City is full of broken things. Most people see junk. You see potential.\n\nWith your sense of how technology works you can apply it in ways that most people don't. Once per encounter, you can improvise a device using the materials and technology around you. This device offers a +3 synergy bonus to TECH-related skill checks as long as the device is operational.\n\nYou cannot use this Advantage if there is no technology or machinery within reach. This also requires that you have access to basic tools if the gadget is complex enough. At the end of the encounter, the device falls inert but can be properly reconstructed later, if desired.",
       "grants": [
         { "type": "rule", "ruleText": "Once per encounter, improvise a device from tech in reach: +3 to TECH Skill Checks while it works. A complex one needs basic tools." },
-        { "type": "limit", "per": "encounter", "text": "Improvise a device: +3 to TECH Skill Checks." }
+        { "type": "limit", "per": "encounter", "text": "Improvise a device: +3 to TECH Skill Checks while it works." }
       ]
     },
     {
@@ -1988,7 +1988,7 @@ window.SHADOWS_DATA = {
       "description": "Close only counts to the people missing.\n\nEach rank grants 1 use per combat encounter. Spend a use when making a Dodge Skill Check to add your Acrobatics rank as a Synergy Bonus. A natural 1 on this check doesn’t botch.",
       "grants": [
         { "type": "rule", "ruleText": "Once per combat per rank, add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch.", "heldText": "Uses per combat: {rank}. Spend one to add your Acrobatics rank to a Dodge check; a natural 1 on it doesn't botch." },
-        { "type": "limit", "per": "encounter", "max": { "plus": 1, "perRank": 1 }, "text": "Add your Acrobatics rank to a Dodge. A 1 doesn't botch." }
+        { "type": "limit", "per": "encounter", "max": { "plus": 1, "perRank": 1 }, "text": "Add your Acrobatics rank to a Dodge. A natural 1 doesn't botch." }
       ]
     },
     {
@@ -3650,22 +3650,22 @@ window.SHADOWS_DATA = {
       "powers": [
         { "id": "predators-mark", "name": "Predator's Mark", "cost": "1 SFR", "effect": "Mark one target you can sense: +1 to melee attacks against it until it is removed as a threat or the encounter ends. Regain 2 SFR when you remove it.", "perRank": "+1 to melee attacks (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "skills": ["melee"], "whenText": "on melee attacks against your marked target, while Predator's Mark runs"}] },
         { "id": "primal-leap", "name": "Primal Leap", "cost": "1 SFR", "effect": "Leap BOD × 2 meters horizontally or BOD meters vertically in one motion.", "perRank": "+2 meters across and +1 meter up (max 3)", "maxRank": 3 },
-        { "id": "scent-tracking", "name": "Scent Tracking", "cost": "1 SFR per scene", "effect": "+2 to Tracking checks for creatures within a mile.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["tracking"], "whenText": "for creatures within a mile, while Scent Tracking runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
-        { "id": "pheromone-aura", "name": "Pheromone Aura", "cost": "1 SFR per scene", "effect": "+2 to Intimidation checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intimidation"], "whenText": "while Pheromone Aura runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
+        { "id": "scent-tracking", "name": "Scent Tracking", "cost": "1 SFR per scene", "effect": "+2 to Tracking checks for creatures within a mile.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["tracking"], "whenText": "for creatures within a mile, while Scent Tracking runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Tracking creatures within a mile." }] },
+        { "id": "pheromone-aura", "name": "Pheromone Aura", "cost": "1 SFR per scene", "effect": "+2 to Intimidation checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intimidation"], "whenText": "while Pheromone Aura runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Intimidation." }] },
         { "id": "ferocious-howl", "name": "Ferocious Howl", "cost": "2 SFR", "effect": "Allies within 20 meters gain +1 Hit on WILL Essence checks for 1 round.", "perRank": "+1 round (max 3)", "maxRank": 3 },
 
         { "id": "apex-fury", "origin": "trueborn", "name": "Apex Fury", "cost": "3 SFR", "effect": "In Werewolf form under the night sky, gain +2 REF, BOD, and MOB until the encounter ends.", "perRank": "Rank 2: anywhere. Rank 3: anytime.", "maxRank": 3 },
         { "id": "moonlit-vitality", "origin": "trueborn", "name": "Moonlit Vitality", "cost": "None", "effect": "+1 SFR per 10-minute interval under the night sky, on top of your base recovery.", "perRank": "+1 SFR per interval (max 3)", "maxRank": 3 },
-        { "id": "ancestral-wisdom", "origin": "trueborn", "name": "Ancestral Wisdom", "cost": "1 SFR per scene", "effect": "+3 to Occult Lore checks about supernatural matters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 2, "skills": ["occult-lore"], "whenText": "about supernatural matters, while Ancestral Wisdom runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
+        { "id": "ancestral-wisdom", "origin": "trueborn", "name": "Ancestral Wisdom", "cost": "1 SFR per scene", "effect": "+3 to Occult Lore checks about supernatural matters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 2, "skills": ["occult-lore"], "whenText": "about supernatural matters, while Ancestral Wisdom runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Occult Lore on the supernatural." }] },
         { "id": "ancestral-dominance", "origin": "trueborn", "name": "Ancestral Dominance", "cost": "Rank", "effect": "Targets within 10 meters make a WILL Essence check (TN 8, TH 2) or gain Frightened for 1 minute.", "perRank": "+1 TH (max 3)", "maxRank": 3 },
         { "id": "spirit-pack", "origin": "trueborn", "name": "Spirit Pack", "cost": "1 SFR per wolf (up to 3)", "effect": "Spirit wolves for recon: unseen by mortals, able to pass through walls, immune to Physical damage, and sharing what they see and smell. They don't attack, but they count as allies for Pack Mentality.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
         { "id": "shield-of-the-tribe", "origin": "trueborn", "name": "Shield of the Tribe", "cost": "Rank, as a reaction", "effect": "When an ally at Close range is hit, take the hit instead and reduce its damage by 2.", "perRank": "+2 reduction (max 3)", "maxRank": 3 },
 
-        { "id": "predators-allure", "origin": "wildblood", "name": "Predator's Allure", "cost": "1 SFR per scene", "effect": "+2 to Persuasion or Seduction checks within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["persuasion", "seduction"], "whenText": "within 10 meters, while Predator's Allure runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
-        { "id": "instinctive-awareness", "origin": "wildblood", "name": "Instinctive Awareness", "cost": "1 SFR per scene", "effect": "+2 to Intuition checks to sense threats or the emotional state of a target within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intuition"], "whenText": "to sense threats or the emotional state of a target within 10 meters, while Instinctive Awareness runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
+        { "id": "predators-allure", "origin": "wildblood", "name": "Predator's Allure", "cost": "1 SFR per scene", "effect": "+2 to Persuasion or Seduction checks within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["persuasion", "seduction"], "whenText": "within 10 meters, while Predator's Allure runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Persuasion and Seduction within 10 meters." }] },
+        { "id": "instinctive-awareness", "origin": "wildblood", "name": "Instinctive Awareness", "cost": "1 SFR per scene", "effect": "+2 to Intuition checks to sense threats or the emotional state of a target within 10 meters.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["intuition"], "whenText": "to sense threats or the emotional state of a target within 10 meters, while Instinctive Awareness runs"}, { "type": "limit", "per": "scene", "sfr": 1, "text": "A bonus to Intuition for threats and moods within 10 meters." }] },
         { "id": "predators-silence", "origin": "wildblood", "name": "Predator's Silence", "cost": "1 SFR for 5 minutes", "effect": "+2 to Stealth checks.", "perRank": "+1 to the check (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "plus": 1, "skills": ["stealth"], "whenText": "while Predator's Silence runs"}] },
         { "id": "shadow-pack", "origin": "wildblood", "name": "Shadow Pack", "cost": "1 SFR per wolf (up to 3)", "effect": "Shadow wolves built for ambush: +2 to attacks in darkness. They dissolve in bright light.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
-        { "id": "the-passengers-eyes", "origin": "wildblood", "name": "The Passenger's Eyes", "cost": "1 SFR per scene", "effect": "Let the spirit look out: you see Unbodied spirits, and you can sense where the veil runs thin. Spirits know you can see them.", "perRank": "Rank 2: you can speak with what you see. Rank 3: you sense what holds a spirit here, a glimpse of its anchor or of what it needs to be laid to rest.", "maxRank": 3, "grants": [{ "type": "limit", "per": "scene", "sfr": 1, "text": "Lasts the scene." }] },
+        { "id": "the-passengers-eyes", "origin": "wildblood", "name": "The Passenger's Eyes", "cost": "1 SFR per scene", "effect": "Let the spirit look out: you see Unbodied spirits, and you can sense where the veil runs thin. Spirits know you can see them.", "perRank": "Rank 2: you can speak with what you see. Rank 3: you sense what holds a spirit here, a glimpse of its anchor or of what it needs to be laid to rest.", "maxRank": 3, "grants": [{ "type": "limit", "per": "scene", "sfr": 1, "text": "See Unbodied spirits, and where the veil runs thin." }] },
         { "id": "let-it-loose", "origin": "wildblood", "name": "Let It Loose", "cost": "Rank, sustained", "run": { "sfr": { "perRank": 1 }, "each": "round" }, "effect": "While active, the spirit pours into your claws and fangs. Your natural weapons deal Spirit damage instead of Physical and can strike Unbodied creatures.", "perRank": "+1 damage with natural weapons (max 3)", "maxRank": 3,
           "grants": [{ "type": "attackMod", "kinds": ["claw","bite"], "damage": { "plus": 0, "perRank": 1 }, "damageType": "Spirit", "text": "Spirit damage, and it strikes Unbodied creatures", "whenText": "while Let It Loose runs" }] },
 
@@ -3673,7 +3673,7 @@ window.SHADOWS_DATA = {
           "grants": [{ "type": "attackMod", "kinds": ["bite"], "damage": { "plus": 2, "perRank": 1 }, "text": "AP", "whenText": "while your Steel Fangs are out" }] },
         { "id": "serrated-claws", "origin": "forge-fang", "name": "Serrated Claws", "cost": "Rank", "effect": "Extend until retracted or the scene ends: claw attacks cause Bleeding for rounds equal to rank. Extending again costs again.", "perRank": "+1 round of Bleeding (max 3)", "maxRank": 3,
           "grants": [{ "type": "attackMod", "kinds": ["claw"], "rounds": { "plus": 1, "perRank": 1 }, "text": "Bleeding for {rounds}", "whenText": "while your Serrated Claws are out" }] },
-        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3, "grants": [{ "type": "limit", "per": "encounter", "gives": { "sfr": { "plus": 3, "perRank": 3 } }, "text": "Take SFR back now. One withdrawal step when the encounter ends." }] },
+        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3, "grants": [{ "type": "limit", "per": "encounter", "gives": { "sfr": { "plus": 3, "perRank": 3 } }, "text": "Take SFR back now. One withdrawal step when the encounter ends; no dose clears it before a night's rest." }] },
         { "id": "drone-pack", "origin": "forge-fang", "name": "Drone Pack", "cost": "1 SFR / drone (up to 3)", "effect": "Wolf drones with Natural Armor 1 and EMP Vulnerable. They power down at the end of the duration, and destroyed drones cost Çredits to replace.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
         { "id": "combat-analytics", "origin": "forge-fang", "name": "Combat Analytics", "cost": "Rank", "effect": "Scan one target you can see. You learn its defenses, immunities, and vulnerabilities, and gain +1 to your attacks against it for the scene.", "perRank": "+1 to attacks (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "skills": ["archery", "beam-weapons", "handguns", "heavy-weapons", "martial-arts", "melee", "rifles", "smgs"], "whenText": "on attacks against the scanned target, for the scene"}] },
         { "id": "null-field", "origin": "forge-fang", "name": "Null Field", "cost": "Rank", "run": { "sfr": { "perRank": 1 }, "each": "start" }, "effect": "Absorbs up to 5 Elemental, Spirit, or Aether damage, until used up or the scene ends.", "perRank": "+5 absorbed (max 3)", "maxRank": 3,
@@ -3704,7 +3704,7 @@ window.SHADOWS_DATA = {
           { "id": "trueborn-pheromones", "name": "Trueborn Pheromones", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "While Pheromone Aura is active, allies gain +1 Hit on WILL Essence checks." },
           { "id": "trueborn-howl", "name": "Trueborn Howl", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Ferocious Howl also grants allies +1 MOB and +1 COOL." },
           { "id": "swift-change", "name": "Swift Change", "prerequisites": {"specialization": ["trueborn"]}, "benefit": "Shifting takes a Fast Action instead of a full round." },
-          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room.", "grants": [{ "type": "timer", "rounds": { "derived": "WILL" }, "text": "One piece of the wolf." }, { "type": "limit", "per": "scene", "text": "One piece of the wolf, for WILL rounds." }] },
+          { "id": "between-forms", "name": "Between Forms", "prerequisites": {"specialization": ["trueborn"], "majorCount": 1}, "benefit": "Once per scene, take on one piece of Werewolf form without fully shifting, either Natural Weapons or Regeneration, for up to WILL rounds. You keep your human face, your TECH skills, and your place in the room.", "grants": [{ "type": "timer", "rounds": { "derived": "WILL" }, "text": "One piece of the wolf." }, { "type": "limit", "per": "scene", "text": "One piece of the wolf, for up to WILL rounds." }] },
           { "id": "wildblood-mark", "name": "Wildblood Mark", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Allies gain +1 to melee and Martial Arts attacks against your marked prey." },
           { "id": "wildblood-tracking", "name": "Wildblood Tracking", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "Scent Tracking also locates wounded or bleeding targets." },
           { "id": "wildblood-pheromones", "name": "Wildblood Pheromones", "prerequisites": {"specialization": ["wildblood"]}, "benefit": "While Pheromone Aura is active, allies gain +1 to melee and Martial Arts attacks." },
@@ -3906,7 +3906,7 @@ window.SHADOWS_DATA = {
           }
         },
         "benefit": "Once per encounter, when you succeed on two consecutive Defensive Actions in the same round, your next Defensive Action gains a +4 bonus.",
-        "grants": [{ "type": "limit", "per": "encounter", "text": "Two Defensive Actions in a round, then +4 on the next." }]
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two Defensive Actions that succeed in a row in one round: +4 on the next." }]
       },
       {
         "id": "bullet-ballet",
@@ -3919,7 +3919,7 @@ window.SHADOWS_DATA = {
           }
         },
         "benefit": "Once per encounter, when you succeed on two consecutive Ranged attacks in the same round, your next attack with that weapon gains a +4 bonus.",
-        "grants": [{ "type": "limit", "per": "encounter", "text": "Two ranged hits in a round, then +4 with that weapon." }]
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two ranged hits in a row in one round: +4 on your next attack with that weapon." }]
       },
       {
         "id": "martial-momentum",
@@ -3941,7 +3941,7 @@ window.SHADOWS_DATA = {
           }
         },
         "benefit": "Once per encounter, when you succeed on two consecutive Melee or Martial Arts attacks in the same round, your next attack with that weapon gains a +4 bonus.",
-        "grants": [{ "type": "limit", "per": "encounter", "text": "Two melee hits in a round, then +4 with that weapon." }]
+        "grants": [{ "type": "limit", "per": "encounter", "text": "Two Melee or Martial Arts hits in a row in one round: +4 on your next attack with that weapon." }]
       },
       {
         "id": "custom-fit",
