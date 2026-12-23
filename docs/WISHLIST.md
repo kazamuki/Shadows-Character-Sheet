@@ -1143,6 +1143,11 @@ An AE4 focus that says "Fire −1 TH" matches no typed number: `spellNumbers` re
 
 Reopening an Improvised row's Edit starts the builder blank, since only the TN and TH it wrote are stored. Keeping the Glyphs and picks on the row is a character-schema bump and its `migrate()` step, and would let the row reopen as it was left and give W192 its Glyphs.
 
+**W212 — Aether Reservoir and the Wardbreaker rod, once a day.** *Ken, ENQ52, 2026-12-22 · 💡 · Rule or shape*\
+**Plan:** [encounter-mode](plans/encounter-mode.md)
+
+Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
+
 ## 2. Notes for whoever picks these up
 
 - **Next free number: W214.** Everything above is open. What was built is in

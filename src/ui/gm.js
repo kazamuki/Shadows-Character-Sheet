@@ -105,12 +105,12 @@ const UNDO_ASK = "Undo brings it back, from the toast or ⋮ → Activity.";
 let tableBeat=null;
 let coJustWritten=null;
 // The run's length: 550 with nothing hit, 950 once a row is (the float and the segments end by then), 1840 with the
-// strip's trip there and back (Decision 369).
+// strip's trip there and back (Decision 371).
 const BEAT_TABLE_MS=550, BEAT_HIT_MS=950, BEAT_TRIP_MS=1840, TRIP_BACK_MS=1500;
 const HIT_SEG_MS=180, HIT_SEG_BY_MS=950;   // a segment's fill, and when the last of them is done
 const tableEncs = x => x && Array.isArray(x.encounters) ? x.encounters.filter(e=>e && typeof e==="object") : [];
 const downRows = (t, e) => { const down=new Set(); try { Engine.encounterView(t, e.id, packsMemo).rows.forEach(v=>{ if (v && v.health && v.health.down && v.row) down.add(v.row.id); }); } catch(x){} return down; };
-// What a press did to the rows (Decision 369): one entry per row that changed, in any fight that isn't ended. It compares
+// What a press did to the rows (Decision 371): one entry per row that changed, in any fight that isn't ended. It compares
 // damage (taken and gone), never the HP left, so a typed total, Quick stats or a newer sheet is no hit. The seat copies
 // aren't in the baseline (tableCopy), so the "before" borrows them, as downRows does. A row it can't compare is left out.
 const condKey = c => `${c.id}|${c.location||""}`;
@@ -118,7 +118,10 @@ function rowHit(enc, v, w){
   const h=v.health, g=w.health;
   const up=h.taken>g.taken || h.gone>g.gone, kind=up ? "hurt" : h.taken<g.taken ? "heal" : null;
   const totals=Number.isFinite(h.total) && Number.isFinite(g.total);
-  const n=totals ? (h.left-(h.pastZero||0))-(g.left-(g.pastZero||0)) : h.taken-g.taken;
+  // A heal floats the HP it restored: the damage it took off, less what was past zero and only wiped, which
+  // participantDamage does for every row. A hit keeps its full amount, past zero included.
+  const n=!totals ? h.taken-g.taken : kind==="heal" ? g.taken-h.taken-(g.pastZero||0)
+    : (h.left-(h.pastZero||0))-(g.left-(g.pastZero||0));
   const count=!kind ? null : totals ? (h.down ? null : { from:g.down ? 0 : g.left, to:h.left }) : { from:g.taken, to:h.taken };
   const share=x=>Math.max(0, Math.min(1, x.down ? 0 : x.left/x.total));
   const bar=kind && totals && h.total>0 && g.total>0 && !chipWord(v) ? { from:share(g), to:share(h) } : null;
@@ -140,7 +143,8 @@ function rowHit(enc, v, w){
     if (at>=was.length) added.push(c.index);
     else if (now.get(k)===was.length && c.marks>was[at].marks) marked.push(c.index);
   });
-  const pain=!!(h.pain && g.pain && h.pain.level>g.pain.level);
+  // Pain flashes for harm only: a hit, or a Condition that landed. A typed total that moves the level is no hit.
+  const pain=!!(h.pain && g.pain && h.pain.level>g.pain.level && (kind==="hurt" || added.length));
   const broke=k=>!!(v.armor && w.armor && v.armor[k] && !w.armor[k]);
   const armor=broke("compromised") || broke("scrapped");
   return kind || pain || added.length || marked.length || armor ? { enc, row:v.row.id, kind, n, count, bar, cells, pain, added, marked, armor } : null;
@@ -337,7 +341,7 @@ function tableChange(fn, redraw=true, label, typed){
   const typing=typingNow();
   let r=null;
   if (tableBase && tableBase.table===t){
-    // A typed field never plays (Decision 369), Down's stamp included.
+    // A typed field never plays (Decision 371), Down's stamp included.
     if (!typing) tableBeat=typed ? null : tableBeatsFrom(tableBase.copy, t);
     r=Engine.recordTableAction(t, tableBase.copy, label, undefined, { fold:typing });
   }
@@ -4121,7 +4125,7 @@ function encHealthHtml(v){
   const h=v.health, bits=[];
   // The HP figure is the readout (U1): styled as one, its words exactly the sentence's.
   if (h.total!==null) bits.push(`<span class="enc-hp${h.down ? " down" : hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone })}">${h.down ? `<b class="enc-down">Down</b>${h.pastZero ? ` · ${h.pastZero} past zero` : ""}` : `HP <span class="enc-count">${h.left}</span> / ${h.total}`}</span>`);
-  // The number that counts (Decision 369): HP left, or what has been taken where there's no total.
+  // The number that counts (Decision 371): HP left, or what has been taken where there's no total.
   bits.push(h.total===null ? `<span class="enc-takenbox"><span class="enc-count">${h.taken}</span> taken</span>` : `${h.taken} taken`);
   if (h.levels!==null) bits.push(`${h.levelsLeft} of ${h.levels} Health Levels`);
   if (h.pain) bits.push(`<button type="button" class="tag" data-tip="painlevel" data-term="${esc(h.pain.level)}">${esc(h.pain.label)}</button>`);
@@ -4145,7 +4149,7 @@ function encCondHtml(v, c, ended){
     ${c.note ? `<small class="enc-src">${esc(c.note)}</small>` : ""}${marks}
     ${ended ? "" : `<button class="btn sm" data-econdrm="${id}|${c.index}" aria-label="Remove ${esc(label)}">Remove</button>`}</li>`;
 }
-// The word that armor's breaking stamps (Decision 369).
+// The word that armor's breaking stamps (Decision 371).
 const brokeHtml = word => ` · <span class="enc-broke">${word}</span>`;
 // A claimed row's worn piece as the sheet reads it (Decision 257): the row's line and its Hit panel's.
 const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? brokeHtml("Scrap") : w.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
@@ -4715,7 +4719,7 @@ function stripAt(strip, chip){
 function stripHome(strip){
   const chip=strip.querySelector('[aria-current="true"]'); return chip ? stripAt(strip, chip) : 0;
 }
-// The strip on its way to who was hit off its edge, and back (Decision 369): { enc, turn, row, back, shown, there, fresh }.
+// The strip on its way to who was hit off its edge, and back (Decision 371): { enc, turn, row, back, shown, there, fresh }.
 // `back` is where it returns to, which isn't where it is while it holds; `shown` is whether the actor was in view before.
 let stripTrip=null;
 // Never the browser's smooth scroll: it started about 900ms late in the lab.
@@ -4869,7 +4873,7 @@ function bindEncounters(main){
     el.style.scrollMarginBottom = top>0 ? `${Math.ceil(window.innerHeight-top)+16}px` : "";
     scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; return true; };
   const toActive = () => { rowClear($("main").querySelector(".enc-row.active")); };
-  // After the GM's own Hit, Hurt or Heal (Decision 369): nothing while the row's HP line is in view, between the bar and the
+  // After the GM's own Hit, Hurt or Heal (Decision 371): nothing while the row's HP line is in view, between the bar and the
   // toast, however much of the row is cut off. Otherwise the row clear of the toast, and if its HP line is still under the
   // bar (a row taller than the space, a phone on its side), up to that line.
   const showNums = id => { const el=rowEl(id); if (!el) return;

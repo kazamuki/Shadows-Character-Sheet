@@ -262,8 +262,9 @@ An effect the character no longer holds is cleared too, and not named. With noth
 Drawn only with `featureOn("encounter")` on a player's own sheet (`timersShown()`). One function draws the rows for the panel
 (all of them) and Main (session and ever, ENQ49), and one binder in `bindVitalControls` serves both.
 
-- **A row:** the name; the count; the text; **Use**; and, once one is spent, **Put one back**.
-- **The count:** "2 of 3 left this encounter" (or "this scene", "this session", "ever"). Past the limit: "1 past its limit. Your GM's call.",
+- **A row:** the name; the count; the text; **Use**; and, once one is spent, **Put one back**. A Disadvantage has one button: **Mark**,
+  then **Unmark** once it's marked (Ken, at review), so it can't be marked twice.
+- **The count:** "2 of 3 left this encounter" (or "this scene", "this session", "in your lifetime"). Past the limit: "1 past its limit. Your GM's call.",
   in the warning style and in words. A Disadvantage says "Not yet this encounter", then "Marked this encounter". A scene price says "Paid this scene".
 - **The button:** **Use**; **Mark** for a Disadvantage; "Use, 3 SFR" with a price; "Use, +6 SFR" for a regain, the number it will really give.
   A disabled one says why beside it, as Start does. A paid one is gone.
@@ -281,7 +282,9 @@ Drawn only with `featureOn("encounter")` on a player's own sheet (`timersShown()
 | **Use**, a regain | "Used Seta-16 Surge: +6 SFR" | The row; SFR | The same button |
 | **Use**, True Faith | "Used True Faith: 12 rounds" | Its row here, and its count under Conditions | The same button, now disabled while it counts, so **Put one back** |
 | **Use**, refused | none | A notice with the reason | The button |
-| **Mark** | "Marked Berserker" | "Marked this encounter" | The same button |
+| **Mark** | "Marked Berserker" | "Marked this encounter"; **Mark** goes | **Unmark** |
+| **Unmark** | "Unmarked Berserker" | "Not yet this encounter" | **Mark** |
+| **Put one back**, a scene price | "Put back Scent Tracking: not paid this scene" | "Paid this scene" goes; **Use** is back | **Use** |
 | **Put one back** | "Put back Untouchable: 3 of 3 left this encounter" | The row | The same button; at 0 spent it goes, so **Use** |
 | True Faith's **End** (timers) | As now | Its row goes | Its **Use** |
 | **Nine Lives**, Take a hit | The hit's line, then " · Nine Lives: 6 left" | Unconscious and Prone, as a pass | As Apply does now |
@@ -293,16 +296,16 @@ Drawn only with `featureOn("encounter")` on a player's own sheet (`timersShown()
 "In place" means the panel doesn't jump; the focused button is in view through `showInPanel`. Nothing new is announced: the toast says
 the record, as for every commit. A Reset still sends EN2's one message.
 
-**Copy** needs a voice pass: every string above, pasted into the PR as it renders. Tool voice. Drafted `text` lines, checked
-against the book's words: Favored Skill "Re-roll a botch and take the second result. No LUCK on it."; Junkyard Genius "Improvise a device: +3 to TECH Skill Checks.";
-True Faith "A 12-round aura against the supernatural."; Untouchable "Add your Acrobatics rank to a Dodge. A 1 doesn't botch.";
+**Copy** needs a voice pass: every string above, pasted into the PR as it renders. Tool voice. `text` lines as voice-passed at review, checked
+against the book's words: Favored Skill "Re-roll a botch and take the second result. No LUCK on it."; Junkyard Genius "Improvise a device: +3 to TECH Skill Checks while it works.";
+True Faith "A 12-round aura against the supernatural."; Untouchable "Add your Acrobatics rank to a Dodge. A natural 1 doesn't botch.";
 Master of None "+1d4 on as many Skills as your INT bonus, until the encounter ends."; Deathless Resilience "Dropped to 0 Health? Rise with 1 Health Level. Not against Withering.";
-Seta-16 Surge "Take SFR back now. One withdrawal step when the encounter ends."; Berserker "The Sanity Check at the start of combat.";
-Blood Lust "The Sanity Check at first blood."; Fanatic "The Sanity Check that holds you back."; Defensive Dance "Two Defensive Actions in a round, then +4 on the next.";
-Bullet Ballet "Two ranged hits in a round, then +4 with that weapon."; Martial Momentum "Two melee hits in a round, then +4 with that weapon.";
-Survival Instinct "+1d4 on a Defensive Action."; Unfazed "Pass a SAN Breaker Check."; the six scene powers "Lasts the scene."; Between Forms "One piece of the wolf, for WILL rounds.";
+Seta-16 Surge "Take SFR back now. One withdrawal step when the encounter ends; no dose clears it before a night's rest."; Berserker "The Sanity Check at the start of combat.";
+Blood Lust "The Sanity Check at first blood."; Fanatic "The Sanity Check that holds you back."; Defensive Dance "Two Defensive Actions that succeed in a row in one round: +4 on the next.";
+Bullet Ballet "Two ranged hits in a row in one round: +4 on your next attack with that weapon."; Martial Momentum "Two Melee or Martial Arts hits in a row in one round: +4 on your next attack with that weapon.";
+Survival Instinct "+1d4 on a Defensive Action."; Unfazed "Pass a SAN Breaker Check."; the six scene powers, in order, "A bonus to Tracking creatures within a mile.", "A bonus to Intimidation.", "A bonus to Occult Lore on the supernatural.", "A bonus to Persuasion and Seduction within 10 meters.", "A bonus to Intuition for threats and moods within 10 meters." and "See Unbodied spirits, and where the veil runs thin."; Between Forms "One piece of the wolf, for up to WILL rounds.";
 Spirit Guide "Call your guide: EMP, TN 8, TH 2."; Time Sense "Take 8 on a check about time."; Vanish "Pass a Stealth check."; Legendary Weapon "Its signature effect.";
-Divine Intervention "Your GM picks the form."; Nine Lives "Pass the check at zero without a roll."
+Divine Intervention "Full health, a cure, a lifted curse or an automatic Death Save. Your GM picks."; Nine Lives "Pass the check at zero without a roll."
 
 ## 10. Worked examples, as named tests
 

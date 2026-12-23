@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.49");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.50");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.49");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.50");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2297,7 +2297,7 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.49");
+  assert.equal(a.meta.schemaVersion, "0.50");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
@@ -2404,4 +2404,24 @@ test("EN3 14: a hostile timers list is safe on load and on Undo (Decision 366)",
     patch: [{ op: "set", path: ["trackers", "timers"], before: [{ effect: "true-faith", rounds: 1e12 }, { effect: "true-faith", rounds: 99, junk: 1 }, "x"] }] }];
   assert.equal(Engine.undoLastAction(ch).ok, true);
   assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers.timers)), [{ effect: "true-faith", rounds: 99 }]);
+});
+
+test("EN4 13: a hostile uses is safe on load and on Undo", () => {
+  const locked = () => {
+    const ch = Engine.newCharacter();
+    ch.identity.archetype = "professional"; ch.creation.locked = true;
+    for (const id of Object.keys(ch.stats)) ch.stats[id].base = 5;
+    return ch;
+  };
+  const load = uses => Engine.migrate(JSON.parse(`{"trackers":{"uses":${uses}},"creation":{"locked":true}}`)).trackers.uses;
+  for (const bad of ["[]", "5", '"x"', "null", '{"__proto__":{"a":1}}', '{"__proto__":2}', '{"constructor":2}', '{"nine-lives":-1}', '{"nine-lives":1.5}',
+    '{"nine-lives":"2"}', '{"nine-lives":1e9}', '{"nine-lives":0}', '{"stranger":1}', '{"nine-lives:rifles":1}', '{"untouchable:rifles":1}',
+    '{"favored-skill":1}', '{"favored-skill:nope":1}', '{"untouchable":1}'])
+    assert.equal(JSON.stringify(load(bad)), "{}", bad);
+  assert.equal(JSON.stringify(load('{"nine-lives":3}')), '{"nine-lives":3}', "an ever count is kept with no advantage held");
+  // Undo: a patch the file wrote can't get past the same gate.
+  const ch = locked();
+  ch.audit = [{ seq: 1, date: "2026-12-22", kind: "tracker", label: "x", patch: [{ type: "scalar", path: ["trackers", "uses"], before: { "stranger": 4, "nine-lives": "9", "untouchable": 1 } }] }];
+  Engine.undoLastAction(ch);
+  assert.equal(JSON.stringify(ch.trackers.uses), "{}");
 });

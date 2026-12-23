@@ -224,7 +224,7 @@ function timerRowsHtml(ch){
 const timerRolls = new WeakMap();
 function timerStartsHtml(ch){
   const counting = new Set(Engine.timers(ch).filter(t=>t.kind==="effect" && !t.healLeft).map(t=>t.key));
-  const list = Engine.timerStarts(ch).filter(s=>!counting.has("effect:" + s.id));
+  const list = Engine.timerStarts(ch).filter(s=>!s.limited && !counting.has("effect:" + s.id));
   if (!list.length) return "";
   const typed = timerRolls.get(ch) || {};
   return `<div class="timer-starts">` + list.map(s=>{
@@ -234,6 +234,48 @@ function timerStartsHtml(ch){
       <button type="button" class="btn sm" data-timerstart="${esc(s.id)}" aria-label="Start ${esc(s.name)}"${off}>Start</button>${why}</div>`;
   }).join("") + `</div>`;
 }
+// Decisions 369 and 370: limited uses. One renderer for the panel (all of them) and Main's block (a session's and a lifetime's),
+// drawn only on a player's own sheet with the encounter switched on; one binder in bindVitalControls serves both.
+const USE_WHEN = { encounter:"this encounter", scene:"this scene", session:"this session", ever:"in your lifetime" };
+const useLeftWords = r => r.past ? `${r.past} past its limit` : `${r.left} of ${r.max} left ${USE_WHEN[r.per]}`;
+function useCountWords(r){
+  if (r.past) return `${r.past} past its limit. Your GM's call.`;
+  if (r.paid) return "Paid this scene";
+  if (r.marks) return r.used ? "Marked this encounter" : "Not yet this encounter";
+  return useLeftWords(r);
+}
+// What the button says: what a use costs or gives back, else Use (Mark for a Disadvantage).
+// A marked Disadvantage has one button, Unmark, so it can't be marked twice (Decision 369).
+const useWord = r => r.marks ? "Mark" : r.sfr ? `Use, ${r.sfr} SFR` : r.gives ? `Use, +${r.gives} SFR` : "Use";
+function useRowHtml(r){
+  const why = r.can.ok || r.paid ? "" : `<span class="sub use-why" data-runwhy>${esc(r.can.why)}</span>`;
+  const word = useWord(r), label = `${r.marks ? "Mark" : "Use"} ${r.name}${r.sfr ? `, ${r.sfr} SFR` : r.gives ? `, +${r.gives} SFR` : ""}`;
+  return `<div class="use-row" data-userow="${esc(r.key)}"><div class="timer-words"><b>${esc(r.name)}</b> <span class="sub use-count${r.past ? " bad" : ""}">${esc(useCountWords(r))}</span><span class="sub">${esc(r.text)}</span>${why}</div>
+    <div class="use-btns">${r.paid || (r.marks && r.used) ? "" : `<button type="button" class="btn sm" data-useit="${esc(r.key)}" aria-label="${esc(label)}"${r.can.ok ? "" : ` disabled title="${esc(r.can.why)}"`}>${esc(word)}</button>`}${
+      r.used ? `<button type="button" class="btn sm" data-useback="${esc(r.key)}" aria-label="${esc(r.marks ? `Unmark ${r.name}` : `Put one back: ${r.name}`)}">${r.marks ? "Unmark" : "Put one back"}</button>` : ""}</div></div>`;
+}
+const usesRowsHtml = rows => `<div class="use-rows">` + rows.map(useRowHtml).join("") + `</div>`;
+// What a press is logged as.
+function useLabel(row, r){
+  if (row.marks) return `Marked ${r.name}`;
+  if (r.rounds) return `Used ${r.name}: ${roundsText(r.rounds)}`;
+  if (r.gained) return `Used ${r.name}: +${r.gained} SFR`;
+  if (r.sfr && row.per==="scene") return `Paid ${r.name}: ${r.sfr} SFR this scene`;
+  return `Used ${r.name}: ${r.sfr ? `${r.sfr} SFR, ` : ""}${useLeftWords({ ...row, left:r.left, past:r.past })}`;
+}
+// What taking one back is logged as.
+function putBackLabel(row, r){
+  if (row.marks) return `Unmarked ${r.name}`;
+  if (row.sfr && row.per==="scene") return `Put back ${r.name}: not paid this scene`;
+  return `Put back ${r.name}: ${useLeftWords({ ...row, left:r.left, past:Math.max(0, r.used - r.max) })}`;
+}
+// The third answer to At zero: the row the data says answers that check (Decision 370). It spends one of its uses as a pass.
+const FREE_PASS = "free";
+const freeRow = ch => timersShown() ? Engine.passFor(ch, "atZero") : null;
+const atZeroAnswer = (ch, v) => v===FREE_PASS ? (freeRow(ch) ? "pass" : "") : v;
+const freePassOption = (ch) => { const r = freeRow(ch); return r ? { value:FREE_PASS, label:`${r.name} (${r.left} left)` } : null; };
+// The data's sentence about the free pass; switched on, it isn't said once there's none left.
+const freePassLine = (ch, P) => P.atZero.freePassHeld && (!timersShown() || freeRow(ch)) ? " " + P.atZero.freePass.text : "";
 function conditionInfoHtml(st){
   const a = st.active.find(x=>x.index===S.condInfo);
   if (!a) return "";
@@ -529,6 +571,8 @@ function encounterPanelHtml(ch){
   h += sec("actions", "Actions", `<button type="button" class="btn sm primary" data-hitopen="1">Take a hit</button>`
     + (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch));
   h += sec("conditions", "Conditions and timers", conditionsHtml(ch) + timerStartsHtml(ch));
+  const uses = Engine.limitedUses(ch);
+  if (uses.length) h += sec("uses", "Limited uses", usesRowsHtml(uses));
   h += `<div class="encp-end"><button type="button" class="btn sm" data-actopen="encend">End encounter</button></div>`;
   return h + `<details class="encp-stats" data-encstats${S.encStatsOpen?" open":""}><summary>Stats</summary>${statRowsHtml(ch)}</details></div>`;
 }
@@ -734,6 +778,9 @@ function renderShMain(){
   for (const p of Engine.archPanels(ch).filter(x=>x.type==="feed"))
     h += `<section class="main-feed"><div class="sect">${esc(p.title)}</div>${feedPanelHtml(ch, p)}</section>`;
   h += `<section class="main-conditions"><div class="sect">Conditions</div>${conditionsHtml(ch)}</section>`;
+  // Decision 369 (ENQ49): a session's and a lifetime's uses matter outside a fight, where there's no panel.
+  const mainUses = timersShown() ? Engine.limitedUses(ch).filter(r=>r.per==="session" || r.per==="ever") : [];
+  if (mainUses.length) h += `<section class="main-uses" data-encsec="uses"><h3 class="sect" tabindex="-1">Limited uses</h3>${usesRowsHtml(mainUses)}</section>`;
 
   // Two-column command console: combat on the left, stats on the right.
   // W45: combat comes first at every width, so a phone reaches the weapon
@@ -1473,9 +1520,9 @@ function runningHitBoxes(ch){
 }
 // Condition ids only: the engine puts a body-part Condition where the hit
 // landed (after any Headshot Defense redirect), not where it was aimed.
-function hitChoices(st, r){
+function hitChoices(ch, st, r){
   const on = id => st.conds[id]!==undefined ? st.conds[id] : r.prompts.always.includes(id);
-  return { shock: st.shock, atZero: st.atZero, conditions: r.prompts.conditions.filter(on) };
+  return { shock: st.shock, atZero: atZeroAnswer(ch, st.atZero), conditions: r.prompts.conditions.filter(on) };
 }
 function hitLabel(r){
   const kind = r.cat.bypassesArmor || r.cat.recordsWithering ? " "+r.cat.name : "";
@@ -1525,7 +1572,7 @@ function hitPanelHtml(ch, r){
   // Text with a numeric keypad, not type=number: the modal redraws as you
   // type, and only a text field can have its caret put back at the end.
   const num=(k, label)=>field(label, `<input type="text" inputmode="numeric" pattern="[0-9]*" data-hit="${k}" value="${esc(st[k])}">`);
-  const passFail=k=>`<select data-hit="${k}" aria-label="result">${opt("","Did you pass?",!st[k])}${opt("pass","Passed",st[k]==="pass")}${opt("fail","Failed",st[k]==="fail")}</select>`;
+  const passFail=(k, extra)=>`<select data-hit="${k}" aria-label="result">${opt("","Did you pass?",!st[k])}${opt("pass","Passed",st[k]==="pass")}${opt("fail","Failed",st[k]==="fail")}${extra ? opt(extra.value, extra.label, st[k]===extra.value) : ""}</select>`;
 
   const hasNat=(n=>n.base>0 || n.conditional.length>0)(Engine.naturalArmor(ch, []));   // "From a spell" needs some Natural Armor to pierce
   let h=`<div data-hitpanel>
@@ -1608,7 +1655,7 @@ function hitPanelHtml(ch, r){
     const P=r.prompts;
     if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${esc(P.shock.check)}${checkStatHtml(ch, "shock", "stat")}<p>${esc(P.shock.text)}</p>${passFail("shock")}</div>`;
     if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
-      P.atZero.freePassHeld?" "+esc(P.atZero.freePass.text):""}</p>${passFail("atZero")}</div>`;
+      esc(freePassLine(ch, P))}</p>${passFail("atZero", freePassOption(ch))}</div>`;
     if (P.deathMark) h+=`<div class="hitcheck bad"><b>Dying</b><p>${esc(P.deathMark.text)}</p></div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
     if (P.conditions.length){
@@ -1620,7 +1667,7 @@ function hitPanelHtml(ch, r){
     }
     // Q4 (PT7): what Apply will leave, read from the character after the hit (a copy; nothing is written here).
     if (!r.immuneBy){
-      const o=hitOutcome(ch, hitInput(st), hitChoices(st, r));
+      const o=hitOutcome(ch, hitInput(st), hitChoices(ch, st, r));
       if (o && o.changed) h+=`<p class="hitafter" data-hitafter><b>After this hit:</b> ${esc(hitOutcomeWords(o, true))}</p>`;
     }
   }
@@ -1675,7 +1722,7 @@ function sysFailPanelHtml(ch, st){
 const isSanAct = st => st.kind==="sanbreak" || st.kind==="sanrest";
 const actOpt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
 const actNum=(st,k,label,extra="")=>`<label class="field"><span>${label}</span><input type="number" min="0" data-act="${k}" value="${esc(st[k])}" ${extra}></label>`;
-const actPassFail=(st,k)=>`<select data-act="${k}" aria-label="result">${actOpt("","Did you pass?",!st[k])}${actOpt("pass","Passed",st[k]==="pass")}${actOpt("fail","Failed",st[k]==="fail")}</select>`;
+const actPassFail=(st,k,extra)=>`<select data-act="${k}" aria-label="result">${actOpt("","Did you pass?",!st[k])}${actOpt("pass","Passed",st[k]==="pass")}${actOpt("fail","Failed",st[k]==="fail")}${extra ? actOpt(extra.value, extra.label, st[k]===extra.value) : ""}</select>`;
 const actButtons=(ok, label)=>`<div class="hitrow"><button class="btn primary" data-actapply="1" ${ok?"":"disabled"}>${esc(label)}</button>
   <button class="btn" data-actcancel="1">Cancel</button></div>`;
 function actInput(ch, st){
@@ -1700,6 +1747,8 @@ function actInput(ch, st){
   }
   return {};
 }
+// Decision 369: the uses a path gave back, as its line says them. Nothing with the switch off.
+const usesBackWords = r => featureOn("encounter") && (r.usesCleared || []).length ? `Uses back: ${r.usesCleared.map(u=>u.name).join(", ")}` : "";
 // Decision 359: what End encounter's log line says, from the engine's own answer.
 function encounterEndLabel(r){
   const names = rows => andList(rows.map(x=>x.name));
@@ -1709,6 +1758,8 @@ function encounterEndLabel(r){
   if (r.chromeKept.length) parts.push(`Kept ${r.chromeKept.length} system${r.chromeKept.length===1 ? "" : "s"} on`);
   if (r.unpaid.length) parts.push(`${names(r.unpaid)} stopped: not enough SFR`);
   if (r.timersEnded.length) parts.push(`${andList([...new Set(r.timersEnded)])} ended${r.healed ? `, +${r.healed} HP` : ""}`);
+  const back = usesBackWords(r);
+  if (back) parts.push(back);
   return parts.join(". ");
 }
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
@@ -1728,6 +1779,9 @@ function encendPanelHtml(ch, st){
     e.chrome.forEach(c=>{ h += row("c:" + c.rid, c.name, ""); });
     counting.forEach(t=>{ h += row("t:" + t.key, `${t.name} · ${roundsText(t.rounds)} left`, t.healLeft ? `Gives its last ${t.healLeft} HP now.` : "", "End it"); });
   } else h += `<p class="hitnote">Nothing is running.</p>`;
+  // Decision 369: the encounter's and the scene's uses come back with it.
+  const back = timersShown() ? Engine.limitedUses(ch).filter(x=>x.used && (x.per==="encounter" || x.per==="scene")).map(x=>x.name) : [];
+  if (back.length) h += `<p class="hitnote" data-usesback>Uses that come back: ${esc(back.join(", "))}.</p>`;
   return h + actButtons(true, "End encounter") + `</div>`;
 }
 function resetPanelHtml(ch, st){
@@ -1742,7 +1796,7 @@ function resetPanelHtml(ch, st){
     const lines=[];
     // Decision 363: a timer ending, or a System Failure, moves a part's BOD after the bill and the ticks, and TOL and HP with it.
     // So each figure said here ends on where the character lands. With both in one press neither is named.
-    const lands=[ch, actInput(ch, st), { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop }];
+    const lands=[ch, actInput(ch, st), { atZero:atZeroAnswer(ch, st.atZero), dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:actInput(ch, st).stop }];
     const thenText=(end, said, text)=>{
       if (!end || end.left===said) return "";
       const why=end.sysFail && end.ended.length ? "" : end.sysFail ? " after System Failure" : end.ended.length ? ` as ${andList(end.ended)} end${end.ended.length>1?"":"s"}` : "";
@@ -1779,7 +1833,7 @@ function resetPanelHtml(ch, st){
       : `<p class="hitwhy" data-runstops="${esc(x.id)}">${esc(x.name)} stops: it needs ${x.sfr} SFR, ${x.left} left.</p>`; });
     const P=r.prompts;
     if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
-      P.atZero.freePassHeld?" "+esc(P.atZero.freePass.text):""}</p>${actPassFail(st,"atZero")}</div>`;
+      esc(freePassLine(ch, P))}</p>${actPassFail(st,"atZero", freePassOption(ch))}</div>`;
     if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${esc(P.dyingCheck.check)}${checkStatHtml(ch, "whileDying", "resetStat")}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
     // Decisions 351 and 352: past zero (or on Aux) the bill's Exhaustion is a BOD check, marked here; a fail on Aux is a System Failure.
@@ -1901,6 +1955,11 @@ const sanBreakWords = (ch, r, sev) => {
   return `SAN Breaker Check: ${sev.name}, ${r.lost ? `−${r.lost} SAN` : "on the floor"}${names.length ? `, ${names.join(" and ")}${src}` : ""}`;
 };
 function sanBreakInput(st){ return { severity:st.sev, sourcePresent:st.srcHere!==false, source:st.source }; }
+// Decision 370: a use that passes the check is beside Held (Unfazed). In an encounter only, while one is left.
+function sanPassHtml(ch){
+  const r = timersShown() ? Engine.passFor(ch, "sanBreak") : null;
+  return r ? `<button type="button" class="btn" data-usepass="${esc(r.key)}">${esc(r.name)}</button>` : "";
+}
 function sanBreakPanelHtml(ch, st){
   const R=D.sanityRules||{}, san=Engine.sanState(ch), b=san.breaker;
   const sevs=R.severities||[], sev=sevs.find(x=>x.id===st.sev);
@@ -1909,7 +1968,7 @@ function sanBreakPanelHtml(ch, st){
     <p class="hitresult"><span class="big" data-sanbreakto>Roll ${b.target}% or under</span></p>
     <p class="hitnote">${esc(b.pain ? `Current SAN ${san.current}%, ${signed(-b.pain)} for Pain${b.target===b.floor && san.current-b.pain<b.floor ? `, never below ${b.floor}%` : ""}.` : `Your Current SAN, ${san.current}%.`)}</p>
     <p class="hitnote">${esc(R.breakerText||"")} ${esc(R.onceText||"")} ${esc(R.isolationText||"")} ${esc(R.chargeText||"")}</p>
-    <div class="hitrow"><button class="btn" data-actcancel="1">Held</button></div>
+    <div class="hitrow"><button class="btn" data-actcancel="1">Held</button>${sanPassHtml(ch)}</div>
     <div class="sanbreak-choices" role="radiogroup" aria-label="Broke" data-sanbreakfields><span class="sanbreak-head">Broke</span>${sevs.map(x=>`<label class="check sanbreak-opt"><input type="radio" name="sanbreak-sev" data-act="sev" data-sev="${esc(x.id)}" value="${esc(x.id)}" ${st.sev===x.id?"checked":""}><span><b>${esc(x.name)}</b>: −${x.loss} SAN, ${esc(condNames(x))}${x.stunNote?` (Stunned for ${esc(x.stunNote)})`:""}. <span class="sub">${esc(x.example)}</span></span></label>`).join("")}</div>`;
   if (sev && sev.noSource) h+=`<div class="hitrow"><label class="check"><input type="checkbox" data-act="srcHere" ${st.srcHere!==false?"checked":""}> Is the source still there?</label>${
     st.srcHere!==false ? `<label class="field"><span>Frightened of what? (optional)</span><input type="text" data-act="source" value="${esc(st.source)}"></label>` : ""}</div>`;
@@ -5200,10 +5259,13 @@ function bindHitModal(body, foot){
     const st=S.hit; if (!st) return;
     const input=hitInput(st), r=Engine.resolveHit(ch, input);
     if (hitPending(st, r)) return;          // the footer already says why
-    const choices=hitChoices(st, r);
+    // Decision 370: a free pass counts in the same commit, and only if one is still there to spend.
+    const free = r.prompts.atZero && st.atZero===FREE_PASS ? freeRow(ch) : null;
+    if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); redraw('data-hit="atZero"'); return; }
+    const choices=hitChoices(ch, st, r);
     S.hit=null;
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
-    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : ""), ()=>{ Engine.applyHit(ch, input, choices); }, { wrap:true });
+    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); }, { wrap:true });
     closeModal();
   });
 }
@@ -5716,6 +5778,36 @@ function bindVitalControls(root){
     if (!dry.ok){ const home=homeOf(inp); notice(dry.why); renderMain(); const back=home && home.querySelector(`[data-condrounds="${i}"]`); if (back) takeFocus(back); return; }
     commit("condition", `${condLabel(e)}: ${dry.rounds==null ? "no count" : `${roundsText(dry.rounds)} left`}`, ()=>{ Engine.setConditionRounds(ch, i, v); }, { typed:true });
   });
+  // Decisions 369 and 370: Use, Mark and Put one back, from the panel and from Main. Focus: the button that was pressed, or its
+  // neighbour when it's gone or greyed.
+  const useFocus = (home, key, first) => {
+    const names = first==="back" ? ["data-useback", "data-useit"] : ["data-useit", "data-useback"];
+    for (const n of names){
+      const el = home && home.querySelector(`${attrSel(n, key)}:not(:disabled)`);
+      if (el && takeFocus(el)){ showInPanel(el); return; }
+    }
+  };
+  root.querySelectorAll("[data-useit]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.useit, home=homeOf(b), row=Engine.limitedUses(ch).find(r=>r.key===key);
+    const dry=Engine.useLimited(clone(ch), key);
+    if (!dry.ok || !row){ notice(dry.why); return; }
+    commit("tracker", useLabel(row, dry), ()=>{ Engine.useLimited(ch, key); }, { wrap:true });
+    useFocus(home, key);
+  });
+  root.querySelectorAll("[data-useback]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.useback, home=homeOf(b), row=Engine.limitedUses(ch).find(r=>r.key===key);
+    const dry=Engine.putBackUse(clone(ch), key);
+    if (!dry.ok || !row){ notice(dry.why); return; }
+    commit("tracker", putBackLabel(row, dry), ()=>{ Engine.putBackUse(ch, key); }, { wrap:true });
+    useFocus(home, key, "back");
+  });
+  root.querySelectorAll("[data-usepass]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.usepass, row=Engine.passFor(ch, "sanBreak");
+    if (!row || row.key!==key){ notice("None left."); renderMain(); return; }
+    S.act=null;
+    commit("san", `SAN Breaker Check: ${row.name}`, ()=>{ Engine.useLimited(ch, key); });
+    focusSanButton("sanbreak");
+  });
   root.querySelectorAll("[data-timerroll]").forEach(inp=>inp.oninput=()=>{ const m=timerRolls.get(ch) || {}; m[inp.dataset.timerroll]=inp.value; timerRolls.set(ch, m); });
   root.querySelectorAll("[data-timerstart]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.timerstart, home=homeOf(b), roll=(timerRolls.get(ch)||{})[id];
@@ -5735,7 +5827,7 @@ function bindVitalControls(root){
     commit("tracker", `Ended ${dry.name}${dry.healed ? `, +${dry.healed} HP` : ""}`, ()=>{ Engine.endTimer(ch, i); });
     // Its Start, else the next End, else the section's heading (on Main, Add a Condition).
     const ends = home.querySelectorAll("[data-timerend]");
-    const next = home.querySelector(`${attrSel("data-timerstart", id)}:not(:disabled)`) || ends[at] || ends[at-1]
+    const next = home.querySelector(`${attrSel("data-timerstart", id)}:not(:disabled)`) || home.querySelector(`${attrSel("data-useit", id)}:not(:disabled)`) || ends[at] || ends[at-1]
       || home.querySelector('[data-encsec="conditions"] h3') || home.querySelector("[data-condpalette] > summary");
     if (next && takeFocus(next, next.tagName==="H3")) showInPanel(next);
   });
@@ -6097,11 +6189,15 @@ function bindActControls(root){
       const r=Engine.resolveReset(ch, input);
       if (!r.ok){ notice(r.why); return; }
       if (r.prompts.atZero && !st.atZero){ notice("Mark the check at zero as passed or failed first."); return; }
+      // Decision 370: asked again at Apply, so a form left open can't spend one that's gone.
+      const free = r.prompts.atZero && st.atZero===FREE_PASS ? freeRow(ch) : null;
+      if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); renderMain(); return; }
       if (r.prompts.dyingCheck && !st.dyingCheck){ notice("Mark the Dying check as passed or failed first."); return; }
       if (r.prompts.chromeCheck && !st.chromeCheck){ notice("Mark the BOD check as passed or failed first."); return; }
       const sfDue = !!(r.chrome.check && r.chrome.check.sysFail && st.chromeCheck==="fail");
       if (sfDue && !(input.sysFail && Engine.systemFailure(clone(ch), input.sysFail, { noDamage:true }).ok)){ notice("Finish the System Failure check first."); return; }
       const ckBits = [], ck = r.chrome.check;
+      if (free) ckBits.push(`${free.name}: ${free.left - 1} left`);
       if (ck && st.chromeCheck){
         ckBits.push(`BOD check ${st.chromeCheck==="pass" ? "passed" : "failed"} (TH ${ck.th})`);
         if (st.chromeCheck==="fail" && !ck.onAux) ckBits.push("on Aux");
@@ -6114,7 +6210,8 @@ function bindActControls(root){
       const keptNames = r.running.filter(x=>x.payable && !st.stop[x.id]).map(x=>x.name).join(", "), stoppedBy = r.running.filter(x=>!x.payable || st.stop[x.id]).map(x=>x.name).join(", ");
       const bits=[roundBit, r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
       S.act=null;
-      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:st.atZero, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); });
+      const answer = atZeroAnswer(ch, st.atZero);
+      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:answer, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); if (free) Engine.useLimited(ch, free.key); }, { wrap:!!free });   // the count left is said last: it isn't cut off on a phone
       if (inPanel) panelFocus('[data-actopen="reset"]');
       // One message: the round, and what ended with it.
       if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList(onceForEffects(ended, x=>x.name))} ended.` : ""}`);
@@ -6163,7 +6260,7 @@ function bindActControls(root){
       const dry=Engine.encounterEnd(clone(ch), input);
       if (!dry.ok){ notice(dry.why); return; }
       S.act=null;
-      commit("encounter", encounterEndLabel(dry), ()=>{ Engine.encounterEnd(ch, input); });
+      commit("encounter", encounterEndLabel(dry), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true });
       // The drawer is the vitals panel again (renderDrawer closed the sheet): Start where it shows now.
       takeFocus(document.querySelector("#hdrstrip [data-encstart]")) || takeFocus(document.querySelector("#vdrawer [data-encstart]"));
     } else if (st.kind==="wear"){
@@ -6412,8 +6509,8 @@ function bindSheet(){
     const timers = andList(onceForEffects(Engine.timers(ch).filter(x=>!x.run), x=>x.name)), dt = dry.downtime || {},
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
     const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
-    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid].filter(Boolean);
-    commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
+    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid, usesBackWords(dry)].filter(Boolean);
+    commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); }, { wrap: !!usesBackWords(dry) });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
   main.querySelectorAll("[data-sesdel]").forEach(b=>b.onclick=()=>{

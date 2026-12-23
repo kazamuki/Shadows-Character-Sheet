@@ -596,7 +596,7 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 @keyframes markSlide{from{transform:translateX(var(--mk-dx, 0px)) scaleX(var(--mk-sx, 1))} to{transform:none}}
 .enc-mark.beat-slide{animation:markSlide .26s ease-out both}
 .enc-mark.beat-slide.long{animation-duration:.42s}
-/* Hits you can see (Decision 369). The chip's flash is an inset ring: the strip clips anything outside a chip. The
+/* Hits you can see (Decision 371). The chip's flash is an inset ring: the strip clips anything outside a chip. The
    float sits just off the HP figure, raised clear of the "·". */
 @keyframes chipHurt{0%{box-shadow:inset 0 0 0 2px var(--magenta-text)} 70%{box-shadow:inset 0 0 0 2px var(--magenta-text)} 100%{box-shadow:inset 0 0 0 2px transparent}}
 @keyframes chipHeal{0%{box-shadow:inset 0 0 0 2px var(--green)} 100%{box-shadow:inset 0 0 0 2px transparent}}
@@ -1067,6 +1067,14 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .timer-row{display:flex; align-items:center; justify-content:space-between; gap:8px}
 .timer-words{display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; min-width:0}
 .timer-words .sub{font-size:.78rem}
+/* Decision 369: limited uses. The words take the row; the buttons drop under them when there is no room. */
+.use-rows{display:flex; flex-direction:column; gap:10px; margin:6px 0 10px}
+.use-row{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px}
+.use-row .timer-words{flex:1 1 13em}
+.use-row .use-why{width:100%}
+.use-count.bad{color:var(--magenta-text)}
+.use-btns{display:flex; flex-wrap:wrap; gap:6px}
+h3.sect{font-weight:400}
 .timer-starts .timer-roll{margin:0}
 .timer-starts .timer-roll input{width:72px; text-align:center}
 .cond-chip small.cond-left{color:var(--gold)}

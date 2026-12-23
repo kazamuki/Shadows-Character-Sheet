@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test in jsdom, run against the built single-file artifact.
  *
- * This file: hits you can see (Decision 369, TM2). A hit, a heal or a new Condition plays once on the row and on the
+ * This file: hits you can see (Decision 371, TM2). A hit, a heal or a new Condition plays once on the row and on the
  * person's chip; the strip goes to whoever was hit off its edge and comes back. Where things land on screen, and that the
  * HP line clears the bar and the toast, is measured in real Chromium (tools/phone-check.mjs): jsdom has no layout, so the
  * trip's scroll arithmetic here gets widths of its own (`laidOut`, as smoke-table-strip does).
@@ -73,10 +73,10 @@ function dez(extra = {}) {
   ch.armor = [{ id: "reinforced-denim-vest", worn: true, integrityLoss: 1 }];
   return Object.assign(ch, extra);
 }
-function seatFight() {
+function seatFight(extra = {}) {
   const t = Engine.newTable("Dead Air");
   const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
-  assert.ok(Engine.importSeat(t, pid, dez()).ok);
+  assert.ok(Engine.importSeat(t, pid, dez(extra)).ok);
   t.audit = [];
   const app = boot({ storage: { ["shadows.table.v1." + t.meta.id]: { table: t, section: "encounters", changed: "2026-10-05T10:00:00.000Z", exported: null }, ...GM_ON } });
   tableCard(app, "Dead Air").querySelector("[data-topen]").click();
@@ -149,9 +149,46 @@ test("TM2: going Down stamps the word and doesn't count", async () => {
   await wait(FRAME);
   const num = row(app, id).querySelector(".enc-count");
   assert.ok(Number(num.textContent) < 10, "counts from 0, not from where it was");
-  assert.equal(float(app, id).textContent, "+15", "HP left, counting past zero: from −5 to 10");
+  assert.equal(float(app, id).textContent, "+10", "what was healed: the 5 past zero is wiped, not healed");
   await wait(RUN);
   assert.equal(row(app, id).querySelector(".enc-count").textContent, "10");
+});
+
+test("TM2: a seat floats what was healed, its keep-past-zero rule or not", async () => {
+  // A fight row's heal wipes the past-zero damage whatever the seat's character says (participantDamage).
+  for (const keepDamagePastZero of [true, false]){
+    const { app, id } = seatFight({ houseRules: { keepDamagePastZero, training: false } });
+    const view = () => ev(app, `Engine.encounterView(S.table, S.encOpen).rows[0].health`);
+    damage(app, id, view().total + 15);
+    await wait(RUN);
+    assert.equal(view().pastZero, 15, "15 past zero");
+    damage(app, id, -10);
+    await wait(FRAME);
+    assert.equal(float(app, id).textContent, "+10", `10 healed (rule ${keepDamagePastZero})`);
+    assert.equal(view().left, 10);
+  }
+});
+
+test("TM2: Quick stats that move the Pain Level flash nothing", async () => {
+  const app = fight(names(1), { setup: `
+    const n = Engine.addParticipant(S.table, e, { kind: "cast", id: Engine.addCastMember(S.table, { name: "Guard" }).id }).id;
+    Engine.setRowStats(S.table, e, n, { bod: 1 });
+    Engine.participantDamage(S.table, e, n, 20);
+  ` });
+  const id = idNamed(app, "Guard");
+  assert.match(text(app, id), /Pain Level 0/);
+  press(app, `Engine.setRowStats(S.table, S.encOpen, "${id}", { bod: 8 })`);
+  await frames(app);
+  assert.match(text(app, id), /Pain Level 1/, "the level did go up");
+  assert.equal(left(app).length, 0);
+});
+
+test("TM2: a Condition that adds Pain flashes the tag", async () => {
+  const app = fight(names(1));
+  const a = idNamed(app, "A");
+  press(app, `Engine.participantAddCondition(S.table, S.encOpen, "${a}", { id: "agonized" })`);
+  await wait(FRAME);
+  assert.ok(health(app, a).querySelector(".tag.beat-pain"));
 });
 
 test("TM2: Pain, a Condition, a Death Mark and broken armor each play once", async () => {
