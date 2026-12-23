@@ -107,12 +107,14 @@ export function isDocsOnly(paths) {
 
 // What a CI run changed, for verify.yml. A pull request is read against where it left its base (three dots). A push is read end to
 // end from the commit main was at (two dots), so a rewritten history shows all it moved. Anything else, an unreadable diff (a
-// first push has no commit before it) or an empty one gives no paths, and isDocsOnly([]) is false: it runs everything (Decision 376).
+// first push has no commit before it), an empty one, or a pull request into any branch but main gives no paths, and isDocsOnly([]) is false: it runs everything (Decision 376).
+// Only main, because the result stays on the commit: a docs-only pass earned against another branch would still count once the
+// pull request was pointed at main, with that branch's code in it and no new run.
 // --no-renames: a moved file must list its old path too (archiving crb-catch-up.md would otherwise show only the new, docs-looking one).
-export function ciChanges({ EVENT, BASE, HEAD } = {}, git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) {
+export function ciChanges({ EVENT, INTO, BASE, HEAD } = {}, git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) {
   const dots = { pull_request: "...", push: ".." }[EVENT];
   let paths = [];
-  if (dots && BASE && HEAD) {
+  if (dots && BASE && HEAD && (EVENT !== "pull_request" || INTO === "main")) {
     try { paths = git(["diff", "--no-renames", "--name-only", `${BASE}${dots}${HEAD}`]).split("\n").filter(Boolean); }
     catch { paths = []; }
   }

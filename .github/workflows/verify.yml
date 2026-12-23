@@ -5,7 +5,7 @@ name: verify
 #     `npm run verify:docs` alone, and its summary says the full suite didn't run.
 #   - Anything else runs the whole suite as four jobs, each taking its files from `tools/test-run.mjs shard i/4`, and opens the
 #     app from disk in the runner's own Chrome (tools/browser-check.mjs).
-#   - A manual run always takes the whole suite. An empty or unreadable diff does too.
+#   - A manual run always takes the whole suite. So do an empty or unreadable diff, and a pull request into any branch but main.
 on:
   push:
     branches: [main]
@@ -15,6 +15,7 @@ on:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
       paths: ${{ steps.diff.outputs.paths }}
@@ -29,6 +30,7 @@ jobs:
         id: diff
         env:
           EVENT: ${{ github.event_name }}
+          INTO: ${{ github.base_ref }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         # Tested in tests/docs.test.mjs. If it fails, docs_only is never "true" and everything runs.
@@ -38,6 +40,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       # The CRB mirror is a private submodule (Decision 167). Fetched on its
@@ -71,6 +74,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

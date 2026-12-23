@@ -98,7 +98,8 @@ jobs:
           cp dist/shadows-character-sheet.html site/index.html
           cp dist/shadows-blank-sheet.html site/blank-sheet.html
           echo "charactersheet.shadowsrpg.com" > site/CNAME
-      # The very files about to ship, opened from disk in the runner's own Chrome. Nothing after this step may write to dist/ or
+      # The app, attached and deployed, opened from disk in the runner's own Chrome. The blank sheet isn't opened: it has none of
+      # the screens this looks for. Nothing after this step may write to dist/ or
       # site/, and a failure here stops the tag, the release and the deploy (docs.test.mjs holds the order).
       - name: Open what ships in Chrome, and see each screen
         run: npm run browser-check -- dist/shadows-character-sheet.html site/index.html
