@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import * as TR from "../tools/test-run.mjs";
+import { launch } from "../tools/launch-browser.mjs";
 import { againLine, phoneArgs, phoneJobs, runPasses } from "../tools/phone-run.mjs";
 
 const { D } = loadEngine();
@@ -518,6 +519,25 @@ test("test runs: at most four files at once, unless SHADOWS_TEST_JOBS says other
   const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
   assert.equal(scripts.test, "node tools/test-run.mjs all");
   assert.equal(scripts["test:fast"], "node tools/test-run.mjs fast");
+});
+
+test("browser-check: with no browser it fails and says what to do, never skips", async () => {
+  const tried = [], none = { launch: async o => { tried.push(o); throw new Error("not found\nmore"); } };
+  await assert.rejects(launch(none, {}), /no Chromium to drive\. Set PHONE_CHECK_BROWSER/);
+  assert.deepEqual(tried, [{}, { channel: "chrome" }, { channel: "msedge" }], "GitHub's runners have Chrome, and the cloud image Playwright's own");
+  tried.length = 0;
+  await assert.rejects(launch(none, { PHONE_CHECK_BROWSER: "/x" }), /no Chromium/);
+  assert.deepEqual(tried, [{ executablePath: "/x" }], "a browser named and not found isn't swapped for another");
+});
+
+test("browser-check: CI runs it whenever it runs the suite, and nothing lets it fail quietly", () => {
+  const yml = read(".github/workflows/verify.yml").replaceAll("\r\n", "\n");
+  const job = name => (new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  \\w+:\\n|$)`).exec(yml) || [])[1] || "";
+  const when = name => (/\n    if: (.*)/.exec("\n" + job(name)) || [])[1];
+  assert.match(job("browser"), /\n        run: npm run browser-check\s*$/);
+  assert.ok(when("verify"));
+  assert.equal(when("browser"), when("verify"));
+  assert.doesNotMatch(job("browser"), /continue-on-error|\|\|/);
 });
 
 // phone-check needs a browser, so nothing here runs it. What it could get wrong without one is held: a pass left out, a crash

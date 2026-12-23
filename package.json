@@ -23,6 +23,7 @@
     "bump": "node tools/release.mjs bump",
     "release:prep": "node tools/release.mjs prep",
     "release:check": "node tools/release.mjs check",
+    "browser-check": "node tools/test-run.mjs node && node tools/browser-check.mjs",
     "phone-check": "node tools/phone-check.mjs",
     "codex-pack": "node private/gm/build-codex-pack.mjs"
   },
