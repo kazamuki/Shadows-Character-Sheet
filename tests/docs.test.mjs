@@ -538,6 +538,8 @@ test("browser-check: CI runs it whenever it runs the suite, and nothing lets it 
   assert.ok(when("verify"));
   assert.equal(when("browser"), when("verify"));
   assert.doesNotMatch(job("browser"), /continue-on-error|\|\|/);
+  assert.equal(job("browser").match(/\bif:/g).length, 1, "a step with its own condition could be skipped, and the job would still be green");
+  assert.equal(JSON.parse(read("package.json")).scripts["browser-check"], "node tools/test-run.mjs node && node tools/browser-check.mjs");
 });
 
 // phone-check needs a browser, so nothing here runs it. What it could get wrong without one is held: a pass left out, a crash

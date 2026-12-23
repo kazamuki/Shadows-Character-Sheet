@@ -4,11 +4,15 @@
  * `npm test` runs in jsdom, which draws nothing: with every screen hidden and a crash on opening from disk, the whole suite still
  * passed (docs/audits/2026-12-23_test-suite-audit.md). So this opens the app from file:// in real Chromium, in the two forms a
  * player can be handed (the built single file, and the folder with its index.html), and walks to Home, a wizard step, a sheet and
- * a GM's table. On each screen it looks for a few things by their words, and for each of them asks what a person would:
+ * a GM's table, on a laptop in the dark theme and on a phone in the light one. On each screen it looks for a few things by their
+ * words, and for each of them asks what a person would:
  *   - is it a real size, on the screen, not hidden, clipped or see-through, and with nothing on top of it (a hit test)?
  *   - do its words stand out from what's behind them, in a screenshot of them (MIN_CONTRAST)?
  * It also fails if the page isn't wearing its stylesheet and fonts, on any page or console error, and on any request but the app's
  * own files: the app never uses the network (CLAUDE.md, constraint 1).
+ *
+ * What it can't see: anything that goes wrong after a walk has looked and moved on (a request a second later, a screen that clears
+ * itself), a preconnect or a WebRTC connection (Chromium reports no request for them), and layout that's wrong but readable.
  *
  * It waits for what it's looking for, up to WAIT, and never for a fixed time. CI runs it on every code change. It isn't phone-check,
  * which measures layout at many widths and stays local (Decision 376).
@@ -23,7 +27,11 @@ import { buildHtml, ROOT } from "./build.mjs";
 import { launch } from "./launch-browser.mjs";
 import { D, Engine, lockedCharacter } from "../tests/smokekit.mjs";
 
-const SIZE = { width: 1300, height: 900 };
+// Both themes, and a wide and a narrow layout. A break in between them only (a tablet's widths and no others) still gets past.
+const LOOKS = [
+  { name: "a laptop", theme: "dark", context: { viewport: { width: 1300, height: 900 } } },
+  { name: "a phone in the light theme", theme: "light", context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+];
 const WAIT = 30000;   // drawing every screen took 5s at worst on 32 fresh CI runs. Chrome's own start (12s at worst) isn't counted in it
 const MIN_CONTRAST = 3;   // WCAG's floor for large text and controls
 
@@ -33,7 +41,8 @@ ch.identity.name = NAME;
 const table = Engine.migrateTable(JSON.parse(readFileSync(join(ROOT, "samples/dead-air.shadows-table.json"), "utf8")));
 const at = "2026-10-05T10:00:00.000Z";
 
-// The app's own words come from the game data where they live there. Each walk starts on Home with `storage` already saved. A step presses something (or nothing), then has to see each [selector, words].
+// The app's own words come from the game data where they live there. Each walk starts on Home with `storage` already saved. A step
+// presses something (or nothing), then has to see each [selector, words].
 const WALKS = [
   { storage: {}, steps: [
     { screen: "Home", see: [["#main h1", "Character Intake"], ["#btn-new", "New character"], ["#btn-run-table", "Run a table"]] },
@@ -81,7 +90,8 @@ async function contrast(png) {
 }
 
 // In the page: is it wearing the app's stylesheet and fonts?
-function dressed() {
+function dressed(theme) {
+  if ((document.documentElement.dataset.theme || "dark") !== theme) return `the page isn't in the ${theme} theme`;
   const probe = document.createElement("i"); probe.style.color = "var(--ground)"; document.body.append(probe);
   const ground = getComputedStyle(document.documentElement).getPropertyValue("--ground").trim(), want = getComputedStyle(probe).color, got = getComputedStyle(document.body).backgroundColor;
   probe.remove();
@@ -98,15 +108,16 @@ async function settle(ask) {
   }
 }
 
-async function walk(browser, eye, form, { storage, steps }) {
-  const problems = [], where = () => `${form.name}, ${now}`;
+async function walk(browser, eye, form, as, { storage, steps }) {
+  const problems = [], where = () => `${form.name} on ${as.name}, ${now}`;
   let now = steps[0].screen;
   const say = what => problems.push(`${where()}: ${what}`);
-  const context = await browser.newContext({ viewport: SIZE, offline: true });
+  const context = await browser.newContext({ ...as.context, offline: true });
   try {
-    await context.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, storage);
+    await context.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); }, { ...storage, ...(as.theme === "dark" ? {} : { "shadows.theme": as.theme }) });
     const page = await context.newPage();
     page.on("pageerror", e => say(`the page threw: ${e.message}`));
+    page.on("dialog", d => { say(`it opened a ${d.type()}: ${d.message()}`); d.dismiss().catch(() => {}); });
     page.on("crash", () => say("the page crashed"));
     page.on("console", m => { if (m.type() === "error") say(`console error: ${m.text()}${m.location().url ? ` (${m.location().url})` : ""}`); });
     page.on("websocket", w => say(`it opened a connection: ${w.url()}`));
@@ -128,7 +139,7 @@ async function walk(browser, eye, form, { storage, steps }) {
         });
         return why && `can't see "${words}" (${sel}): ${why}`;
       }));
-      bad.push(await settle(() => page.evaluate(dressed)));
+      bad.push(await settle(() => page.evaluate(dressed, as.theme)));
       bad.filter(Boolean).forEach(say);
       if (bad.some(Boolean)) break;   // the next step starts from this screen
     }
@@ -148,9 +159,9 @@ try {
   browser = await launch();
   const opened = performance.now();
   const eye = await browser.newPage();
-  const problems = (await Promise.all(forms.flatMap(f => WALKS.map(w => walk(browser, eye, f, w))))).flat();
+  const problems = (await Promise.all(forms.flatMap(f => LOOKS.flatMap(l => WALKS.map(w => walk(browser, eye, f, l, w)))))).flat();
   const secs = ms => `${(ms / 1000).toFixed(1)}s`, took = `${secs(performance.now() - began)}, ${secs(opened - began)} of it to start; Chromium ${browser.version()}`;
   if (problems.length) { console.error(`browser-check: ${problems.length} problem${problems.length > 1 ? "s" : ""} (${took})\n  ${problems.join("\n  ")}`); process.exitCode = 1; }
-  else console.log(`browser-check: ${WALKS.flatMap(w => w.steps.map(s => s.screen)).join(", ")} can all be seen, opened from disk as ${forms.map(f => f.name).join(" and ")} (${took})`);
+  else console.log(`browser-check: ${WALKS.flatMap(w => w.steps.map(s => s.screen)).join(", ")} can all be seen on ${LOOKS.map(l => l.name).join(" and ")}, opened from disk as ${forms.map(f => f.name).join(" and ")} (${took})`);
 } catch (e) { console.error(`browser-check: ${e.message}`); process.exitCode = 1; }
 finally { await browser?.close(); rmSync(dir, { recursive: true, force: true }); }
