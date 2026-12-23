@@ -4296,7 +4296,7 @@ function encHitHtml(v){
     <label class="field enc-f-type"><span>Type</span><select data-ehit-type>${D.damageTypes.map(t=>`<option value="${esc(t.id)}"${t.id===d.type ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
     <div class="field enc-f-kind"><span>Kind</span>${toggle("data-ehit-cat", "Kind", D.damageCategories.map(c=>[c.id, c.name, c.id===d.cat]))}</div>
     <label class="field enc-f-loc"><span>Where</span><select data-ehit-loc>${D.bodyLocations.map(l=>`<option value="${esc(l.id)}"${l.id===d.loc ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
-    ${pc ? "" : `<div class="field enc-f-ap"><span>Armor</span>${toggle("data-ehit-ap", "Armor-piercing", [["1", "AP", d.ap]], seat && massive)}</div>`}
+    ${pc ? "" : `<div class="field enc-f-ap"><span>Armor</span>${toggle("data-ehit-ap", "Armor-piercing", [["1", "Armor-piercing", d.ap]], seat && massive)}</div>`}
     ${seat ? encSeatAsksHtml(d, ch, r) : ""}
     <label class="field enc-f-from"><span>From</span><input type="text" data-ehit-from value="${esc(d.from)}" placeholder="Rook's SMG" autocomplete="off"></label>
     </div>

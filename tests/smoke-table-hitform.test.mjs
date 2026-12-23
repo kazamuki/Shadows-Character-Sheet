@@ -157,6 +157,7 @@ test("HF1: Massive leaves AP in its place, disabled", () => {
   const app = seatApp();
   app.click("[data-ehit]");
   assert.ok(!app.$("[data-ehit-ap]").disabled);
+  assert.equal(app.$("[data-ehit-ap]").textContent, "Armor-piercing");
   app.click("[data-ehit-ap]");
   app.click('[data-ehit-cat="massive"]');
   assert.ok(app.$("[data-ehit-ap]").disabled, "AP should be there, disabled");
