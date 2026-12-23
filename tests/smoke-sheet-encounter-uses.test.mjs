@@ -48,6 +48,8 @@ function draugur() {
   ch.archetypeChoices.basePowers = { "deathless-resilience": 1 };
   return ch;
 }
+/** The toast shows its whole label: a long one wraps, and isn't cut to an ellipsis (the geometry is a browser's to check). */
+const wraps = (app, why) => assert.ok(app.$("#undotoast .toast-msg.wrap"), `the toast is cut: ${why}`);
 const none = () => { const ch = lockedCharacter(); ch.identity.archetype = "professional"; return ch; };
 
 test("EN4 14: switched off, nothing new draws and nothing reads differently", () => {
@@ -89,12 +91,14 @@ test("EN4 15: Use, Mark and Put one back land as the table says, from the panel 
   // Use, in place, focus on the same button.
   press$(app, "untouchable");
   assert.equal(last(app).label, "Used Untouchable: 2 of 3 left this encounter");
+  wraps(app, "Use");
   assert.match(flat(row(app, "untouchable")), /2 of 3 left this encounter/);
   assert.equal(focused(app), useKey(app, "untouchable"));
   // Put one back: the same button while one is spent, Use when none is.
   press$(app, "untouchable");
   back(app, "untouchable");
   assert.equal(last(app).label, "Put back Untouchable: 2 of 3 left this encounter");
+  wraps(app, "Put one back");
   assert.equal(focused(app), app.$(`${DR} [data-useback="untouchable"]`));
   back(app, "untouchable");
   assert.equal(app.$(`${DR} [data-useback="untouchable"]`), null);
@@ -213,6 +217,7 @@ test("EN4 18: Nine Lives answers At zero in Take a hit and in the Reset panel", 
   change(reset, `${DR} [data-act="atZero"]`, "free");
   press(reset, `${DR} [data-actapply]`);
   assert.match(last(reset).label, /^Turn Reset: .*Nine Lives: 8 left/);
+  wraps(reset, "Turn Reset with a life spent");
   assert.deepEqual(activeChar(reset).trackers.uses, { "nine-lives": 1 });
   assert.ok(activeChar(reset).trackers.conditions.some(c => c.id === "unconscious"));
   assert.equal(focused(reset), reset.$(`${DR} [data-actopen="reset"]`));
@@ -293,6 +298,7 @@ test("EN4 21: End's form, End's line and Log session's line name the same uses",
   assert.equal(flat(app.$(`${DR} [data-usesback]`)), "Uses that come back: Favored Skill (Rifles), Untouchable.");
   press(app, `${DR} [data-actapply]`);
   assert.match(last(app).label, /^Ended the encounter · 1 round\. Uses back: Favored Skill \(Rifles\), Untouchable$/);
+  wraps(app, "End");
   assert.equal(app.$(`${DR} [data-encsec="uses"]`), null, "the section goes with the panel");
   assert.match(flat(app.$('#main [data-userow="spirit-guide"]')), /0 of 1 left this session/);
   assert.deepEqual(app.errors, []);
@@ -305,6 +311,7 @@ test("EN4 21: End's form, End's line and Log session's line name the same uses",
     input(log, "#main [data-sestitle]", "The Pier");
     input(log, "#main [data-seshours]", "3");
     press(log, "#main [data-seslog]");
+    wraps(log, "Log session");
     if (open_) assert.match(last(log).label, /^Ended the encounter · 1 round\. Log session: The Pier\. Uses back: Untouchable, Spirit Guide\.$/);
     else assert.match(last(log).label, /^Log session: The Pier\. Uses back: Spirit Guide\.$/);
   }

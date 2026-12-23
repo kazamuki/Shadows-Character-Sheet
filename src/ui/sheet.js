@@ -6204,7 +6204,7 @@ function bindActControls(root){
       const bits=[roundBit, r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
       S.act=null;
       const answer = atZeroAnswer(ch, st.atZero);
-      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:answer, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); if (free) Engine.useLimited(ch, free.key); });
+      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:answer, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); if (free) Engine.useLimited(ch, free.key); }, { wrap:!!free });   // the count left is said last: it isn't cut off on a phone
       if (inPanel) panelFocus('[data-actopen="reset"]');
       // One message: the round, and what ended with it.
       if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList(onceForEffects(ended, x=>x.name))} ended.` : ""}`);

@@ -19835,6 +19835,11 @@ test("EN4 2: a use counts, goes past its limit, and comes back one at a time", (
   ch2a.ok(Engine.putBackUse(ch, "untouchable"));
   same(ch.trackers.uses, {}, "the key goes at 0");
   same(Engine.putBackUse(ch, "untouchable").ok, false);
+  // The count stops at the gate's top. One more would be out of range, and the gate would read it as none used.
+  const cat = en4Adv(ch2a.pro(), "nine-lives");
+  cat.trackers.uses = { "nine-lives": 99 };
+  ch2a.ok(Engine.useLimited(cat, "nine-lives"));
+  same([cat.trackers.uses, Engine.migrate(jsonOf(cat)).trackers.uses], [{ "nine-lives": 99 }, { "nine-lives": 99 }]);
 });
 
 test("EN4 3: Favored Skill has a use for each Skill", () => {
@@ -19842,6 +19847,7 @@ test("EN4 3: Favored Skill has a use for each Skill", () => {
   same(Engine.limitedUses(ch).map(r => [r.key, r.name]), [["favored-skill:rifles", "Favored Skill (Rifles)"], ["favored-skill:stealth", "Favored Skill (Stealth)"]]);
   ch2a.ok(Engine.useLimited(ch, "favored-skill:rifles"));
   same([en4Row(ch, "favored-skill:rifles").left, en4Row(ch, "favored-skill:stealth").left], [0, 1]);
+  same(Engine.limitedUses(en4Favored("rifles", "rifles")).map(r => r.key), ["favored-skill:rifles"], "one Skill picked twice is one row");
 });
 
 test("EN4 4: a price is spent once, counted this round, and refused when the pool can't pay", () => {
@@ -19948,6 +19954,12 @@ test("EN4 10: an ever count outlives the Advantage", () => {
   same(ch.trackers.uses, { "nine-lives": 3 }, "Undo of the damage kept it");
   ch2a.ok(Engine.undoLastAction(ch));
   same([ch.trackers.uses, en4Row(ch, "nine-lives").left], [{ "nine-lives": 3 }, 6]);
+  // End and a logged session keep it too, and clear an encounter's count for an effect that's gone without naming it.
+  const gone = en4Start(en4Adv(en4Adv(ch2a.pro(), "nine-lives"), "untouchable"));
+  ch2a.ok(Engine.useLimited(gone, "nine-lives")); ch2a.ok(Engine.useLimited(gone, "untouchable"));
+  gone.advantages = [];
+  same([ch2a.ok(Engine.encounterEnd(gone, {})).usesCleared, gone.trackers.uses], [[], { "nine-lives": 1 }]);
+  same([Engine.logSession(gone, { title: "t" }).usesCleared, gone.trackers.uses], [[], { "nine-lives": 1 }]);
 });
 
 test("EN4 11: Undo of End brings the uses back, and Undo of a Use brings back the SFR, the round and the timer", () => {
@@ -19972,6 +19984,14 @@ test("EN4 11: Undo of End brings the uses back, and Undo of a Use brings back th
   same(Engine.migrate(half).trackers.uses, { untouchable: 1 }, "a round the gate mends keeps its uses");
   const open = JSON.parse(JSON.stringify(file)); open.creation.locked = false;
   same(Engine.migrate(open).trackers.uses, {}, "no encounter on an unlocked sheet, so none of its uses");
+  // Undo keeps the same order: an End whose record says round 2.5 comes back mended, with its uses.
+  const undo = JSON.parse(JSON.stringify(file));
+  en4Commit(undo, "end", () => ch2a.ok(Engine.encounterEnd(undo, {})));
+  const kept = undo.audit[undo.audit.length - 1].patch.find(p => p.path.join(".") === "trackers.encounter");
+  kept.before.round = 2.5;
+  ch2a.ok(Engine.undoLastAction(undo));
+  assert.ok(undo.trackers.encounter, "the encounter came back");
+  same(undo.trackers.uses, { untouchable: 1 }, "Undo gates the encounter first");
 });
 
 test("EN4 12: Vanish follows REF", () => {
