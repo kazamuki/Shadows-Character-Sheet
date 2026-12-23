@@ -12,9 +12,10 @@ TMQ14–TMQ17 at their defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM3 build** (Sonnet), then a fresh
 **TM3 review** (Opus).
-**Needs WN1 merged first** ([`../whats-new.md`](../whats-new.md), PR #529, open on 2026-12-23). WN1 sorts What's new by area
-and type, and §14's changelog lines are written for that shape. The two also meet in `shadows.css` and `build.test.mjs`, in
-different places. Nothing else in them overlaps.
+**WN1 has merged** ([`../archive/whats-new.md`](../archive/whats-new.md), PR #529, `f5e42aa3`, after the pre-flight), so nothing holds
+the build. WN1 sorts What's new by area and type, and §14's changelog lines are written for that shape. The two also meet in `shadows.css` and `build.test.mjs`, in
+different places. Nothing else in them overlaps. It moved lines there, so §5 on may cite `shadows.css` and
+`build.test.mjs` a few lines off; `gm.js` and `engine.js` didn't change.
 
 **When sections disagree,** Ken's answers in §4 win, then *Done when* in §1. TM2's order contradicted an answer of his in a
 later section, and the builder followed the later section.
@@ -77,7 +78,7 @@ and who is hurt.
 ## 2. Tier, versions, numbers
 
 - **Tier:** *Rule or shape*.
-- **App:** the next minor on `origin/main` when it's built (0.113.0 if WN1 took 0.112.0).
+- **App:** the next minor on `origin/main` when it's built (0.113.0 if nothing else has taken it: WN1 took 0.112.0).
 - **Game data, character, table and pack schemas, ruleset:** none. Nothing is saved (constraint 7).
 - **Decision:** one, **N**, the lowest free number on `origin/main` when it's built. **Flags:** none.
 
@@ -143,7 +144,7 @@ By grep of `src/`, `tests/`, `tools/` and `DESIGN.md` for the strip's functions 
 | Contrast guard | Knows the strip's textless fills | `build.test`:231 | The Down line joins them, with its own check (§11) |
 | Print | The bar is hidden | print.css:251 | Unchanged |
 
-**Text that points at what moves:** `DESIGN.md` lines 290 and 365 describe the strip and its beats (§14). Nothing in Help, the
+**Text that points at what moves:** `DESIGN.md` lines 302 and 378 describe the strip and its beats (§14). Nothing in Help, the
 guides, the Wave Initiative tip or `VOICE-APP.md` mentions the strip. The changelog says "a running fight", which this makes true.
 
 ## 6. Read first
@@ -287,7 +288,7 @@ In a new `tests/smoke-table-waves.test.mjs`. Each fails on `main` but 14, which 
 
 ## 12. Steps
 
-1. `git submodule update --init private`. Check WN1 has merged. `npm run test:fast` on the fresh branch. Save the one-at-a-time
+1. `git submodule update --init private`. `npm run test:fast` on the fresh branch. Save the one-at-a-time
    strip's HTML for example 14.
 2. §10's tests, failing.
 3. `stripX` in its four places and the shared row function, with the strip and hits files still green.
@@ -304,7 +305,6 @@ In a new `tests/smoke-table-waves.test.mjs`. Each fails on `main` but 14, which 
 
 ## 13. Stop and ask
 
-- WN1 hasn't merged.
 - The header and bar can't stay within 27% at 375×812, or the bar's height can't be held still.
 - It needs an engine change or a saved field.
 - One at a time's strip changes.
@@ -322,7 +322,7 @@ reads better, if it ends within its run and the PR says so.
 - `npm run bump`, `CHANGELOG.md`, `npm run changelog`. Under **GM Mode**, **New**:
   - *A fight in waves has the turn strip too, with a card for each side: whose turn it is, how many have acted and who's hurt. Tap a
     card to jump to that side.*
-- `DESIGN.md` lines 290 and 365. The plan's TM3 row, STATE's row, INDEX's `TMQ` line, the log, and `log/shipped.md`.
+- `DESIGN.md` lines 302 and 378. The plan's TM3 row, STATE's row, INDEX's `TMQ` line, the log, and `log/shipped.md`.
 - **PR title:** `feat(gm): the turn strip in waves, a card for each side (Decision N, TM3)`. The body adds: *Where the order didn't
   fit*; the tests failing on `main`; **which test covers each line of §9's tables and TM2's trip table**; each mutation and what
   caught it; `stripWaves`' output; the walk; the new words; the 844×390 number for TM4.

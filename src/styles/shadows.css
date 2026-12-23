@@ -23,6 +23,8 @@
   --mono:'Roboto Mono',ui-monospace,monospace;
   --numeric:'Oxanium','Roboto Mono',ui-monospace,monospace;   /* big numbers; --display is for headers */
   --rail-w:218px; --vitals-w:248px; --header-h:56px;
+  /* What's new's four kinds of change (Decision 377): each reads at 4.5:1 on --panel. Their own, since the light theme folds the palette (90). */
+  --cl-new:#8DB8FF; --cl-improved:#71C388; --cl-look:#F2C94C; --cl-fixed:#FF9090;
   /* Chrome's draw bar (Decision 349): each state at 3:1 or better against the card, and the over pips are hatched, so no state is colour alone. */
   --chrome-on:var(--cyan); --chrome-off:var(--toggle-ring); --chrome-ceil:var(--text); --chrome-over:var(--magenta);
 }
@@ -52,6 +54,7 @@
   --magenta-text:var(--violet);
   --toggle-ring:var(--frame);
   --toggle-on:var(--violet);
+  --cl-new:#0C447C; --cl-improved:#27500A; --cl-look:#633806; --cl-fixed:#A32D2D;
   --chrome-on:var(--frame); --chrome-over:var(--violet);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1567,7 +1570,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 .whatsnew{max-width:72ch}
 .wn-rel{border-bottom:1px solid var(--frame); padding:10px 0}
 .wn-rel:last-child{border-bottom:0}
-.wn-rel summary{cursor:pointer; display:flex; align-items:baseline; gap:10px; list-style-position:outside}
+.wn-rel summary{cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; list-style-position:outside}
 .wn-ver{font-family:var(--numeric); font-size:1.05rem; letter-spacing:.05em; color:var(--violet-text); font-weight:600}
 .wn-date{font-family:var(--mono); font-size:.7rem; color:var(--dim)}
 .wn-new{font-family:var(--mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--cyan);
@@ -1578,6 +1581,16 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 .wn-rel li{font-size:.86rem; line-height:1.5; margin-bottom:6px}
 .wn-rel li strong{color:var(--text)}
 .wn-rel code{font-family:var(--mono); font-size:.85em}
+/* A sorted release (Decision 377): the chip in a column of its own, so the lines start level. A line with no chip takes the row. */
+.wn-rel ul.wn-typed{list-style:none; padding-left:0}
+.wn-typed li{display:grid; grid-template-columns:8.2rem minmax(0,1fr); align-items:start; gap:4px 12px; margin-bottom:10px}
+.wn-typed .wn-line:first-child{grid-column:1/-1}
+.wn-chip{justify-self:start; display:inline-flex; align-items:center; gap:5px; margin-top:1px; font-family:var(--mono); font-size:.7rem; border:1px solid currentColor; border-radius:3px; padding:1px 6px; white-space:nowrap}
+.wn-counts{display:inline-flex; flex-wrap:wrap; gap:2px 12px}
+.wn-count{display:inline-flex; align-items:center; gap:4px; font-family:var(--mono); font-size:.7rem; white-space:nowrap}
+.wn-chip svg, .wn-count svg{display:block; width:14px; height:14px}
+.wn-t-new{color:var(--cl-new)} .wn-t-improved{color:var(--cl-improved)} .wn-t-look{color:var(--cl-look)} .wn-t-fixed{color:var(--cl-fixed)}
+@media (max-width:560px){ .wn-typed li{grid-template-columns:minmax(0,1fr)} }
 .home-news{margin-top:18px; display:flex; justify-content:center}
 .wn-note{display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center;
   border:1px solid var(--frame); border-left:3px solid var(--cyan); border-radius:4px; padding:6px 8px 6px 12px;
