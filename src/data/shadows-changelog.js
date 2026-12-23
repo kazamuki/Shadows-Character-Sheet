@@ -57,11 +57,13 @@ window.SHADOWS_CHANGELOG = [
         "items": [
           "**Set a skill's rank in two taps on a phone.** Tap its number, then the rank you want.",
           "Martial Arts' note about styles no longer ends with a stray reference.",
+          "A skill left above its Max Rank, after a lower Power Level for example, can be lowered again.",
           "Choosing a step from the list opens it at the top, not partway down the page.",
           "An unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now."
         ],
         "types": [
           "improved",
+          "fixed",
           "fixed",
           "fixed",
           "fixed"
