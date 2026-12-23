@@ -6874,6 +6874,33 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
      - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
+371. **End encounter does what the data says a fight's end does, asks only what the sheet can't know, and it's one Undo.**
+     *2026-12-22 · Ken + Claude · Touches: grants endsWith, Engine.endEffects, encounterEnd, choices.asked, choices.wear, choices.ended, armorWear, After the fight, Self-Healing, Seta-16 Surge, Refuel, Quickstitch, Junkyard Genius, Berserker, Blood Lust, Call of the Wild, conditions endsWithScene, Blinded, Deafened, Disoriented, logSession, W128, ENQ14, ENQ15, ENQ54, ENQ56, ENQ58, EN5*
+     - **Decided:** an `endsWith` grant says what an effect does when the encounter ends (which ends its scene): a tracker's
+       step, the pool's refill, Health Levels lost, or only words. A tag marked `used` applies if a use was spent. End asks for
+       a dose, a number of doses, or armor wear only when it applies, and a blank answer means none. Each goes through the
+       effect's own writer. Refuel lands before a kept power pays; healing still owed lands before Quickstitch takes its
+       Health Levels, which can leave you Unconscious but never Dying. Log session applies what needs no answer.
+     - **Why:** the book puts these at the end of the encounter or the scene, and they're the ones players forget.
+     - **Rejected:** ids in End's code (135); After the fight opening after End (two Undos for one press); refusing End until
+       everything is answered; storing a dose when it's taken (a new field for one question).
+     - **Replaces:** nothing. Extends 100, 196, 360, 366, 367, 369.
+     - **Revisit if:** the sheet knows a scene (W208), or the book changes one of these effects.
+     - **Built:** no app or game data bump (switched off), no schema change. Log 2026-12-22 (encounter-mode EN5).
+
+372. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
+     *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
+     - **Decided:** the summary undoes the log one entry at a time on a copy and adds up what each entry changed between Start and
+       End: damage taken, Sanity lost, LUCK and SFR spent, Exhaustion gained, Conditions picked up and shed, uses spent, and what
+       still runs. End's own changes aren't the fight's. End's entry records the encounter it closed, so its fight can be found
+       later. If the Start entry is gone, it says so and gives no totals. The player's line is part of the entry's label.
+     - **Why:** labels get reworded and changes don't. A stored total is a second copy to go wrong (constraint 7).
+     - **Rejected:** parsing labels; storing totals in the entry (a file could claim any); comparing only the first state and the
+       last (SFR spent and won back would read as nothing spent); taking a press of − off what was spent (it can't tell a
+       correction from a refill, and Undo already leaves nothing behind).
+     - **Replaces:** nothing. Extends 49 and 359.
+     - **Revisit if:** an entry records its after as well as its before, or the log gets a limit on its length.
+     - **Built:** no app or game data bump (switched off), no schema change. Log 2026-12-22 (encounter-mode EN5).
 
 ## 5. Open Flags
 

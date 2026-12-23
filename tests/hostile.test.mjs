@@ -2425,3 +2425,71 @@ test("EN4 13: a hostile uses is safe on load and on Undo", () => {
   Engine.undoLastAction(ch);
   assert.equal(JSON.stringify(ch.trackers.uses), "{}");
 });
+
+// ── The wrap-up reads the log, and the log is a file's (EN5, Decisions 124, 372) ──
+function hostileLog() {
+  const ch = Engine.newCharacter();
+  for (const s of D.stats) ch.stats[s.id].base = 6;
+  ch.identity.archetype = "arcanist"; ch.creation.locked = true;
+  ch.armor = [{ id: "kevlar-vest", integrityLoss: 0, notes: P("log.armor"), worn: true, scrapped: false, upgrades: [] }];
+  const at = (...path) => before => ({ type: "scalar", path, before, after: 1 });
+  const trackers = at("trackers"), conditions = at("trackers", "conditions"), gear = at("gear"), enc = at("trackers", "encounter");
+  let n = 0;
+  const entry = (patch, seq) => ({ seq: seq === undefined ? ++n : (n++, seq), date: "2026-12-22T00:00:00.000Z", kind: "encounter", label: P("log.label." + n), patch });
+  ch.audit = [
+    entry([enc(null)]),                                              // 1: Start
+    entry([trackers(5), trackers("x"), trackers(null)]),
+    entry([conditions(7), conditions(P("log.cond")), conditions([{ id: P("log.cond.id") }, 5, null])]),
+    entry([gear(3), gear(P("log.gear")), gear([{ id: "quickstitch", qty: P("log.qty") }, null])]),
+    entry([enc({ round: 2, from: "1" })]),                           // 5: an End whose Start is a string
+    entry([enc({ round: 2, from: 6 })]),                             // 6: an End that points at itself
+    entry([enc(null)], 7),                                           // two entries with one seq
+    entry([enc({ round: P("log.round"), from: P("log.from") })], 7),
+    entry([{ type: "scalar", path: ["__proto__", "pwn"], before: 1 }, { type: "array", op: "removeAt", path: ["gear"], index: "x", item: 5 }, null, 5]),
+    entry([enc({ round: 3, from: 7 })]),                             // 10: an End with a Start
+    entry([enc(null)]),                                              // 11: the fight that's open
+  ];
+  ch.trackers.encounter = { round: 4, from: 11, uses: {} };
+  return ch;
+}
+
+test("a hostile Activity Log adds up or says it can't: nothing throws, and the character isn't touched", () => {
+  const ch = Engine.migrate(hostileLog());
+  const was = JSON.stringify(ch);
+  const open = Engine.encounterSummary(ch);
+  const ends = ch.audit.map(e => Engine.encounterSummary(ch, e.seq));
+  for (const s of [open, ...ends, Engine.encounterSummary(ch, "x"), Engine.encounterSummary(ch, 1e9)]) {
+    assert.equal(typeof s.ok, "boolean");
+    for (const k of ["rounds", "damage", "massive", "san", "luck", "sfr", "exhaustion"]) assert.ok(Number.isSafeInteger(s[k]) && s[k] >= 0, `${k}: ${s[k]}`);
+    for (const k of ["gained", "shed", "uses", "running", "took"]) assert.ok(Array.isArray(s[k]), k);
+  }
+  Engine.endEffects(ch); Engine.sceneConditions(ch); Engine.wearAsked(ch);
+  for (const e of ch.audit) Engine.closedEncounter(e);
+  assert.equal(JSON.stringify(ch), was, "a reader wrote to the character");
+  assert.equal(({}).pwn, undefined, "a patch path reached Object.prototype");
+});
+
+test("a hostile Activity Log's The fight and End's form draw every name as text", () => {
+  const app = openSheet(hostileLog(), "progression", { storage: { "shadows.feature.encounter": "on" } });
+  const stored = () => JSON.stringify(activeChar(app));
+  const was = stored();
+  const found = [];
+  const seqs = app.$$("#main [data-wrapup]").map(b => b.getAttribute("data-wrapup"));
+  assert.ok(seqs.length >= 3, `The fight on ${seqs.length} rows`);
+  let read = "";
+  for (const seq of seqs) {
+    app.click(`#main [data-wrapup="${seq}"]`);
+    assert.ok(app.$("#modal[open]"), `the wrap-up of ${seq} didn't open`);
+    read += app.$("#modal").textContent;
+    found.push(...injected(app, "the wrap-up"));
+    closeOverlays(app);
+  }
+  assert.match(read, /data-pwn="log\.label/, "the entry's label wasn't drawn");
+  app.click("#hdrstrip [data-encround]");
+  app.click('#vdrawer [data-actopen="encend"]');
+  assert.ok(app.$('#vdrawer [data-actpanel="encend"]'), "End's form didn't open");
+  found.push(...injected(app, "End's form"));
+  assert.deepEqual(found, [], "a log's text became markup");
+  assert.equal(stored(), was, "reading the log changed the character");
+  assert.deepEqual(app.errors, []);
+});

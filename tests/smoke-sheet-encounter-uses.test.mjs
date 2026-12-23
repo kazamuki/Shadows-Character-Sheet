@@ -303,6 +303,19 @@ test("EN4 20: Unfazed closes the SAN Breaker Check", () => {
   assert.deepEqual(under.errors, []);
 });
 
+test("EN4 20: Unfazed pressed from a form that's out of date spends nothing", () => {
+  const app = open(started(person()), "trackers", WIDE);
+  press(app, '#main [data-actopen="sanbreak"]');
+  const stale = app.$("[data-usepass]");
+  press$(app, "unfazed");
+  const n = activeChar(app).audit.length;
+  stale.onclick();
+  assert.equal(activeChar(app).audit.length, n, "nothing applied");
+  assert.deepEqual(activeChar(app).trackers.uses, { "unfazed": 1 }, "no second use");
+  assert.match(flat(app.$("body")), /None left\./);
+  assert.deepEqual(app.errors, []);
+});
+
 test("EN4 21: End's form, End's line and Log session's line name the same uses", () => {
   const app = open(started(person()), "main", WIDE);
   press$(app, "untouchable");

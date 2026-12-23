@@ -818,6 +818,7 @@ function showUndoToast(ch, entry, label, done, wrap){
     const had=el.contains(document.activeElement);
     update(); showUndoToast(ch, entry, label, true, wrap);
     if (had && !el.contains(document.activeElement)) toastLanding();
+    closeStaleWrapUp();   // sheet.js: an Undo that took back End takes its wrap-up with it
   };
   const x=el.querySelector("[data-toastclose]"); if (x) x.onclick=hideUndoToast;
 }
