@@ -223,6 +223,18 @@ A cold navy night with five neons, each of which means exactly one thing.
 - **Ghostly Green** (#71C388): health and done. HP, a completed wizard step, positive modifiers, a picked advantage, final status, granted (free) costs, the locked banner.
 - **Signal Gold** (#F2C94C): what you spend and what to watch. Luck, Çredits, costs, CP remaining, warnings, flags (`⚑`), admin mode, draft status, dice.
 
+### What's new only
+Four tokens say what kind of change a line is, and are used nowhere else (Decision 377). Each reads at 4.5:1 or better on the window's Underpass Panel, or white in the light theme.
+
+| Token | Kind | Dark | Light |
+|---|---|---|---|
+| `--cl-new` | New | #8DB8FF | #0C447C |
+| `--cl-improved` | Improved | #71C388 | #27500A |
+| `--cl-look` | Look and feel | #F2C94C | #633806 |
+| `--cl-fixed` | Fixed | #FF9090 | #A32D2D |
+
+They have light values of their own and don't fold: the Fold Rule would give two pairs of kinds one colour each, and the palette has no red. In the dark theme Improved is the hex of Ghostly Green and Look and feel that of Signal Gold; there they name a kind of change, not health or spending.
+
 ### Neutral
 - **Midnight Underpass** (#0D1731): the ground, and the fill of inputs (they sit *into* the page, below the panel).
 - **Underpass Panel** (#111E3D): cards, picks, readout cards, the modal.
@@ -327,6 +339,7 @@ Engineered at rest, lit on touch.
 
 ### Chips and badges
 - **Style:** mono caps (.62–.64rem, .08–.12em), 3px radius, a 1px line and text in the same colour, no fill. The colour is the meaning: gold, magenta (pain), green (ok), cyan.
+- **What's new chips:** an icon and a word in sentence case, mono at .7rem, 3px radius, a 1px line and text in the kind's `--cl-*` colour, no fill. The word is what's read, and tells the kinds apart without colour; the icon is hidden from a screen reader. The counts beside a version are the same icon and colour with no line.
 - **Condition chips:** a panel fill with a magenta line; a bad one takes a faint magenta wash. The palette of Conditions to add opens under a `+` summary.
 - **Tags:** plain words with a dotted underline (a `text-decoration` set `.18em` below the word, as a game term's is, never a border) that turn cyan on hover, focus or tap and read out a tip. A tag the glossary doesn't know is a plain word with no underline.
 
