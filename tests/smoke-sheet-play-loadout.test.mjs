@@ -1259,7 +1259,8 @@ test("W174: Esc with ⋮ open puts focus back on ⋮, and an outside click doesn
   const toggle = () => app.$("#hdractions [data-menu-toggle]");
   const esc = () => app.doc.activeElement.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   app.click("[data-menu-toggle]");
-  const item = app.$("#hdrmenu button"); item.focus();
+  // The menu's first button is Help, which shows only under 480px: take the first one a GM could reach.
+  const item = app.$$("#hdrmenu button").find(b => app.window.getComputedStyle(b).display !== "none"); item.focus();
   assert.equal(focused(app), item);
   esc();
   assert.equal(app.$("#hdrmenu").hidden, true);

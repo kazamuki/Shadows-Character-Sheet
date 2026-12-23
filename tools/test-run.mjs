@@ -15,7 +15,7 @@
 //   node tools/test-run.mjs time
 //       runs each file alone and rewrites tests/timings.json (seconds, one decimal, sorted by name)
 //
-// Deterministic: ties break by file name. A file missing from tests/timings.json weighs UNTIMED seconds.
+// Deterministic: ties break by file name. A file missing from tests/timings.json weighs UNTIMED seconds, and a run says which.
 //
 // Every run here (all, fast, area) runs at most JOBS test files at once, not Node's default of one per CPU thread less one:
 // on a 12-thread machine that was 11 jsdom processes per verify, and a builder and a reviewer verifying together doubled it.
@@ -54,7 +54,7 @@ export const AREAS = {
   wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.
-export const WHOLE_ONLY = ["hostile", "voice"];
+export const WHOLE_ONLY = ["hostile", "voice", "harness"];
 
 const stem = f => f.replace(/\.test\.mjs$/, "");
 const matches = (pattern, file) => pattern.endsWith("*") ? stem(file).startsWith(pattern.slice(0, -1)) : stem(file) === pattern;
@@ -69,6 +69,13 @@ export function areaFiles(name, files = testFiles()) {
 }
 
 export const areasOf = (file, files) => Object.keys(AREAS).filter(a => areaFiles(a, files).includes(file));
+
+// The files the deal has to guess at, as a line for a person to read, or "" when every file is timed. A warning and never a failure:
+// a new test file shouldn't have to be timed on a quiet machine before its PR can pass. It goes to stderr, so `shard`'s list stays clean.
+export function untimedNote(files = testFiles(), timings = loadTimings()) {
+  const missing = files.filter(f => timings[f] === undefined);
+  return missing.length ? `tests/timings.json has no time for ${missing.join(", ")}: CI's jobs are balanced as if each took ${UNTIMED}s. Run npm run test:time on a quiet machine.` : "";
+}
 
 // Deal the files slowest first, each to the lightest job so far; ties by name, then by job number.
 export function shards(n = SHARDS, files = testFiles(), timings = loadTimings()) {
@@ -128,8 +135,23 @@ function timeAll() {
   return 0;
 }
 
+// jsdom won't load on an older Node, and says so with a crash inside another package. Say it plainly first.
+export function nodeTooOld(version = process.versions.node, needs = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).engines.node) {
+  const have = version.split(".").map(Number);
+  const ok = needs.split("||").map(r => /^(\^|>=)(\d+)\.(\d+)\.(\d+)$/.exec(r.trim())).some(m => {
+    if (!m) return false;
+    const want = m.slice(2).map(Number), at = want.findIndex((x, i) => have[i] !== x);
+    return (m[1] === ">=" || have[0] === want[0]) && (at < 0 || have[at] > want[at]);
+  });
+  return ok ? "" : `The tests need Node ${needs}, and this is ${version}. Update Node (https://nodejs.org, or on Windows: winget upgrade OpenJS.NodeJS.22), then run npm ci.`;
+}
+
 function main(argv) {
   const [cmd, ...rest] = argv;
+  const old = ["all", "fast", "area", "time"].includes(cmd) && nodeTooOld();
+  if (old) { console.error(old); return 1; }
+  const guess = ["all", "shard"].includes(cmd) && untimedNote();
+  if (guess) console.error(process.env.GITHUB_ACTIONS && cmd === "shard" ? `::warning::${guess}` : guess);
   if (cmd === "all") return run(testFiles());
   if (cmd === "fast") return run(FAST);
   if (cmd === "area") {

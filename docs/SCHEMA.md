@@ -94,7 +94,7 @@ What a change here follows. These were in `STATE.md` §2 and §4 until
 - **The flyout's state goes through `syncVitals`** (166), never by hand; a
   sideways row is a `.scroll-row` bound by `bindScrollRows` (165), which gives
   it the mouse wheel too. In jsdom, `boot({ width })` gives the page a
-  `matchMedia`.
+  `matchMedia` and a stylesheet for that width; without it, both are 1024px.
 - **A typed field that saves as it's left holds its redraw** (W211): `commit(…, { typed:true })` on the sheet, `tableChange`'s `typed`
   in GM mode, both through `afterPress`. A redraw between a press and its click replaces the button, and the press is lost.
 - **A redraw a press causes goes through `keepPlace`** (164), or Enter there

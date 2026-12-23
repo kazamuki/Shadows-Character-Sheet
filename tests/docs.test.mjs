@@ -475,6 +475,21 @@ test("test runs: timings.json names no missing file", () => {
   assert.deepEqual(Object.keys(TR.loadTimings()).filter(f => !files.has(f)), []);
 });
 
+test("test runs: a file with no time is named, and doesn't fail the run", () => {
+  assert.equal(TR.untimedNote(["a.test.mjs"], { "a.test.mjs": 1 }), "");
+  const note = TR.untimedNote(["a.test.mjs", "b.test.mjs", "c.test.mjs"], { "b.test.mjs": 0 });
+  assert.match(note, /a\.test\.mjs, c\.test\.mjs/);
+  assert.doesNotMatch(note, /b\.test\.mjs/, "a time of 0 is a time");
+});
+
+test("test runs: an old Node is told so, and the range is the one jsdom asks for", () => {
+  const needs = JSON.parse(read("package.json")).engines.node;
+  assert.equal(needs, JSON.parse(read("package-lock.json")).packages["node_modules/jsdom"].engines.node, "package.json's engines.node is jsdom's: copy it when jsdom moves");
+  const range = "^22.22.2 || ^24.15.0 || >=26.0.0";
+  for (const v of ["22.22.2", "22.24.0", "24.15.0", "26.0.0", "27.1.3"]) assert.equal(TR.nodeTooOld(v, range), "", v);
+  for (const v of ["22.12.0", "22.22.1", "20.19.0", "23.11.0", "24.14.9", "25.9.9"]) assert.ok(TR.nodeTooOld(v, range).includes(`this is ${v}.`), v);
+});
+
 test("test runs: every test file is in an area or the whole-suite list", () => {
   const files = allTests();
   const homeless = files.filter(f => !TR.FAST.includes(f) && !TR.WHOLE_ONLY.includes(f.replace(/\.test\.mjs$/, "")) && !TR.areasOf(f, files).length);
