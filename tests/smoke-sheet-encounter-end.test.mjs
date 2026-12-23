@@ -175,7 +175,17 @@ test("EN5 screen: no wear row on undamaged armor with nothing to repair, and the
   change(app, `${DR} [data-act="doses:quickstitch"]`, "1");
   assert.match(flat(form(app)), /1 Health Level goes: HP left 30 → 25\./);
   change(app, `${DR} [data-act="doses:quickstitch"]`, "99");
+  assert.match(flat(form(app)), /6 Health Levels go: HP left 30 → 0\./, "never more than there are");
   assert.match(flat(form(app)), /That's your last Health Level\. You're Unconscious, not Dying\./);
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN5 screen: a line longer than its box is cut at 140", () => {
+  const app = open(fight(), "main");
+  openEnd(app);
+  input(app, `${DR} [data-act="line"]`, "x".repeat(300));   // maxlength stops typing, not a script or an old browser
+  apply(app);
+  assert.match(last(app).label, /: x{140}\. /);
   assert.deepEqual(app.errors, []);
 });
 

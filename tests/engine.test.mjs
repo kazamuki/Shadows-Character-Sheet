@@ -20282,6 +20282,28 @@ test("EN5 11: the wrap-up adds up what each entry changed between Start and End,
   same(Engine.encounterSummary(ch, end), Engine.encounterSummary(ch, end), "twice reads the same");
 });
 
+test("EN5: the wrap-up names Conditions in the order they came and went", () => {
+  const ch = en5Start(en5Wolf());
+  for (const id of ["blinded", "prone", "bleeding"]) en5Commit(ch, "condition", id, () => ch2a.ok(Engine.addCondition(ch, { id })));
+  for (const id of ["prone", "blinded"]) en5Commit(ch, "condition", id, () => ch2a.ok(Engine.removeCondition(ch, ch.trackers.conditions.findIndex(c => c.id === id))));
+  const s = Engine.encounterSummary(ch);
+  same([s.gained.map(x => x.name), s.shed.map(x => x.name)], [["Blinded", "Prone", "Bleeding"], ["Prone", "Blinded"]]);
+});
+
+test("EN5: End asks for wear only when a hit could have landed, or the armor repairs itself", () => {
+  const make = (id = "kevlar-vest", loss = 0) => { const ch = en5Wolf(); ch.armor.push({ id, integrityLoss: loss, notes: "", worn: true, scrapped: false, upgrades: [] }); return en5Start(ch); };
+  const asked = ch => !!Engine.wearAsked(ch);
+  same([asked(make()), asked(make("kevlar-vest", 4))], [false, false], "no hit since Start, whatever it lost before");
+  const hurt = make(); en5Commit(hurt, "damage", "Hit", () => { hurt.trackers.damage += 2; });
+  const soaked = make(); en5Commit(soaked, "damage", "Hit", () => { soaked.armor[0].integrityLoss = 3; });
+  same([asked(hurt), asked(soaked)], [true, true], "damage taken, or only Integrity lost");
+  const scrap = make(); en5Commit(scrap, "damage", "Hit", () => { scrap.trackers.damage += 2; scrap.armor[0].scrapped = true; });
+  same(asked(scrap), false, "scrap has no wear to take");
+  same([asked(make("hammerlock-reaper-overcoat")), asked(make("hammerlock-reaper-overcoat", 5))], [false, true], "Self-Healing with something to repair");
+  const lost = make(); lost.audit = [];
+  same(asked(lost), true, "with Start gone the log can't say, so End asks");
+});
+
 test("EN5 12: the wrap-up reads recorded changes, never a label", () => {
   const ch = en5Told(), end = en5Seq(ch), was = Engine.encounterSummary(ch, end);
   ch.audit.forEach((e, i) => { e.label = `reworded ${i}`; });

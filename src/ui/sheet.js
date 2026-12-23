@@ -1837,7 +1837,7 @@ function encendAnswers(ch, st){
     const n = input.asked[x.key] || 0, d = did.find(y=>y.key===x.key);
     h += `<div data-encask="${esc(x.key)}"><div class="hitrow"><label class="field"><span>${esc(`${x.name} doses you took this scene`)}</span><input type="number" min="0" inputmode="numeric" data-act="doses:${esc(x.key)}" value="${esc(dosesTyped(st, x))}"></label></div>${said(x)}`;
     if (n && d){
-      const left = Engine.hlState(dry).hpLeft, lv = n * x.losesLevels;
+      const left = Engine.hlState(dry).hpLeft, lv = Math.ceil(d.hp / Engine.hlState(dry).hpPer);   // the ones there were to lose
       h += `<p class="hitnote" data-encpreview>${lv} Health Level${lv===1?" goes":"s go"}: HP left ${left + d.hp} → ${left}.</p>`;
       if (d.down) h += `<p class="hitwhy" data-encdown>That's your last Health Level. You're Unconscious, not Dying.</p>`;
     }

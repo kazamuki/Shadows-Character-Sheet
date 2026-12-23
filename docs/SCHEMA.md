@@ -6887,7 +6887,6 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 100, 196, 360, 366, 367, 369.
      - **Revisit if:** the sheet knows a scene (W208), or the book changes one of these effects.
      - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
-
 372. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
      *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
      - **Decided:** the summary undoes the log one entry at a time on a copy and adds up what each entry changed between Start and

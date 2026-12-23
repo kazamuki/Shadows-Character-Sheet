@@ -7891,7 +7891,8 @@ const Engine = (() => {
       });
       const rows = limitedUses(ch), named = rows.map(r=>r.key);
       return { ok:true, rounds, ...totals,
-        gained:[...gained].map(([name, n])=>({ name, n })), shed:[...shed].map(([name, n])=>({ name, n })),
+        // The log is walked newest first; these read in the order they happened.
+        gained:[...gained].map(([name, n])=>({ name, n })).reverse(), shed:[...shed].map(([name, n])=>({ name, n })).reverse(),
         // Named and ordered as the sheet draws them; one it no longer holds is named by its id's data.
         uses:[...uses].sort((a, b)=>named.indexOf(a[0]) - named.indexOf(b[0])).map(([key, n])=>{
           const r = rows.find(x=>x.key===key), def = (taggedLimits().get(useKeyId(key)) || {}).def;
