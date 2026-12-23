@@ -10,6 +10,8 @@
 //       prints every test file with its area and its shard (of 4)
 //   node tools/test-run.mjs docs-only <path>...
 //       exit 0 if every path is a docs path (ZQ1), 1 if not. No paths, or the empty string, is 1: an empty diff runs everything
+//   node tools/test-run.mjs ci-changes
+//       for verify.yml: prints docs_only= and paths= for the pull request or push described by EVENT, BASE and HEAD
 //   node tools/test-run.mjs time
 //       runs each file alone and rewrites tests/timings.json (seconds, one decimal, sorted by name)
 //
@@ -20,7 +22,7 @@
 // SHADOWS_TEST_JOBS=<n> overrides it for one shell or for good (2 to keep the machine quiet, more to go faster).
 // CI's shards call `node --test` themselves and are not capped here.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -91,6 +93,20 @@ export function isDocsOnly(paths) {
   return list.every(p => !CODE_DOCS.includes(p) && (p.startsWith("docs/") || p.endsWith(".md")));
 }
 
+// What a CI run changed, for verify.yml. A pull request is read against where it left its base (three dots). A push is read end to
+// end from the commit main was at (two dots), so a rewritten history shows all it moved. Anything else, an unreadable diff (a
+// first push has no commit before it) or an empty one gives no paths, and isDocsOnly([]) is false: it runs everything (Decision 376).
+// --no-renames: a moved file must list its old path too (archiving crb-catch-up.md would otherwise show only the new, docs-looking one).
+export function ciChanges({ EVENT, BASE, HEAD } = {}, git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) {
+  const dots = { pull_request: "...", push: ".." }[EVENT];
+  let paths = [];
+  if (dots && BASE && HEAD) {
+    try { paths = git(["diff", "--no-renames", "--name-only", `${BASE}${dots}${HEAD}`]).split("\n").filter(Boolean); }
+    catch { paths = []; }
+  }
+  return { docsOnly: isDocsOnly(paths), paths };
+}
+
 const rel = f => `tests/${f}`;
 
 function run(files) {
@@ -135,6 +151,11 @@ function main(argv) {
       const areas = FAST.includes(f) ? ["fast"] : areasOf(f, files);
       console.log(`${f.padEnd(40)} ${(areas.join(",") || (WHOLE_ONLY.includes(stem(f)) ? "whole suite only" : "NO AREA")).padEnd(18)} shard ${jobs.findIndex(j => j.files.includes(f)) + 1}/${SHARDS}`);
     }
+    return 0;
+  }
+  if (cmd === "ci-changes") {
+    const { docsOnly, paths } = ciChanges(process.env);
+    console.log(`docs_only=${docsOnly}\npaths=${paths.slice(0, 30).join(", ")}`);
     return 0;
   }
   if (cmd === "docs-only") return isDocsOnly(rest) ? 0 : 1;

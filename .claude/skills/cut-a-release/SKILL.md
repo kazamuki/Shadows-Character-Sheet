@@ -30,7 +30,7 @@ In `docs/STATE.md` §5, the "live site is vX" sentence names the new version.
 That's the only STATE edit a release makes.
 
 ```bash
-npm run verify
+npm run test:fast               # CI runs the full suite before it merges
 npm run release:check           # expects the tag to be free
 ```
 

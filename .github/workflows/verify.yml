@@ -1,10 +1,10 @@
 name: verify
 
-# What runs depends on what changed (Decision 321, docs/plans/faster-verify.md).
-#   - A pull request whose every changed path is a docs path (tools/test-run.mjs docs-only: ZQ1's rule) runs `npm run verify:docs`
-#     alone, and its summary says the full suite didn't run.
+# What runs depends on what changed (Decisions 321 and 376).
+#   - A pull request or a push to main whose every changed path is a docs path (tools/test-run.mjs, isDocsOnly) runs
+#     `npm run verify:docs` alone, and its summary says the full suite didn't run.
 #   - Anything else runs the whole suite as four jobs, each taking its files from `tools/test-run.mjs shard i/4`.
-#   - A push to main and a manual run always take the whole suite. An empty or unreadable diff does too.
+#   - A manual run always takes the whole suite. An empty or unreadable diff does too.
 on:
   push:
     branches: [main]
@@ -28,21 +28,10 @@ jobs:
         id: diff
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          docs_only=false
-          # --no-renames: a moved file must list its old path too (archiving crb-catch-up.md would otherwise show only the new, docs-looking one).
-          paths=""
-          if [ "$EVENT" = "pull_request" ] && files=$(git diff --no-renames --name-only "$BASE...$HEAD") && [ -n "$files" ]; then
-            paths=$(printf '%s\n' "$files" | head -n 30 | paste -sd, - | sed 's/,/, /g')
-            if printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 node tools/test-run.mjs docs-only; then
-              docs_only=true
-            fi
-          fi
-          echo "event=$EVENT docs_only=$docs_only"
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        # Tested in tests/docs.test.mjs. If it fails, docs_only is never "true" and everything runs.
+        run: node tools/test-run.mjs ci-changes | tee -a "$GITHUB_OUTPUT"
 
   docs:
     needs: changes

@@ -70,9 +70,10 @@ start it by `proposal_id` when he says so.
 
 ## 6. Ready to merge
 
-When the reviewer says "Ready to merge": check the PR's head and CI
-(`gh pr view <n> --json headRefOid,mergeable`, `gh pr checks <n>`), then
-tell Ken, with the head commit, the verify result, and whether CI is green.
+When the reviewer says "Ready to merge": check that CI is green on the exact
+commit the reviewer cleared, and that `main` hasn't moved since (`CLAUDE.md`,
+*What to run, and when*; `gh pr view <n> --json headRefOid,mergeable`,
+`gh pr checks <n>`), then tell Ken, with the commit and CI's result.
 **Ken merges.**
 
 ## 7. The next order

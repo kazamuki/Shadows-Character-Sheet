@@ -103,7 +103,7 @@ economics) are in `plans/archive/`.
 **The audit plan is done**, and `npm run phone-check` passes (140). rev 9's
 `C1`–`C3` are still forward notes.
 
-**A faster verify** (`plans/archive/faster-verify.md`, Decision 321): built. A docs-only PR runs `npm run verify:docs`; any other runs the whole suite as four CI jobs. Why the sheet tests are slow is W178.
+**A faster verify** (Decisions 321 and 376): the full suite runs once for each push, in CI; what to run locally is in `CLAUDE.md`. Ken approved the next steps of `audits/2026-12-23_test-suite-audit.md` §9, in this order: the faster `phone-check`; two shortcuts in the test harness (they answer W178), with the check that can't fail; a real-browser check on every code PR; the tidying.
 
 ---
 
