@@ -8,7 +8,9 @@ new", "red with bug icon for fixes", "paint pallet and gold for look and feel", 
 can tell the types of updates to expect". Claude proposed the up arrow for improvements, the counts beside the version,
 **Unread** for the release tag, and plain lists for older releases, showed Ken a mockup, and Ken said "Draft it".
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Not approved yet**: §4's questions and §9's text are Ken's.
+**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken
+2026-12-23**, answering §4: "WNQ2: I think you can just say 'Shadows Character app' rather than 'everywhere'? I agree with the
+other defaults". That includes §9's short text (WNQ1). **Ready to build** once this order is on `main`.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **WN1 build** (Sonnet), then a fresh
 **WN1 review** (Opus).
@@ -44,7 +46,7 @@ A player opening What's new sees how many new, improved, look and feel and fixed
 they use, and can tell what kind of change each line is.
 
 - The current release shows a count of each type beside its version, and a type with none isn't shown.
-- Its lines sit under **The Sheet**, **Character Creation**, **GM Mode** and **Everywhere**, each with a chip: an icon and a word.
+- Its lines sit under **The Sheet**, **Character Creation**, **GM Mode** and **Shadows Character App**, each with a chip: an icon and a word.
 - The four chips are told apart by word and icon, and by color in both themes.
 - Releases up to 0.99.0 look as they do today.
 - The GitHub Release's notes show the same areas and types as headings.
@@ -62,7 +64,7 @@ they use, and can tell what kind of change each line is.
 ```
 N. **A release's notes are sorted by area, and each line has a chip saying what kind of change it is.**
      *2026-12-23 · Ken + Claude · Touches: What's new, CHANGELOG, changelog.mjs, SHADOWS_CHANGELOG, whatsNewHtml, wn-group, wn-new, Unread, chip colors, --cl-new, --cl-improved, --cl-look, --cl-fixed, light theme, Lucide icons, release notes, Decision 90, Decision 123, WN1*
-     - **Decided:** after 0.99.0, a release's lines sit under an area (The Sheet, Character Creation, GM Mode, Everywhere) and a
+     - **Decided:** after 0.99.0, a release's lines sit under an area (The Sheet, Character Creation, GM Mode, Shadows Character App) and a
        type (New, Improved, Look and feel, Fixed), in those orders. In the app each line has its type's chip, an icon and a
        word, and the release's summary counts each type. The tag on a release you haven't opened reads Unread. Older
        releases keep their plain lists.
@@ -79,13 +81,16 @@ N. **A release's notes are sorted by area, and each line has a chip saying what 
      - **Built:** app X.Y.Z, PR, log entry.
 ```
 
-## 4. Questions for Ken
+## 4. Questions for Ken, answered 2026-12-23
+
+WNQ1, WNQ3 and WNQ4: **Default**. WNQ2: a fourth area, yes, named **Shadows Character App** in Ken's words (it was drafted as
+"everywhere"), with a capital A to match the other headings.
 
 | # | Question | Default |
 |---|---|---|
 | WNQ1 | **How short?** §9's text cuts the release to about half its words. What it drops is listed under it. The alternative keeps every fact in 31 lines and barely shortens it. | Short, as in §9 |
-| WNQ2 | **A fourth area.** Some changes are the whole app's (this one, Home, the footer), and none of Ken's three fits. | **Everywhere**, last, and only when a release needs it |
-| WNQ3 | **The order of areas.** The Sheet first, since it's what most players open; or Character Creation first, the order a character is made in. | The Sheet, Character Creation, GM Mode, Everywhere |
+| WNQ2 | **A fourth area.** Some changes are the whole app's (this one, Home, the footer), and none of Ken's three fits. | **Shadows Character App**, last, and only when a release needs it |
+| WNQ3 | **The order of areas.** The Sheet first, since it's what most players open; or Character Creation first, the order a character is made in. | The Sheet, Character Creation, GM Mode, then the fourth |
 | WNQ4 | **The type names.** Ken's were "Enhancement", "New feature" and "Visual update". The mockup's are shorter, to fit a chip. | New, Improved, Look and feel, Fixed |
 
 ## 5. The assumption sweep
@@ -253,7 +258,7 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 - Type in an encounter row and press straight on to the next button, and the press counts.
 - The bar at the top of a running fight stays put instead of jumping.
 
-### Everywhere
+### Shadows Character App
 
 #### Look and feel
 
@@ -323,7 +328,7 @@ to `plans/archive/`, with its INDEX row and STATE row.
 
 **`CLAUDE.md`, *The changelog, in detail*** gains, after its first sentence:
 
-> Each line goes under its area (`### The Sheet`, `### Character Creation`, `### GM Mode`, `### Everywhere`) and its type
+> Each line goes under its area (`### The Sheet`, `### Character Creation`, `### GM Mode`, `### Shadows Character App`) and its type
 > (`#### New`, `#### Improved`, `#### Look and feel`, `#### Fixed`), in those orders, in one or two sentences (Decision N).
 > **New** is something the app couldn't do; **Improved**, something it now does better; **Look and feel**, how it looks or
 > moves; **Fixed**, something that was wrong.
