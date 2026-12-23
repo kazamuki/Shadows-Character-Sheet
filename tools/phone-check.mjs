@@ -1958,7 +1958,7 @@ try {
   await nightFloors(browser, file, rows);
   await tableBeatFloors(browser, file, rows);
   await stripFloors(browser, file, rows);
-  await stripTurns(browser, file, rows); await hitFloors(browser, file, rows);
+  await stripTurns(browser, file, rows);
   await readoutFloors(browser, file, rows);
   await twoTabsCheck(browser, file, rows);
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.
@@ -2043,6 +2043,9 @@ try {
     rows.push({ width: "all", screen: `frame fixture (${Object.keys(was).length} frames)`,
       layout: diffs.length ? `${diffs.length} differ: ${diffs.slice(0, 8).join("; ")}` : "no difference", ok: !diffs.length });
   }
+  // TM2's hits run after the frames: the Home card says how long ago the seed changed, so anything slow before them
+  // can push "changed 9 min ago" to 10 and wrap the line.
+  await hitFloors(browser, file, rows);
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });
