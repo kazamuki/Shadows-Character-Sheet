@@ -25,7 +25,8 @@ applies, and nothing above it does.
 - [ ] `npm run bump -- X.Y.Z` (patch for a visible fix, minor for a new
       capability; CLAUDE.md's version table). It writes every version site and
       the `[Unreleased] — app X.Y.Z` heading.
-- [ ] Lines under that heading in player voice, then `npm run changelog`.
+- [ ] Lines under that heading in player voice, each under its area and type (`CLAUDE.md`, *The changelog, in
+      detail*), then `npm run changelog`.
 - [ ] A named finding: its status in `docs/INDEX.md` §2, and its box in the
       plan it came from.
 

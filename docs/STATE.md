@@ -1,7 +1,7 @@
 # State of the build
 
-**Updated:** 2026-12-22
-**Versions:** app `0.111.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Updated:** 2026-12-23
+**Versions:** app `0.112.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -89,7 +89,7 @@ is the authority on a flag's full text.
 | **GM motion** — `plans/gm-motion.md` | 🔶 approved 2026-12-21: a pinned turn strip, hits you can see, waves, endings and the smaller beats (TM1–TM4). **TM1 built** (the strip; Decision 368, app 0.108.0) and **TM2 built** (hits you can see; Decision 371, app 0.109.0), unreleased | Nobody: TM3 (waves) and TM4 (endings) are still to be drafted |
 | **Wizard motion** — `plans/wizard-motion.md` | 📋 **approved 2026-12-21**: a glide between steps, picks that point you on, points that say what they bought, and a skill's rank in two taps on a phone (WZ1–WZ4) | Nobody: WZ1 (three navigation faults, a Fix) is ready to build, then WZ4's order (the ranks strip) is written |
 | **The GM's hit form** — `plans/archive/hit-form.md` | ✅ **HF1 built** (Decision 374, app 0.110.0), unreleased: fields first, then what the hit can cause, then the result, Cancel and Apply pinned below, nothing moving while you type | Ken: try it on a phone, with the keyboard up (HFQ2) |
-| **What's new** — `plans/whats-new.md` | 📋 order WN1 **approved 2026-12-23**: a release sorted by area, a colored chip for each kind of change, and the unreleased list cut to about half | Nobody: WN1 is ready to build, before TM3 or WZ1 adds lines |
+| **What's new** — `plans/archive/whats-new.md` | ✅ **WN1 built** (Decision 377, app 0.112.0), unreleased: a release sorted by area, a colored chip for each kind of change, the unreleased list cut to about half. A new changelog line goes under its area and type | Ken: the release |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
 | **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07) and `plans/archive/open-playtest.md` (closed 2026-12-09), from `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. The feedback audit's three Fix sessions are merged: the sheet's (Q10: PT26–PT28, #453), the wizard's (Q11: PT22, PT24, PT35, with PT23's flag F57, #455) and GM mode's (Q12: PT31, #457), for app 0.91.3. **Next** (the audit's §4, Ken's pick): PT29 (grenades as a count) and PT30 (a casting panel) as proposals, or the held Fix items by surface (PT36 and PT37 from Q12's review among them); then the open playtest | Ken: release 0.91.3 (#459), and pick what's next · Deighton and Scott: **F57**, what Mend Flesh's "1d SP" restores, with Ken's proposal |

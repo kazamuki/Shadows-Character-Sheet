@@ -117,7 +117,7 @@ async function walk(browser, eye, form, as, { storage, steps }) {
     await context.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); }, { ...storage, ...(as.theme === "dark" ? {} : { "shadows.theme": as.theme }) });
     const page = await context.newPage();
     page.on("pageerror", e => say(`the page threw: ${e.message}`));
-    page.on("dialog", d => { say(`it opened a ${d.type()}: ${d.message()}`); d.dismiss().catch(() => {}); });
+    page.on("dialog", d => { say(`it opened a dialog (${d.type()}): ${d.message()}`); d.dismiss().catch(() => {}); });
     page.on("crash", () => say("the page crashed"));
     page.on("console", m => { if (m.type() === "error") say(`console error: ${m.text()}${m.location().url ? ` (${m.location().url})` : ""}`); });
     page.on("websocket", w => say(`it opened a connection: ${w.url()}`));
