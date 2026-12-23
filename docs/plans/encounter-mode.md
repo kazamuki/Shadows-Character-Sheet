@@ -99,10 +99,10 @@ uses (Ken, ENQ16). A per-session use can be spent inside an encounter and surviv
 
 **The wrap-up.** End's Activity Log entry reads "Ended the encounter · 6 rounds", and opening it shows the rest,
 computed from the entries since Start (their recorded changes, never their wording): damage taken, Conditions
-picked up and shed, LUCK, TOL, SFR and Energy spent, Exhaustion gained, uses spent, what is still running. The
+picked up and shed, LUCK and SFR spent, Sanity lost, Exhaustion gained (TOL spent is the same number, and Energy is never spent: ENQ55), uses spent, what is still running. The
 player sees it on End, with a Close. Nothing new is stored but the entry, and undoing End removes it with the rest.
 
-**Ending the session mid-encounter.** Log session runs End encounter first (its dialog's choices included, its
+**Ending the session mid-encounter.** Log session runs End encounter first (without its questions: the form offers "End encounter first" instead, ENQ58; its
 wrap-up written as its own entry), then the session's IP, Milestones and the rest, in one commit and one Undo
 (Ken, ENQ17). **One entry, not two** (ENQ32, found building EN1): one commit writes one Activity Log entry, so Log session's
 entry starts "Ended the encounter · 3 rounds." and carries the session; EN5's wrap-up rides in that entry.
@@ -147,7 +147,7 @@ their own section with focus there (Ken, ENQ9).
 | **EN2** | **The panel.** Its place in the vitals column, the bottom sheet and full screen below, the strip's Round pill, the sections and their writers (SFR's spend list against RoU folded in), Main's cards opening it, attacks in both places, keyboard and screen reader, phone-check. Settles W195. **Built 2026-12-21** (switched off, no app, data or schema bump, Decisions 361 and 362, PR #500). Its order: [`encounter-mode/EN2-the-panel.md`](encounter-mode/EN2-the-panel.md). | Rule or shape | EN1 |
 | **EN3** | **Timers.** `trackers.timers` taking over chrome's, Conditions and effects with a length (asked when rolled), the countdown on every Turn Reset, the end lines. Its order: [`encounter-mode/EN3-timers.md`](encounter-mode/EN3-timers.md), **approved 2026-12-22** (ENQ42–ENQ48 all Default); re-pre-flighted after CH7. **Built 2026-12-21** (switched off, character schema 0.49, Decisions 366 and 367). | Rule or shape | EN2 |
 | **EN4** | **Limited uses.** EN0's `limit` tags in the data, `trackers.uses`, **Use** and the warning, End and Log session clearing theirs. Its order: [`encounter-mode/EN4-limited-uses.md`](encounter-mode/EN4-limited-uses.md), **approved 2026-12-22** (ENQ49–ENQ52 all Default). **Built 2026-12-22** (switched off, character schema 0.50, Decisions 369 and 370). | Rule or shape | EN2 (beside EN3) |
-| **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session writing both entries; Nine Lives' own rule line rewritten to the free pass (ENQ50); `FEATURES.encounter` on, What's new. | Rule or shape | EN3, EN4 |
+| **EN5** | **End's effects, the wrap-up, launch.** EN0's `endsWith` effects through their writers, After the fight from End, the wrap-up from the Activity Log, Log session's one entry carrying it (ENQ32); Nine Lives' own rule line rewritten to the free pass (ENQ50); `FEATURES.encounter` on, What's new. Its order: [`encounter-mode/EN5-end-wrapup-launch.md`](encounter-mode/EN5-end-wrapup-launch.md), **approved 2026-12-22** (ENQ53–ENQ59 all Default): two PRs, End and the wrap-up switched off, then the launch. | Rule or shape | EN3, EN4 |
 
 **Order.** EN0 first: the uses and end effects are only as good as its list. EN1 sets the state every later session
 reads. The panel comes second so timers and uses are built into their real home, never a stand-in thrown away later.
@@ -252,3 +252,10 @@ row in the same PR, quoted from the CRB, with no `forms` (Decision 291).
 | ENQ50 | Nine Lives: `0540` gives a free pass on the At zero check, `0432` extra rolls. Which does the sheet play? | **Default** (Ken, 2026-12-22, with EN4's order). The free pass, as a third answer beside Passed and Failed. Choosing it spends one. |
 | ENQ51 | Can a use be put back? | **Default** (Ken, 2026-12-22, with EN4's order). Yes, "Put one back": the use only, never its SFR or rounds. |
 | ENQ52 | EN0 missed two "once per day" effects, Aether Reservoir and the Wardbreaker rod. Count them? | **Default** (Ken, 2026-12-22, with EN4's order). No. Both stay text, as a wish: the sheet doesn't know a day. |
+| ENQ53 | EN5: one PR, or End first and the launch after it? | **Default** (Ken, 2026-12-22, with EN5's order). Two PRs under one order. |
+| ENQ54 | What does End do with Blinded, Deafened and Disoriented, which end with the scene "if temporary"? | **Default** (Ken, 2026-12-22, with EN5's order). List each with "End it" ticked. |
+| ENQ55 | TOL spent, Energy and Exhaustion on the wrap-up: one line? | **Default** (Ken, 2026-12-22, with EN5's order). Yes, Exhaustion gained once, and Sanity lost is added. |
+| ENQ56 | Quickstitch's doses: typed, or filled in from the gear used since Start? | **Default** (Ken, 2026-12-22, with EN5's order). Filled in, and editable. |
+| ENQ57 | Nine Lives' description still gives `0432`'s extra rolls. Cut that paragraph on the sheet? | **Default** (Ken, 2026-12-22, with EN5's order). Yes. |
+| ENQ58 | Does Log session ask End's questions mid-fight? | **Default** (Ken, 2026-12-22, with EN5's order). No: it says what it ends and offers "End encounter first". |
+| ENQ59 | On a phone, Start encounter takes a second line of the header on every tab. Keep it there? | **Default** (Ken, 2026-12-22, with EN5's order). Yes, as a pill the size of Round n. |
