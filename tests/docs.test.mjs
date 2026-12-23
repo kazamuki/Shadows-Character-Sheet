@@ -14,6 +14,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
@@ -580,16 +581,73 @@ test("browser-check: with no browser it fails and says what to do, never skips",
   assert.deepEqual(tried, [{ executablePath: "/x" }], "a browser named and not found isn't swapped for another");
 });
 
+// The workflows as text (there's no YAML reader here): a job's block, a job's own condition, and its steps.
+const workflow = name => read(`.github/workflows/${name}.yml`).replaceAll("\r\n", "\n").replace(/^ *#.*\n/gm, "");
+const jobNames = yml => [...yml.slice(yml.indexOf("\njobs:\n")).matchAll(/\n  ([\w-]+):(?=\n)/g)].map(m => m[1]);
+const job = (yml, name) => (new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  [\\w-]+:\\n|$)`).exec(yml) || [])[1] || "";
+const when = (yml, name) => (/\n    if: (.*)/.exec("\n" + job(yml, name)) || [])[1];
+const steps = block => block.slice(block.indexOf("\n    steps:\n") + 11).split(/\n(?=      - )/).map(t => t.trim()).filter(Boolean);
+const QUIET = /continue-on-error|\|\||set \+e/;
+
 test("browser-check: CI runs it whenever it runs the suite, and nothing lets it fail quietly", () => {
-  const yml = read(".github/workflows/verify.yml").replaceAll("\r\n", "\n");
-  const job = name => (new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  \\w+:\\n|$)`).exec(yml) || [])[1] || "";
-  const when = name => (/\n    if: (.*)/.exec("\n" + job(name)) || [])[1];
-  assert.match(job("browser"), /\n        run: npm run browser-check\s*$/);
-  assert.ok(when("verify"));
-  assert.equal(when("browser"), when("verify"));
-  assert.doesNotMatch(job("browser"), /continue-on-error|\|\|/);
-  assert.equal(job("browser").match(/\bif:/g).length, 1, "a step with its own condition could be skipped, and the job would still be green");
+  const yml = workflow("verify"), browser = job(yml, "browser");
+  assert.match(browser, /\n        run: npm run browser-check\s*$/);
+  assert.ok(when(yml, "verify"));
+  assert.equal(when(yml, "browser"), when(yml, "verify"));
+  assert.doesNotMatch(browser, QUIET);
+  assert.equal(browser.match(/\bif:/g).length, 1, "a step with its own condition could be skipped, and the job would still be green");
   assert.equal(JSON.parse(read("package.json")).scripts["browser-check"], "node tools/test-run.mjs node && node tools/browser-check.mjs");
+});
+
+test("browser-check: a release opens the files it ships, after they're made and before anything is published", () => {
+  const yml = workflow("release"), list = steps(job(yml, "release")), at = re => list.findIndex(t => re.test(t));
+  const check = at(/browser-check/);
+  assert.equal(list[check], "- name: Open what ships in Chrome, and see each screen\n        run: npm run browser-check -- dist/shadows-character-sheet.html site/index.html", "no condition and nothing that forgives a failure, so a dry run has it too");
+  assert.match(list[check - 1], /cp dist\/shadows-character-sheet\.html site\/index\.html/, "it opens the finished files");
+  assert.match(list[check + 1], /^- uses: actions\/upload-pages-artifact@\S+\n        with:\n          path: site$/, "nothing comes between the check and the upload");
+  assert.equal(at(/action-gh-release/), check + 2);
+  assert.equal(list.length, check + 3, "the tag and the release are last");
+  assert.match(list[check + 2], /\n        if: \$\{\{ !inputs\.dry_run \}\}\n/, "a condition with no always() or failure() in it doesn't run after a failure");
+  assert.match(list[check + 2], /\n            dist\/shadows-character-sheet\.html\n/);
+  assert.match(job(yml, "deploy"), /^    needs: release\n    if: \$\{\{ !inputs\.dry_run \}\}\n/);
+  assert.deepEqual(jobNames(yml), ["release", "deploy"]);
+  assert.doesNotMatch(job(yml, "release").split("\n    steps:\n")[0], QUIET);
+});
+
+const RESULTS = ["success", "failure", "cancelled", "skipped"];
+const needs = (docs_only, changes, docs, verify, browser) => ({ changes: { result: changes, outputs: { docs_only } }, docs: { result: docs, outputs: {} }, verify: { result: verify, outputs: {} }, browser: { result: browser, outputs: {} } });
+
+test("ci-passed: of every way the jobs can come out, two pass", () => {
+  const passed = [];
+  for (const d of ["true", "false", ""]) for (const c of RESULTS) for (const a of RESULTS) for (const v of RESULTS) for (const b of RESULTS)
+    if (!TR.ciPassed(needs(d, c, a, v, b)).why) passed.push([d, c, a, v, b].join(" "));
+  assert.deepEqual(passed, ["true success success skipped skipped", "false success skipped success success", " success skipped success success"], "a docs-only change, a code change, and one whose diff couldn't be read, which runs everything");
+});
+
+test("ci-passed: it says which job, and a job it doesn't know or no answer at all isn't a pass", () => {
+  assert.equal(TR.ciPassed(needs("false", "success", "skipped", "failure", "success")).why, "verify was failure, not success");
+  assert.equal(TR.ciPassed(needs("false", "success", "skipped", "success", "cancelled")).why, "browser was cancelled, not success");
+  assert.match(TR.ciPassed(needs("", "failure", "skipped", "skipped", "skipped")).why, /^changes was failure, not success; verify was skipped/);
+  assert.match(TR.ciPassed({ ...needs("false", "success", "skipped", "success", "success"), extra: { result: "success" } }).why, /^extra was success, not a job this knows$/);
+  const { browser, ...three } = needs("false", "success", "skipped", "success", "success");
+  assert.equal(TR.ciPassed(three).why, "browser was missing, not success");
+  for (const none of [null, undefined, {}, "", []]) assert.ok(TR.ciPassed(none).why, JSON.stringify(none));
+  const run = NEEDS => spawnSync(process.execPath, [join(ROOT, "tools", "test-run.mjs"), "ci-passed"], { env: { ...process.env, NEEDS }, encoding: "utf8" });
+  assert.equal(run(JSON.stringify(needs("false", "success", "skipped", "success", "success"))).status, 0);
+  const bad = run(JSON.stringify(needs("false", "success", "skipped", "failure", "success")));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /^::error::CI didn't pass \(code change\): verify was failure/);
+  for (const junk of ["", "{", "null"]) assert.equal(run(junk).status, 1, junk);
+});
+
+test("ci-passed: it waits for every other job, always runs, and nothing lets it fail quietly", () => {
+  const yml = workflow("verify"), block = job(yml, "ci-passed"), others = jobNames(yml).filter(j => j !== "ci-passed");
+  assert.equal(/^    needs: \[(.*)\]$/m.exec(block)[1], others.join(", "), "a job it doesn't wait for could fail and the merge go ahead");
+  assert.equal(when(yml, "ci-passed"), "${{ always() }}", "GitHub counts a skipped required check as passed");
+  assert.equal(block.match(/\bif:/g).length, 1);
+  assert.doesNotMatch(block, QUIET);
+  assert.doesNotMatch(block, /^    name:/m, "GitHub requires it by its id, and a display name would replace that");
+  assert.match(block, /\n          NEEDS: \$\{\{ toJSON\(needs\) \}\}\n        run: node tools\/test-run\.mjs ci-passed\s*$/);
 });
 
 // phone-check needs a browser, so nothing here runs it. What it could get wrong without one is held: a pass left out, a crash

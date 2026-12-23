@@ -12,6 +12,8 @@
 //       exit 0 if every path is a docs path (ZQ1), 1 if not. No paths, or the empty string, is 1: an empty diff runs everything
 //   node tools/test-run.mjs ci-changes
 //       for verify.yml: prints docs_only= and paths= for the pull request or push described by EVENT, BASE and HEAD
+//   node tools/test-run.mjs ci-passed
+//       for verify.yml: exit 0 if the run's jobs, given as NEEDS, came out one of the two ways a good run can
 //   node tools/test-run.mjs node
 //       exit 1, saying what to install, if this Node is too old for jsdom (`check` and `build` ask first: build.mjs imports it)
 //   node tools/test-run.mjs time
@@ -117,6 +119,17 @@ export function ciChanges({ EVENT, BASE, HEAD } = {}, git = args => execFileSync
   return { docsOnly: isDocsOnly(paths), paths };
 }
 
+// The one check GitHub can require before a merge. The other jobs can't be: a docs-only run skips the suite, and its jobs then report
+// under a name with no shard number in it, so a required "verify (1/4)" would never arrive. `needs` is GitHub's own object: each
+// job's result and outputs. A good run is a docs-only one whose docs job passed with the rest skipped, or any other whose suite and
+// browser passed with docs skipped. Anything else, a cancelled job, a job this doesn't know or no answer at all included, is "why not".
+export function ciPassed(needs) {
+  const jobs = needs && typeof needs === "object" ? needs : {}, docs = jobs.changes?.outputs?.docs_only === "true";
+  const want = { changes: "success", docs: docs ? "success" : "skipped", verify: docs ? "skipped" : "success", browser: docs ? "skipped" : "success" };
+  const wrong = [...new Set([...Object.keys(want), ...Object.keys(jobs)])].filter(j => !want[j] || jobs[j]?.result !== want[j]);
+  return { docs, why: wrong.map(j => `${j} was ${jobs[j]?.result || "missing"}, not ${want[j] || "a job this knows"}`).join("; ") };
+}
+
 const rel = f => `tests/${f}`;
 
 function run(files) {
@@ -184,9 +197,17 @@ function main(argv) {
     console.log(`docs_only=${docsOnly}\npaths=${paths.slice(0, 30).join(", ")}`);
     return 0;
   }
+  if (cmd === "ci-passed") {
+    let needs = null;
+    try { needs = JSON.parse(process.env.NEEDS); } catch { /* ciPassed fails on nothing */ }
+    const { docs, why } = ciPassed(needs), kind = docs ? "docs-only change" : "code change";
+    if (why) { console.error(`::error::CI didn't pass (${kind}): ${why}`); return 1; }
+    console.log(`CI passed (${kind})`);
+    return 0;
+  }
   if (cmd === "docs-only") return isDocsOnly(rest) ? 0 : 1;
   if (cmd === "time") return timeAll();
-  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time | node");
+  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time | node | ci-changes | ci-passed");
   return 2;
 }
 

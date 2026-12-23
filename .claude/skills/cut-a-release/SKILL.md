@@ -47,8 +47,8 @@ gh workflow run release.yml --ref main -f version=X.Y.Z
 gh run watch
 ```
 
-It runs `release:check` again on main, tests and builds once, creates the
-`vX.Y.Z` tag and the Release with both HTML files attached, and deploys Pages.
+It runs `release:check` again on main, tests and builds once, opens the
+built files in Chrome (`browser-check`), creates the `vX.Y.Z` tag and the Release with both HTML files attached, and deploys Pages.
 Tick **dry run** to try it on a branch without releasing.
 
 Pushing a `vX.Y.Z` tag from a machine still works and does the same thing.
