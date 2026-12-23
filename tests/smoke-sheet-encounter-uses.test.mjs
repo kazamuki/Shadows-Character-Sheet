@@ -1,11 +1,11 @@
 /**
  * EN4 (Decisions 369, 370): limited uses on the sheet, in jsdom against the built single-file artifact. The panel's section and
- * Main's block, Use, Mark and Put one back, the third answer to At zero, Unfazed and what End and Log session say. The switch is off
- * by default, so these boot with its key. jsdom has no CSS: the geometry is `npm run phone-check`'s.
+ * Main's block, Use, Mark and Put one back, the third answer to At zero, Unfazed and what End and Log session say. The switch is on
+ * (Decision 375), so the key these boot with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, lockedCharacter, openSheet, activeChar, tableCard, focused, GM_ON, clickIn } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, tableCard, focused, GM_ON, clickIn, ENC_OFF } from "./smokekit.mjs";
 import { boot } from "./harness.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
@@ -53,31 +53,32 @@ const wraps = (app, why) => assert.ok(app.$("#undotoast .toast-msg.wrap"), `the 
 const none = () => { const ch = lockedCharacter(); ch.identity.archetype = "professional"; return ch; };
 
 test("EN4 14: switched off, nothing new draws and nothing reads differently", () => {
+  const off = (c, section, width) => openSheet(c, section, { width, ...ENC_OFF });
   const ch = person(); started(ch);
   ch.trackers.uses = { "favored-skill:rifles": 1, "favored-skill:stealth": 2, "untouchable": 3, "nine-lives": 4, "unfazed": 1 };
   ch.progression.milestones.major.push({ id: "defensive-dance", date: "2026-12-22" });
   for (const section of ["main", "trackers", "character", "loadout", "skills", "sessions"]) {
-    const app = open(twin(ch), section, WIDE, {});
+    const app = off(twin(ch), section, WIDE);
     for (const sel of ["[data-useit]", "[data-useback]", "[data-userow]", '[data-encsec="uses"]', "[data-usepass]", "[data-usesback]"])
       assert.equal(app.$(sel), null, `${sel} on ${section}`);
     assert.doesNotMatch(flat(app.$("#main")), /Limited uses|left this encounter|Uses that come back/, section);
     assert.deepEqual(app.errors, []);
   }
   // True Faith still starts from its own Start, and both At zero checks have two answers and the old sentence.
-  const hit = open(twin(ch), "main", WIDE, {});
+  const hit = off(twin(ch), "main", WIDE);
   press(hit, "#main [data-hitopen]");
   input(hit, '#modal [data-hit="damage"]', String(Engine.health(activeChar(hit)).total - activeChar(hit).trackers.damage));
   assert.equal(hit.$$('#modal [data-hit="atZero"] option').length, 3);
   assert.match(flat(hit.$("#modal")), /Nine Lives can pass this check for you without a roll\./);
   const down = twin(ch); down.trackers.damage = Engine.health(down).total - 1; ok(Engine.addCondition(down, { id: "bleeding" }));
-  const reset = open(down, "trackers", WIDE, {});
+  const reset = off(down, "trackers", WIDE);
   press(reset, '#main [data-actopen="reset"]');
   assert.equal(reset.$$('#main [data-act="atZero"] option').length, 3);
   // The SAN Breaker form has Held and Apply only, and a logged session says nothing of uses.
-  const san = open(twin(ch), "trackers", WIDE, {});
+  const san = off(twin(ch), "trackers", WIDE);
   press(san, '#main [data-actopen="sanbreak"]');
   assert.equal(san.$("[data-usepass]"), null);
-  const log = open(twin(ch), "sessions", WIDE, {});
+  const log = off(twin(ch), "sessions", WIDE);
   input(log, "#main [data-sestitle]", "The Pier");
   input(log, "#main [data-seshours]", "3");
   press(log, "#main [data-seslog]");

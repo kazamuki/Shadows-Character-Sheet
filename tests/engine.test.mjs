@@ -19571,7 +19571,7 @@ test("EN3 8: Icebound Resilience stops when its rounds are up", () => {
   assert.equal(Engine.isRunning(counted, "icebound-resilience"), true);
   same(en3Reset(counted).timersEnded, ["Icebound Resilience"]);
   same([Engine.isRunning(counted, "icebound-resilience"), counted.trackers.timers], [false, []]);
-  // The live app, switched off, asks for no count.
+  // The engine's own path with no count asked.
   const off = upyrRunning({ "icebound-resilience": 2 });
   ch2a.ok(Engine.startPower(off, "icebound-resilience"));
   for (let i = 0; i < 6; i++) en3Reset(off);

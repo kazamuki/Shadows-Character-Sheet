@@ -5,13 +5,13 @@ counted twice*), ENQ27, and the timer rows of [EN0's inventory](EN0-inventory.md
 rounds counts down in one place, on the Turn Reset the sheet already has.
 
 **Status:** **approved 2026-12-22** by Ken ("Accept and approve"), in the conductor session. ENQ42–ENQ48 are all Default.
-Not started. Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
+**Built** (Decisions 366 and 367, PR #507). Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** EN4, only if it stays out of `trackers.timers`,
 `applyReset`, `encounterEnd` and the panel's Conditions section.
 **Tier:** Rule or shape, switched off (`FEATURES.encounter`), with a character schema bump.
 
-**After [CH7](../archive/cybernetics/CH7-tol-from-chrome-no-slots.md)** (`03b4144`, Decisions 363–365), re-checked by running it:
+**After [CH7](../cybernetics/CH7-tol-from-chrome-no-slots.md)** (`03b4144`, Decisions 363–365), re-checked by running it:
 1. **TOL on a Reset that ends a DeSync is fixed there** (Ken: "CH7's build"). `applyReset` reads `exhaustion.after` last, and the
    Reset panel's TOL line comes from `Engine.resetTol`, a dry run on a copy. EN3 keeps both, and one word in it needs care:
    `resetTol().ended` is what the line credits ("then 3 as Limb DeSync ends"), so it stays **System Failure rows only**.

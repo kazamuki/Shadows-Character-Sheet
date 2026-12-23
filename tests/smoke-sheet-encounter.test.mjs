@@ -1,11 +1,11 @@
 /**
  * EN1 (Decisions 359, 360): the encounter as state, in jsdom against the built single-file artifact. Start, the
- * End encounter panel (both in EN2's panel since Decision 361), the round a Turn Reset closes from every door, Log session's line, and a reload. Switched off by default, so
- * the tests that need it boot with the key in storage, as GM mode's did. The engine's numbers are pinned in engine.test.mjs.
+ * End encounter panel (both in EN2's panel since Decision 361), the round a Turn Reset closes from every door, Log session's line, and a reload. The switch is on (Decision 375), so
+ * the key these boot with does nothing. The engine's numbers are pinned in engine.test.mjs.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, lockedCharacter, openSheet, activeChar } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, ENC_OFF } from "./smokekit.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
 const flat = el => el.textContent.replace(/\s+/g, " ").trim();
@@ -24,12 +24,12 @@ function upyr({ run = false } = {}) {
 const open = (ch, section = "trackers", storage = ENC_ON) => openSheet(ch, section, { width: 1300, storage: { ...storage } });
 
 test("EN1 11: switched off, there is no Encounter control", () => {
-  const app = openSheet(lockedCharacter(), "trackers");
+  const app = openSheet(lockedCharacter(), "trackers", ENC_OFF);
   assert.equal(app.$("[data-encpanel]"), null);
   assert.equal(app.$("[data-encstart]"), null);
   const ch = lockedCharacter();
-  const on = open(ch);
-  assert.ok(on.$("[data-encstart]"), "the switch is on in this boot");
+  const on = openSheet(ch, "trackers");
+  assert.ok(on.$("[data-encstart]"), "launched: a plain boot has Start");
   assert.deepEqual(app.errors, []);
 });
 

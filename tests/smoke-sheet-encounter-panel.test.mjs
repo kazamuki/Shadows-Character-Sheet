@@ -1,13 +1,13 @@
 /**
  * EN2 (Decisions 361, 362): the encounter's panel, in jsdom against the built single-file artifact. The vitals column's place from
  * 1280px, a bottom sheet below, Start where the vitals are, and every control doing what it does on Main or Trackers. The switch is
- * off by default, so these boot with its key. jsdom has no CSS: the sheet's geometry is `npm run phone-check`'s, and these read
+ * on (Decision 375), so the key these boot with does nothing. jsdom has no CSS: the sheet's geometry is `npm run phone-check`'s, and these read
  * where the elements are, never computed visibility.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, lockedCharacter, openSheet, activeChar, castFixture } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, castFixture, ENC_OFF } from "./smokekit.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
 const WIDE = 1300, NARROW = 900;
@@ -50,7 +50,7 @@ const bare = ch => { const c = twin(ch); delete c.meta; for (const a of c.audit)
 
 test("EN2 3: switched off, no Start, no Round pill, and the popover's Turn Reset goes to Trackers", () => {
   for (const width of [WIDE, NARROW]) {
-    const app = open(upyr(), "main", width, {});
+    const app = openSheet(upyr(), "main", { width, ...ENC_OFF });
     assert.equal(app.$("[data-encstart]"), null, `Start at ${width}`);
     assert.equal(app.$("[data-encround]"), null, `the Round pill at ${width}`);
     assert.equal(app.$("[data-encpanel]"), null, `a panel at ${width}`);
@@ -63,7 +63,7 @@ test("EN2 3: switched off, no Start, no Round pill, and the popover's Turn Reset
     assert.deepEqual(app.errors, []);
   }
   // A file that holds an open encounter shows none of it with the switch off.
-  const app = open(started(upyr()), "main", WIDE, {});
+  const app = openSheet(started(upyr()), "main", { width: WIDE, ...ENC_OFF });
   assert.equal(app.$("[data-encpanel]"), null);
   assert.equal(app.$("[data-encround]"), null);
 });

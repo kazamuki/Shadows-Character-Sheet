@@ -1,12 +1,12 @@
 /**
  * EN3 (Decisions 366, 367): timers on the sheet, in jsdom against the built single-file artifact. Rounds typed on a chip, effects
- * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is off by default, so these boot
- * with its key. jsdom has no CSS: the geometry is `npm run phone-check`'s.
+ * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is on (Decision 375), so the key these boot
+ * with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, lockedCharacter, openSheet, activeChar, GM_ON, clickIn, tableCard, focused } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, GM_ON, clickIn, tableCard, focused, ENC_OFF } from "./smokekit.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
 const WIDE = 1300, NARROW = 390;
@@ -51,20 +51,21 @@ function desynced() {
 const openChip = (app, root = "#main", i = 0) => press(app, `${root} [data-condinfo="${i}"]`);
 
 test("EN3 15: switched off, nothing new draws", () => {
+  const off = (c, section, width) => openSheet(c, section, { width, ...ENC_OFF });
   const ch = person(); ch.trackers.timers = [{ effect: "true-faith", rounds: 3 }, { condition: "stunned", rounds: 2 }];
   for (const section of ["main", "trackers", "character", "loadout", "skills"]) {
-    const app = open(twin(ch), section, WIDE, {});
+    const app = off(twin(ch), section, WIDE);
     if (app.$("#main [data-condinfo]")) openChip(app);
     for (const sel of ["[data-condrounds]", "[data-timerkey]", "[data-timerstart]", "[data-timerroll]", ".cond-left", '[data-actopen="nanomed"][data-encsec]', "[data-encpanel]"])
       assert.equal(app.$(sel), null, `${sel} on ${section}`);
     assert.doesNotMatch(flat(app.$("#main")), /rounds? left/, section);
     assert.deepEqual(app.errors, []);
   }
-  const pop = open(twin(ch), "main", NARROW, {});
+  const pop = off(twin(ch), "main", NARROW);
   const hp = pop.$('[data-vpop="hp"]');
   if (hp) { press(pop, '[data-vpop="hp"]'); assert.equal(pop.$("#vpop [data-timerkey]"), null); }
   // A System Failure timer reads as it did, on the SF card.
-  const sf = open(desynced(), "main", WIDE, {});
+  const sf = off(desynced(), "main", WIDE);
   assert.doesNotMatch(flat(sf.$("#main")), /2 rounds left/);
   press(sf, '#main [data-vpop="chrome"]');
   assert.match(flat(sf.$("#vpop [data-chrometimers]")), /2 rounds left/);
@@ -304,8 +305,9 @@ test("EN3 23: Rounds left saves at once and redraws after the press that left it
 
 test("EN3 24: two limbs coming back are two lines, two kits are one", () => {
   const limbs = () => { const ch = desynced(); ok(Engine.installCyberware(ch, { category: "implant", name: "Kick Booster", location: "leg", side: "right", energy: 1 })); ok(Engine.systemFailure(ch, { row: "limb-desync", location: "leg", side: "right" })); ch.trackers.timers.forEach(t => { t.rounds = 1; }); return ch; };
-  for (const storage of [{}, ENC_ON]) {
-    const app = open(limbs(), "trackers", WIDE, storage);
+  for (const opts of [ENC_OFF, {}]) {
+    const app = openSheet(limbs(), "trackers", { width: WIDE, ...opts });
+    assert.equal(!app.$("[data-encstart]"), opts === ENC_OFF, "one boot is switched off, the other on");
     press(app, '#main [data-actopen="reset"]');
     assert.equal((flat(app.$('#main [data-actpanel="reset"]')).match(/Limb DeSync ends/g) || []).length, 2);
     press(app, '#main [data-actpanel="reset"] [data-actapply]');

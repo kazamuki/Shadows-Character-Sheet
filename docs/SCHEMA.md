@@ -6704,7 +6704,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 225 and 266 (Turn Reset), 317 (Log session's order) and 173 (a third switch).
      - **Revisit if:** GM mode drives a player's encounter (W204), or social and environmental encounters join (W206).
      - **Built:** character schema 0.47, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN1).
-     → **Superseded in part by Decision 361** — the Encounter block on Trackers is gone: Start, the round and End are in the panel.
+     → **Superseded in part by Decisions 361, 375** — the Encounter block on Trackers is gone (361): Start, the round and End are in the panel. It's launched, and no longer off (375).
 
 
 360. **End encounter switches off what's running unless the player keeps it, and a kept power pays for the new scene.**
@@ -6932,6 +6932,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 270 in part (the Hit panel leads with Apply) and 269 in part (Apply above its preview).
      - **Revisit if:** the book adds a fourth Kind, or GMs miss a check that the foot announced.
      - **Built:** app 0.110.0, log entry 2026-12-22.
+
+375. **Encounter mode is launched: `FEATURES.encounter` is true, and the switch stays, on.**
+     *2026-12-22 · Ken + Claude · Touches: FEATURES.encounter, featureOn, ?encounter=on, ?encounter=off, shadows.feature.encounter, launch line, changelog-pending, CHANGELOG, boot features option, ENC_OFF, gameTerms, Encounter, Round, Scene, Nine Lives, Log a session, game data 0.75, W128, ENQ50, ENQ53, ENQ57, Decision 173, Decision 260*
+     - **Decided:** every locked sheet has **Start encounter**. The switch stays in `FEATURES`, on, so `?encounter=off` no longer
+       hides it, and the switched-off path stays tested through `boot({ features: { encounter:false } })`. Nine Lives' rule line
+       says the free pass. Game data moves once, for the timers, limits and end effects a player now sees.
+     - **Why:** as 260: 173 names this release as the launch, and the switch is the way back.
+     - **Rejected:** removing the switch and its checks (no visible change, and no way back); a game-data bump for each session
+       that added tags (no player could see them, 68).
+     - **Replaces:** 359 in part (it's no longer off).
+     - **Revisit if:** encounter mode has to be withdrawn: set it false, as 214 did for CRANK.
+     - **Built:** app 0.111.0, game data 0.75, no schema move. PR #522, log 2026-12-23 (EN5, part two).
 
 ## 5. Open Flags
 

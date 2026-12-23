@@ -1,11 +1,11 @@
 /**
  * EN5 (Decisions 372, 373): End's form, the wrap-up dialog, the Activity Log's button and Log a session's line, in jsdom against the
- * built single-file artifact, at 1300 and at 390. The switch is off by default, so these boot with its key. jsdom has no CSS:
+ * built single-file artifact, at 1300 and at 390. The switch is on (Decision 375), so the key these boot with does nothing. jsdom has no CSS:
  * the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, lockedCharacter, openSheet, activeChar, focused, tableCard, GM_ON } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, focused, tableCard, GM_ON, ENC_OFF } from "./smokekit.mjs";
 import { boot } from "./harness.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
@@ -240,7 +240,7 @@ test("EN5 screen: switched off there is no The fight and no line about ending an
   const ch = fight();
   record(ch, "encounter", "Ended", () => ok(Engine.encounterEnd(ch, {})));
   started(ch);
-  const app = open(ch, "progression", WIDE, {});
+  const app = openSheet(ch, "progression", { width: WIDE, ...ENC_OFF });
   assert.equal(app.$("#main [data-wrapup]"), null);
   assert.equal(app.$("[data-sesencounter]"), null);
   assert.equal(app.$("#main [data-encendfirst]"), null);

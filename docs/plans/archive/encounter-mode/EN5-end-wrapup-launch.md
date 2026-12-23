@@ -4,7 +4,7 @@
 and the **At End** and **Ask at End** rows of [EN0's inventory](EN0-inventory.md). End does what a fight's end does, says what the
 fight cost, and then every player gets encounter mode.
 
-**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ53–ENQ59 are all Default. Not started.
+**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ53–ENQ59 are all Default. **Built**: Part A in PR #519 (Decisions 372 and 373), Part B in PR #522 (Decision 375).
 Drafted 2026-12-22 by Claude (Opus), EN4's reviewer.
 **Branch:** the builder's own, cut from `main`. Two PRs, one after the other (ENQ53): **PR 1** is Part A, **PR 2** is Part B.
 **Runs beside:** anything that stays out of `encounterEnd`, `logSession`, the End form, After the fight and the Activity Log. TM2

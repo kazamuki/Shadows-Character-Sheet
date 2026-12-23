@@ -4,7 +4,7 @@
 the **Use** rows of [EN0's inventory](EN0-inventory.md) §1–§3. What a character can do once a fight, a scene, a session or ever
 is counted on the sheet, and comes back when it should.
 
-**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ49–ENQ52 are all Default. Not started.
+**Status:** **approved 2026-12-22** by Ken ("Approve"), in the conductor session. ENQ49–ENQ52 are all Default. **Built** (Decisions 369 and 370, PR #515).
 Drafted 2026-12-22 by Claude (Opus), EN3's reviewer.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** anything that stays out of `trackers`, `encounterEnd`, `logSession`, the encounter panel, the At Zero checks and
