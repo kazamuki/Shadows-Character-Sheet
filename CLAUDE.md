@@ -51,7 +51,8 @@ npm run changelog  # CHANGELOG.md → src/data/shadows-changelog.js (the app's W
 npm run bump -- X.Y.Z  # the app version, everywhere it's written, plus CHANGELOG's [Unreleased] heading
 npm run release:check  # is this commit ready to tag? (release:prep dates the heading first)
 npm run phone-check    # layout and motion at phone to desktop widths, in real Chromium: about 2 minutes, 8 passes at once
-                       # (PHONE_CHECK_JOBS changes that). -- --only=hitForm,stripTurns runs those, -- --list names them
+                       # (PHONE_CHECK_JOBS changes that)
+node tools/phone-check.mjs --only=hitForm,stripTurns  # those passes only; --list names them. Not through npm: PowerShell drops its `--`
 npm run codex-pack     # the GM's pack, built from private/
 npm run fonts          # regenerate src/styles/fonts.css from the font packages (rarely)
 ```

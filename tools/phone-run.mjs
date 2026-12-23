@@ -37,7 +37,7 @@ export function phoneArgs(argv, names) {
 export function againLine(names, { most, file } = {}) {
   if (!names.length || most === 1) return "";
   const built = file ? ` "${file}"` : "";
-  return `If the machine was busy, run these again one at a time: PHONE_CHECK_JOBS=1 npm run phone-check -- --only=${names.join(",")}${built}   (in PowerShell, $env:PHONE_CHECK_JOBS=1 first)`;
+  return `If the machine was busy, run these again one at a time: PHONE_CHECK_JOBS=1 node tools/phone-check.mjs --only=${names.join(",")}${built}   (in PowerShell, $env:PHONE_CHECK_JOBS=1 first)`;
 }
 
 // Runs every part of every pass, at most `most` at once, the longest first. The rows come back in the passes' own order, and a

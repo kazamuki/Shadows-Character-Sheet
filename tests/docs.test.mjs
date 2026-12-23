@@ -542,7 +542,7 @@ test("phone-check: rows come back in the passes' order, a crash is a failed row,
 });
 
 test("phone-check: a failed run says how to run those passes again, one at a time", () => {
-  assert.match(againLine(["nightFloors", "hitForm"], { most: 8 }), /: PHONE_CHECK_JOBS=1 npm run phone-check -- --only=nightFloors,hitForm   \(/);
+  assert.match(againLine(["nightFloors", "hitForm"], { most: 8 }), /: PHONE_CHECK_JOBS=1 node tools\/phone-check\.mjs --only=nightFloors,hitForm   \(/, "with node: PowerShell loses npm's `--`, and all 25 passes run");
   assert.match(againLine(["hitForm"], { most: 8, file: "some.html" }), /--only=hitForm "some\.html" /);
   assert.equal(againLine([], { most: 8 }), "", "nothing failed");
   assert.equal(againLine(["hitForm"], { most: 1 }), "", "it already ran one at a time");

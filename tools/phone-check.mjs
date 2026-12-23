@@ -35,11 +35,13 @@
  * $PHONE_CHECK_BROWSER (a path) if set, Playwright's own if installed (the
  * cloud image has it), otherwise installed Chrome or Edge.
  *
- * Usage:  npm run phone-check                                every pass; exit 1 if any width is over budget
- *         npm run phone-check -- --only=hitForm,stripTurns those passes only, while working on what they check
- *         npm run phone-check -- --list                    the passes' names
- *         npm run phone-check -- some.html                 check that built file instead
- *         npm run phone-check -- --record-fixture          rewrite tools/frame-fixture.json (see FIXTURE_FILE)
+ * Usage:  npm run phone-check                                   every pass; exit 1 if any width is over budget
+ *         node tools/phone-check.mjs --only=hitForm,stripTurns  those passes only, while working on what they check
+ *         node tools/phone-check.mjs --list                     the passes' names
+ *         node tools/phone-check.mjs some.html                  check that built file instead
+ *         node tools/phone-check.mjs --record-fixture           rewrite tools/frame-fixture.json (see FIXTURE_FILE)
+ *
+ * With an option, call it with node: PowerShell drops npm's bare `--`, npm keeps the option for itself, and every pass runs.
  *
  * The passes run side by side, 8 at once, because most of their time is spent waiting for an animation to play. PHONE_CHECK_JOBS=<n>
  * changes that: fewer on a slow or busy machine, 1 for one after another. The rows print in the same order however they ran
@@ -132,7 +134,7 @@ async function launch() {
 // S18 (L9): the frame fixture. The boxes of the header, the rail, `main`, the vitals column and `main`'s direct
 // children on Home, every wizard step and every sheet tab, recorded before the table got its own frame. A table's
 // rules are scoped to `.table-mode`, so any difference here is a rule that reached a screen it shouldn't.
-// `npm run phone-check -- --record-fixture` rewrites it; do that only when a screen is meant to move.
+// `node tools/phone-check.mjs --record-fixture` rewrites it; do that only when a screen is meant to move.
 const FIXTURE_FILE = new URL("./frame-fixture.json", import.meta.url);
 const FIXTURE_SIZES = [
   { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1300, height: 900 }, { width: 1980, height: 1080 },
