@@ -135,13 +135,6 @@ Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a c
 
 A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus and one Hyper Sonix, each read as the pair. A `sided` key on the part would ask left or right at install, as an arm's Frame does, and so allow one an eye. (`"max": 2` on the part would allow two without saying which is which.)
 
-**W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
-**Plan:** none yet
-
-*the encounter-mode plan (closed 2026-12-22, in the archive) put casting in the panel (EN2) and left Main's card as it was.*
-
-It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
-
 **W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2 · 💡 · Fix · raised 2026-12-22*\
 **Plan:** none yet
 

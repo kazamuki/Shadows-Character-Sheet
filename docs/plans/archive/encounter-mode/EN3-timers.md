@@ -5,7 +5,7 @@ counted twice*), ENQ27, and the timer rows of [EN0's inventory](EN0-inventory.md
 rounds counts down in one place, on the Turn Reset the sheet already has.
 
 **Status:** **approved 2026-12-22** by Ken ("Accept and approve"), in the conductor session. ENQ42–ENQ48 are all Default.
-Not started. Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
+**Built** (Decisions 366 and 367, PR #507). Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged. Drafted 2026-12-21 by Claude (Opus), EN2's reviewer.
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** EN4, only if it stays out of `trackers.timers`,
 `applyReset`, `encounterEnd` and the panel's Conditions section.

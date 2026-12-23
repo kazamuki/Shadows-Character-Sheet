@@ -6928,7 +6928,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        that added tags (no player could see them, 68).
      - **Replaces:** 359 in part (it's no longer off).
      - **Revisit if:** encounter mode has to be withdrawn: set it false, as 214 did for CRANK.
-     - **Built:** app 0.110.0, game data 0.75, no schema move (EN5 part B).
+     - **Built:** app 0.110.0, game data 0.75, no schema move. PR #522, log 2026-12-23 (EN5, part two).
 
 ## 5. Open Flags
 

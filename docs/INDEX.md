@@ -534,7 +534,7 @@ The seven-tab running sheet, damage, IP, milestones, sessions.
 - **370** *(What Use does — encounter-mode EN4, ENQ50)* — Use pays a power's SFR (once a scene where the price is per scene), gives Seta-16 Surge's back, starts True Faith's and Between Forms' rounds, and Nine Lives and Unfazed answer the check at zero and a SAN Breaker Check. → supersedes 367 in part; extends 266 and 331
 - **372** *(What a fight's end does — encounter-mode EN5, ENQ14, ENQ15, ENQ54, ENQ56, ENQ58)* — an `endsWith` grant says what an effect does when the encounter ends. End asks for a dose, a number of doses or armor wear only when it applies, ends Blinded, Deafened and Disoriented if ticked, and it is one Undo. Log session applies what needs no answer. → extends 100, 196, 360, 366, 367 and 369
 - **373** *(The wrap-up — encounter-mode EN5, ENQ17, ENQ23, ENQ32, ENQ55)* — the fight's totals are read back from the Activity Log's recorded changes each time it's opened; nothing of it is stored, and with Start gone from the log it gives no totals. → extends 49 and 359
-- **374** *(Encounter mode's launch — encounter-mode EN5, ENQ50, ENQ53, ENQ57, W128)* — `FEATURES.encounter` true: Start encounter on every locked sheet; the switch stays, on, and `?encounter=off` no longer hides it; Nine Lives' rule line says the free pass; Encounter, Round and Scene in Help's Vocab; game data 0.75.
+- **374** *(Encounter mode's launch — encounter-mode EN5, ENQ50, ENQ53, ENQ57, W128)* — `FEATURES.encounter` true: Start encounter on every locked sheet; the switch stays, on, and `?encounter=off` no longer hides it; Nine Lives' rule line says the free pass; Encounter, Round and Scene in Help's Vocab; game data 0.75. → supersedes 359 in part
 
 ### GM mode
 
