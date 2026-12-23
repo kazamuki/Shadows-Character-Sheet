@@ -6685,7 +6685,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the team sets a cap or a Skill, CH6b adds grade steps, or Deighton gives legs a natural attack.
      - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
 
-359. **The sheet knows an encounter: Start, a round on every Turn Reset, End, and Log session ending it first.** → **Superseded in part by Decision 374**: it's launched, and no longer off.
+359. **The sheet knows an encounter: Start, a round on every Turn Reset, End, and Log session ending it first.**
      *2026-12-20 · Ken + Claude · Touches: trackers.encounter, encounterState, encounterStart, encounterEnd, resolveReset, applyReset, hasEffect, logSession, Turn Reset, Log session, round, Encounter block, FEATURES.encounter, character schema 0.47, W128*
      - **Decided:** `trackers.encounter` is `null`, or `{ round, from, at }` while one is open: the round (1 to 999), the
        Activity Log `seq` of the Start entry, and the `seq` of the entry that opened this round (Start's, or the latest Turn
@@ -6702,7 +6702,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 225 and 266 (Turn Reset), 317 (Log session's order) and 173 (a third switch).
      - **Revisit if:** GM mode drives a player's encounter (W204), or social and environmental encounters join (W206).
      - **Built:** character schema 0.47, behind `FEATURES.encounter`; PR #…, `docs/log/2026.md` (encounter-mode EN1).
-     → **Superseded in part by Decision 361** — the Encounter block on Trackers is gone: Start, the round and End are in the panel.
+     → **Superseded in part by Decisions 361, 374** — the Encounter block on Trackers is gone (361): Start, the round and End are in the panel. It's launched, and no longer off (374).
 
 
 360. **End encounter switches off what's running unless the player keeps it, and a kept power pays for the new scene.**
