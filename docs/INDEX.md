@@ -44,7 +44,7 @@ authority and is never read front to back; §1 below says which section to open.
 | What shipped in a release | `../CHANGELOG.md` — backward-looking only, in player voice |
 | A page to hand a playtest's GM: getting started, and where players got stuck | `playtest/stuck-sheet.md` — one printable page (Q9, QQ47); what comes back is the next feedback audit's input |
 | How to work on this repo at all | `../CLAUDE.md` |
-| The commands and scripts (bump, release, test:fast, the area runs, verify:docs, phone-check, dev server) | `../CLAUDE.md`, *Commands* |
+| The commands and scripts (bump, release, test:fast, the area runs, verify:docs, phone-check, browser-check, dev server) | `../CLAUDE.md`, *Commands* |
 | A procedure step by step: close a session, number a decision, open or close a flag, cut a release | `../.claude/skills/` (the rules they follow stay in `CLAUDE.md`) |
 | How a release reaches players and the live site | `../CLAUDE.md`, *Working rhythm*, and `../.github/workflows/release.yml` (Decision 138) |
 | What a PR body says, section by section | `../.github/pull_request_template.md`; what each tier must touch stays in `../CLAUDE.md` |

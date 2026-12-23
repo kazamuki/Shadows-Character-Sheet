@@ -30,10 +30,8 @@
  *   - the encounter panel (EN2, Decision 361), switched on: the column from 1280px, the bottom sheet below, no sideways
  *     scroll in the page or the panel, finger sizes, and the header with the Round pill within its share.
  *
- * Outside `npm test` on purpose: it needs a browser, and CI doesn't install
- * one. playwright-core (a devDependency) drives whichever Chromium is here:
- * $PHONE_CHECK_BROWSER (a path) if set, Playwright's own if installed (the
- * cloud image has it), otherwise installed Chrome or Edge.
+ * Outside `npm test` and CI on purpose (Decision 376). It needs a browser: launch-browser.mjs says which one it drives. Whether the
+ * app draws at all is browser-check.mjs's job, and CI runs that.
  *
  * Usage:  npm run phone-check                                   every pass; exit 1 if any width is over budget
  *         node tools/phone-check.mjs --only=hitForm,stripTurns  those passes only, while working on what they check
@@ -53,8 +51,8 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright-core";
 import { buildHtml } from "./build.mjs";
+import { launch } from "./launch-browser.mjs";
 import { loadEngine } from "../tests/harness.mjs";
 import { characterFixtures } from "../tests/character-fixtures.mjs";
 import { syntheticPack } from "../tests/packfixture.mjs";
@@ -117,18 +115,6 @@ function lockedCharacter(archetype = "arcanist", milestonePoints = 0, held = [],
   ch.creation.locked = true;
   ch.meta.id = "TAG-AAAA-BBBB-CCCC";   // drawn at random otherwise, and it wraps differently from one run to the next
   return JSON.parse(JSON.stringify(ch));   // out of the engine's vm realm
-}
-
-async function launch() {
-  const tries = process.env.PHONE_CHECK_BROWSER
-    ? [{ executablePath: process.env.PHONE_CHECK_BROWSER }]
-    : [{}, { channel: "chrome" }, { channel: "msedge" }];
-  const failures = [];
-  for (const opts of tries) {
-    try { return await chromium.launch(opts); }
-    catch (e) { failures.push(`${JSON.stringify(opts)}: ${e.message.split("\n")[0]}`); }
-  }
-  throw new Error(`no Chromium to drive. Set PHONE_CHECK_BROWSER to one, or run \`npx playwright-core install chromium\`.\n  ${failures.join("\n  ")}`);
 }
 
 // S18 (L9): the frame fixture. The boxes of the header, the rail, `main`, the vitals column and `main`'s direct

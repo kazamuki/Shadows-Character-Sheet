@@ -3,7 +3,8 @@ name: verify
 # What runs depends on what changed (Decisions 321 and 376).
 #   - A pull request or a push to main whose every changed path is a docs path (tools/test-run.mjs, isDocsOnly) runs
 #     `npm run verify:docs` alone, and its summary says the full suite didn't run.
-#   - Anything else runs the whole suite as four jobs, each taking its files from `tools/test-run.mjs shard i/4`.
+#   - Anything else runs the whole suite as four jobs, each taking its files from `tools/test-run.mjs shard i/4`, and opens the
+#     app from disk in the runner's own Chrome (tools/browser-check.mjs).
 #   - A manual run always takes the whole suite. An empty or unreadable diff does too.
 on:
   push:
@@ -105,3 +106,19 @@ jobs:
           if [ -z "$files" ]; then echo "shard $SHARD/4 is empty" >&2; exit 1; fi
           echo "Full suite: shard $SHARD/4, $(echo "$files" | wc -l) files" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$files" | xargs node --test
+
+  # The suite runs in jsdom, which draws nothing. This needs no private files.
+  browser:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Open the app from disk in Chrome, and see each screen
+        run: npm run browser-check
