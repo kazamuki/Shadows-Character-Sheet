@@ -1017,11 +1017,11 @@ async function encounterEndFloors(browser, file, rows) {
   };
   const still = make();
   const fight = make();
-  // The widest the header strip gets: down (the Pain pill says so), a Condition, two-digit SFR.
+  // A wide header strip: 10 or more past zero (HP reads two digits and a minus), down, a Condition, two-digit SFR.
   const down = make();
   down.stats && Object.values(down.stats).forEach(s => { s.base = 6; });
   Engine.addCondition(down, { id: "blinded" });
-  down.trackers.damage = Engine.hlState(down).capacity;
+  down.trackers.damage = Engine.hlState(down).capacity + 12;
   Engine.addCondition(down, { id: "unconscious" });
   const rec = (kind, label, fn) => { const was = JSON.parse(JSON.stringify(fight)); fn(); Engine.recordAction(fight, kind, label, was); };
   const must = r => { if (!r.ok) throw new Error(`phone-check's End character: ${r.why}`); };
