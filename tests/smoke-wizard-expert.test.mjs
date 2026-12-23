@@ -1786,10 +1786,21 @@ test("WZ4: a rank over the cap draws 0 to the cap, none pressed, and each works"
   assert.ok(stripOf(app).every(b => b.getAttribute("aria-pressed") === "false" && !b.disabled));
   chipAt(app, "stealth", 2).click();
   assert.equal(rankOf(app, "stealth"), 2);
+  for (let i = 0; i < 5; i++) app.window.eval('applyStep("skill|stealth", 1); update()');
+  assert.equal(rankOf(app, "stealth"), 4, "a raise went past the cap");
   const by = phone("street", ch => { ch.skills.stealth = { rank: 7, ipe: 0 }; });
   by.click('#main [data-step="skill|stealth|-1"]');
   assert.equal(rankOf(by, "stealth"), 6, "the minus button didn't bring a rank over the cap down");
   assert.deepEqual(app.errors.concat(by.errors), []);
+});
+
+test("WZ4: the field or the number shows, never both, at a zoomed browser's fractional width too", () => {
+  for (const [width, number] of [[639, true], [639.2, true], [640, false]]) {
+    const app = onStep("professional", "heroic", "skills", () => {}, {}, { width });
+    const shown = el => app.window.getComputedStyle(el).display !== "none";
+    assert.equal(shown(numberOf(app, "stealth")), number, `the number at ${width}px`);
+    assert.equal(shown(typed(app, "skill|stealth")), !number, `the field at ${width}px`);
+  }
 });
 
 test("WZ4: only a skill's stepper has a rank number", () => {
