@@ -84,7 +84,8 @@ order starts from. With no reviewer to ask, the conductor drafts it.
    taken). The reviewer **re-reviews narrowly**: the fix commits against its
    findings, and whether a fix touched anything else, never the whole PR
    again. When nothing must-fix or should-fix is left, it says "Ready to
-   merge" and tells the conductor, which tells Ken. Ken merges.
+   merge" (what that needs of CI is in `CLAUDE.md`, *What to run, and when*)
+   and tells the conductor, which tells Ken. Ken merges.
 
    A decision in a PR that **hasn't merged** is reworded in place by the fix
    round, never superseded: nothing has cited it yet (S8a's 176). Once
@@ -270,7 +271,8 @@ its notes' path:
 > and ask me rather than choosing. Where the order and the code or the ledger
 > disagree in a way that doesn't stop you, build what the order says and list
 > it in the PR under *Where the order didn't fit*. Open a PR when its review
-> checklist holds; don't merge it.
+> checklist holds; don't merge it. Test as `CLAUDE.md`'s *What to run, and
+> when* says, even where the order asks for a full local `verify`.
 >
 > **Every claim in the PR about how the code behaves names the command or
 > test that shows it** ("X doesn't run Y: `grep …`", "fails on `main`: test
@@ -297,13 +299,14 @@ conductor adds the builder's session id and its notes' path):
 > Review PR #<n> adversarially against `docs/plans/<plan>/<order>.md`: the
 > order, not just the diff. Re-do the order's assumption sweep yourself by
 > grepping the readers of everything it changes, and look for what it missed.
-> Run the tests, probe the behaviour on `main` and on the PR, and run it in
-> the dev preview; don't take the PR's claims on trust.
+> Don't run the full suite: cite CI's result for the commit you reviewed. Run
+> the test files that bear on what you're checking, break each new guard to
+> see it fail, probe the behaviour on `main` and on the PR, and run it in the
+> dev preview; don't take the PR's claims on trust.
 >
-> For the mechanical parts, such as running the full suite and sorting
-> environmental failures from real ones, or a read-only sweep like "list
-> every place that writes `trackers.damage`", use a Haiku subagent. Its
-> results are leads, not findings: check anything you report yourself.
+> For the mechanical parts, such as a read-only sweep like "list every place
+> that writes `trackers.damage`", use a Haiku subagent. Its results are
+> leads, not findings: check anything you report yourself.
 >
 > Post the review on the PR: must-fix and should-fix as inline comments, on
 > lines inside the diff (GitHub refuses others; name the real line in the
@@ -319,7 +322,7 @@ conductor adds the builder's session id and its notes' path):
 > items. When it messages back, **re-review narrowly**: its fix commits
 > against your findings, plus whether a fix touched anything else. Don't
 > re-review the whole PR. When nothing must-fix or should-fix is left, say
-> plainly "Ready to merge" and **tell the conductor** (the session that
+> plainly "Ready to merge", with the commit and CI's result on it, and **tell the conductor** (the session that
 > started you); don't merge. If you can't reach the builder, tell the
 > conductor and it will relay.
 >
@@ -370,9 +373,10 @@ rewrites the **Plan** line of every wish it takes up or sets aside
     failing on `main`, or says why one already passes.
 11. **Tests beyond the examples.** Totality, hostile cases, voice, and which
     guards to mutation-test.
-12. **Steps.** In order, with an area run after each (`test:fast` plus
-    `test:sheet`, `test:table` or `test:wizard`) and the full `npm run verify`
-    at the end, and a run in the dev preview for anything a player sees.
+12. **Steps.** In order, with the tests `CLAUDE.md`'s *What to run, and when*
+    asks for after each step and before a push, and a run in the dev preview
+    for anything a player sees. An order never asks for a full local
+    `npm run verify`; where an older one does, that rule wins.
 13. **Stop and ask.** The conditions that end the session early, and the
     expected breaks that don't.
 14. **Close-out.** The `close-the-session` skill's items for this tier, the

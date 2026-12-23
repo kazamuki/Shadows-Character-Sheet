@@ -40,10 +40,10 @@ maintains the CRB and builds this app.
 ## Commands
 
 ```bash
-npm run verify     # build check + full test suite — before a PR and after review fixes (see below); `main` always passes it
+npm run verify     # build check + full test suite: what CI runs on every code push. Run it here only when CI can't
 npm test           # engine units, CRB conformance, hostile files, voice, jsdom smoke, architecture guards
-npm run test:fast  # engine, rules, docs and build only: the inner loop while working. verify still gates
-npm run test:sheet # test:fast's four plus the sheet's files (also test:table, test:wizard): the check after each step
+npm run test:fast  # engine, rules, docs and build only: after every step. CI's full run still gates
+npm run test:sheet # test:fast's four plus the sheet's files (also test:table, test:wizard): once before a push
 npm run verify:docs    # build check + docs.test + build.test: all a docs-only change needs (Decision 321)
 npm run test:time  # re-time every test file alone and rewrite tests/timings.json, which balances CI's four jobs
 npm run build      # → dist/shadows-character-sheet.html (the file players get) and the blank sheet
@@ -72,20 +72,40 @@ here, and only here.
 **The baseline before a change.** On a branch freshly cut from `origin/main`,
 `npm run test:fast` is enough: CI keeps `main` green, so the full suite there
 has already passed. On a stale or inherited branch, run the full `npm run verify`
-first, so a failure you didn't cause is caught before you start. **While you work,**
-after each step run `test:fast` plus the area run for the files you touched
-(`test:sheet`, `test:table`, `test:wizard`, or more than one). **Before the PR,
-and again after review fixes, the full `npm run verify`** — `main` is always
-openable and always passes it, and CI runs the whole suite on every code push. A
-docs-only change (every path under `docs/` or a `.md` file, except `CHANGELOG.md`
-and `docs/plans/crb-catch-up.md`, which tests read) runs `npm run verify:docs`,
-and CI says it skipped the rest (Decision 321).
+first, so a failure you didn't cause is caught before you start.
+
+**What to run, and when** (Decisions 321 and 376). The full suite runs once for each
+pushed version, and CI does it. A work order that still asks for a full local run
+is out of date: this rule wins.
+
+- **After each step:** `test:fast`, plus the test files for what the step touched.
+- **Before every push**, review fixes and a merge of `main` included: `test:fast`,
+  `tests/sample-table.test.mjs` and `tests/codexpack.test.mjs`, every test file the
+  PR changes, and the area run for the screens the work is on. A change to
+  `shared.js` doesn't mean all three areas: CI covers the rest. After merging
+  `main`, add the test files its new PRs changed.
+- **A docs-only change** (every path under `docs/` or a `.md` file, except
+  `CHANGELOG.md` and `docs/plans/crb-catch-up.md`, which tests read):
+  `npm run verify:docs`. CI runs only that too, on the PR and on `main`, and says it
+  skipped the rest.
+- **`phone-check`** isn't in CI. Run it once before the PR when `src/ui/`,
+  `src/styles/`, `index.html` or the script itself changed, and again after a fix or
+  a merge that touches them.
+- **A reviewer** runs no full suite: they cite CI's result for the commit they
+  reviewed.
+- **Ready to merge** means CI is green on the exact commit the reviewer cleared, and
+  `main` hasn't moved since. If `main` gained only docs, a trial merge that passes
+  `verify:docs` is enough.
+- **When CI can't run** (it's down, or the private files won't fetch), run the full
+  `npm run verify` and say so in the PR.
+
+`main` is always openable and always passes the full suite.
 
 `docs/STATE.md` says how many `todo` tests to expect. Any `todo` tests are **confirmed
 defects written as failing assertions on purpose** — they flip green when fixed.
 Do not delete one to make the output cleaner.
 
-If `npm run verify` fails, fix the code, not the test. The exception: a test
+If a test fails, fix the code, not the test. The exception: a test
 encoding an outdated decision, in which case update `docs/SCHEMA.md` in the same
 change.
 

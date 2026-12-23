@@ -514,6 +514,28 @@ test("test runs: the docs-only rule", () => {
   assert.equal(docsOnly(), false);
 });
 
+test("test runs: CI reads a push to main as it reads a pull request, and runs everything when it can't tell (Decision 376)", () => {
+  const seen = [], git = out => args => { seen.push(args); return out; };
+  const docs = "docs/a.md\nREADME.md\n", code = "docs/a.md\nsrc/ui/app.js\n";
+  assert.deepEqual(TR.ciChanges({ EVENT: "push", BASE: "a1", HEAD: "b2" }, git(docs)), { docsOnly: true, paths: ["docs/a.md", "README.md"] });
+  assert.equal(TR.ciChanges({ EVENT: "push", BASE: "a1", HEAD: "b2" }, git(code)).docsOnly, false);
+  assert.equal(TR.ciChanges({ EVENT: "pull_request", BASE: "a1", HEAD: "b2" }, git(docs)).docsOnly, true);
+  assert.equal(TR.ciChanges({ EVENT: "pull_request", BASE: "a1", HEAD: "b2" }, git(code)).docsOnly, false);
+  assert.deepEqual(seen.map(a => a.at(-1)), ["a1..b2", "a1..b2", "a1...b2", "a1...b2"], "a push is read end to end, a pull request from where it branched");
+  assert.ok(seen.every(a => a.includes("--no-renames")), "a renamed file must show its old path");
+  // Everything runs: a manual run, a missing end, an empty diff, a diff git can't read (a first push's 000… has no commit).
+  assert.equal(TR.ciChanges({ EVENT: "workflow_dispatch", BASE: "a1", HEAD: "b2" }, git(docs)).docsOnly, false);
+  assert.equal(TR.ciChanges({ EVENT: "push", BASE: "", HEAD: "b2" }, git(docs)).docsOnly, false);
+  assert.equal(TR.ciChanges({ EVENT: "push", BASE: "a1", HEAD: "b2" }, git("")).docsOnly, false);
+  assert.equal(TR.ciChanges({ EVENT: "push", BASE: "0".repeat(40), HEAD: "HEAD" }).docsOnly, false);
+  // The workflow asks this function, with both events' ends, and only a plain "true" skips the suite.
+  const yml = read(".github/workflows/verify.yml");
+  assert.match(yml, /BASE: \$\{\{ github\.event\.pull_request\.base\.sha \|\| github\.event\.before \}\}/);
+  assert.match(yml, /HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
+  assert.match(yml, /run: node tools\/test-run\.mjs ci-changes \| tee -a "\$GITHUB_OUTPUT"/);
+  assert.match(yml, /if: needs\.changes\.outputs\.docs_only != 'true'/);
+});
+
 test("test runs: a repo .md path a test reads counts as code, not docs", () => {
   // The docs-only run skips every test but docs.test and build.test, so a doc another test reads must not be a docs path
   // (finding 6 missed crb-catch-up.md, read by rules.test.mjs). Scans each test file's string literals for an existing repo .md.
