@@ -50,7 +50,9 @@ npm run build      # → dist/shadows-character-sheet.html (the file players get
 npm run changelog  # CHANGELOG.md → src/data/shadows-changelog.js (the app's What's new)
 npm run bump -- X.Y.Z  # the app version, everywhere it's written, plus CHANGELOG's [Unreleased] heading
 npm run release:check  # is this commit ready to tag? (release:prep dates the heading first)
-npm run phone-check    # header height and sideways overflow at phone and tablet widths, in real Chromium
+npm run phone-check    # layout and motion at phone to desktop widths, in real Chromium: about 2 minutes, 8 passes at once
+                       # (PHONE_CHECK_JOBS changes that)
+node tools/phone-check.mjs --only=hitForm,stripTurns  # those passes only; --list names them. Not through npm: an older one loses the option in PowerShell
 npm run codex-pack     # the GM's pack, built from private/
 npm run fonts          # regenerate src/styles/fonts.css from the font packages (rarely)
 ```
@@ -174,7 +176,7 @@ tests/                  Engine units, CRB conformance, hostile files, voice, gua
                         run in parallel, sharing helpers from smokekit.mjs.
 tools/                  build.mjs (inlines everything into dist/), changelog.mjs,
                         release.mjs (bump, prep, check), fonts.mjs, outputs.mjs,
-                        phone-check.mjs, devserver.mjs, session-start.mjs,
+                        phone-check.mjs (its passes run through phone-run.mjs), devserver.mjs, session-start.mjs,
                         sample-table.mjs (builds samples/), test-run.mjs (the
                         area runs, CI's four shards, the docs-only rule, timings).
 samples/                A lived-in GM table, "Dead Air" (mid-session, every part of a table
