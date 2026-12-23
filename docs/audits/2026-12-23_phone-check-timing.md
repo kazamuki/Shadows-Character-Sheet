@@ -99,7 +99,8 @@ once (43 seconds) failed the same rows, with the same text and the same 90 frame
 fault in any of the five. The other passes weren't tested this way.
 
 **The timing passes held up side by side.** The brief expected `nightFloors`, `tableBeatFloors`, `readoutFloors`,
-`hitFloors` and the strip passes might need to run alone. In 22 trials they never disagreed. Keeping them alone would
+`hitFloors` and the strip passes might need to run alone. All of them ran beside other passes in all 22
+trials (16 quiet, 6 beside suites), and no row ever differed. Keeping them alone would
 leave the run at 10 to 11 minutes (estimated), because they are most of the waiting.
 
 ## 4. Proposals, best first
@@ -150,6 +151,12 @@ back and that outlasts 1.1 seconds. So today's check sometimes presses again whi
 something a real GM does, and it passes. The shorter waits elsewhere weren't tried: they add up to less, and proposal 1
 already hides most of their cost.
 
+**What's left of the waiting after proposal 1.** The waits still add up to 684 seconds, but at eight at once they overlap,
+so a second cut from one saves about an eighth of a second. Removing every wait outside `hitFloors` (271 seconds) would
+save about 34 seconds of the 125 (estimated), and no safe change removes them all. The longest single part, a 13-row
+`hitFloors` fight, is 59 seconds, 54 of them waits. That isn't worth making a motion check less certain, so the waits
+should stay as they are.
+
 ## 5. Should CI run it?
 
 **Not as a required check yet.** After proposal 1 it would be short enough, but two things are unknown:
@@ -168,7 +175,8 @@ Each has a default, which is what happens if it's left blank.
 
 1. **Build proposals 1, 2 and 3 together, after HF1 merges?** Default: **yes**, as one PR.
 2. **How many at once, unless `PHONE_CHECK_JOBS` says otherwise?** Default: **8**. It takes 2.1 minutes and used 30% of
-   this computer, or 55% beside a full test suite. Four takes 3.9 minutes and uses 15%.
+   this computer, or 55% with a full test suite running beside it,
+   where it took 130 seconds and nothing failed. Four takes 3.9 minutes and uses 15%.
 3. **Drop any of the repeats in proposal 4?** Default: **no**, keep them all.
 4. **Try it in CI?** Default: **not now**. Come back to it once the faster version has been in use for a while.
 
