@@ -6847,6 +6847,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 258 and 269 in part (a fight's phone bar), and 318 in part (there the marker, not the bar's name, shows the turn).
      - **Revisit if:** fights run past about 15 rows, or a GM ends a fight often enough to miss the button.
      - **Built:** app 0.108.0, PR #511, log entry 2026-12-22.
+       → **Superseded in part by Decision 371** — the strip may leave the actor to show a hit, and a chip carries a Condition mark.
 
 369. **A limited effect is counted as uses spent; its limit and what brings it back are the data's, and only End and Log session clear it.**
      *2026-12-22 · Ken + Claude · Touches: trackers.uses, grants limit, usesOf, Engine.limitedUses, useLimited, putBackUse, clearUses, encounterEnd, logSession, _gateUses, undoLastAction, Limited uses, End encounter, Log session, Favored Skill, Untouchable, Nine Lives, Divine Intervention, Spirit Guide, Vanish, W128, W208, ENQ16, ENQ28, ENQ30, ENQ49, ENQ51, EN4*
@@ -6874,6 +6875,19 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
      - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
+371. **A hit, a heal or a new Condition plays once on the row and on the person's chip, and the strip goes to them and comes back.**
+     *2026-12-22 · Ken + Claude · Touches: tableBeatsFrom, playTableBeats, rowHits, stripTrip, stripRead, placeStrip, stripSlide, encHealthHtml, encSegsHtml, encCondHtml, encArmorHtml, seatArmorText, enc-hp, enc-segs, enc-cond, enc-chip, enc-chip-cond, Hit, Hurt, Heal, Death Marks, Finish the round, scrollRow, typed fields, Down, BEAT_TABLE_MS, Decisions 269, 316, 318, 368, TM2*
+     - **Decided:** When a press changes a row's damage, its HP counts, the amount floats off it (a heal's is the HP restored) and its segments move; a higher Pain Level from a hit or a Condition, a new Condition, broken armor and a Death Mark each get a beat. The chip flashes, magenta for harm and green for healing. If one person was hit off the strip's edge, the strip slides to them, holds, and returns. A chip keeps a mark while its person has a Condition. The Reset's damage plays on everyone at once and the strip doesn't travel. After the GM's own Hit, Hurt or Heal the page moves only as far as the row's HP line needs. A typed field plays nothing, Down included.
+     - **Why:** A hit changed four things on a row and moved none of them, and the row was often under the bar (Ken, GM Motion Lab, 2026-12-21).
+     - **Rejected:**
+       - The page left where it was: on a phone most hits played under the bar.
+       - A tag that fades when a Condition goes: the next tag has already taken its place.
+       - A trip to each person the Reset hurts: seconds of sliding while the round is starting.
+       - The beat keyed on HP left: typing a new total would look like a hit.
+     - **Replaces:** 368 in part (the strip may leave the actor for a hit, and a chip carries a Condition mark). Extends 318.
+     - **Revisit if:** the strip's trip hides who is acting when a GM needs it, or groups are often hit at once.
+     - **Built:** app 0.109.0, PR #516, log entry 2026-12-22.
+
 372. **End encounter does what the data says a fight's end does, asks only what the sheet can't know, and it's one Undo.**
      *2026-12-22 · Ken + Claude · Touches: grants endsWith, Engine.endEffects, encounterEnd, choices.asked, choices.wear, choices.ended, armorWear, After the fight, Self-Healing, Seta-16 Surge, Refuel, Quickstitch, Junkyard Genius, Berserker, Blood Lust, Call of the Wild, conditions endsWithScene, Blinded, Deafened, Disoriented, logSession, W128, ENQ14, ENQ15, ENQ54, ENQ56, ENQ58, EN5*
      - **Decided:** an `endsWith` grant says what an effect does when the encounter ends (which ends its scene): a tracker's

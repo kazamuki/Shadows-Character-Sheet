@@ -2,10 +2,14 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.108.0",
+    "version": "0.109.0",
     "date": null,
     "intro": [],
     "items": [
+      "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip. If they're off the edge, the strip goes to them and comes back.",
+      "**A name on the turn strip has a mark** while that person has a Condition.",
+      "After a hit or a heal, the page keeps that row's HP in view.",
+      "**The bar at the top of a running fight stays put** instead of jumping when the page reaches the top.",
       "**A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
       "**On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.",
       "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.",
