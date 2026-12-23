@@ -2101,6 +2101,7 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-hit .field > span:first-child{white-space:nowrap}
 .enc-hit select, .enc-hit input[type="text"], .enc-hit input[type="number"]{width:100%; min-width:0; min-height:44px; box-sizing:border-box}
 .enc-hit .enc-f-dmg{flex:1 1 110px; max-width:16rem}
+.enc-hit .enc-f-dmg.typed{flex-basis:142px}   /* a typed PC's "Health Levels gone" label, under any Kind, so Massive moves nothing */
 .enc-hit .enc-f-type, .enc-hit .enc-f-loc{flex:1 1 150px; max-width:20rem}
 .enc-hit .enc-f-kind, .enc-hit .enc-f-ap{flex:0 0 auto; max-width:100%}
 .enc-hit .enc-f-from{flex:2 1 220px; max-width:26rem}

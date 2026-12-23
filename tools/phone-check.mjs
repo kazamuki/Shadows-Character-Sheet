@@ -1654,9 +1654,6 @@ async function stripTurns(browser, file, rows) {
   rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
-// A running fight's bar rests where it sticks (Ken, TM2): at the top of the page it sits right under the header, turn by
-// turn, through Finish the round and into the next, by turn and by side. A planned fight's bar keeps its place in the page.
-const BAR_WIDTHS = [{ width: 1940, height: 1000 }, { width: 768, height: 1024, touch: true }, { width: 390, height: 844, touch: true }];
 // HF1: the GM's hit form, in real layout. On every row of the clinic fight, the players' seat and a typed PC: typing any
 // type, kind, damage and PROT moves no field and no Apply by more than 1px, at the form's top and at its end; a focused
 // field is clear of the bar and the pinned foot after Hit and after each Tab; Kind is one line; a raised check is on screen
@@ -1697,6 +1694,17 @@ const formMoves = ([damages]) => {
   }
   q('[data-ehit-cat="regular"]').click();
   return { worst: Math.round(worst * 10) / 10, what, hidden };
+};
+// Under any Kind, no field's label runs into the next one on its line ("Health Levels gone" is the longest).
+const formLabels = () => {
+  const out = [];
+  for (const c of SHADOWS_DATA.damageCategories) {
+    document.querySelector(`#main [data-ehit-cat="${c.id}"]`).click();
+    const at = [...document.querySelectorAll("#main .enc-hit .field > span:first-child")].map(el => { const g = document.createRange(); g.selectNodeContents(el); return { name: el.textContent, r: g.getBoundingClientRect() }; });
+    for (const a of at) for (const b of at) if (a !== b && b.r.left >= a.r.left && a.r.right > b.r.left - 1 && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.name} runs into ${b.name} (${c.name})`);
+  }
+  document.querySelector('#main [data-ehit-cat="regular"]').click();
+  return out;
 };
 const formShape = () => {
   const q = s => document.querySelector("#main " + s), R = e => e.getBoundingClientRect(), de = document.documentElement;
@@ -1768,6 +1776,7 @@ async function hitForm(browser, file, rows) {
       const loose = await p.evaluate(formPinned); if (loose) bad.push(`${who}: ${loose}`);
       const s = await p.evaluate(formShape);
       for (const k of Object.keys(tall)) tall[k] = Math.max(tall[k], s[k]);
+      for (const x of await p.evaluate(formLabels)) bad.push(`${who}: ${x}`);
       if (s.kindLines !== 1) bad.push(`${who}: Kind is ${s.kindLines} lines`);
       if (s.sideways > 0) bad.push(`${who}: the page scrolls sideways by ${s.sideways}px`);
       const moved = await p.evaluate(formMoves, [FORM_DAMAGES]);
@@ -1832,6 +1841,9 @@ async function hitForm(browser, file, rows) {
   }
 }
 
+// A running fight's bar rests where it sticks (Ken, TM2): at the top of the page it sits right under the header, turn by
+// turn, through Finish the round and into the next, by turn and by side. A planned fight's bar keeps its place in the page.
+const BAR_WIDTHS = [{ width: 1940, height: 1000 }, { width: 768, height: 1024, touch: true }, { width: 390, height: 844, touch: true }];
 async function barRests(browser, file, rows) {
   const seed = tableSeed();
   for (const z of BAR_WIDTHS) {

@@ -4292,7 +4292,7 @@ function encHitHtml(v){
   // Fields, then what the hit can cause, then the result with Cancel and Apply. The foot is a child of .enc-hit, or it doesn't pin.
   return `<div class="enc-hit" data-ehitpanel="${esc(r.id)}">
     <div class="enc-hit-fields">
-    <label class="field enc-f-dmg"><span>${pc ? (massive ? "Health Levels gone" : "Got through") : "Damage"}</span><input type="number" min="0" step="1" inputmode="numeric" data-ehit-damage value="${esc(d.damage)}"></label>
+    <label class="field enc-f-dmg${pc ? " typed" : ""}"><span>${pc ? (massive ? "Health Levels gone" : "Got through") : "Damage"}</span><input type="number" min="0" step="1" inputmode="numeric" data-ehit-damage value="${esc(d.damage)}"></label>
     <label class="field enc-f-type"><span>Type</span><select data-ehit-type>${D.damageTypes.map(t=>`<option value="${esc(t.id)}"${t.id===d.type ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
     <div class="field enc-f-kind"><span>Kind</span>${toggle("data-ehit-cat", "Kind", D.damageCategories.map(c=>[c.id, c.name, c.id===d.cat]))}</div>
     <label class="field enc-f-loc"><span>Where</span><select data-ehit-loc>${D.bodyLocations.map(l=>`<option value="${esc(l.id)}"${l.id===d.loc ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
