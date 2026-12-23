@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import * as TR from "../tools/test-run.mjs";
+import { phoneArgs, phoneJobs, runPasses } from "../tools/phone-run.mjs";
 
 const { D } = loadEngine();
 const read = p => readFileSync(join(ROOT, p), "utf8");
@@ -497,6 +498,56 @@ test("test runs: at most four files at once, unless SHADOWS_TEST_JOBS says other
   const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
   assert.equal(scripts.test, "node tools/test-run.mjs all");
   assert.equal(scripts["test:fast"], "node tools/test-run.mjs fast");
+});
+
+// phone-check needs a browser, so nothing here runs it. What it could get wrong without one is held: a pass left out, a crash
+// read as a pass, or rows in another order.
+test("phone-check: eight passes at once, unless PHONE_CHECK_JOBS says otherwise", () => {
+  assert.equal(phoneJobs({}), 8);
+  assert.equal(phoneJobs({ SHADOWS_TEST_JOBS: "2" }), 8, "the test runner's setting isn't phone-check's");
+  assert.equal(phoneJobs({ PHONE_CHECK_JOBS: "1" }), 1);
+});
+
+test("phone-check: a name or an option it doesn't know is an error, never a run of nothing", () => {
+  const names = ["hitForm", "frames"];
+  assert.deepEqual(phoneArgs([], names), { list: false, record: false, only: null, file: null });
+  assert.deepEqual(phoneArgs(["--only=frames,hitForm,frames", "some.html"], names), { list: false, record: false, only: ["frames", "hitForm"], file: "some.html" });
+  for (const bad of [["--only=hitform"], ["--only=hitForm,nope"], ["--only="], ["--only", "hitForm"], ["--readout"], ["a.html", "b.html"]])
+    assert.ok(phoneArgs(bad, names).error, `${bad.join(" ")} is refused`);
+});
+
+test("phone-check: rows come back in the passes' order, a crash is a failed row, and no more run at once than asked", async () => {
+  let now = 0, peak = 0;   // "a", the first part, finishes after the other two
+  const order = [], after = ms => new Promise(r => setTimeout(r, ms));
+  const pass = (name, ms, more = {}) => ({ name, secs: ms, run: async (o, part) => {
+    peak = Math.max(peak, ++now); order.push(name + (part ?? ""));
+    await after(part === "a" ? 120 : ms); now--; o.rows.push({ screen: name + (part ?? ""), ok: true }); o.numbers.push(name + (part ?? ""));
+    if (more.throws && part === more.throws) throw new Error("no such button");
+  }, ...more });
+  const finished = [];
+  const passes = [pass("quick", 1), pass("split", 20, { parts: ["a", "b", "c"], finish: (outs, out) => out.rows.push({ screen: `split: ${outs.length} parts`, ok: true }) }),
+    pass("breaks", 5, { parts: ["x", "y"], throws: "x", finish: () => finished.push("breaks") }), pass("slow", 40)];
+  const err = console.error, done = [];
+  console.error = () => {};
+  let got;
+  try { got = await runPasses(passes, { most: 2, onDone: d => done.push(d) }); } finally { console.error = err; }
+  assert.deepEqual(got.rows.map(r => r.screen), ["quick", "splita", "splitb", "splitc", "split: 3 parts", "breaksx", "breaks (x)", "breaksy", "slow"]);
+  assert.deepEqual(got.numbers, ["quick", "splita", "splitb", "splitc", "breaksx", "breaksy", "slow"]);
+  assert.deepEqual(got.rows.filter(r => !r.ok).map(r => r.layout), ["the pass stopped: no such button"]);
+  assert.deepEqual(finished, [], "a pass with a part missing isn't finished on what's left, so a broken run can't rewrite the frame fixture");
+  assert.equal(peak, 2);
+  assert.equal(order[0], "slow", "the longest starts first");
+  assert.equal(done.length, 4);
+  assert.equal(done.find(d => d.name === "breaks").over, 1);
+});
+
+test("phone-check: every pass it defines is in its list", () => {
+  const src = readFileSync(join(ROOT, "tools", "phone-check.mjs"), "utf8");
+  const made = [...src.matchAll(/^async function (\w+)\(browser, file, rows/gm)].map(m => m[1]);
+  const listed = [...src.matchAll(/^  \{ name: "(\w+)",.* run: /gm)].map(m => m[1]);
+  assert.ok(made.length > 20);
+  assert.deepEqual(made.filter(n => !listed.includes(n)), [], "add it to PASSES, or it never runs");
+  assert.deepEqual(listed.filter(n => !made.includes(n)), ["frames"], "the frame fixture is the one pass that isn't a function of rows");
 });
 
 test("test runs: the docs-only rule", () => {
