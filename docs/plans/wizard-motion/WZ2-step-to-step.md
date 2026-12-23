@@ -6,7 +6,8 @@ Continue).
 **Built on:** Decisions 274 (to-dos and errors), 161 (the sticky bar and the step strip), 162 (points spent before the lock), 164
 (focus keeps its place), 316 and 317 (the beats' rules, and Lock's ring), 378 (the rank strip and Continue's bar).
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Waiting for Ken's approval,** with WZQ8 and WZQ9 (§4) and §13's words.
+**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all
+defaults"), so WZQ8 and WZQ9 are their defaults (§4).
 **Branch:** cut from `origin/main` **after TM3 merges.** PR to `main`. Ships on.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ2 build** (Sonnet), then a fresh
 **WZ2 review** (Opus).
@@ -94,9 +95,9 @@ N+1. **The wizard's bar names the first thing left to do, and tapping it goes th
 
 Mark 316 and 274 `→ **Superseded in part by Decision …**` with those clauses, and their INDEX lines to match.
 
-## 4. Questions for Ken
+## 4. Questions for Ken, answered 2026-12-23
 
-WZQ5 was answered with the plan. One left blank is "Default".
+Both **Default**. WZQ5 was answered with the plan.
 
 | # | Question | Default |
 |---|---|---|
