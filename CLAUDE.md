@@ -50,6 +50,7 @@ npm run build      # → dist/shadows-character-sheet.html (the file players get
 npm run changelog  # CHANGELOG.md → src/data/shadows-changelog.js (the app's What's new)
 npm run bump -- X.Y.Z  # the app version, everywhere it's written, plus CHANGELOG's [Unreleased] heading
 npm run release:check  # is this commit ready to tag? (release:prep dates the heading first)
+npm run browser-check  # opens the app from disk in real Chromium and looks at four screens: about 2 seconds. CI runs it on every code change
 npm run phone-check    # layout and motion at phone to desktop widths, in real Chromium: about 2 minutes, 8 passes at once
                        # (PHONE_CHECK_JOBS changes that)
 node tools/phone-check.mjs --only=hitForm,stripTurns  # those passes only; --list names them. Not through npm: an older one loses the option in PowerShell
@@ -97,6 +98,8 @@ is out of date: this rule wins.
 - **`phone-check`** isn't in CI. Run it once before the PR when `src/ui/`,
   `src/styles/`, `index.html` or the script itself changed, and again after a fix or
   a merge that touches them.
+- **`browser-check`** is in CI on every code change. Run it before a push too when
+  `index.html`, the build or how the app starts changed.
 - **A reviewer** runs no full suite: they cite CI's result for the commit they
   reviewed.
 - **Ready to merge** means CI is green on the exact commit the reviewer cleared, and
