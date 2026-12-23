@@ -10,7 +10,8 @@ existence which moves the whole form. The kinds selector looks odd too, since it
 **Built on:** Decisions 191, 192, 257, 267 (what a hit asks and does), 269 and 270 (this form's order), 371 (TM2, in
 [PR #516](https://github.com/Kazamuki/Shadows-Character-Sheet/pull/516)).
 
-**Status:** drafted 2026-12-22 by Claude (Opus). **Not approved.** HFQ1–HFQ6 (§4) wait on Ken.
+**Status:** drafted 2026-12-22 by Claude (Opus). **Approved by Ken 2026-12-22** ("Approve"), with
+HFQ1–HFQ6 answered (§4). Not to be built until TM2 (#516) has merged and the pre-flight is re-run on `main`.
 **Branch:** cut from `origin/main` **once #516 has merged**. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **HF1 build** (Sonnet), then a fresh
 **HF1 review** (Opus).
@@ -106,6 +107,9 @@ One left blank is answered "Default".
 | **HFQ4** | The check's room is kept even when there is no check: about 130px, most noticeable on a phone. It says **No check to make.** All right? | **Yes.** The other way is Apply dropping by that much as you type, when the form's end is on screen |
 | **HFQ5** | **Cancel** on the left and **Apply** on the right, as in the player's Take a hit? GM mode's other small forms put the main button first | **Yes.** Right is under the thumb, and the two hit forms then agree |
 | **HFQ6** | Does the player's Take a hit change too? | **No.** It already has this order, with Apply in the window's fixed footer. Its Kind stays a drop-down, as its other fields are |
+
+**Answered 2026-12-22, each at its default,** recorded by the conductor. HFQ2: "Yes, accept it". HFQ4: "Yes, keep the
+space". HFQ1, HFQ3 and HFQ6 were put in the approval question, and HFQ5 only in the picture shown with it: "Approve".
 
 ## 5. The assumption sweep
 
