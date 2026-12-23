@@ -12,10 +12,12 @@
 //       exit 0 if every path is a docs path (ZQ1), 1 if not. No paths, or the empty string, is 1: an empty diff runs everything
 //   node tools/test-run.mjs ci-changes
 //       for verify.yml: prints docs_only= and paths= for the pull request or push described by EVENT, BASE and HEAD
+//   node tools/test-run.mjs node
+//       exit 1, saying what to install, if this Node is too old for jsdom (`check` and `build` ask first: build.mjs imports it)
 //   node tools/test-run.mjs time
 //       runs each file alone and rewrites tests/timings.json (seconds, one decimal, sorted by name)
 //
-// Deterministic: ties break by file name. A file missing from tests/timings.json weighs UNTIMED seconds.
+// Deterministic: ties break by file name. A file missing from tests/timings.json weighs UNTIMED seconds, and a run says which.
 //
 // Every run here (all, fast, area) runs at most JOBS test files at once, not Node's default of one per CPU thread less one:
 // on a 12-thread machine that was 11 jsdom processes per verify, and a builder and a reviewer verifying together doubled it.
@@ -48,11 +50,12 @@ export function jobs(env = process.env, name = "SHADOWS_TEST_JOBS", usual = JOBS
 // The inner loop's four: engine, rules, docs and build (npm run test:fast).
 export const FAST = ["engine.test.mjs", "rules.test.mjs", "docs.test.mjs", "build.test.mjs"];
 
+// harness is in every area: quick start runs a script wherever its tag sits, so harness.test is what sees one a browser would miss.
 // An area is the fast four plus the files its patterns match. A pattern ending in `*` is a prefix; any other is the whole name.
 export const AREAS = {
-  sheet: ["smoke-sheet-*", "tagbars"],
-  table: ["smoke-table-*", "sample-table", "codexpack", "encounter-title-zone"],
-  wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout"],
+  sheet: ["smoke-sheet-*", "tagbars", "harness"],
+  table: ["smoke-table-*", "sample-table", "codexpack", "encounter-title-zone", "harness"],
+  wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout", "harness"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.
 export const WHOLE_ONLY = ["hostile", "voice"];
@@ -70,6 +73,13 @@ export function areaFiles(name, files = testFiles()) {
 }
 
 export const areasOf = (file, files) => Object.keys(AREAS).filter(a => areaFiles(a, files).includes(file));
+
+// The files the deal has to guess at, as a line for a person to read, or "" when every file is timed. A warning and never a failure:
+// a new test file shouldn't have to be timed on a quiet machine before its PR can pass. It goes to stderr, so `shard`'s list stays clean.
+export function untimedNote(files = testFiles(), timings = loadTimings()) {
+  const missing = files.filter(f => timings[f] === undefined);
+  return missing.length ? `tests/timings.json has no time for ${missing.join(", ")}: CI's jobs are balanced as if each took ${UNTIMED}s. Run npm run test:time on a quiet machine.` : "";
+}
 
 // Deal the files slowest first, each to the lightest job so far; ties by name, then by job number.
 export function shards(n = SHARDS, files = testFiles(), timings = loadTimings()) {
@@ -129,8 +139,24 @@ function timeAll() {
   return 0;
 }
 
+// jsdom won't load on an older Node, and says so with a crash inside another package. Say it plainly first.
+export function nodeTooOld(version = process.versions.node, needs = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).engines.node) {
+  const have = version.split(".").map(Number);
+  const ok = needs.split("||").map(r => /^(\^|>=)(\d+)\.(\d+)\.(\d+)$/.exec(r.trim())).some(m => {
+    if (!m) return false;
+    const want = m.slice(2).map(Number), at = want.findIndex((x, i) => have[i] !== x);
+    return (m[1] === ">=" || have[0] === want[0]) && (at < 0 || have[at] > want[at]);
+  });
+  return ok ? "" : `The tests need Node ${needs}, and this is ${version}. Update Node (https://nodejs.org, or on Windows: winget upgrade OpenJS.NodeJS.22; in a cloud session, see if /opt/node24/bin has a newer one), then run npm ci.`;
+}
+
 function main(argv) {
   const [cmd, ...rest] = argv;
+  const old = ["all", "fast", "area", "time", "node"].includes(cmd) && nodeTooOld();
+  if (old) { console.error(old); return 1; }
+  const guess = ["all", "shard"].includes(cmd) && untimedNote();
+  if (guess) console.error(process.env.GITHUB_ACTIONS && cmd === "shard" ? `::warning::${guess}` : guess);
+  if (cmd === "node") return 0;
   if (cmd === "all") return run(testFiles());
   if (cmd === "fast") return run(FAST);
   if (cmd === "area") {
@@ -160,7 +186,7 @@ function main(argv) {
   }
   if (cmd === "docs-only") return isDocsOnly(rest) ? 0 : 1;
   if (cmd === "time") return timeAll();
-  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time");
+  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time | node");
   return 2;
 }
 

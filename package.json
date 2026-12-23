@@ -4,9 +4,12 @@
   "private": true,
   "description": "Digital character sheet for Shadows (Synergy system) — Get Dangerous Games.",
   "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "check": "node tools/build.mjs --check",
+    "build": "node tools/test-run.mjs node && node tools/build.mjs",
+    "check": "node tools/test-run.mjs node && node tools/build.mjs --check",
     "changelog": "node tools/changelog.mjs",
     "test": "node tools/test-run.mjs all",
     "test:fast": "node tools/test-run.mjs fast",
@@ -29,7 +32,7 @@
     "@fontsource-variable/roboto-mono": "^5.3.0",
     "@fontsource/chakra-petch": "^5.3.0",
     "@zxing/library": "^0.21.3",
-    "jsdom": "^30.0.1",
+    "jsdom": "^31.3.0",
     "playwright-core": "^1.63.0"
   }
 }

@@ -66,6 +66,10 @@ quiet, higher to go faster. CI's four jobs aren't affected.
 `SessionStart` hook (`.claude/settings.json`) runs `npm ci` when it's missing
 or stale.
 
+The tests and the build need Node 22.22.2 or later, because jsdom does.
+`SHADOWS_ORDINARY_BOOT=1` turns off the test harness's quick start: run the full
+suite with it before a jsdom update merges.
+
 **Procedures as skills.** `.claude/skills/` holds the runbooks for closing a
 session, numbering a decision, opening or closing a flag, cutting a
 release, and conducting a work order. They carry the steps and commands; the rules they follow are stated

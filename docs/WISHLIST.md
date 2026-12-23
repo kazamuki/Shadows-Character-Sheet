@@ -1100,11 +1100,6 @@ S23 keeps Down on a tab's own bar at 375px (it fits there). On a page's bar the 
 
 A GM who wants to post jobs, see which the crew has taken and keep the ones nobody did could use a board on the Sessions tab. S11b (Decision 302) settles a job at the close-out and keeps no jobs record: a contract is a thread, and Next session lists the open ones. A board would point at the same threads, adding a posted, taken and done state, and who the crew took it for. Worth building if Scott's play (S22) asks for it.
 
-**W178 — Why the sheet tests are slow.** *Ken + Claude, from the faster-verify order (ZQ5), 2026-11-26 · 💡 · Fix*\
-**Plan:** none yet
-
-Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other sheet smoke files: one `boot()` parses the 2.7 MB page in under a second, so the time goes into drawing the sheet again and again. Find what each test redraws, fix the setup without dropping a check, and re-time with `npm run test:time`. Decision 321 split the six slowest files in two as a first cut and left this open.
-
 **W187 — Master your own Known spells.** *Ken + Claude, from AE5's order (AEQ50), 2026-12-11 · 💡 · Rule or shape*\
 **Plan:** [magic-glow-up](plans/magic-glow-up.md), after AE6
 

@@ -12,15 +12,69 @@ import { join } from "node:path";
 import vm from "node:vm";
 import { buildHtml, ROOT } from "../tools/build.mjs";
 
+// ── Quick start ─────────────────────────────────────────────────
+// jsdom spends most of a boot reading 3 MB of script out of the page, and the suite boots over 2,000 times. So the built page's
+// inline scripts are lifted out, compiled once per test file, and run in the same order in each new window, through jsdom's
+// documented getInternalVMContext(). What a browser does that this doesn't: run each script where its tag sits (theme-init
+// before the body exists, and none inside a comment). So
+// harness.test.mjs boots Home, the wizard, the sheet and a table both ways and compares them, and `boot({ ordinary: true })` is
+// there for any test that is about loading. SHADOWS_ORDINARY_BOOT=1 turns quick start off for a whole run: do that before a
+// jsdom update merges.
+export const quickOff = (env = process.env) => /^(1|true|on|yes)$/i.test(String(env.SHADOWS_ORDINARY_BOOT || "").trim());
+const SCRIPT = /<script>([\s\S]*?)<\/script>/gi;   // the build writes a bare <script>, and refuses a source holding </script
+const plans = new Map(), compiled = new Map();
+let warned = false;
+
+// The page without its scripts, and the scripts in order. Throws unless every script tag in the page was lifted.
+export function liftScripts(html) {
+  const sources = [];
+  const page = html.replace(SCRIPT, (all, src) => { sources.push(src); return ""; });
+  if (!sources.length) throw new Error("the page has no inline script");
+  if (/<script\b/i.test(page)) throw new Error("a script tag isn't the kind the build writes");
+  return { page, sources };
+}
+
+function quickStart(html, options) {
+  let plan = plans.get(html);
+  if (!plan) plans.set(html, plan = liftScripts(html));
+  if (typeof JSDOM.prototype.getInternalVMContext !== "function") throw new Error("this jsdom has no getInternalVMContext()");
+  const dom = new JSDOM(plan.page, options), context = dom.getInternalVMContext();
+  plan.sources.forEach((src, i) => {
+    let script = compiled.get(src);
+    if (!script) compiled.set(src, script = new vm.Script(src, { filename: `inline-script-${i + 1}.js` }));
+    // As in a page, a script that throws is reported and the next one still runs.
+    try { script.runInContext(context); } catch (e) { dom.window.reportError(e); }
+  });
+  return dom;
+}
+
+// Quick unless it's switched off or asked not to be. If it can't be done, the page starts the ordinary way and the run says so.
+export function startPage(html, options, { ordinary = quickOff(), quick = quickStart, say = console.warn } = {}) {
+  if (!ordinary) {
+    try { return { dom: quick(html, options()), start: "quick" }; }
+    catch (e) {
+      if (!warned || say !== console.warn) say(`harness: quick start failed (${e.message}), so pages start the ordinary, slower way`);
+      if (say === console.warn) warned = true;
+    }
+  }
+  return { dom: new JSDOM(html, options()), start: "ordinary" };
+}
+
+// jsdom lays the stylesheet out on a fixed 1024px screen, and won't focus what the stylesheet hides there. For a test that names a
+// width, each width condition in the page's own stylesheets is answered for that width, so the CSS and matchMedia agree.
+export const cssForWidth = (css, width) => css.replace(/\((min|max)-width:\s*([\d.]+)px\)/g, (all, end, px) =>
+  (end === "min" ? width >= Number(px) : width <= Number(px)) ? "(min-width:0px)" : "(min-width:99999px)");
+const STYLE = /(<style[^>]*>)([\s\S]*?)(<\/style>)/gi;
+
 /**
  * Boot the whole app (data + icons + engine + UI) in jsdom.
  * `storage` seeds localStorage *before* the scripts run, so resume paths
  * (draft / active sheet) can be exercised.
  */
 // `width` gives the window a matchMedia that answers min-width queries for a
-// screen that wide (jsdom has none), and `resize(w)` crosses to another
-// width, firing the queries whose answer changed. Anything else matches
-// nothing, as before.
+// screen that wide, and a stylesheet to match (cssForWidth), and `resize(w)`
+// crosses to another width, firing the queries whose answer changed. Anything
+// else matches nothing. With no width, jsdom's own 1024px screen answers.
 // `features` boots the app with `FEATURES` switches set otherwise than they
 // ship ({ gm:false }), so a launched feature's switched-off path stays tested
 // (Decision 260). It throws on a switch the source doesn't have, so it can't
@@ -37,7 +91,7 @@ function withFeatures(html, features) {
   return html.replace(m[0], `const FEATURES = {${body}};`);
 }
 
-export function boot({ storage = null, width = null, features = null } = {}) {
+export function boot({ storage = null, width = null, features = null, ordinary } = {}) {
   const screen = { width, queries: [] };
   const errors = [];
   const skipped = [];
@@ -48,7 +102,9 @@ export function boot({ storage = null, width = null, features = null } = {}) {
   vc.on("jsdomError", e => record(e.message));
   vc.on("error", (...a) => record(a.join(" ")));
 
-  const dom = new JSDOM(features ? withFeatures(buildHtml(), features) : buildHtml(), {
+  const built = features ? withFeatures(buildHtml(), features) : buildHtml();
+  const html = width == null ? built : built.replace(STYLE, (all, open, css, close) => open + cssForWidth(css, width) + close);
+  const { dom, start } = startPage(html, () => ({
     runScripts: "dangerously",
     pretendToBeVisual: true,
     url: "https://shadows.test/",
@@ -65,10 +121,10 @@ export function boot({ storage = null, width = null, features = null } = {}) {
         win.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
       }
     },
-  });
+  }), { ordinary });
   const { window } = dom;
   return {
-    dom, window,
+    dom, window, start,
     doc: window.document,
     // `const Engine` is a script-scoped lexical binding, not a window property.
     Engine: window.eval("typeof Engine !== 'undefined' ? Engine : null"),
@@ -98,6 +154,8 @@ export function boot({ storage = null, width = null, features = null } = {}) {
     resize(w) {
       const was = screen.queries.map(q => q.matches);
       screen.width = w;
+      const sheets = [...built.matchAll(STYLE)].map(m => m[2]);
+      [...window.document.querySelectorAll("style")].slice(0, sheets.length).forEach((el, i) => { el.textContent = cssForWidth(sheets[i], w); });
       screen.queries.forEach((q, i) => { if (q.matches !== was[i]) q.fns.forEach(f => f({ matches: q.matches, media: q.media })); });
     },
   };

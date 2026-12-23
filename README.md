@@ -28,7 +28,7 @@ Everything gets inlined into a single self-contained HTML file. Same architectur
 ## Work on it
 
 ```bash
-npm install       # dev tools only (jsdom, the font packages, playwright-core) — the app ships with zero dependencies
+npm install       # dev tools only (jsdom, the font packages, playwright-core), on Node 22.22.2 or later — the app ships with zero dependencies
 npm test          # engine unit tests + jsdom end-to-end smoke
 npm run test:fast # engine, rules, docs and build tests: the quick loop
 npm run verify    # build check + every test (run this before a PR)
