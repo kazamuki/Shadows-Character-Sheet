@@ -7,25 +7,44 @@ animates. It is built between TM2 and TM3.
 THEN having to go back up and hit apply feels wrong. Also the line to summarize the damage + protection pops into
 existence which moves the whole form. The kinds selector looks odd too, since it is a list of 3 options, but in a box".
 
-**Built on:** Decisions 191, 192, 257, 267 (what a hit asks and does), 269 and 270 (this form's order), 371 (TM2, in
+**Built on:** Decisions 191, 192, 257, 267 (what a hit asks and does), 269 and 270 (this form's order), 371 (TM2, merged in
 [PR #516](https://github.com/Kazamuki/Shadows-Character-Sheet/pull/516)).
 
 **Status:** drafted 2026-12-22 by Claude (Opus). **Approved by Ken 2026-12-22** ("Approve"), with
-HFQ1–HFQ6 answered (§4). Not to be built until TM2 (#516) has merged and the pre-flight is re-run on `main`.
-**Branch:** cut from `origin/main` **once #516 has merged**. PR to `main`. Ships on, as GM mode is.
+HFQ1–HFQ6 answered (§4). **Ready to build:** TM2 has merged and the pre-flight was re-run on `main`.
+**Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **HF1 build** (Sonnet), then a fresh
 **HF1 review** (Opus).
-**Beside other work:** not beside TM2 or TM3, which edit the same functions. Encounter mode's EN5 is fine beside it;
-whichever merges second re-runs `npm run verify`.
+**Beside other work:** not beside TM3, which edits the same functions. EN5 ([PR
+#519](https://github.com/Kazamuki/Shadows-Character-Sheet/pull/519), open at the re-check) doesn't touch `gm.js`, the hit's
+engine functions or any test this order names. It does share four files:
+- `shadows.css`: its lines sit near 1,225, and one raises the undo toast inside its own window. Neither is this order's.
+- `phone-check.mjs`: it adds a pass of its own.
+- `engine.js` and `sheet.js`: this order only reads them, but the line numbers it cites there move if EN5 merges first.
 
-**Pre-flight:** at `19defc7`, #516's head and not yet `main`, with one more fix to the encounter's bar still to come on
-that branch. **Re-run it on `main` after the merge**: line numbers, and §5's `showNums` and bar rows. Everything was
-measured in Chromium on the Dead Air clinic fight. A prototype of §9 was measured the same way, and `npm run test:table`
-was run on it.
+Whichever merges second re-runs `npm run verify`.
 
-1. **The form is longer than Ken's report.** For a player's seat on a 390px phone, PROT roll sits 529px below Apply.
-2. **What moves today:** once a hit counts, Type and everything under it drops by up to 134px on a desktop, 174px on a
-   phone on its side and 197px on an upright one. The preview's own wrapping adds up to 67px more on a phone.
+**Pre-flight:** first at `19defc7`, #516's head; **re-run 2026-12-22 at `bc89b57`, `main` with TM2 and this order merged**.
+Everything was measured in Chromium on the Dead Air clinic fight, `main` and a prototype of §9 alike.
+
+**What the re-run found:** nothing that changes the design or Ken's answers.
+- The only code that moved is the encounter bar's fix, in `shadows.css` and `phone-check.mjs`. Line numbers in those two are
+  corrected below. `gm.js`, `engine.js`, `sheet.js` and the tests are the same, so theirs stand.
+- A running fight's bar now rests where it sticks, so its foot is at the same height at the top of the page as further
+  down: 196px at 1940, 207px on a tablet or an upright phone, 113px on a phone on its side.
+- The prototype again moved nothing and hid no field at all five sizes. It kept the HP line in view after
+  Apply at the three it was checked at.
+- `shadows.css` is the only file that `test:table` reads and that changed in a way a test can see, so only the test files
+  that read it were run again on the prototype (`build`, and `smoke-table-play`, `-cast`, `-frame`, `-help`, `-hits`,
+  `-seats`, `-sheet` and `-strip`: 461 tests).
+  The same three fail and nothing else does. The first run stands for the rest.
+- **Not this order's:** at 844×390, *Finish the round* leaves the top 78px of the acting row under the bar, on `main` too.
+  That is TM4's. None of these measurements press it, so none of them count it.
+
+1. **The form is longer than Ken's report.** For a player's seat on a 390px phone, PROT roll sits 484px below Apply when
+   the form opens, and 529px once the preview wraps.
+2. **What moves today:** once a hit counts, Type and everything under it drops by up to 134px on a desktop, 151px on a
+   tablet, 174px on a phone on its side and 197px on an upright one. The preview's own wrapping adds up to 67px more on a phone.
 3. **The Kind box** is 86px tall at 1940px and 134px on a tablet: two and three lines of buttons. On a phone it is already
    one row. It isn't a list; its grid column is 181–187px wide, and one row needs 250–325px.
 4. **The Conditions a hit can cause don't depend on the damage.** They come from Type and Kind (`hitPrompts`), so they can
@@ -34,7 +53,7 @@ was run on it.
    place holds either.
 6. **The prototype moved nothing:** 0px for every field and for Apply. That is 7 rows, 9 types, 3 kinds, 5 damages, PROT
    empty or filled, at the top and the end of the form, at five screen sizes. With the reserved room taken out, the same
-   script finds 75px at 1940 and 131px at 390, so it can fail.
+   script finds 75px at 1940 and 159px at 390, so it can fail.
 7. **A pinned foot can hide the question it raises.** On a phone, 25 damage on a cleaner reads "Down" in the foot while the
    At zero question is out of sight below it. Today that question opens right under Apply. §9's cue answers this; without
    it this order would make things worse.
@@ -131,10 +150,11 @@ space". HFQ1, HFQ3 and HFQ6 were put in the approval question, and HFQ5 only in 
 | The big-hit ask | Cancel lands back in Damage with its number | `data-ehit-apply`; `-play` 2409–2421 | Unchanged |
 | A refusal | `d.err`, under the prompts | `encHitErrHtml` | In the result's place, until the next edit |
 | After Apply | Focus on Hit, then `showNums` | `applyHitNow` 4925; `showNums` 4879 | Unchanged. Applying from the form's end left the HP line in view for all six rows at 1024×768, 844×390 and 390×844 |
+| The encounter's bar | Rests where it sticks, in a running fight; a planned fight's keeps its place in the page | `shadows.css` 1973–1976; `phone-check`'s `bar` pass | Unchanged. The scroll margin above a field clears its stuck height |
 | Undo toast | Fixed, 44px from the bottom | `shadows.css` 1498 | Above the foot while the form is open |
 | Fixed page footer | `--ftr-live` | `shadows.css` 351 (`.wiznav` does this) | The foot pads itself by it, as `.wiznav` does |
 | Field widths in GM mode | `.enc-hit *` is exempt from the table field cap | `shadows.css` 1647 | Unchanged |
-| `phone-check` | Opens the form for a typed PC; TM2's pass fills and applies | `phone-check.mjs` 373, 1564–1569 | Same selectors, plus §11's pass |
+| `phone-check` | Opens the form for a typed PC; TM2's pass fills and applies | `phone-check.mjs` 373, 1605–1610 | Same selectors, plus §11's pass |
 | Text that says where Apply is | `DESIGN.md` 398 | grep of `src/data`, `DESIGN.md`, `VOICE-APP.md` | Rewritten. Nothing in Help, Guide lines or What's new names its place |
 
 **Which guards read a changed value:** none; no value changes. **Twins:** the player's `hitModalParts` (`sheet.js` 1548)
@@ -144,7 +164,7 @@ draws the same hit and stays as it is (HFQ6).
 
 - `CLAUDE.md` constraints 1–5. `SCHEMA.md` §1 *Conventions* (focus and redraws); §4: 191, 192, 257, 267, 269, 270, 371.
 - `gm.js` 4180–4315, 4860–4935, 5025–5045, 5140–5170, 5200–5206. `engine.js` 2028–2044 and 13845–13872.
-- `shadows.css` 344–353 (`.wiznav`), 1495–1510, 2031–2033, 2065–2093.
+- `shadows.css` 344–353 (`.wiznav`), 1495–1510, 2034–2036, 2068–2096.
 - `tests/smoke-table-play.test.mjs` 318–480 and 2405–2475, `smoke-table-seat-fight.test.mjs` 40–195.
 
 ## 7. Out of scope
