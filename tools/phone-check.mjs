@@ -56,7 +56,7 @@ import { buildHtml } from "./build.mjs";
 import { loadEngine } from "../tests/harness.mjs";
 import { characterFixtures } from "../tests/character-fixtures.mjs";
 import { syntheticPack } from "../tests/packfixture.mjs";
-import { phoneArgs, phoneJobs, runPasses } from "./phone-run.mjs";
+import { againLine, phoneArgs, phoneJobs, runPasses } from "./phone-run.mjs";
 
 // The share of the screen's height the pinned header may take, once scrolled.
 const HEADER_MAX_SHARE = 0.2;
@@ -2571,11 +2571,11 @@ browser = await launch();
   browser.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { window.__pg = () => (matchMedia("(min-width:1280px)").matches && document.getElementById("app")) || document.scrollingElement; }); return c; }; }
 const dir = mkdtempSync(join(tmpdir(), "shadows-phone-"));
 file = join(dir, "shadows-character-sheet.html");
-const rows = [];
+const rows = [], over = new Set();
 try {
   writeFileSync(file, args.file ? readFileSync(args.file, "utf8") : buildHtml());
   console.log(`${passes.length} of ${PASSES.length} passes, ${most} at once. A split pass's seconds are its parts' added up.`);
-  const got = await runPasses(passes, { most, onDone: p => console.log(`${String(p.done).padStart(3)}/${p.of}  ${p.name.padEnd(21)} ${p.seconds.toFixed(1).padStart(6)}s  ${p.over ? `${p.over} OVER of ${p.rows}` : `${p.rows} ok`}${p.parts > 1 ? `, ${p.parts} parts` : ""}`) });
+  const got = await runPasses(passes, { most, onDone: p => { if (p.over) over.add(p.name); console.log(`${String(p.done).padStart(3)}/${p.of}  ${p.name.padEnd(21)} ${p.seconds.toFixed(1).padStart(6)}s  ${p.over ? `${p.over} OVER of ${p.rows}` : `${p.rows} ok`}${p.parts > 1 ? `, ${p.parts} parts` : ""}`); } });
   rows.push(...got.rows); tableNumbers.push(...got.numbers);
 } finally {
   await browser.close();
@@ -2597,4 +2597,6 @@ for (const r of bad.filter(r => String(r.width).startsWith("table "))) console.l
 const byWidth = [...new Set(bad.map(r => r.width))];
 if (args.only) console.log(`\nA partial run: ${passes.map(p => p.name).join(", ")}, ${passes.length} of ${PASSES.length} passes. The check before a PR is the full run.`);
 console.log(bad.length ? `\nOver budget at: ${byWidth.join(", ")}.` : args.only ? "\nEvery width in it fits." : "\nEvery width fits.");
+const again = record ? "" : againLine(names.filter(n => over.has(n)), { most, file: args.file });
+if (again) console.log(again);
 process.exit(bad.length ? 1 : 0);

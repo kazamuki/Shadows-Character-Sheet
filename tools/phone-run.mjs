@@ -32,6 +32,14 @@ export function phoneArgs(argv, names) {
   return got;
 }
 
+// What to run when a pass fails: those passes by themselves, one at a time. A few read an animation part-way through (nightFloors' floats
+// live 0.75s), so a machine with too much on can fail a sound build. Nothing when it was already one at a time.
+export function againLine(names, { most, file } = {}) {
+  if (!names.length || most === 1) return "";
+  const built = file ? ` "${file}"` : "";
+  return `If the machine was busy, run these again one at a time: PHONE_CHECK_JOBS=1 npm run phone-check -- --only=${names.join(",")}${built}   (in PowerShell, $env:PHONE_CHECK_JOBS=1 first)`;
+}
+
 // Runs every part of every pass, at most `most` at once, the longest first. The rows come back in the passes' own order, and a
 // pass's parts in theirs, whichever finished first. A part that throws is a failed row and the others still run.
 export async function runPasses(passes, { most = PHONE_JOBS, onDone = () => {} } = {}) {

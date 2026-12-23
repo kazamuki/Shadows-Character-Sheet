@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import * as TR from "../tools/test-run.mjs";
-import { phoneArgs, phoneJobs, runPasses } from "../tools/phone-run.mjs";
+import { againLine, phoneArgs, phoneJobs, runPasses } from "../tools/phone-run.mjs";
 
 const { D } = loadEngine();
 const read = p => readFileSync(join(ROOT, p), "utf8");
@@ -541,13 +541,22 @@ test("phone-check: rows come back in the passes' order, a crash is a failed row,
   assert.equal(done.find(d => d.name === "breaks").over, 1);
 });
 
-test("phone-check: every pass it defines is in its list", () => {
+test("phone-check: a failed run says how to run those passes again, one at a time", () => {
+  assert.match(againLine(["nightFloors", "hitForm"], { most: 8 }), /: PHONE_CHECK_JOBS=1 npm run phone-check -- --only=nightFloors,hitForm   \(/);
+  assert.match(againLine(["hitForm"], { most: 8, file: "some.html" }), /--only=hitForm "some\.html" /);
+  assert.equal(againLine([], { most: 8 }), "", "nothing failed");
+  assert.equal(againLine(["hitForm"], { most: 1 }), "", "it already ran one at a time");
+});
+
+test("phone-check: every pass it defines is in its list, and each line runs the pass it names", () => {
   const src = readFileSync(join(ROOT, "tools", "phone-check.mjs"), "utf8");
   const made = [...src.matchAll(/^async function (\w+)\(browser, file, rows/gm)].map(m => m[1]);
-  const listed = [...src.matchAll(/^  \{ name: "(\w+)",.* run: /gm)].map(m => m[1]);
+  const lines = [...src.matchAll(/^  \{ name: "(\w+)",.* run: (.*)$/gm)], listed = lines.map(m => m[1]);
   assert.ok(made.length > 20);
   assert.deepEqual(made.filter(n => !listed.includes(n)), [], "add it to PASSES, or it never runs");
   assert.deepEqual(listed.filter(n => !made.includes(n)), ["frames"], "the frame fixture is the one pass that isn't a function of rows");
+  const calls = lines.filter(m => m[1] !== "frames").map(m => [m[1], (/^(?:o|\(o, \w+\)) => (\w+)\(browser, file, /.exec(m[2]) || [])[1]]);
+  assert.deepEqual(calls.filter(([name, fn]) => name !== fn), [], "a line runs another pass's function, so its own never runs");
 });
 
 test("test runs: the docs-only rule", () => {
