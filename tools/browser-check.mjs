@@ -17,11 +17,12 @@
  * It waits for what it's looking for, up to WAIT, and never for a fixed time. CI runs it on every code change. It isn't phone-check,
  * which measures layout at many widths and stays local (Decision 376).
  *
- * Usage:  npm run browser-check      exit 1 on any problem, and when there's no browser (see launch-browser.mjs)
+ * Usage:  npm run browser-check                      exit 1 on any problem, and when there's no browser (see launch-browser.mjs)
+ *         npm run browser-check -- a.html b.html    open those built files instead: the release checks the ones it ships
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildHtml, ROOT } from "./build.mjs";
 import { launch } from "./launch-browser.mjs";
@@ -151,11 +152,16 @@ async function walk(browser, eye, form, as, { storage, steps }) {
 const began = performance.now(), dir = mkdtempSync(join(tmpdir(), "shadows-browser-"));
 let browser;
 try {
-  const built = join(dir, "shadows-character-sheet.html"), src = pathToFileURL(join(ROOT, "src")).href + "/";
-  writeFileSync(built, buildHtml());
-  const file = url => ({ url, own: u => u === url });
-  const folder = pathToFileURL(join(ROOT, "index.html")).href;
-  const forms = [{ name: "the built file", ...file(pathToFileURL(built).href) }, { name: "index.html", url: folder, own: u => u === folder || u.startsWith(src) }];
+  const file = (name, path) => { const url = pathToFileURL(path).href; return { name, url, own: u => u === url }; };
+  const given = process.argv.slice(2), forms = given.map(g => file(g, resolve(g)));
+  const lost = given.filter(g => !existsSync(g));
+  if (lost.length) throw new Error(`there's no file ${lost.join(" or ")} to open`);
+  if (!given.length) {
+    const built = join(dir, "shadows-character-sheet.html"), src = pathToFileURL(join(ROOT, "src")).href + "/";
+    writeFileSync(built, buildHtml());
+    const folder = file("index.html", join(ROOT, "index.html"));
+    forms.push(file("the built file", built), { ...folder, own: u => u === folder.url || u.startsWith(src) });
+  }
   browser = await launch();
   const opened = performance.now();
   const eye = await browser.newPage();

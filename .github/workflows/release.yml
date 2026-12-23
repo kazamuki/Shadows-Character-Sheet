@@ -1,7 +1,7 @@
 name: release
 
 # One workflow releases a version end to end: checks it's ready, tests and
-# builds once, creates the tag and the GitHub Release (its notes are the
+# builds once, opens the built files in a real browser, creates the tag and the GitHub Release (its notes are the
 # version's CHANGELOG section, both files attached), then deploys the demo at
 # charactersheet.shadowsrpg.com. CLAUDE.md has the steps before it; the
 # .claude/skills/cut-a-release skill walks them.
@@ -11,7 +11,7 @@ name: release
 #     path. The workflow creates the tag itself, which a cloud session can't
 #     push. A tag made with the workflow's own token starts no other workflow,
 #     which is why releasing and deploying live in this one file (AQ9).
-#   - "dry run" ticked, on any branch: check, test and build, then stop. The
+#   - "dry run" ticked, on any branch: check, test, build and open, then stop. The
 #     readiness check reports without failing, since a branch mid-batch still
 #     has an [Unreleased] heading.
 #   - Pushing a v* tag from a machine, or running this on a tag: releases that
@@ -98,6 +98,11 @@ jobs:
           cp dist/shadows-character-sheet.html site/index.html
           cp dist/shadows-blank-sheet.html site/blank-sheet.html
           echo "charactersheet.shadowsrpg.com" > site/CNAME
+      # The app, attached and deployed, opened from disk in the runner's own Chrome. The blank sheet isn't opened: it has none of
+      # the screens this looks for. Nothing after this step may write to dist/ or
+      # site/, and a failure here stops the tag, the release and the deploy (docs.test.mjs holds the order).
+      - name: Open what ships in Chrome, and see each screen
+        run: npm run browser-check -- dist/shadows-character-sheet.html site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
