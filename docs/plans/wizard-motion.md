@@ -101,12 +101,12 @@ the keyboard from covering half the screen for a one-digit number.
 
 | # | Session | What it builds | Depends on |
 |---|---|---|---|
-| **WZ1** | **You land where you went** | *Fix.* A press in the step list goes to the top; the phone strip shows your step; focus goes to the new step's heading. No motion | — |
+| **WZ1** | **You land where you went** (✅ built, PR #509) | *Fix.* A press in the step list goes to the top; the phone strip shows your step; focus goes to the new step's heading. No motion | — |
 | **WZ2** | **Step to step** | The glide, the marker, the stamps, the bar naming what's next, Continue's pulse, and Review printing in | WZ1 |
 | **WZ3** | **Picks and points** | Power Level, Archetype and its choices, the pools on Stats, Skills and Character Points, what a point bought, and Vitals | WZ2 |
-| **WZ4** | **Ranks in two taps** | §4's strip on Skills | WZ1 |
+| **WZ4** | [**Ranks in two taps**](wizard-motion/WZ4-ranks-in-two-taps.md) (order **approved 2026-12-23**, ready to build) | §4's strip on Skills | WZ1 |
 
-**WZ1 can be done now,** without a work order: three named faults, no choice in them. **WZ4 stands alone:** it can be
+**WZ1 needed no work order:** three named faults, no choice in them. **WZ4 stands alone:** it can be
 turned down without touching the rest, or built before WZ3 if Ken wants the taps gone first. If WZ3 lands first, WZ4
 uses its pool count; if not, WZ3 picks the strip up.
 
