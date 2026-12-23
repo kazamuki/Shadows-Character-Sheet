@@ -6192,6 +6192,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing numbered. It amends `CLAUDE.md`'s "after a change, the full verify, always" and WORK-ORDERS' per-step verify.
      - **Revisit if:** a docs-only PR breaks `main` (a test reads a doc by a path no test can see, such as one built from pieces: `docs.test.mjs` checks every literal `.md` path in `tests/`); or a code PR passes its area run and fails the whole suite often enough that the per-step run misleads.
      - **Built:** no app, data or schema change. PR (this one), log entry 2026-11-26.
+     → **Superseded in part by Decision 376** — the full suite runs in CI only, not also before the PR and after fixes; a docs-only push to `main` runs the docs checks.
 
 322. **The Reference gains Skills, Powers and Equipment, read from the game data on every draw.**
      *2026-11-27 · Ken + Claude · Touches: gmReference, _REF_FROM, _REF_READERS, from, Skills, Powers, Equipment, Reference tab, skills, archetypes powers, equipment, weapons, armor, resources.sfr, skillCheckRules, playerNote, flagNote, weaponTagGlossary, rulingSource, Decision 207, Decision 288, GQ29, GQ93, GQ94*
@@ -6944,6 +6945,26 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 359 in part (it's no longer off).
      - **Revisit if:** encounter mode has to be withdrawn: set it false, as 214 did for CRANK.
      - **Built:** app 0.111.0, game data 0.75, no schema move. PR #522, log 2026-12-23 (EN5, part two).
+
+376. **The full suite runs once for each pushed version, in CI; builders run a short list and reviewers cite CI.**
+     *2026-12-23 · Ken + Claude · Touches: npm run verify, verify:docs, test:fast, test:sheet, test:table, test:wizard, phone-check, verify.yml, tools/test-run.mjs, isDocsOnly, ciChanges, pushes to main, pre-push tests, Ready to merge, CLAUDE.md *What to run, and when*, WORK-ORDERS, close-the-session, run-a-work-order, cut-a-release, the PR template*
+     - **Decided:** CI's run on the pushed commit is the full run. What a builder runs after a step and before a push, what a
+       reviewer runs, and what "Ready to merge" needs are stated in `CLAUDE.md`, *What to run, and when*, and nowhere else. A
+       push to `main` that changes only docs runs only the docs checks. `phone-check` stays local. The rule wins over a work
+       order that asks for a full local run.
+     - **Why:** Ken, 2026-12-23: "we don't want to repeat stuff out of habit!" Builders ran the full suite three or four times an
+       order, at 15 to 30 minutes each, and CI ran it on the same commits in about 10.
+     - **Rejected:**
+       - The reviewer runs the full suite: CI already has, and no review of TM1, TM2 or HF1 reported a problem found that way.
+       - All three area runs when `shared.js` changes: 95% of the full suite's time.
+       - A command proving that only decision numbers moved: a renumber nearly always comes with a merge of `main`.
+       - `phone-check` in CI (Ken, PR #523).
+       - Skipping `main`'s full run after a code merge: nothing on GitHub enforces "`main` hasn't moved".
+     - **Replaces:** Decision 321 (in part: who runs the full suite and when, and a docs-only push to `main`).
+     - **Revisit if:** code PRs fail CI often enough that the waiting outweighs the local runs saved; or a docs-only merge
+       leaves `main` broken.
+     - **Built:** no app, data or schema change. PR (this one), log 2026-12-23; the evidence is
+       `audits/2026-12-23_test-suite-audit.md` §8.
 
 ## 5. Open Flags
 
