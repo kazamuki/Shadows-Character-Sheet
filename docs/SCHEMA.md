@@ -6859,7 +6859,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        with its effect, as timers do (366): an *ever* count was lost through two Undos; uses inside `trackers.encounter` (ENQ28).
      - **Replaces:** nothing. Extends 225, 359 and 360.
      - **Revisit if:** the sheet knows a scene (W208) or a day.
-     - **Built:** no app or game data bump (switched off), character schema 0.50, log 2026-12-22 (encounter-mode EN4).
+     - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
 
 370. **Using a limited effect does what the data says it does: pays its SFR, starts its rounds, or passes the check it answers.**
      *2026-12-22 · Ken + Claude · Touches: useLimited, limit.sfr, limit.gives, limit.passes, startTimer, timerStarts, adjustPanelTracker, trackers.sfr, damageRules.atZero.freePass, At zero, Take a hit, Turn Reset, SAN Breaker Check, Unfazed, Nine Lives, Deathless Resilience, Seta-16 Surge, Scent Tracking, Pheromone Aura, Ancestral Wisdom, Predator's Allure, Instinctive Awareness, The Passenger's Eyes, True Faith, Between Forms, ENQ50, ENQ51, EN4*
@@ -6872,7 +6872,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        rolls (`0432`'s wording; the sheet's check follows `0540`, and Deighton's note leans the same way).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
-     - **Built:** no app or game data bump (switched off), character schema 0.50, log 2026-12-22 (encounter-mode EN4).
+     - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
 
 ## 5. Open Flags
 
