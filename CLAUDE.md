@@ -106,7 +106,9 @@ is out of date: this rule wins.
   `main` hasn't moved since. If `main` gained only docs, a trial merge that passes
   `verify:docs` is enough.
 - **When CI can't run** (it's down, or the private files won't fetch), run the full
-  `npm run verify` and say so in the PR.
+  `npm run verify` and say so in the PR. GitHub still blocks the merge without
+  `ci-passed`, so Ken sets the ruleset on `main` to Disabled, merges, and sets it back
+  to Active.
 
 `main` is always openable and always passes the full suite.
 
