@@ -1,7 +1,7 @@
 /**
  * EN2 (Decisions 361, 362): the encounter's panel, in jsdom against the built single-file artifact. The vitals column's place from
  * 1280px, a bottom sheet below, Start where the vitals are, and every control doing what it does on Main or Trackers. The switch is
- * off by default, so these boot with its key. jsdom has no CSS: the sheet's geometry is `npm run phone-check`'s, and these read
+ * on (Decision 374), so the key these boot with does nothing. jsdom has no CSS: the sheet's geometry is `npm run phone-check`'s, and these read
  * where the elements are, never computed visibility.
  */
 import { test } from "node:test";

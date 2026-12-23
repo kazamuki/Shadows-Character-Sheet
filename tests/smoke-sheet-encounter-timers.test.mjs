@@ -1,7 +1,7 @@
 /**
  * EN3 (Decisions 366, 367): timers on the sheet, in jsdom against the built single-file artifact. Rounds typed on a chip, effects
- * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is off by default, so these boot
- * with its key. jsdom has no CSS: the geometry is `npm run phone-check`'s.
+ * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is on (Decision 374), so the key these boot
+ * with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -305,8 +305,9 @@ test("EN3 23: Rounds left saves at once and redraws after the press that left it
 
 test("EN3 24: two limbs coming back are two lines, two kits are one", () => {
   const limbs = () => { const ch = desynced(); ok(Engine.installCyberware(ch, { category: "implant", name: "Kick Booster", location: "leg", side: "right", energy: 1 })); ok(Engine.systemFailure(ch, { row: "limb-desync", location: "leg", side: "right" })); ch.trackers.timers.forEach(t => { t.rounds = 1; }); return ch; };
-  for (const storage of [{}, ENC_ON]) {
-    const app = open(limbs(), "trackers", WIDE, storage);
+  for (const opts of [ENC_OFF, {}]) {
+    const app = openSheet(limbs(), "trackers", { width: WIDE, ...opts });
+    assert.equal(!app.$("[data-encstart]"), opts === ENC_OFF, "one boot is switched off, the other on");
     press(app, '#main [data-actopen="reset"]');
     assert.equal((flat(app.$('#main [data-actpanel="reset"]')).match(/Limb DeSync ends/g) || []).length, 2);
     press(app, '#main [data-actpanel="reset"] [data-actapply]');
