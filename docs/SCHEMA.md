@@ -943,6 +943,7 @@ It renders on the Character tab (Decision 158).
     crank: { rep: 0, ledger: [ { date, amount, note } ] },          // (0.17) CRANK rep (Decision 169); tier is derived
     chrome: { on: [ "CY-XXXXXXXX" ], billed: [ "CY-XXXXXXXX" ], uses: { "CY-YYYYYYYY": 2 }, aux: false, auxTH: 0, emsSpent: 0 },   // (0.42, Decision 349; `aux`, `auxTH`, `emsSpent` 0.43, Decisions 351–353) the round's chrome, exactly these six keys, and a seventh, `trauma` (0.45, Decision 356: causes of Rejection, from `massive`, `failure` and `chopshop`, once each in that order, present only while it holds one): `aux` true while the character is on the NCI's Auxiliary Power (a bool; anything else is false), `auxTH` the TH the next BOD check on Aux builds from (a whole number 0 to 99, 0 unless `aux`), `emsSpent` the NCI's EMS an EM pulse has used (0 to 9). The earlier three: `on` the sustained parts switched on, `billed` the ones the round bills however they end it, `uses` a per-use part's uses (1 to 99). migrate() keeps only rids naming this character's own part that can run (a sustained one for `on` and `billed`, a per-use one for `uses`), and once `billed` or `uses` has anything every part on is in `billed`. The free window (a part carried from last round switches off at no cost) is read from these, never stored: it is open while `billed` and `uses` are both empty. Turn Reset clears `billed` and `uses`; a logged session clears all three
     timers: [ { from: "limb-desync", rounds: 2, location: "arm", side: "left", cond: true }, { condition: "stunned", rounds: 3 }, { effect: "nanomed-kit", rounds: 8, of: 8, every: 1 } ],   // (0.49, Decisions 366, 367) every count of rounds left, at most 24; a file from before kept System Failure's in `chrome.timers`, which migrate() moves here, rewriting the Activity Log patches that name them. An entry has exactly one of `from`, `condition` or `effect`, and a whole `rounds`. `from` (a row id of `cyberwareRules.systemFailure`, `rounds` 1 to 10, at most twelve): `location` and `side` a body location the row took offline, `rids` the parts a Sensor Drop put on Standby, `cond` true while the Condition this failure added is still its own (dropped with that Condition); a row not in the table, or that names only parts that are gone, is dropped. `condition` (a Condition the character has, one timer each, `location` as that Condition's; `rounds` 1 to 99). `effect` (the id of an advantage, specialization or catalog part with a `timer`, or the Nanomed Kit's gear id; `rounds` 1 to 99; one of each, except a timed heal, which adds `of` (its full length, at least `rounds`, at most 99) and `every` (1 to 5, the rounds between heals); a power's own countdown is kept only while it runs). Any other key is dropped. Load and Undo share the one gate. Turn Reset takes one off each and ends those at 0; a logged session ends them all.
+    uses: { "untouchable": 2, "favored-skill:rifles": 1 },   // (0.50, Decision 369) how many times each limited effect was used, never what's left: a whole number 1 to 99 by the effect's id, or id:skill where its `limit` tag has a `pick`. Only ids the data tags are kept (held or not), and an encounter's or a scene's only while an encounter is open. End encounter clears those two, a logged session clears them and its own, and an `ever` count stays. Load and Undo share the one gate, after the encounter's.
     encounter: null,   // (0.47, Decision 359) null, or { round: 3, from: 41, at: 55 } while an encounter is open: exactly these three keys, `round` a whole number 1 to 999, `from` and `at` whole numbers from 1 to the Activity Log's last `seq` (`from` the Start entry's, so a later wrap-up reads the log from there; `at` the entry that opened this round, Start's or the latest Turn Reset's, so End knows whether anything was logged since). migrate() gives null for anything else, and for a character that isn't locked; a `from` past the log is held to the log's last seq. Turn Reset adds 1 to `round` (held at 999); End encounter and Log session set it to null
     running: [ { id: "iron-hide" }, { id: "null-field", used: 3 } ],   // (0.33, Decision 266; `used` 0.34, Decision 267: what Null Field has absorbed, a whole number 0 to 999, kept only where a number was) the powers the player started: { id } and that `used`, nothing else, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the character no longer holds. Whether one is running is runningPowers (held, with run, in its archetype's runsIn form unless it is a starter row), never this list
     interventions: [ { id: "nudge" } ],   // (0.40, Decision 343) the Cosmic Interventions whose effect waits (Nudge's +3 to the next Skill Check) until the player marks it used: { id } only, each id once, at most 20, 120 characters each; migrate drops any other key and keeps an id the data no longer holds. Whether one still adds anything is waitingInterventions (the chosen Origin carries it and it `lasts`), read every time
@@ -6830,6 +6831,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        rejected there; its Revisit if happened). Extends 268.
      - **Revisit if:** EN4's **Use** starts these; the book prices the NanoFactory's recovery.
      - **Built:** no app or game data bump (switched off), character schema 0.49. PR #507, log 2026-12-21 (encounter-mode EN3).
+     → **Superseded in part by Decision 370** — True Faith and Between Forms start their rounds from **Use**, not Start.
 
 368. **A running fight shows everyone on a turn strip in its bar, and people who have gone fold up.**
      *2026-12-22 · Ken + Claude · Touches: turn strip, enc-strip, enc-chip, enc-mark, enc-bar, data-enc-end, data-enc-back, End the encounter, Finish the round, playTableBeats, toActive, scroll-margin-top, phone-check, Decisions 258, 269, 270, 299, 318, TM1*
@@ -6845,6 +6847,32 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 258 and 269 in part (a fight's phone bar), and 318 in part (there the marker, not the bar's name, shows the turn).
      - **Revisit if:** fights run past about 15 rows, or a GM ends a fight often enough to miss the button.
      - **Built:** app 0.108.0, PR #511, log entry 2026-12-22.
+
+369. **A limited effect is counted as uses spent; its limit and what brings it back are the data's, and only End and Log session clear it.**
+     *2026-12-22 · Ken + Claude · Touches: trackers.uses, grants limit, usesOf, Engine.limitedUses, useLimited, putBackUse, clearUses, encounterEnd, logSession, _gateUses, undoLastAction, Limited uses, End encounter, Log session, Favored Skill, Untouchable, Nine Lives, Divine Intervention, Spirit Guide, Vanish, W128, W208, ENQ16, ENQ28, ENQ30, ENQ49, ENQ51, EN4*
+     - **Decided:** `trackers.uses` holds how many times each limited effect was used. The effect's `limit` tag says how many it
+       has (a number, a rank's, a stat's bonus) and what clears it: an encounter, a scene, a session, or nothing. End encounter
+       clears the first two; a logged session clears those and its own. Past the limit the sheet warns and never blocks. A count
+       outlives losing the effect, so an *ever* use can't be had twice. A use can be put back.
+     - **Why:** the count is the input and the rest is computed (constraint 7); a GM may allow one more, as with Rate of Use (225).
+     - **Rejected:** storing what's left (a rank bought mid-fight would be wrong); refusing past the limit; dropping a count
+       with its effect, as timers do (366): an *ever* count was lost through two Undos; uses inside `trackers.encounter` (ENQ28).
+     - **Replaces:** nothing. Extends 225, 359 and 360.
+     - **Revisit if:** the sheet knows a scene (W208) or a day.
+     - **Built:** no app or game data bump (switched off), character schema 0.50, log 2026-12-22 (encounter-mode EN4).
+
+370. **Using a limited effect does what the data says it does: pays its SFR, starts its rounds, or passes the check it answers.**
+     *2026-12-22 · Ken + Claude · Touches: useLimited, limit.sfr, limit.gives, limit.passes, startTimer, timerStarts, adjustPanelTracker, trackers.sfr, damageRules.atZero.freePass, At zero, Take a hit, Turn Reset, SAN Breaker Check, Unfazed, Nine Lives, Deathless Resilience, Seta-16 Surge, Scent Tracking, Pheromone Aura, Ancestral Wisdom, Predator's Allure, Instinctive Awareness, The Passenger's Eyes, True Faith, Between Forms, ENQ50, ENQ51, EN4*
+     - **Decided:** Use is one commit. A power's price is spent through the SFR tracker's writer, counts toward Rate of Use, and is
+       refused when the pool can't pay. A price per scene is paid once, and the row then says Paid. Seta-16 Surge's regain never
+       lowers the round's spend. True Faith and Between Forms start their rounds from Use, their only button. Nine Lives is a
+       third answer to an At zero check, and Unfazed to a SAN Breaker Check. What else an effect does stays its words.
+     - **Why:** two buttons for one effect would let one be pressed without the other; `0540` gives the free pass at that check.
+     - **Rejected:** applying the +4s, kickers and re-rolls (the player rolls, 11, and each fits one roll); Nine Lives as extra
+       rolls (`0432`'s wording; the sheet's check follows `0540`, and Deighton's note leans the same way).
+     - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
+     - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
+     - **Built:** no app or game data bump (switched off), character schema 0.50, log 2026-12-22 (encounter-mode EN4).
 
 ## 5. Open Flags
 

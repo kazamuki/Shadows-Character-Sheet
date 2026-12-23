@@ -20,3 +20,9 @@ Until then nothing here goes in `CHANGELOG.md`, and EN1 bumped no app version.
 - Give a Condition its rounds and the sheet counts them down. It comes off when they're up.
 - Auras, crashes and hallucinations keep their own count, and Icebound Resilience stops on time.
 - In a fight, a Nanomed Kit heals a round at a time.
+
+## EN4: limited uses
+
+- What you can do once a fight, a scene or a session is counted, and comes back when it should.
+- Using a power pays its SFR and starts its rounds in one press.
+- Nine Lives and Unfazed are there when the check is.

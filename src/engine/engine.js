@@ -6801,11 +6801,12 @@ const Engine = (() => {
   function clearUses(ch, pers){
     const raw = isPlainObj(ch.trackers) && isPlainObj(ch.trackers.uses) ? ch.trackers.uses : null;
     if (!raw) return [];
-    const names = new Map(limitedUses(ch).map(r=>[r.key, r.name])), rows = taggedLimits(), keep = {}, out = [];
+    // Named in the order the rows are drawn, so End's form and its line agree.
+    const rows = taggedLimits(), keep = {};
+    const out = limitedUses(ch).filter(r=>pers.includes(r.per) && raw[r.key]).map(r=>({ key:r.key, name:r.name, used:raw[r.key] }));
     for (const key of Object.keys(raw)){
       const row = rows.get(useKeyId(key));
-      if (row && pers.includes(row.tag.per)){ if (names.has(key)) out.push({ key, name:names.get(key), used:raw[key] }); }
-      else keep[key] = raw[key];
+      if (!row || !pers.includes(row.tag.per)) keep[key] = raw[key];
     }
     ch.trackers.uses = keep;
     return out;

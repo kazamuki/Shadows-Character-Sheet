@@ -19965,6 +19965,13 @@ test("EN4 11: Undo of End brings the uses back, and Undo of a Use brings back th
   assert.ok(wolf.trackers.timers.length);
   ch2a.ok(Engine.undoLastAction(wolf));
   same([wolf.trackers.timers, wolf.trackers.uses], [[], {}]);
+  // The uses' gate runs after the encounter's: it sees the encounter as load leaves it, not as the file wrote it.
+  const file = en4Start(en4Adv(ch2a.pro(), "untouchable", 2));
+  ch2a.ok(Engine.useLimited(file, "untouchable"));
+  const half = JSON.parse(JSON.stringify(file)); half.trackers.encounter.round = 2.5;
+  same(Engine.migrate(half).trackers.uses, { untouchable: 1 }, "a round the gate mends keeps its uses");
+  const open = JSON.parse(JSON.stringify(file)); open.creation.locked = false;
+  same(Engine.migrate(open).trackers.uses, {}, "no encounter on an unlocked sheet, so none of its uses");
 });
 
 test("EN4 12: Vanish follows REF", () => {
