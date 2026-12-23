@@ -125,8 +125,8 @@ function announceStep(dataStep){
 // Decision 214: a switch is either an unfinished feature (gm) or a released
 // one withdrawn until the team decides (crank). Decision 239: the team kept
 // CRANK, so its switch is on for everyone.
-// Decision 359: the encounter on the player's sheet is built behind its own switch (?encounter=on) until its launch.
-const FEATURES = { gm:true, crank:true, encounter:false };
+// Decision 359: the encounter on the player's sheet was built behind its own switch. Decision 374: it's launched, and on for everyone.
+const FEATURES = { gm:true, crank:true, encounter:true };
 const FEATURE_PREFIX = "shadows.feature.";
 function featureOn(name){
   if (!Object.prototype.hasOwnProperty.call(FEATURES, name)) return false;

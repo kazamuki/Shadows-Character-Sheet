@@ -172,6 +172,8 @@ export const focused = app => app.window.document.activeElement;
 // `boot()` option, not storage: it builds the app as it shipped before the launch, switch off.
 export const GM_ON = { "shadows.feature.gm": "on" };
 export const GM_OFF = { features: { gm: false } };
+// Decision 374 launched encounter mode, so the suites' ENC_ON is a no-op the same way. ENC_OFF builds the app without it.
+export const ENC_OFF = { features: { encounter: false } };
 
 export const tableKeys = app => {
   const ls = app.window.localStorage, out = [];

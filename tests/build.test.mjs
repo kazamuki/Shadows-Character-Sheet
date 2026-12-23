@@ -387,13 +387,13 @@ test("no screen blocks the page with alert() or confirm() (C5)", () => {
   }
 });
 
-test("a feature ships switched off until its launch line is in: FEATURES.gm and FEATURES.crank (Decisions 173, 214)", () => {
+test("a feature ships switched off until its launch line is in: FEATURES.gm, crank and encounter (Decisions 173, 214, 374)", () => {
   const src = readFileSync(join(ROOT, "src/ui/shared.js"), "utf8");
   const m = /const FEATURES = \{([^}]*)\}/.exec(src);
   assert.ok(m, "shared.js lost its FEATURES object");
   const log = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8");
   // Anywhere in the file: release:prep renames [Unreleased], so after the launch release the line sits under a version heading.
-  const launches = { gm: "Run a table.", crank: "CRANK is back." };
+  const launches = { gm: "Run a table.", crank: "CRANK is back.", encounter: "Start an encounter." };
   for (const [name, line] of Object.entries(launches)) {
     assert.match(m[1], new RegExp("\\b" + name + ":\\s*(true|false)\\b"), `FEATURES lost its ${name} switch: dropping it would turn the feature back on for everyone`);
     const on = new RegExp("\\b" + name + ":\\s*true\\b").test(m[1]);

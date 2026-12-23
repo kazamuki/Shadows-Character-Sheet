@@ -136,7 +136,9 @@ Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a c
 A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus and one Hyper Sonix, each read as the pair. A `sided` key on the part would ask left or right at install, as an arm's Frame does, and so allow one an eye. (`"max": 2` on the part would allow two without saying which is which.)
 
 **W195 — A caster's card on Main: casting first, TOL second.** *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
-**Plan:** [encounter-mode](plans/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it); its order, [`EN2-the-panel.md`](plans/encounter-mode/EN2-the-panel.md). **Settled by EN2** (Decision 361, switched off): the panel puts **Cast a spell** before TOL, and Main's TOL card opens it
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) put casting in the panel (EN2) and left Main's card as it was.*
 
 It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
 
@@ -151,19 +153,6 @@ and the hit panel's `.hl .fill`).
 emptied one.
 
 ### Rules in play: powers, rounds, encounters, Sanity
-
-**W128 — The sheet knows when an encounter ends.** *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
-**Plan:** [encounter-mode](plans/encounter-mode.md) (EN0 to EN5)
-
-*the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: an encounter's end takes the register's stamp once its design exists.*
-
-Many effects run "per encounter", "once per session" or "for 12 rounds": Favored Skill's re-roll, Untouchable's uses, Spirit Guide's calls, Time Sense,
-True Faith's aura, Blood Lust's state after a failed check. Ken wants some of them tracked (Divine Intervention spent, Favors used, Nine Lives counting
-down, True Faith activated for 12 resets). The sheet knows a round (Turn Reset, Decision 225) and a session (Log session), but not an encounter.
-This is the prerequisite for **limited uses**: a counter on an effect with its reset (never, per session, per encounter), and for any state an
-encounter starts and ends.
-*To respect:* the design first: how an encounter starts and ends on a player's sheet (a button? GM mode's encounters, S10, once seats exist?). Then the
-uses counters as P18-shaped data on the effect. Its own plan, probably two orders.
 
 **W160 — A trained weapon that counts as natural.** *Deighton, at the 2026-11-12 meeting · 💡 · Rule or shape · raised 2026-11-15*\
 **Plan:** [loadout-and-gear-v2 L9](plans/loadout-and-gear-v2.md), waiting on Deighton's ruling
@@ -190,33 +179,45 @@ attack checks (the `whenText` says when), as it already does on Melee's.
 *To respect:* a computed value moves, so `gamedataVersion` (Decision 68). Ask Deighton first whether the bonuses follow the Parry or stay with Melee.
 
 **W203 — Extended cast.** *Ken, planning encounter mode, 2026-12-20 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): it changes what the cast panel spends, so it waits on the Jan 7 magic talk and belongs with the magic plan
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: it changes what the cast panel spends, so it waits on the Jan 7 magic talk and belongs with the magic plan.*
 
 A second way to cast beside **Cast**, going into the book. Ken's rule as of 2026-12-20: it runs from the Evocation rank down to 1 die, one roll a step, each roll costing 1 TOL (Evocation 4 rolls 4, 3, 2, then 1 dice for 4 TOL), so the panel can say the cost up front and spend it through TOL's one writer (346). No stopping early; the player types one total of hits and duds; with less TOL than the Evocation rank it's refused, with the reason. Ken floated offering "Rupture instead" on that refusal (spending past TOL acting like duds); that's a new rule for the team, not built by default. *To respect:* D's Dec 19 answer has TOL spent only on extended casts, which would change Decision 340's spend on every cast; TOL per roll and the starting pool come from the magic data, so the Jan 7 talk changes them without code.
 
 **W205 — Hide Main's duplicate controls while an encounter runs.** *Ken, planning encounter mode (ENQ10), 2026-12-20 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): attacks and actions show in both places until a playtest says it's cluttered
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: attacks and actions show in both places until a playtest says it's cluttered.*
 
 An option to hide Main's attacks and action buttons while the encounter panel has them, leaving Main as pure reference.
 
 **W209 — Battleborn Instinct and the NanoFactory count their rounds.** *Ken, with EN3's order (ENQ48), 2026-12-22 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md) (EN3): both stay text for now
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: both stay text for now.*
 
 Battleborn Instinct lasts WILL rounds and needs a Start that spends its SFR, which players would see with the switch off.
 The NanoFactory heals 5 HP a round while on, for up to 20 rounds that refill by the hour: a budget, not a countdown.
 
 **W206 — Social and environmental encounters.** *Ken, planning encounter mode (ENQ11), 2026-12-20 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): combat first; the state is built without a kind so these can join it
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: combat first; the state is built without a kind so these can join it.*
 
 The book plays all three kinds in the same shape (0300, 0500): social trades turns with no roll, environmental orders by Awareness. They're looser and don't need the panel's structure yet.
 
 **W207 — Charging as a pending effect.** *Ken, planning encounter mode (ENQ6, ENQ29), 2026-12-20 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): what charging does is open until the Jan 7 magic talk
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: what charging does is open until the Jan 7 magic talk.*
 
 Casting a charged spell would show next round's effect as a pending line in the encounter panel, read from the magic data.
 
 **W208 — A scene without an encounter.** *Claude, planning encounter mode (ENQ15), 2026-12-20 · 🔎 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): End encounter ends the scene, but a scene that never becomes an encounter still has no end on the sheet
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: End encounter ends the scene, but a scene that never becomes an encounter still has no end on the sheet.*
 
 Per-scene costs and uses ("1 SFR per scene", Refuel at the end of the scene, the once-per-scene Werewolf talent) stay text outside an encounter. A scene the sheet knows on its own would clear them too.
 
@@ -278,6 +279,7 @@ pass a Death Save), Snatch (deflect, not catch, a bullet), True Faith (12 rounds
 mechanical benefit), Favors (from a named person), Fanatic (MAG Skill Checks −1?), Gullible (a contested Deception at −2?), Hemophiliac (the Bleeding
 condition's numbers), Age (MOB out of its caps; how it meets Werewolves and Vampires), Ghost TAG ("corporate AI"), Dream Walker (range). Each is in his
 words in `reference/rulings-2026-10-16.md`.
+Nine Lives: the sheet plays `0540`'s free pass on the check at zero (Decisions 370, 374); the book still has both readings (`crb-catch-up.md`).
 *To respect:* rules changes, so a design talk first, then the book (`crb-catch-up.md`), then the data and P18's tags in one pass each. Age's MOB bears
 on P20's stat caps: ask before P20 is written.
 
@@ -867,7 +869,9 @@ don't use yet:
 in the fiction, so check it with Scott before the card shows it to anyone but the GM.
 
 **W204 — GM mode drives player encounters.** *Ken, planning encounter mode (ENQ3), 2026-12-20 · 💡 · Rule or shape*\
-**Plan:** set aside by [encounter-mode](plans/encounter-mode.md): a player's sheet runs its own encounter until a table and its players' sheets connect
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: a player's sheet runs its own encounter until a table and its players' sheets connect.*
 
 Starting, advancing and ending an encounter at the table would start, advance and end it on each player's sheet. Waits on W138's connection. *To respect:* the table's encounter (`status`, `round`, Decision 261) and the player's (`trackers.encounter`) keep compatible names.
 
@@ -1144,7 +1148,9 @@ An AE4 focus that says "Fire −1 TH" matches no typed number: `spellNumbers` re
 Reopening an Improvised row's Edit starts the builder blank, since only the TN and TH it wrote are stored. Keeping the Glyphs and picks on the row is a character-schema bump and its `migrate()` step, and would let the row reopen as it was left and give W192 its Glyphs.
 
 **W212 — Aether Reservoir and the Wardbreaker rod, once a day.** *Ken, ENQ52, 2026-12-22 · 💡 · Rule or shape*\
-**Plan:** [encounter-mode](plans/encounter-mode.md)
+**Plan:** none yet
+
+*the encounter-mode plan (closed 2026-12-22, in the archive) left these as text: the sheet doesn't know a day.*
 
 Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
 

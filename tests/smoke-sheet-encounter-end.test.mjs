@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Engine, lockedCharacter, openSheet, activeChar, focused, tableCard, GM_ON } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, focused, tableCard, GM_ON, ENC_OFF } from "./smokekit.mjs";
 import { boot } from "./harness.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
@@ -240,7 +240,7 @@ test("EN5 screen: switched off there is no The fight and no line about ending an
   const ch = fight();
   record(ch, "encounter", "Ended", () => ok(Engine.encounterEnd(ch, {})));
   started(ch);
-  const app = open(ch, "progression", WIDE, {});
+  const app = openSheet(ch, "progression", { width: WIDE, ...ENC_OFF });
   assert.equal(app.$("#main [data-wrapup]"), null);
   assert.equal(app.$("[data-sesencounter]"), null);
   assert.equal(app.$("#main [data-encendfirst]"), null);

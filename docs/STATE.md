@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-22
-**Versions:** app `0.109.0` · game data `0.74` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.110.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -28,7 +28,7 @@ decision; that's how this section reached 1,500 words (`log/archive.md` §4).
 - **The player sheet** is built and covered by tests: the whole wizard; every
   sheet tab; damage, Pain, armor, Conditions, healing and Take a hit; Sanity,
   Luck, Çredits, IP, Milestones and the session log; loadout with the gear
-  catalog; Expert mode; Help and Guide lines; an undoable audit trail; a
+  catalog; encounter mode (rounds, timers, limited uses, End and its wrap-up); Expert mode; Help and Guide lines; an undoable audit trail; a
   printable sheet, filled or blank. Traits' effects are data (`grants`),
   computed where the engine can and shown as tags everywhere.
 - **The archetypes**: the Professional and the Arcanist (`draft`), the
@@ -82,7 +82,7 @@ is the authority on a flag's full text.
 | **Milestones** — F12, F32 | ✅ built: any Minor repeats, each with its chooser | Ken: **F32** (Arcanist Majors; until then **Add one** is the stand-in) and **F12** |
 | **Advantages/Disadvantages fine print** | 🔶 mostly settled · two `excludes` pairs (235, 296) | Deighton. The CRB names no other pair, so none is invented |
 | **Cybernetics** | ✅ built, plan closed 2026-12-21 (`plans/archive/cybernetics.md`; CH1–CH7, app 0.100.0–0.107.0, Decisions 346–358 and 363–365), unreleased. The Cyborg stays retired (277); saved ones stay as they are (W61) | Deighton: **F61** (the two worksheet tabs disagree), **F62** (team-filled parts), **F63** (no Skill for ranged chrome). Ken's CRB pass: `crb-catch-up.md` › 0470 |
-| **Encounter mode** — `plans/encounter-mode.md` · W128 | 📋 **approved 2026-12-20**: Start encounter, rounds on Turn Reset, timers, limited uses, End's effects and a wrap-up, in a panel in the vitals column's place (EN0–EN5) | EN0 to EN4 (Decisions 359–362, 366, 367, 369, 370; character schema 0.50) and EN5's first half (End does the book's end-of-fight effects, and the wrap-up; Decisions 372 and 373) are built, all behind `FEATURES.encounter` and off. Next: EN5's second half, the launch |
+| **Encounter mode** — `plans/archive/encounter-mode.md` · W128 | ✅ launched (Decision 374, app 0.110.0, data 0.75), unreleased; plan closed (EN0–EN5, Decisions 359–362, 366, 367, 369, 370, 372–374) | Ken: the release. Deighton: what charging does and Extended cast (W207, W203) |
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
 | **Arcanist / Magic** — `plans/magic-glow-up.md` | 🔶 built · 📋 **the glow-up approved** (AE1–AE8): formalizing, a spell's numbers with modifiers and floors, the cast panel (PT30), custom casting gear, the Origins, an improvised builder, the CRB revision as data | AE1 (formalizing), AE2 (a spell's numbers), AE3 (the cast panel), AE4 (custom casting gear), AE5 (the Origins), AE5b (Cosmic Intervention's TOL spend), AE6 (the improvised builder) and AE8 (making a Talisman or an Artifact from the cast panel) are built. Ken and the team: try AE6's potency table (**F60**). Deighton + Bill: the revision checklist's Part 1, which AE7 waits on. Deighton: **F60** (is the improvised potency table right), **F43** (the held spell's check), **F58** (what a Cosmic Intervention past zero sets off), **F59** (whether Book's free hour counts inside the rank's cap) |
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |

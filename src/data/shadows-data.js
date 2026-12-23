@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.74",
+    "gamedataVersion": "0.75",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1270,6 +1270,12 @@ window.SHADOWS_DATA = {
       "description": "A reserve power buffer built into an NCI. When Exhaustion drains the body's Tolerance to zero, Aux steps in long enough to keep your chrome online — until you push it too far." },
     { "id": "system-failure", "title": "System Failure", "bookSource": "0470 Cybernetics, Lexicon",
       "description": "A live crash triggered by EMP, electrical trauma, physical damage, or pushing past Exhaustion on Auxiliary Power. Resolved with a Sanity Breaker Check and a roll on the System Failure Table." },
+    { "id": "encounter", "title": "Encounter", "bookSource": "0300 Core Mechanics, Lexicon",
+      "description": "Any scene the GM frames in structured turns (Combat, Social, or Environmental). If the GM isn’t running turns, you’re outside of an encounter." },
+    { "id": "round", "title": "Round", "bookSource": "0300 Core Mechanics, Lexicon",
+      "description": "One full pass through the turn order during an encounter." },
+    { "id": "scene", "title": "Scene", "bookSource": "0500 Playing the Game",
+      "description": "A stretch of play where a situation runs into a decision you make. What carries into the next one is fallout." },
     { "id": "standby", "title": "Standby", "bookSource": "0470 Cybernetics, Lexicon",
       "description": "A forced low-power shutdown triggered by System Failure, Fragmentation, or EMP exposure, taking affected systems offline until they reboot or receive field repair." },
     { "id": "fragmentation", "title": "Fragmentation", "bookSource": "0470 Cybernetics, Lexicon",
@@ -1795,9 +1801,9 @@ window.SHADOWS_DATA = {
       "name": "Nine Lives",
       "cost": 15,
       "maxRank": 1,
-      "description": "Most people get one chance. You get nine. The city will catch up eventually.\n\nWhen called to make a Death Save, roll up to 9 times. Each time a Death Save is rolled it counts against the available pool. This pool of Death Saves can't be replenished. If all extra Death Saves have been rolled the next Death Save check is treated as normal. Unless you've utterly failed all saves and are currently deceased.",
+      "description": "Most people get one chance. You get nine. The city will catch up eventually.",
       "grants": [
-        { "type": "rule", "ruleText": "Nine extra Death Saves in your lifetime: when one fails, roll again from the pool. It never refills." },
+        { "type": "rule", "ruleText": "Nine free passes in your lifetime: when a check at zero is called for, pass it without rolling. They never refill." },
         { "type": "limit", "per": "ever", "max": 9, "passes": "atZero", "text": "Pass the check at zero without a roll." }
       ]
     },
@@ -5458,7 +5464,7 @@ window.SHADOWS_DATA = {
         "intro": "Who you are tonight: your Stats, your health, and the checks you'll roll most.",
         "for": "The tab you play from. Your Stats and what they give, your health and Pain, any Conditions on you, the combat Skills you've trained, and your weapons. **Heal**, **Hurt** and **Take a hit** are here, and so is every on/off switch your character has, like a Werewolf's form.",
         "when": ["during"],
-        "words": ["TOL", "WILL", "LUCK", "skill-check", "defensive-action", "health-levels"],
+        "words": ["TOL", "WILL", "LUCK", "skill-check", "defensive-action", "health-levels", "encounter", "round"],
         "tips": [
           "Press a Stat or a Condition to read what it does.",
           "Damage goes in with **Take a hit**: it works out armor and Pain for you."
@@ -5501,7 +5507,8 @@ window.SHADOWS_DATA = {
         "when": ["between"],
         "words": ["milestone-point", "LUCK", "ip"],
         "tips": [
-          "The jump bar under the title reaches each part in one press."
+          "The jump bar under the title reaches each part in one press.",
+          "A fight you ended is in the **Activity Log**. Press **The fight** to see what it cost."
         ]
       },
       "loadout": {

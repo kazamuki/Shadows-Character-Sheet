@@ -1939,3 +1939,9 @@ Deighton's wording in GQ29 was "whether a character has a piece of gear". That i
 **Plan:** [gm-loose-ends](../plans/archive/gm-loose-ends.md), order S32
 
 The empty Threats tab's button says "Slot in a pack". A voice pass (`VOICE-APP.md`).
+
+**W128 — The sheet knows when an encounter ends.** → *EN0–EN5, app 0.110.0, Decisions 359–374 (2026-12-22)* *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
+**Plan:** [encounter-mode](../plans/archive/encounter-mode.md) (EN0 to EN5)
+
+Encounters on the player's sheet: Start, a round on every Turn Reset, timers, limited uses, the panel, End's effects and a wrap-up.
+Still open from it: W203, W205–W209, W212, and Nine Lives' two readings in the book (`plans/crb-catch-up.md`).

@@ -6685,7 +6685,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the team sets a cap or a Skill, CH6b adds grade steps, or Deighton gives legs a natural attack.
      - **Built:** app 0.106.0, game data 0.73, schema 0.46, PR #495, log 2026-12-19.
 
-359. **The sheet knows an encounter: Start, a round on every Turn Reset, End, and Log session ending it first.**
+359. **The sheet knows an encounter: Start, a round on every Turn Reset, End, and Log session ending it first.** → **Superseded in part by Decision 374**: it's launched, and no longer off.
      *2026-12-20 · Ken + Claude · Touches: trackers.encounter, encounterState, encounterStart, encounterEnd, resolveReset, applyReset, hasEffect, logSession, Turn Reset, Log session, round, Encounter block, FEATURES.encounter, character schema 0.47, W128*
      - **Decided:** `trackers.encounter` is `null`, or `{ round, from, at }` while one is open: the round (1 to 999), the
        Activity Log `seq` of the Start entry, and the `seq` of the entry that opened this round (Start's, or the latest Turn
@@ -6917,6 +6917,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 49 and 359.
      - **Revisit if:** an entry records its after as well as its before, or the log gets a limit on its length.
      - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
+
+374. **Encounter mode is launched: `FEATURES.encounter` is true, and the switch stays, on.**
+     *2026-12-22 · Ken + Claude · Touches: FEATURES.encounter, featureOn, ?encounter=on, ?encounter=off, shadows.feature.encounter, launch line, changelog-pending, CHANGELOG, boot features option, ENC_OFF, gameTerms, Encounter, Round, Scene, Nine Lives, Log a session, game data 0.75, W128, ENQ50, ENQ53, ENQ57, Decision 173, Decision 260*
+     - **Decided:** every locked sheet has **Start encounter**. The switch stays in `FEATURES`, on, so `?encounter=off` no longer
+       hides it, and the switched-off path stays tested through `boot({ features: { encounter:false } })`. Nine Lives' rule line
+       says the free pass. Game data moves once, for the timers, limits and end effects a player now sees.
+     - **Why:** as 260: 173 names this release as the launch, and the switch is the way back.
+     - **Rejected:** removing the switch and its checks (no visible change, and no way back); a game-data bump for each session
+       that added tags (no player could see them, 68).
+     - **Replaces:** 359 in part (it's no longer off).
+     - **Revisit if:** encounter mode has to be withdrawn: set it false, as 214 did for CRANK.
+     - **Built:** app 0.110.0, game data 0.75, no schema move (EN5 part B).
 
 ## 5. Open Flags
 

@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, lockedCharacter, openSheet, activeChar, GM_ON, clickIn, tableCard, focused } from "./smokekit.mjs";
+import { Engine, lockedCharacter, openSheet, activeChar, GM_ON, clickIn, tableCard, focused, ENC_OFF } from "./smokekit.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
 const WIDE = 1300, NARROW = 390;
@@ -51,20 +51,21 @@ function desynced() {
 const openChip = (app, root = "#main", i = 0) => press(app, `${root} [data-condinfo="${i}"]`);
 
 test("EN3 15: switched off, nothing new draws", () => {
+  const off = (c, section, width) => openSheet(c, section, { width, ...ENC_OFF });
   const ch = person(); ch.trackers.timers = [{ effect: "true-faith", rounds: 3 }, { condition: "stunned", rounds: 2 }];
   for (const section of ["main", "trackers", "character", "loadout", "skills"]) {
-    const app = open(twin(ch), section, WIDE, {});
+    const app = off(twin(ch), section, WIDE);
     if (app.$("#main [data-condinfo]")) openChip(app);
     for (const sel of ["[data-condrounds]", "[data-timerkey]", "[data-timerstart]", "[data-timerroll]", ".cond-left", '[data-actopen="nanomed"][data-encsec]', "[data-encpanel]"])
       assert.equal(app.$(sel), null, `${sel} on ${section}`);
     assert.doesNotMatch(flat(app.$("#main")), /rounds? left/, section);
     assert.deepEqual(app.errors, []);
   }
-  const pop = open(twin(ch), "main", NARROW, {});
+  const pop = off(twin(ch), "main", NARROW);
   const hp = pop.$('[data-vpop="hp"]');
   if (hp) { press(pop, '[data-vpop="hp"]'); assert.equal(pop.$("#vpop [data-timerkey]"), null); }
   // A System Failure timer reads as it did, on the SF card.
-  const sf = open(desynced(), "main", WIDE, {});
+  const sf = off(desynced(), "main", WIDE);
   assert.doesNotMatch(flat(sf.$("#main")), /2 rounds left/);
   press(sf, '#main [data-vpop="chrome"]');
   assert.match(flat(sf.$("#vpop [data-chrometimers]")), /2 rounds left/);

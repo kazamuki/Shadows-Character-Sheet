@@ -11,7 +11,7 @@ Not started. Re-pre-flighted 2026-12-22 on `a2e936e`, after CH7 (PR 503) merged.
 `applyReset`, `encounterEnd` and the panel's Conditions section.
 **Tier:** Rule or shape, switched off (`FEATURES.encounter`), with a character schema bump.
 
-**After [CH7](../archive/cybernetics/CH7-tol-from-chrome-no-slots.md)** (`03b4144`, Decisions 363–365), re-checked by running it:
+**After [CH7](../cybernetics/CH7-tol-from-chrome-no-slots.md)** (`03b4144`, Decisions 363–365), re-checked by running it:
 1. **TOL on a Reset that ends a DeSync is fixed there** (Ken: "CH7's build"). `applyReset` reads `exhaustion.after` last, and the
    Reset panel's TOL line comes from `Engine.resetTol`, a dry run on a copy. EN3 keeps both, and one word in it needs care:
    `resetTol().ended` is what the line credits ("then 3 as Limb DeSync ends"), so it stays **System Failure rows only**.
