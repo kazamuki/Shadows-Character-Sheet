@@ -1017,6 +1017,12 @@ async function encounterEndFloors(browser, file, rows) {
   };
   const still = make();
   const fight = make();
+  // The widest the header strip gets: down (the Pain pill says so), a Condition, two-digit SFR.
+  const down = make();
+  down.stats && Object.values(down.stats).forEach(s => { s.base = 6; });
+  Engine.addCondition(down, { id: "blinded" });
+  down.trackers.damage = Engine.hlState(down).capacity;
+  Engine.addCondition(down, { id: "unconscious" });
   const rec = (kind, label, fn) => { const was = JSON.parse(JSON.stringify(fight)); fn(); Engine.recordAction(fight, kind, label, was); };
   const must = r => { if (!r.ok) throw new Error(`phone-check's End character: ${r.why}`); };
   rec("encounter", "Started an encounter", () => must(Engine.encounterStart(fight)));
@@ -1039,6 +1045,23 @@ async function encounterEndFloors(browser, file, rows) {
     return { c, page };
   };
   for (const w of sizes) {
+    if (!w.column) {
+      const errors = [], bad = [];
+      const ctx = await open(w, seedOf(down), errors);
+      try {
+        const h = await ctx.page.evaluate(() => {
+          const pills = [...document.querySelectorAll("#hdrstrip .vstrip-row > *")], row = document.querySelector("#hdrstrip .vstrip-row");
+          const scrolls = getComputedStyle(row).overflowX !== "visible";
+          return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, pills: pills.length, two: /SFR\s*\d\d/.test(row.textContent),
+            past: scrolls ? 0 : Math.max(...pills.map(p => p.getBoundingClientRect().right)) - document.documentElement.clientWidth }; });
+        if (h.pills < 5 || !h.two) bad.push(`the strip isn't at its widest (${h.pills} pills, two-digit SFR: ${h.two})`);
+        if (h.page > 0) bad.push(`the page scrolls sideways by ${h.page}px`);
+        if (h.past > 0.5) bad.push(`a pill runs ${Math.round(h.past)}px past the screen`);
+      } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+      if (errors.length) bad.push(errors.join("; "));
+      rows.push({ width: w.name, screen: "the header strip: down, a Condition, two-digit SFR", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+      await ctx.c.close();
+    }
     // No fight open: Start is in the header's strip below 1280px, in the column's head from there.
     let errors = [], bad = [], info = "";
     let ctx = await open(w, seedOf(still), errors);
