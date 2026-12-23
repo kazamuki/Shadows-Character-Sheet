@@ -24,7 +24,7 @@ import { launch } from "./launch-browser.mjs";
 import { D, Engine, lockedCharacter } from "../tests/smokekit.mjs";
 
 const SIZE = { width: 1300, height: 900 };
-const WAIT = 15000;
+const WAIT = 30000;   // drawing every screen took 5s at worst on 32 fresh CI runs. Chrome's own start (12s at worst) isn't counted in it
 const MIN_CONTRAST = 3;   // WCAG's floor for large text and controls
 
 const NAME = "Vex Morrow", stepOne = D.creationFlow.steps[0].short;
