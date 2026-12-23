@@ -15,7 +15,8 @@ import { buildHtml, ROOT } from "../tools/build.mjs";
 // ── Quick start ─────────────────────────────────────────────────
 // jsdom spends most of a boot reading 3 MB of script out of the page, and the suite boots over 2,000 times. So the built page's
 // inline scripts are lifted out, compiled once per test file, and run in the same order in each new window, through jsdom's
-// documented getInternalVMContext(). What a browser does that this doesn't: run theme-init before the body exists. So
+// documented getInternalVMContext(). What a browser does that this doesn't: run each script where its tag sits (theme-init
+// before the body exists, and none inside a comment). So
 // harness.test.mjs boots Home, the wizard, the sheet and a table both ways and compares them, and `boot({ ordinary: true })` is
 // there for any test that is about loading. SHADOWS_ORDINARY_BOOT=1 turns quick start off for a whole run: do that before a
 // jsdom update merges.

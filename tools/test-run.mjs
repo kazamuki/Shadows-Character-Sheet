@@ -50,14 +50,15 @@ export function jobs(env = process.env, name = "SHADOWS_TEST_JOBS", usual = JOBS
 // The inner loop's four: engine, rules, docs and build (npm run test:fast).
 export const FAST = ["engine.test.mjs", "rules.test.mjs", "docs.test.mjs", "build.test.mjs"];
 
+// harness is in every area: quick start runs a script wherever its tag sits, so harness.test is what sees one a browser would miss.
 // An area is the fast four plus the files its patterns match. A pattern ending in `*` is a prefix; any other is the whole name.
 export const AREAS = {
-  sheet: ["smoke-sheet-*", "tagbars"],
-  table: ["smoke-table-*", "sample-table", "codexpack", "encounter-title-zone"],
-  wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout"],
+  sheet: ["smoke-sheet-*", "tagbars", "harness"],
+  table: ["smoke-table-*", "sample-table", "codexpack", "encounter-title-zone", "harness"],
+  wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout", "harness"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.
-export const WHOLE_ONLY = ["hostile", "voice", "harness"];
+export const WHOLE_ONLY = ["hostile", "voice"];
 
 const stem = f => f.replace(/\.test\.mjs$/, "");
 const matches = (pattern, file) => pattern.endsWith("*") ? stem(file).startsWith(pattern.slice(0, -1)) : stem(file) === pattern;
@@ -146,7 +147,7 @@ export function nodeTooOld(version = process.versions.node, needs = JSON.parse(r
     const want = m.slice(2).map(Number), at = want.findIndex((x, i) => have[i] !== x);
     return (m[1] === ">=" || have[0] === want[0]) && (at < 0 || have[at] > want[at]);
   });
-  return ok ? "" : `The tests need Node ${needs}, and this is ${version}. Update Node (https://nodejs.org, or on Windows: winget upgrade OpenJS.NodeJS.22), then run npm ci.`;
+  return ok ? "" : `The tests need Node ${needs}, and this is ${version}. Update Node (https://nodejs.org, or on Windows: winget upgrade OpenJS.NodeJS.22; in a cloud session, see if /opt/node24/bin has a newer one), then run npm ci.`;
 }
 
 function main(argv) {

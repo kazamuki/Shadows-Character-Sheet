@@ -498,6 +498,11 @@ test("test runs: every test file is in an area or the whole-suite list", () => {
   assert.deepEqual(TR.WHOLE_ONLY.filter(n => !files.includes(`${n}.test.mjs`)), [], "WHOLE_ONLY names a file that isn't there");
 });
 
+test("test runs: every area run checks quick start against an ordinary start", () => {
+  // Quick start hides a script in the wrong place from every other screen file (#527's review), and a builder's push rests on these.
+  for (const a of Object.keys(TR.AREAS)) assert.ok(TR.areaFiles(a).includes("harness.test.mjs"), `${a} leaves out harness.test.mjs`);
+});
+
 test("test runs: at most four files at once, unless SHADOWS_TEST_JOBS says otherwise", () => {
   assert.equal(TR.JOBS, 4);
   assert.equal(TR.jobs({}), 4);
