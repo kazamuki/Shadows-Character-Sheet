@@ -2,10 +2,12 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.109.0",
+    "version": "0.110.0",
     "date": null,
     "intro": [],
     "items": [
+      "**Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Apply stays on screen, and nothing jumps while you type.",
+      "**Enter applies a hit from PROT roll** too.",
       "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip. If they're off the edge, the strip goes to them and comes back.",
       "**A name on the turn strip has a mark** while that person has a Condition.",
       "After a hit or a heal, the page keeps that row's HP in view.",

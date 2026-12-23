@@ -2451,13 +2451,11 @@ test("U1: Massive asks past twice the Health Levels, and Enter in the damage fie
   assert.deepEqual(app.errors, []);
 });
 
-test("U1: Apply sits above the preview and the preview updates in place", () => {
+test("U1: the preview updates in place, in a polite live region, and Apply is the same node", () => {
   const app = hitApp();
   const dez = rowId(encRowByName(app, "Dez"));
   app.click(`[data-ehit="${dez}"]`);
-  const apply = app.$("[data-ehit-apply]"), pre = app.$("[data-ehit-preview]"), N = app.window.Node;
-  assert.ok(apply.compareDocumentPosition(pre) & N.DOCUMENT_POSITION_FOLLOWING, "Apply precedes the preview");
-  assert.ok(apply.compareDocumentPosition(app.$("[data-ehit-from]")) & N.DOCUMENT_POSITION_FOLLOWING, "U2: the fields come after Apply");
+  const apply = app.$("[data-ehit-apply]"), pre = app.$("[data-ehit-preview]");
   fillHit(app, 12);
   assert.equal(app.$("[data-ehit-apply]"), apply, "typing didn't recreate Apply");
   assert.equal(app.$("[data-ehit-preview]"), pre, "the preview is the same node");
@@ -2465,7 +2463,7 @@ test("U1: Apply sits above the preview and the preview updates in place", () => 
   const live = pre.closest("[aria-live]");
   assert.ok(live && live.getAttribute("aria-live") === "polite", "the preview is in a polite live region");
   type(app, "[data-ehit-damage]", "40");
-  assert.equal(app.$("[data-ehit-apply]"), apply, "a longer preview doesn't move Apply");
+  assert.equal(app.$("[data-ehit-apply]"), apply, "a longer preview doesn't recreate Apply");
   assert.equal(app.$("[data-ehit-preview]"), pre);
   assert.deepEqual(app.errors, []);
 });
@@ -2633,10 +2631,10 @@ test("U2: a planned encounter keeps its Name field and its Combat Sense field", 
   assert.deepEqual(app.errors, []);
 });
 
-test("U2: the Hit panel puts damage, Apply and the preview first", () => {
+test("HF1: the Hit panel puts damage first and the preview and Apply last", () => {
   const app = hitApp();
   app.click(`[data-ehit="${rowId(encRowByName(app, "Dez"))}"]`);
-  const order = ["[data-ehit-damage]", "[data-ehit-apply]", "[data-ehit-preview]", "[data-ehit-type]", "[data-ehit-cat]", "[data-ehit-ap]", "[data-ehit-loc]", "[data-ehit-from]"].map(s => app.$(s));
+  const order = ["[data-ehit-damage]", "[data-ehit-type]", "[data-ehit-cat]", "[data-ehit-loc]", "[data-ehit-ap]", "[data-ehit-from]", "[data-ehit-preview]", "[data-ehit-apply]"].map(s => app.$(s));
   assert.ok(order.every(Boolean), "every part is drawn");
   for (let i = 1; i < order.length; i++)
     assert.ok(order[i - 1].compareDocumentPosition(order[i]) & app.window.Node.DOCUMENT_POSITION_FOLLOWING, `part ${i} follows part ${i - 1}`);

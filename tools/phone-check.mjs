@@ -1654,6 +1654,217 @@ async function stripTurns(browser, file, rows) {
   rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
+// HF1: the GM's hit form, in real layout. On every row of the clinic fight, the players' seat and a typed PC: typing any
+// type, kind, damage and PROT moves no field and no Apply by more than 1px, at the form's top and at its end; a focused
+// field is clear of the bar and the pinned foot after Hit and after each Tab; Kind is one line; a raised check is on screen
+// or the foot says so; an undo toast covers no part of the foot; nothing scrolls sideways; and after Apply from the form's
+// end the HP line is in view. The foot's words and its cue read at 4.5:1 in both themes, on both row grounds.
+const FORM_WIDTHS = [{ width: 1940, height: 1000 }, { width: 1024, height: 768 }, { width: 844, height: 390, touch: true },
+  { width: 390, height: 844, touch: true }, { width: 375, height: 667, touch: true }];
+const FORM_DAMAGES = ["", "7", "20", "27", "300"];
+// Where the form's controls sit while every kind, type, damage and PROT roll is tried. Returns the worst move.
+const formMoves = ([damages]) => {
+  const D = SHADOWS_DATA, q = s => document.querySelector("#main " + s);
+  const put = (s, v, ev) => { const e = q(s); if (!e) return; e.value = v; e.dispatchEvent(new Event(ev, { bubbles: true })); };
+  const sels = ["damage", "type", "cat", "loc", "ap", "prot", "from", "cancel", "apply"].map(x => `[data-ehit-${x}]`);
+  const tops = () => sels.map(s => { const e = q(s); return e ? e.getBoundingClientRect().top : null; });
+  let worst = 0, what = "", hidden = 0;
+  for (const end of [false, true]) for (const c of D.damageCategories) {
+    q(`[data-ehit-cat="${c.id}"]`).click();
+    for (const t of D.damageTypes) {
+      put("[data-ehit-type]", t.id, "change"); put("[data-ehit-damage]", "", "input"); put("[data-ehit-prot]", "", "input");
+      if (end) q("[data-ehit-apply]").scrollIntoView({ block: "end" }); else q("[data-ehit-damage]").scrollIntoView({ block: "center" });
+      const was = tops();
+      for (const pr of ["", "3"]) {
+        put("[data-ehit-prot]", pr, "input");
+        for (const n of damages) {
+          put("[data-ehit-damage]", n, "input");
+          tops().forEach((y, i) => { if (y !== null && was[i] !== null && Math.abs(y - was[i]) > worst) { worst = Math.abs(y - was[i]); what = [sels[i], c.id, t.id, n || "-", pr || "-", end ? "end" : "top"].join(" "); } });
+          // A check nobody has answered is in view between the bar and the foot, or the foot says so.
+          const p = q("[data-ehit-check] .enc-prompt"), cue = q("[data-ehit-cue]");
+          if (p) {
+            const r = p.getBoundingClientRect(), bar = q(".enc-bar").getBoundingClientRect(), foot = q(".enc-hit-foot").getBoundingClientRect();
+            const seen = r.top >= bar.bottom - 1 && r.bottom <= foot.top + 1;
+            const cr = cue.getBoundingClientRect(), said = !cue.classList.contains("off") && cr.height > 0;
+            if (!seen && !said) hidden++;
+          }
+        }
+      }
+    }
+  }
+  q('[data-ehit-cat="regular"]').click();
+  return { worst: Math.round(worst * 10) / 10, what, hidden };
+};
+// Under any Kind, no field's label runs into the next one on its line ("Health Levels gone" is the longest).
+const formLabels = () => {
+  const out = [];
+  for (const c of SHADOWS_DATA.damageCategories) {
+    document.querySelector(`#main [data-ehit-cat="${c.id}"]`).click();
+    const at = [...document.querySelectorAll("#main .enc-hit .field > span:first-child")].map(el => { const g = document.createRange(); g.selectNodeContents(el); return { name: el.textContent, r: g.getBoundingClientRect() }; });
+    for (const a of at) for (const b of at) if (a !== b && b.r.left >= a.r.left && a.r.right > b.r.left - 1 && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.name} runs into ${b.name} (${c.name})`);
+  }
+  document.querySelector('#main [data-ehit-cat="regular"]').click();
+  return out;
+};
+const formShape = () => {
+  const q = s => document.querySelector("#main " + s), R = e => e.getBoundingClientRect(), de = document.documentElement;
+  const kinds = [...document.querySelectorAll("#main [data-ehit-cat]")].map(b => Math.round(R(b).top));
+  return { kindLines: new Set(kinds).size, sideways: de.scrollWidth - de.clientWidth,
+    check: Math.round(R(q("[data-ehit-check]")).height), preview: Math.round(R(q("[data-ehit-preview]")).height), foot: Math.round(R(q(".enc-hit-foot")).height) };
+};
+// While the form runs past the screen, its foot is pinned to the bottom of it, with Apply on screen.
+const formPinned = () => {
+  const form = document.querySelector("#main .enc-hit"), foot = document.querySelector("#main .enc-hit-foot"), apply = document.querySelector("#main [data-ehit-apply]");
+  __pg().scrollTop += form.getBoundingClientRect().top - window.innerHeight / 2;
+  const f = form.getBoundingClientRect(), b = foot.getBoundingClientRect(), a = apply.getBoundingClientRect();
+  if (f.bottom <= window.innerHeight + 1) return "";   // the whole of it is on screen
+  return Math.abs(b.bottom - window.innerHeight) > 1 || a.bottom > window.innerHeight ? `the foot isn't pinned (foot ${Math.round(b.top)}–${Math.round(b.bottom)} of ${window.innerHeight}, form to ${Math.round(f.bottom)})` : "";
+};
+const formFocus = () => {
+  const e = document.activeElement; if (!e || !e.closest(".enc-hit") || e.closest(".enc-hit-foot")) return null;
+  const r = e.getBoundingClientRect(), bar = document.querySelector("#main .enc-bar").getBoundingClientRect(), foot = document.querySelector("#main .enc-hit-foot").getBoundingClientRect();
+  const name = Object.keys(e.dataset)[0] || e.tagName;
+  return r.top < bar.bottom - 1 || r.bottom > foot.top + 1 ? `${name} at ${Math.round(r.top)}–${Math.round(r.bottom)} (bar ${Math.round(bar.bottom)}, foot ${Math.round(foot.top)})` : "";
+};
+const formToast = () => {
+  const t = document.getElementById("undotoast"), f = document.querySelector("#main .enc-hit-foot");
+  if (!t || t.hidden || !f) return "no toast or no foot";
+  const a = t.getBoundingClientRect(), b = f.getBoundingClientRect();
+  return a.bottom > b.top + 1 && a.top < b.bottom - 1 ? `the toast (${Math.round(a.top)}–${Math.round(a.bottom)}) covers the foot (${Math.round(b.top)}–${Math.round(b.bottom)})` : "";
+};
+// A field the GM is put in is clear of an undo toast still up from the last hit.
+const formUnder = () => {
+  const t = document.getElementById("undotoast"), e = document.activeElement;
+  if (!t || t.hidden || !e || !e.closest(".enc-hit")) return "no toast or no field";
+  const a = t.getBoundingClientRect(), b = e.getBoundingClientRect();
+  return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left && a.left < b.right ? `the toast (${Math.round(a.top)}–${Math.round(a.bottom)}) covers the focused field (${Math.round(b.top)}–${Math.round(b.bottom)})` : "";
+};
+// The foot's cue puts the whole question between the bar and the pinned foot.
+const formCue = async damage => {
+  const q = s => document.querySelector("#main " + s), frames = () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  const inp = q("[data-ehit-damage]");
+  inp.value = damage; inp.dispatchEvent(new Event("input", { bubbles: true }));
+  inp.scrollIntoView({ block: "center" }); await frames();
+  const cue = q("[data-ehit-cue]"); if (cue.classList.contains("off")) return "";
+  cue.click(); await frames();
+  const a = q("[data-ehit-check] .enc-prompt").getBoundingClientRect(), bar = q(".enc-bar").getBoundingClientRect(), foot = q(".enc-hit-foot").getBoundingClientRect();
+  return a.top < bar.bottom - 1 || a.bottom > foot.top + 1 ? `the cue leaves the question at ${Math.round(a.top)}–${Math.round(a.bottom)} (bar ${Math.round(bar.bottom)}, foot ${Math.round(foot.top)})` : "";
+};
+const formContrast = () => {
+  const lum = c => { const m = c.match(/[\d.]+/g).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+  const ground = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)$/.test(c) && c !== "transparent") return c; } return "rgb(255,255,255)"; };
+  const out = [];
+  for (const sel of ["[data-ehit-preview]", "[data-ehit-cue]", "[data-ehit-cancel]", "[data-ehit-apply]"]) {
+    const el = document.querySelector("#main " + sel); if (!el || el.disabled || getComputedStyle(el).visibility === "hidden") continue;
+    const a = lum(getComputedStyle(el).color), b = lum(ground(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 4.5) out.push(`${sel} ${ratio.toFixed(2)}:1`);
+  }
+  return out;
+};
+async function hitForm(browser, file, rows) {
+  const seed = tableSeed();
+  for (const z of FORM_WIDTHS) {
+    const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+    await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+      localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+      [seed.table, seed.packKey, seed.pack]);
+    const p = await c.newPage(), errors = [], bad = [], tall = { check: 0, preview: 0, foot: 0 };
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-topen]");
+    await p.click('[data-tn="fight"]');
+    await p.evaluate(() => {
+      const e = Engine.encounterView(S.table, S.encOpen).encounter;
+      Engine.addParticipant(S.table, e.id, { kind: "pc", name: "Dez" });
+      const r = Engine.addParticipant(S.table, e.id, { kind: "pc", name: "Zed" }); Engine.editParticipant(S.table, e.id, r.id, { hp: 40, levels: 8 });
+      tableChange(() => {});
+    });
+    await p.waitForTimeout(150);
+    const ids = await p.evaluate(() => [...document.querySelectorAll("#main [data-ehit]")].map(x => x.dataset.ehit));
+    if (!ids.length) bad.push("no row to hit");
+    let seats = 0, typed = 0;
+    for (const id of ids) {
+      const hit = `#main [data-ehit="${id}"]`, row = `#main [data-erow="${id}"]`;
+      await p.click(hit);
+      await p.waitForTimeout(60);
+      const who = (await p.locator(`${row} .enc-name`).textContent()).trim();
+      if (await p.locator("#main [data-ehit-prot]").count()) seats++;
+      if (!await p.locator("#main [data-ehit-ap]").count()) typed++;
+      const open = await p.evaluate(formFocus); if (open) bad.push(`${who}: after Hit, ${open}`);
+      const loose = await p.evaluate(formPinned); if (loose) bad.push(`${who}: ${loose}`);
+      const s = await p.evaluate(formShape);
+      for (const k of Object.keys(tall)) tall[k] = Math.max(tall[k], s[k]);
+      for (const x of await p.evaluate(formLabels)) bad.push(`${who}: ${x}`);
+      if (s.kindLines !== 1) bad.push(`${who}: Kind is ${s.kindLines} lines`);
+      if (s.sideways > 0) bad.push(`${who}: the page scrolls sideways by ${s.sideways}px`);
+      const moved = await p.evaluate(formMoves, [FORM_DAMAGES]);
+      if (moved.worst > 1) bad.push(`${who}: moved ${moved.worst}px while typing (${moved.what})`);
+      if (moved.hidden) bad.push(`${who}: a check was out of sight with no cue, ${moved.hidden} times`);
+      await p.focus("#main [data-ehit-damage]");
+      await p.fill("#main [data-ehit-damage]", "300");
+      if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
+      await p.focus("#main [data-ehit-damage]");
+      for (let i = 0; i < 30; i++) {
+        const f = await p.evaluate(formFocus);
+        if (f === null) break;
+        if (f) bad.push(`${who}: after a Tab, ${f}`);
+        await p.keyboard.press("Tab");
+      }
+      for (const damage of ["30", "300"]) { const off = await p.evaluate(formCue, damage); if (off) bad.push(`${who}: at ${damage} damage, ${off}`); }
+      // An undo toast, up, at the form's top and its end.
+      for (const at of ["start", "end"]) {
+        await p.evaluate(a => { document.querySelector("#main [data-ehit-apply]").scrollIntoView({ block: a === "end" ? "end" : "nearest" });
+          if (a === "start") document.querySelector("#main [data-ehit-damage]").scrollIntoView({ block: "center" });
+          notice("Hit someone: a long undo message that wraps over two lines on a phone, to be sure of its height."); }, at);
+        await p.waitForTimeout(450);
+        const t = await p.evaluate(formToast); if (t) bad.push(`${who}: at the form's ${at}, ${t}`);
+      }
+      await p.evaluate(() => hideUndoToast());
+      await p.click("#main [data-ehit-cancel]");
+    }
+    if (!seats) bad.push("no row asked for a PROT roll");
+    if (!typed) bad.push("no typed PC");
+    // Apply from the form's end leaves the HP line in view. The next row's Hit, its undo toast still up, leaves the field clear of it.
+    let after = 0;
+    for (const id of ids) {
+      const hit = p.locator(`#main [data-ehit="${id}"]`);
+      if (!await hit.count()) continue;
+      const who = (await p.locator(`#main [data-erow="${id}"] .enc-name`).textContent()).trim();
+      await hit.click();
+      if (after++) {
+        await p.waitForTimeout(450);
+        const under = await p.evaluate(formUnder); if (under) bad.push(`${who}: after Hit with a toast up, ${under}`);
+      }
+      await p.fill("#main [data-ehit-damage]", "3");
+      if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
+      await p.evaluate(() => document.querySelector("#main [data-ehit-apply]").scrollIntoView({ block: "end" }));
+      await p.click("#main [data-ehit-apply]");
+      if (await p.locator("dialog[open]").count()) await p.click("dialog[open] .btn.primary");
+      await p.waitForTimeout(400);
+      const m = await p.evaluate(hitLine, id);
+      if (m.top < m.ceil - 1 || m.bottom > m.floor + 1) bad.push(`${who}: after Apply the HP line is out of view (${m.top}–${m.bottom}, bar ${m.ceil}, floor ${m.floor})`);
+      await p.waitForTimeout(700);
+    }
+    // Contrast, both themes, on the acting row and another.
+    const two = await p.evaluate(() => { const ids = [...document.querySelectorAll("#main [data-ehit]")].map(x => x.dataset.ehit);
+      const on = ids.find(i => document.querySelector(`#main [data-erow="${i}"]`).classList.contains("active")), off = ids.find(i => i !== on);
+      return [on, off].filter(Boolean); });
+    if (two.length < 2) bad.push("contrast: no acting row and another to read");
+    for (const theme of ["dark", "light"]) for (const id of two) {
+      await p.evaluate(t => document.documentElement.setAttribute("data-theme", t), theme);
+      await p.click(`#main [data-ehit="${id}"]`);
+      await p.fill("#main [data-ehit-damage]", "300");
+      if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
+      for (const x of await p.evaluate(formContrast)) bad.push(`contrast, ${theme}: ${x}`);
+      await p.click("#main [data-ehit-cancel]");
+    }
+    if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+    rows.push({ width: `hitform ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${ids.length} forms; tallest check ${tall.check}, result ${tall.preview}, foot ${tall.foot}`,
+      layout: bad.length ? [...new Set(bad)].slice(0, 6).join("; ") : "ok", ok: !bad.length });
+    await c.close();
+  }
+}
+
 // A running fight's bar rests where it sticks (Ken, TM2): at the top of the page it sits right under the header, turn by
 // turn, through Finish the round and into the next, by turn and by side. A planned fight's bar keeps its place in the page.
 const BAR_WIDTHS = [{ width: 1940, height: 1000 }, { width: 768, height: 1024, touch: true }, { width: 390, height: 844, touch: true }];
@@ -2327,6 +2538,7 @@ try {
   }
   await hitFloors(browser, file, rows);
   await barRests(browser, file, rows);
+  await hitForm(browser, file, rows);
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });
