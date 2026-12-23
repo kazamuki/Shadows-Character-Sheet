@@ -2443,3 +2443,5 @@ h2.city-name{font-size:1.15rem}
 .cy-down-opts, .cy-rejlist{display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:6px 0}
 .cy-rejlist{margin-left:20px}
 .cy-rejlist[hidden]{display:none}   /* its own display would show it anyway */
+
+#main{opacity:0}
