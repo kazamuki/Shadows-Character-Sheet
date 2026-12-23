@@ -24,7 +24,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.110.0
+## [Unreleased] — app 0.111.0
 
 - **Start an encounter.** A fight gets its own panel: the round, Turn Reset, your resources, your attacks and your Conditions in one place. Main's Chrome, TOL and SFR open it while the fight is on.
 - **Rounds count themselves down.** Give a Condition its rounds and it comes off when they're up. Auras and crashes keep their own count, and in a fight a Nanomed Kit heals a round at a time.
@@ -35,6 +35,8 @@ own in the footer.
 - Logging a session ends an open encounter first, in the same Undo.
 - Encounter, Round and Scene are in Help's Vocab.
 - On a small phone, your vitals fit under the tabs even when you're down.
+- **Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Apply stays on screen, and nothing jumps while you type.
+- **Enter applies a hit from PROT roll** too.
 - **A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip. If they're off the edge, the strip goes to them and comes back.
 - **A name on the turn strip has a mark** while that person has a Condition.
 - After a hit or a heal, the page keeps that row's HP in view.

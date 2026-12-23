@@ -2051,9 +2051,6 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-cs{display:inline-flex; align-items:baseline; gap:6px; font-size:.85rem}
 .enc-cs-k{font-family:var(--mono); font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
 .enc-cs-v{font-family:var(--numeric); font-weight:600}
-.enc-hit-fields{display:contents}
-.enc-hit .enc-hit-btns{grid-column:1 / -1; margin-bottom:6px}
-.enc-hit [data-ehit-extra]{min-width:0}
 .enc-tied{text-decoration-color:var(--magenta)}
 /* Wave Initiative (Decision 210): the mode toggle wraps under the status, a side is a heading with its best and its tie, and everything a GM typed wraps. */
 .enc-turns{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px}
@@ -2098,13 +2095,53 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-armor{margin:2px 0 4px; overflow-wrap:anywhere; font-family:var(--mono); font-size:.8rem; color:var(--dim)}
 .enc-armor-extra{font-size:.75rem; font-style:italic}
 .enc-traits{margin:4px 0; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:.85rem; color:var(--dim)}
-.enc-hit{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0 14px; align-items:end; margin-top:10px; min-width:0}
-.enc-hit select, .enc-hit input[type="text"], .enc-hit input[type="number"]{min-width:0; max-width:min(100%, 26rem)}
+/* The GM's hit form reads top to bottom: fields, what the hit can cause, then the result and Apply in a foot pinned to the screen.
+   It wraps by the row's own width (Help's pinned column narrows it), and typing moves nothing: the check, the result and a seat's
+   PROT roll keep their room. */
+.enc-hit{container-type:inline-size; margin-top:10px; min-width:0}
+.enc-hit-fields{display:flex; flex-wrap:wrap; align-items:flex-start; gap:0 14px}
+.enc-hit label.field, .enc-hit div.field{margin-bottom:10px; min-width:0}
+.enc-hit .field > span:first-child{white-space:nowrap}
+.enc-hit select, .enc-hit input[type="text"], .enc-hit input[type="number"]{width:100%; min-width:0; min-height:44px; box-sizing:border-box}
+.enc-hit .enc-f-dmg{flex:1 1 110px; max-width:16rem}
+.enc-hit .enc-f-dmg.typed{flex-basis:142px}   /* a typed PC's "Health Levels gone" label, under any Kind, so Massive moves nothing */
+.enc-hit .enc-f-type, .enc-hit .enc-f-loc{flex:1 1 150px; max-width:20rem}
+.enc-hit .enc-f-kind, .enc-hit .enc-f-ap{flex:0 0 auto; max-width:100%}
+.enc-hit .enc-f-from{flex:2 1 220px; max-width:26rem}
 .enc-hit .form-toggle{width:max-content; max-width:100%; flex-wrap:wrap}
-.enc-hit [data-ehit-live]{grid-column:1 / -1; min-width:0}
+.enc-hit .form-toggle button{min-height:44px}
+.enc-hit .enc-f-kind .form-toggle{flex-wrap:nowrap}
+.enc-hit .enc-f-kind button{padding-left:10px; padding-right:10px}
+.enc-hit .enc-protslot{flex:0 0 7rem; min-width:0}
+.enc-hit .enc-protslot:empty{display:none}
+.enc-prot-gap{visibility:hidden}
+.enc-hit-ticks{flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; min-width:0; margin-bottom:6px}
+.enc-hit-asks{display:flex; flex-wrap:wrap; align-items:flex-start; gap:0 14px}
+.enc-hit-conds, .enc-hit-check{flex:1 1 280px; min-width:0}
+.enc-hit-check{min-height:132px}
+.enc-nocheck{margin:0; color:var(--dim)}
+.enc-hit-foot{position:sticky; bottom:0; z-index:15; display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 14px; margin:0 -14px; padding:8px 14px calc(8px + var(--ftr-live, 0px)); background:var(--panel); border-top:1px solid var(--frame)}
+.enc-row.active .enc-hit-foot{background:var(--panel-2)}
+.enc-hit-res{display:grid; flex:1 1 560px; min-width:0; align-content:center}
+.enc-hit-res > *{grid-area:1 / 1; min-width:0}
+.enc-hit-res.refused .enc-preview{visibility:hidden}
+.enc-hit-foot .enc-preview{margin:0; line-height:1.4; min-height:5.6em}
+.enc-hit-res .enc-err{margin:0}
+.enc-hit-btns{display:flex; align-items:center; gap:8px; margin-left:auto}
+.enc-hit-btns .btn{min-height:44px; white-space:nowrap}
+.enc-hit-btns [data-ehit-cancel], .enc-hit-btns [data-ehit-apply]{min-width:88px}
+.enc-hit-cue{min-width:104px; padding-left:8px; padding-right:8px}
+.enc-hit-cue.off, .enc-hit-mark.off{visibility:hidden}
+@container (min-width:420px){ .enc-hit-foot .enc-preview{min-height:4.2em} }
+@container (min-width:640px){ .enc-hit-foot .enc-preview{min-height:2.8em} }
+/* Room for focus: a control's scroll margins clear the bar above and, below, the pinned foot and the page's footer. */
+.enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-top:calc(var(--hdr-off) + 136px); scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 164px)}
+@container (min-width:420px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 144px)} }
+@container (min-width:640px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 124px)} }
+@container (min-width:875px){ .enc-hit :is(input, select, button), .enc-hit-check .enc-prompt{scroll-margin-bottom:calc(var(--ftr-live, 0px) + var(--toast-lift, 0px) + 84px)} }
+.enc-hit .enc-hit-foot button{scroll-margin:0}
 .enc-seat{margin:2px 0 4px; overflow-wrap:anywhere; font-size:.85rem; color:var(--dim)}
-.enc-seat-asks{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:end; gap:4px 16px; min-width:0}
-.enc-seat-asks .field{margin-bottom:6px; min-width:min(100%, 6rem)}
+.enc-seat-asks{display:contents}
 .enc-seat-asks .enc-armor{flex:1 1 100%; margin:0}
 .enc-seat-asks .enc-check{display:inline-flex; align-items:center; gap:6px; min-height:36px; overflow-wrap:anywhere}
 .enc-preview{margin:4px 0 6px; font-family:var(--mono); font-size:.9rem; overflow-wrap:anywhere}

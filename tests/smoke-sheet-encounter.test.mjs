@@ -1,6 +1,6 @@
 /**
  * EN1 (Decisions 359, 360): the encounter as state, in jsdom against the built single-file artifact. Start, the
- * End encounter panel (both in EN2's panel since Decision 361), the round a Turn Reset closes from every door, Log session's line, and a reload. The switch is on (Decision 374), so
+ * End encounter panel (both in EN2's panel since Decision 361), the round a Turn Reset closes from every door, Log session's line, and a reload. The switch is on (Decision 375), so
  * the key these boot with does nothing. The engine's numbers are pinned in engine.test.mjs.
  */
 import { test } from "node:test";

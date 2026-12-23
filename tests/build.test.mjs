@@ -387,7 +387,7 @@ test("no screen blocks the page with alert() or confirm() (C5)", () => {
   }
 });
 
-test("a feature ships switched off until its launch line is in: FEATURES.gm, crank and encounter (Decisions 173, 214, 374)", () => {
+test("a feature ships switched off until its launch line is in: FEATURES.gm, crank and encounter (Decisions 173, 214, 375)", () => {
   const src = readFileSync(join(ROOT, "src/ui/shared.js"), "utf8");
   const m = /const FEATURES = \{([^}]*)\}/.exec(src);
   assert.ok(m, "shared.js lost its FEATURES object");

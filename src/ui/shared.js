@@ -125,7 +125,7 @@ function announceStep(dataStep){
 // Decision 214: a switch is either an unfinished feature (gm) or a released
 // one withdrawn until the team decides (crank). Decision 239: the team kept
 // CRANK, so its switch is on for everyone.
-// Decision 359: the encounter on the player's sheet was built behind its own switch. Decision 374: it's launched, and on for everyone.
+// Decision 359: the encounter on the player's sheet was built behind its own switch. Decision 375: it's launched, and on for everyone.
 const FEATURES = { gm:true, crank:true, encounter:true };
 const FEATURE_PREFIX = "shadows.feature.";
 function featureOn(name){
@@ -772,6 +772,18 @@ function playNight(b, run){
 // entry is still the newest one (by identity: a seq is reused once an undo
 // pops it), so a leftover toast can't take back a later action. Lives outside
 // #main so a re-render doesn't wipe it.
+// The undo toast sits above an open hit form's result, Cancel and Apply (HF1). The foot is pinned only while the form runs
+// past the screen and moves with the page otherwise, so it is measured, not styled. `--toast-lift` is the room the toast
+// takes above the foot, which the form's scroll margins leave, so the field the GM is put in isn't under it.
+function toastAboveFoot(){
+  const el=document.getElementById("undotoast"); if (!el) return;
+  el.style.bottom="";
+  const foot=el.hidden ? null : document.querySelector("#main .enc-hit-foot"), root=document.documentElement.style;
+  if (!foot){ root.removeProperty("--toast-lift"); return; }
+  root.setProperty("--toast-lift", `${el.offsetHeight + 8}px`);
+  const at=foot.getBoundingClientRect(), rest=window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
+  if (rest > at.top - 8 && rest - el.offsetHeight < at.bottom) el.style.bottom=`${Math.ceil(window.innerHeight - at.top) + 8}px`;
+}
 const TOAST_MS = 6000;
 let toastTimer = null;
 function undoToastEl(){
@@ -800,6 +812,7 @@ function hideUndoToast(){
   const el=document.getElementById("undotoast"); if (!el) return;
   const had=el.contains(document.activeElement);
   el.hidden=true; el.innerHTML="";
+  toastAboveFoot();
   if (had) toastLanding();
 }
 function showUndoToast(ch, entry, label, done, wrap){
@@ -821,6 +834,7 @@ function showUndoToast(ch, entry, label, done, wrap){
     closeStaleWrapUp();   // sheet.js: an Undo that took back End takes its wrap-up with it
   };
   const x=el.querySelector("[data-toastclose]"); if (x) x.onclick=hideUndoToast;
+  toastAboveFoot();
 }
 
 // ── The table's undo toast (Decision 212) ─────────────────────────────
@@ -849,6 +863,7 @@ function paintTableToast(msg, table, entry, fresh, act){
   };
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
   toastActBind(el, act);
+  toastAboveFoot();
 }
 function showTableDone(label){ showTableNote("Undone: "+label); }
 // A line in the toast, without an Undo: it says a key was heard (Decision 272).
@@ -857,6 +872,7 @@ function showTableNote(msg){
   el.innerHTML=`<span class="toast-msg">${esc(msg)}</span>`;
   el.hidden=false; tableToast=null;
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, 2500);
+  toastAboveFoot();
 }
 
 // ── Modal (Decision 111) ──────────────────────────────────────────────
@@ -1163,6 +1179,7 @@ function notice(msg, act){
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
   toastActBind(el, act);
+  toastAboveFoot();
 }
 // A toast's own button beside Undo (Decision 336): Open takes the GM where the press made something.
 function toastActBind(el, act){

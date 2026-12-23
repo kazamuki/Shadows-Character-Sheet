@@ -1,7 +1,7 @@
 /**
  * EN4 (Decisions 369, 370): limited uses on the sheet, in jsdom against the built single-file artifact. The panel's section and
  * Main's block, Use, Mark and Put one back, the third answer to At zero, Unfazed and what End and Log session say. The switch is on
- * (Decision 374), so the key these boot with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
+ * (Decision 375), so the key these boot with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.110.0";
+const APP_VERSION = "0.111.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -505,6 +505,11 @@ function boot(){
     set();
     if (window.ResizeObserver) new ResizeObserver(set).observe(el);
   });
+  // A GM's open hit form pins its result at the bottom, so the undo toast is placed again as the page or the form moves (HF1).
+  let toastDue=0;
+  const placeToast=()=>{ if (!toastDue) toastDue=requestAnimationFrame(()=>{ toastDue=0; toastAboveFoot(); }); };
+  ["scroll","click","input","change"].forEach(type=>document.addEventListener(type, placeToast, { capture:true, passive:true }));
+  window.addEventListener("resize", placeToast);
   // The sheet's sideways rows (W45) re-check their fades when the window
   // changes width.
   window.addEventListener("resize", ()=>document.querySelectorAll("#main .scroll-row").forEach(tabRowFades));

@@ -1,6 +1,6 @@
 /**
  * EN3 (Decisions 366, 367): timers on the sheet, in jsdom against the built single-file artifact. Rounds typed on a chip, effects
- * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is on (Decision 374), so the key these boot
+ * started and ended, the Nanomed Kit in the panel, and what the Reset and End forms say. The switch is on (Decision 375), so the key these boot
  * with does nothing. jsdom has no CSS: the geometry is `npm run phone-check`'s.
  */
 import { test } from "node:test";

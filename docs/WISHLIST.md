@@ -272,7 +272,7 @@ pass a Death Save), Snatch (deflect, not catch, a bullet), True Faith (12 rounds
 mechanical benefit), Favors (from a named person), Fanatic (MAG Skill Checks −1?), Gullible (a contested Deception at −2?), Hemophiliac (the Bleeding
 condition's numbers), Age (MOB out of its caps; how it meets Werewolves and Vampires), Ghost TAG ("corporate AI"), Dream Walker (range). Each is in his
 words in `reference/rulings-2026-10-16.md`.
-Nine Lives: the sheet plays `0540`'s free pass on the check at zero (Decisions 370, 374); the book still has both readings (`crb-catch-up.md`).
+Nine Lives: the sheet plays `0540`'s free pass on the check at zero (Decisions 370, 375); the book still has both readings (`crb-catch-up.md`).
 *To respect:* rules changes, so a design talk first, then the book (`crb-catch-up.md`), then the data and P18's tags in one pass each. Age's MOB bears
 on P20's stat caps: ask before P20 is written.
 

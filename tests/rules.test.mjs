@@ -3613,7 +3613,7 @@ test("E8 3: a term's quoted rule is the book's, word for word", () => {
     assert.ok(file, `${q.id}: no CRB file for ${q.source}`);
     const md = crb(file).replace(/\r/g, "").replace(/\*/g, "");
     // Scene's first sentence starts mid-sentence in the book ("That meeting is a scene — a stretch of play …"), so its first
-    // letter is raised (EN5 §9, Decision 374). Nothing else may differ, and no other row may.
+    // letter is raised (EN5 §9, Decision 375). Nothing else may differ, and no other row may.
     for (const [i, s] of q.text.split(/(?<=[.!?])\s+/).filter(Boolean).entries())
       assert.ok(md.includes(s) || (q.id === "scene" && i === 0 && md.includes("— " + s[0].toLowerCase() + s.slice(1))), `${q.id}: "${s}" is not in ${file}`);
     assert.doesNotMatch(q.text, /(^|[^A-Za-z0-9])-\d/, `${q.id} carries a hyphen-minus number`);

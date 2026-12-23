@@ -1940,7 +1940,7 @@ Deighton's wording in GQ29 was "whether a character has a piece of gear". That i
 
 The empty Threats tab's button says "Slot in a pack". A voice pass (`VOICE-APP.md`).
 
-**W128 — The sheet knows when an encounter ends.** → *EN0–EN5, app 0.110.0, Decisions 359–362, 366, 367, 369, 370 and 372–374 (2026-12-22); W203–W209 and W212 stay open* *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
+**W128 — The sheet knows when an encounter ends.** → *EN0–EN5, app 0.111.0, Decisions 359–362, 366, 367, 369, 370, 372, 373 and 375 (2026-12-22); W203–W209 and W212 stay open* *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
 **Plan:** [encounter-mode](../plans/archive/encounter-mode.md) (EN0 to EN5)
 
 *the motion plan (closed 2026-11-26, its §4, in the archive) set this aside: an encounter's end takes the register's stamp once its design exists.*
@@ -1953,7 +1953,7 @@ encounter starts and ends.
 *To respect:* the design first: how an encounter starts and ends on a player's sheet (a button? GM mode's encounters, S10, once seats exist?). Then the
 uses counters as P18-shaped data on the effect. Its own plan, probably two orders.
 
-**W195 — A caster's card on Main: casting first, TOL second.** → *EN2, Decision 361, launched in app 0.110.0 (2026-12-22); Ken settled it there (ENQ12)* *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
+**W195 — A caster's card on Main: casting first, TOL second.** → *EN2, Decision 361, launched in app 0.111.0 (2026-12-22); Ken settled it there (ENQ12)* *Ken, on CH4's order (PR #488, CHQ74), 2026-12-18 · 💡 · Rule or shape*\
 **Plan:** [encounter-mode](../plans/archive/encounter-mode.md) EN2 (ENQ12: casting starts from the encounter panel, like chrome, with TOL behind it); its order, [`EN2-the-panel.md`](../plans/archive/encounter-mode/EN2-the-panel.md). **Settled by EN2** (Decision 361, switched off): the panel puts **Cast a spell** before TOL, and Main's TOL card opens it
 
 It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
