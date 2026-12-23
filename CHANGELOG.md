@@ -28,12 +28,13 @@ own in the footer.
 
 - **Start an encounter.** A fight gets its own panel: the round, Turn Reset, your resources, your attacks and your Conditions in one place. Main's Chrome, TOL and SFR open it while the fight is on.
 - **Rounds count themselves down.** Give a Condition its rounds and it comes off when they're up. Auras and crashes keep their own count, and in a fight a Nanomed Kit heals a round at a time.
-- **Limited uses.** What you can do once a fight, a scene or a session is counted, and comes back when it should. Using a power pays its SFR in the same press.
-- **End it in one press.** What's running switches off unless you keep it. The sheet asks about armor wear and doses if you have any, and one Undo takes it all back.
+- **Limited uses.** Anything you get once a fight, a scene or a session is counted, and comes back when it should. Using a power pays its SFR in the same press.
+- **End it in one go.** What's running switches off unless you keep it. The sheet asks about armor wear and doses if you have any, and one Undo takes it all back.
 - **What the fight cost.** A wrap-up adds up your damage, Conditions, LUCK, SFR and uses. It stays in the Activity Log with a line of your own.
-- **Nine Lives and Unfazed** are offered right where you mark the check. Nine Lives is a free pass at zero, nine times, as the book plays it.
+- **Nine Lives and Unfazed** are offered right where you mark the check. Nine Lives is a free pass at zero, nine times in your life.
 - Logging a session ends an open encounter first, in the same Undo.
 - Encounter, Round and Scene are in Help's Vocab.
+- On a small phone, your vitals fit under the tabs even when you're down.
 - **A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip. If they're off the edge, the strip goes to them and comes back.
 - **A name on the turn strip has a mark** while that person has a Condition.
 - After a hit or a heal, the page keeps that row's HP in view.

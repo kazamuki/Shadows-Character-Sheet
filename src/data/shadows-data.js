@@ -1803,7 +1803,7 @@ window.SHADOWS_DATA = {
       "maxRank": 1,
       "description": "Most people get one chance. You get nine. The city will catch up eventually.",
       "grants": [
-        { "type": "rule", "ruleText": "Nine free passes in your lifetime: when a check at zero is called for, pass it without rolling. They never refill." },
+        { "type": "rule", "ruleText": "Nine free passes in your lifetime: when a check at zero is called for, pass it without rolling. You still go down. They never refill." },
         { "type": "limit", "per": "ever", "max": 9, "passes": "atZero", "text": "Pass the check at zero without a roll." }
       ]
     },
@@ -5467,7 +5467,7 @@ window.SHADOWS_DATA = {
         "words": ["TOL", "WILL", "LUCK", "skill-check", "defensive-action", "health-levels", "encounter", "round"],
         "tips": [
           "Press a Stat or a Condition to read what it does.",
-          "Damage goes in with **Take a hit**: it works out armor and Pain for you."
+          "When a fight starts, press **Start encounter**. The panel has your round, your resources and your attacks."
         ]
       },
       "skills": {

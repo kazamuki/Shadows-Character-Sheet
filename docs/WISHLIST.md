@@ -1147,9 +1147,14 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
 
+**W214 — The header strip still scrolls a phone sideways for a character with chrome and SFR.** *Claude, from EN5 part B's review (PR #522), 2026-12-23; Ken: wishlist it · 💡 · Fix · raised 2026-12-23*\
+**Plan:** none yet
+
+A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
+
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W214.** Everything above is open. What was built is in
+- **Next free number: W215.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
