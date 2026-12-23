@@ -6327,6 +6327,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 314 (what focus and Enter do in its field).
      - **Revisit if:** a player loses a step to an Enter they didn't mean, or the chips' values don't fit how players build.
      - **Built:** app 0.86.0, no game-data or schema move, PR #431, Q1. Log 2026-12-03.
+     → **Superseded in part by Decision 378** (on a phone, a skill's number opens its ranks and takes no typing).
 
 333. **The Stats step names every archetype's focus stats; a chosen subtype's unmet minimums have a one-press fix.**
      *2026-12-04 · Ken + Claude · Touches: demandsHtml, appCopy.demandsTitle, campaignPowerScaling.focusStats, specReqHtml, validate, an issue's `fix`, wizIssuesHtml, refreshNav, raiseStatsToRequirements, raiseStatsToFloor, Decision 274, Decision 276, PT2*
@@ -6983,6 +6984,24 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 123. Adds four colors of its own beside 90's folded tokens.
      - **Revisit if:** a release has a change none of the four types fits, or the chips' colors are wanted elsewhere.
      - **Built:** app 0.112.0, no data or schema move. PR #529, log 2026-12-23.
+
+378. **On a phone, tapping a skill's number opens its ranks, and one more tap sets it.**
+     *2026-12-23 · Ken + Claude · Touches: renderSkills, stepper(), rankbtn, rankStrip, data-ranks, data-rankset, S.rankOpen, applyStep (skill cap), stepTo (314), quick-set chips (332), keepPlace (164), PT1, PT3*
+     - **Decided:** below 640px a skill's number is a button. It opens a strip under the row with every rank from 0 to the
+       row's cap. A rank steps the row there through the buttons' own presses, and closes the strip. A rank the pool can't
+       reach is disabled and named as short by N. One strip is open at a time; the number tapped stays where it is on the
+       screen. − and + stay. From 640px the field and the quick-set chips are as they were. A rank over its cap can come down.
+     - **Why:** Ken: "the skill points still takes a lot of clicks". A Heroic character has at least 47 points to spend, a tap
+       each on a phone. Two taps a skill makes that about 24.
+     - **Rejected:**
+       - Chips on every row (332): four 44px targets on 36 rows. The strip draws one row's at a time.
+       - Keeping the keyboard: it covers half the screen for one digit, and every rank is in the strip.
+       - Holding + to repeat: easy to overshoot, and each rank costs a point.
+       - The strip on a desktop too: the chips are already one click.
+       - A bulk apply: 0 to 11 takes under a third of a second on a slowed phone.
+     - **Replaces:** Decision 332 in part: on a phone a skill's number opens its ranks and takes no typing.
+     - **Revisit if:** players miss typing a rank on a phone, or want the strip on Stats (WZQ4).
+     - **Built:** app 0.113.0, WZ4, log 2026-12-23 (ranks in two taps).
 
 ## 5. Open Flags
 

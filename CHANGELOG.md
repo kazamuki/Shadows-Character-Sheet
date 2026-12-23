@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.112.0
+## [Unreleased] — app 0.113.0
 
 Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip.
 
@@ -63,8 +63,13 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 
 ### Character Creation
 
+#### Improved
+
+- **Set a skill's rank in two taps on a phone.** Tap its number, then the rank you want.
+
 #### Fixed
 
+- Martial Arts' note about styles no longer ends with a stray reference.
 - Choosing a step from the list opens it at the top, not partway down the page.
 - An unfinished Cyborg's Archetype step no longer shows a "Not settled yet" panel. The Cyborg is retired, and chrome is gear now.
 

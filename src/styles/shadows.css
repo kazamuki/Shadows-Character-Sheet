@@ -247,6 +247,21 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
   .qchip[aria-pressed="true"]{border-color:var(--cyan); color:var(--cyan); cursor:default}
   .qchip:focus-visible{outline:2px solid var(--cyan); outline-offset:1px}
 }
+/* WZ4 (Decision 378): below 640px a skill's number is a button and its field is out of sight (still in the page, which
+   stepTo reads); the open strip spans the row under the stepper, above any picks. From 640px up none of this is drawn.
+   It is shown by default and hidden from 640px, so it takes focus where media queries don't apply (the tests' page). */
+.stepper button.rankbtn{width:44px; height:44px; font-family:var(--mono); font-size:.95rem; color:var(--cyan); text-decoration:underline dotted; text-underline-offset:4px}
+.stepper button.rankbtn:hover:not(:disabled){background:var(--panel-2); color:var(--cyan)}
+.stepper button.rankbtn[aria-expanded="true"]{background:var(--cyan); color:var(--ground); text-decoration:none}
+.stepper button.rankbtn:focus-visible{outline:2px solid var(--cyan); outline-offset:-2px}
+.stepper button.rankbtn[aria-expanded="true"]:focus-visible{outline-color:var(--ground); outline-offset:-4px}
+.ranks{grid-column:1 / -1; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px}
+.rchip{width:44px; height:44px; padding:0; font-family:var(--mono); font-size:.95rem; background:var(--panel-2); color:var(--text); border:1px solid var(--frame); border-radius:4px}
+.rchip[aria-pressed="true"]{border:2px solid var(--cyan); color:var(--cyan)}
+.rchip:disabled{opacity:.3; cursor:default}
+.rchip:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+@media (max-width:639px){ .alloc.skills .stepper .val{display:none} }
+@media (min-width:640px){ .stepper button.rankbtn, .ranks, .rank-hint{display:none} }
 /* W19: a picks block (Martial Arts styles) inside the grid spans every column.
    As one plain grid child it took one cell and shifted every later row over. */
 .alloc > .picks{grid-column:1 / -1}

@@ -549,7 +549,7 @@
    0,
    165.6,
    390,
-   4667.8
+   4736.8
   ],
   "vitals": [
    0,
@@ -562,18 +562,18 @@
    "1 h1.step-title 16,207,358,42.2",
    "2 p.step-note 16,255.1,358,46.5",
    "3 p.step-note.expert-hint 16,323.6,358,46.5",
-   "4 div.roll-entry 16,392.1,358,151.1",
-   "5 nav.jumpbar.sticky 16,561.2,358,89.3",
-   "6 div.sect 16,674.6,358,23.4",
-   "7 div.alloc.skills 16,709.9,358,1378.3",
-   "8 div.sect 16,2112.3,358,23.4",
-   "9 div.alloc.skills 16,2147.6,358,887.8",
-   "10 div.sect 16,3059.4,358,23.4",
-   "11 div.alloc.skills 16,3094.8,358,1509.2",
-   "12 div 16,4618,358,20.3",
+   "4 div.roll-entry 16,392.1,358,183.4",
+   "5 nav.jumpbar.sticky 16,593.6,358,89.3",
+   "6 div.sect 16,706.9,358,23.4",
+   "7 div.alloc.skills 16,742.3,358,1378.3",
+   "8 div.sect 16,2144.6,358,23.4",
+   "9 div.alloc.skills 16,2180,358,887.8",
+   "10 div.sect 16,3091.8,358,23.4",
+   "11 div.alloc.skills 16,3127.1,358,1545.9",
+   "12 div 16,4687.1,358,20.3",
    "13 div.wiznav 16,749,358,95"
   ],
-  "deep": "683 boxes, a6373e52"
+  "deep": "684 boxes, 8ec75df1"
  },
  "wizard: character-points @390": {
   "header": [
@@ -785,7 +785,7 @@
    0,
    165.6,
    390,
-   2695.5
+   2776.2
   ],
   "vitals": [
    0,
@@ -797,18 +797,18 @@
    "0 div.eyebrow 16,185.6,358,17.4",
    "1 h1.step-title 16,207,358,42.2",
    "2 p.step-note 16,255.1,358,46.5",
-   "3 div.roll-entry 16,323.6,358,151.1",
-   "4 nav.jumpbar.sticky 16,492.7,358,89.3",
-   "5 div.sect 16,606.1,358,23.4",
-   "6 div.alloc.skills 16,641.4,358,571.2",
-   "7 div.sect 16,1236.6,358,23.4",
-   "8 div.alloc.skills 16,1272,358,465.9",
-   "9 div.sect 16,1761.9,358,23.4",
-   "10 div.alloc.skills 16,1797.3,358,834.5",
-   "11 div 16,2645.8,358,20.3",
+   "3 div.roll-entry 16,323.6,358,183.4",
+   "4 nav.jumpbar.sticky 16,525.1,358,89.3",
+   "5 div.sect 16,638.4,358,23.4",
+   "6 div.alloc.skills 16,673.8,358,586",
+   "7 div.sect 16,1283.8,358,23.4",
+   "8 div.alloc.skills 16,1319.1,358,478",
+   "9 div.sect 16,1821.1,358,23.4",
+   "10 div.alloc.skills 16,1856.5,358,856",
+   "11 div 16,2726.5,358,20.3",
    "12 div.wiznav 16,749,358,95"
   ],
-  "deep": "682 boxes, e7a8f0fa"
+  "deep": "683 boxes, 4dacc8e4"
  },
  "wizard: character-points, Expert @390": {
   "header": [

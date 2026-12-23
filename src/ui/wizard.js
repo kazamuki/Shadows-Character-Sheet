@@ -140,11 +140,11 @@ function wizardRailHtml(ch){
 // `up` is the + button's verb: "Learn" for a power not held yet (W59), "Raise" otherwise.
 // J3 (W121): the value is a field keyed as its buttons are (data-val). Typing a whole number commits it
 // through the same press the buttons make (typedCommit, below); the field's own text is never the truth.
-function stepper(val, dataAttr, downOk, upOk, name, up = "Raise"){
+function stepper(val, dataAttr, downOk, upOk, name, up = "Raise", mid = ""){
   const n = esc(name);
   return `<div class="stepper" data-name="${n}">
     <button data-step="${dataAttr}|-1" ${downOk?"":"disabled"} aria-label="Lower ${n}">−</button>
-    <input class="val" type="text" inputmode="numeric" pattern="-?[0-9]*" autocomplete="off" data-val="${dataAttr}" value="${val}" aria-label="${n}">
+    <input class="val" type="text" inputmode="numeric" pattern="-?[0-9]*" autocomplete="off" data-val="${dataAttr}" value="${val}" aria-label="${n}">${mid}
     <button data-step="${dataAttr}|1" ${upOk?"":"disabled"} aria-label="${esc(up)} ${n}">+</button></div>`;
 }
 // Q1 (Decision 332): quick-set chips, drawn from 640px up (CSS). 0, 2, 4 and the row's cap, each value once and none
@@ -155,6 +155,22 @@ function quickSet(key, name, rank, cap){
   const n = esc(name);
   return `<div class="qset" role="group" aria-label="Set ${n}">${quickValues(cap).map(v=>
     `<button type="button" class="qchip" tabindex="-1" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
+}
+// WZ4 (Decision 378): on a phone a skill's number is a button (CSS shows it below 640px and hides the field, which stays
+// in the page for stepTo, pressKey and announceField). It opens a strip of every rank from 0 to the row's cap.
+function rankButton(key, name, rank){
+  return `<button type="button" class="rankbtn" data-ranks="${esc(key)}" aria-expanded="${S.rankOpen===key}" aria-label="${esc(name)}, rank ${rank}. Pick a rank">${rank}</button>`;
+}
+// The open row's strip. A rank is out of reach when it costs more than the pool holds; a rank over the cap (a Power Level
+// lowered after spending) draws 0 to the cap, none pressed.
+function rankStrip(key, name, rank, cap, left){
+  if (S.rankOpen!==key || cap==null) return "";
+  const n = esc(name);
+  return `<div class="ranks" role="group" aria-label="${n}: pick a rank">${Array.from({length:cap+1}, (_,v)=>{
+    const out = v>rank && v>rank+Math.max(0,left), short = v-rank-left;
+    const label = v===rank ? `${n} is at ${v}` : out ? `${n} to ${v}: ${short} more Skill Point${short===1?"":"s"} needed` : `Set ${n} to ${v}`;
+    return `<button type="button" class="rchip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="${label}"${out?" disabled":""}>${v}</button>`;
+  }).join("")}</div>`;
 }
 // A stat a trait caps says so under its name, a price-like line Expert mode never folds (Decision 235).
 const capLine = t => t ? `<small class="next-cost stat-max">${esc(t)}</small>` : "";
@@ -651,6 +667,7 @@ function renderSkills(){
   let h = `<div class="roll-entry">
     <span class="pool">Pool <b>${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b>${left}</b> · Max Rank <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · Focused <b>${fCap}</b>`:""}</span>
     <span class="dice-note">Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
+    <span class="dice-note rank-hint">Tap a skill's number to pick its rank.</span>
   </div>`;
   const dataWarns = D.skills.map(s=>Engine.skillLine(ch,s.id).dataWarning).filter(Boolean);
   if (dataWarns.length) h += `<div class="flag">⚑ Data issue: ${dataWarns.map(esc).join(" ")}</div>`;
@@ -664,8 +681,9 @@ function renderSkills(){
       h += `<div class="alloc-row">
         <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
         ${quickSet("skill|"+s.id, s.name, rank, cap)}
-        ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name)}
+        ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name, "Raise", rankButton("skill|"+s.id, s.name, rank))}
         <span class="mod ${line.trained?"pos":""}" title="check bonus">${modText(line.checkBonus)}</span>
+        ${rankStrip("skill|"+s.id, s.name, rank, cap, pool.total==null ? 0 : left)}
       </div>`;
       // A trained skill may demand choices of its own — Martial Arts styles
       // are the first, and the machinery is the same one the traits use.
@@ -1256,9 +1274,51 @@ function bindMain(){
     stepTo(key, Number(want.slice(i+1)));
     announceField(key);
   });
+  // WZ4: the number opens and closes its strip, a rank in it steps the row there. A typed value left in a field commits
+  // first, as a chip's press does. Both leave the number where it was on the screen and give it the focus.
+  const rankNumber = key => main.querySelector(attrSel("data-ranks", key));
+  const rankTop = key => { const b=rankNumber(key); return b ? b.getBoundingClientRect().top : null; };
+  const holdNumber = (key, was) => {
+    const b=rankNumber(key); if (!b) return;
+    b.focus({ preventScroll:true });
+    const dy = was==null ? 0 : b.getBoundingClientRect().top - was; if (dy) pageScrollBy(dy);
+  };
+  const commitPending = () => { const f=dirtyField(); if (f) commitTyped(f); };
+  main.querySelectorAll("[data-ranks], [data-rankset]").forEach(b=>b.onmousedown=e=>{ if (dirtyField()) e.preventDefault(); });
+  main.querySelectorAll("[data-ranks]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.ranks, was=rankTop(key);
+    commitPending();
+    S.rankOpen = S.rankOpen===key ? null : key;
+    update();
+    holdNumber(key, was);
+    // A strip whose foot is under Continue's bar comes up just far enough to clear it, 8px clear.
+    const strip=main.querySelector(".ranks"), nav=main.querySelector(".wiznav");
+    if (S.rankOpen===key && strip && nav){
+      const over = strip.getBoundingClientRect().bottom + 8 - nav.getBoundingClientRect().top;
+      if (over>0 && strip.getClientRects().length) pageScrollBy(Math.ceil(over));
+    }
+  });
+  main.querySelectorAll("[data-rankset]").forEach(b=>b.onclick=()=>{
+    const want=b.dataset.rankset, i=want.lastIndexOf("|"), key=want.slice(0,i), target=Number(want.slice(i+1));
+    const was=rankTop(key);
+    commitPending();
+    const chip=main.querySelector(attrSel("data-rankset", want));
+    if (!chip || chip.disabled) return;
+    const same = chip.getAttribute("aria-pressed")==="true";
+    rankNumber(key).focus({ preventScroll:true });   // keepPlace holds it through every press's redraw
+    S.rankOpen = null;                               // before stepTo, or the strip is drawn again at every rank
+    if (same) update(); else { stepTo(key, target); announceField(key); }
+    holdNumber(key, was);
+  });
   // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
   main.onkeydown = S.screen==="wizard" ? e => {
     const t = e.target;
+    // WZ4: Escape on the open row's number or in its strip closes the strip.
+    if (e.key==="Escape" && S.rankOpen && t && t.dataset){
+      const at = t.dataset.ranks || (t.dataset.rankset||"").replace(/\|\d+$/, "");
+      if (at===S.rankOpen){ e.preventDefault(); const was=rankTop(at); commitPending(); S.rankOpen=null; update(); holdNumber(at, was); }
+      return;
+    }
     if (e.key!=="Enter" || e.repeat || e.isComposing || e.defaultPrevented) return;   // as the sheet's keys: a held key or an IME's Enter isn't a press
     if (!t || t.tagName!=="INPUT" || t.type!=="text" || t.dataset.val!==undefined) return;
     if (t.closest("dialog, [data-pwcustom], .modal")) return;
@@ -1491,7 +1551,8 @@ function applyStep(key, delta){
   if (kind==="skill"){
     const cur=ch.skills[id]?ch.skills[id].rank:0, v=cur+delta;
     const pl=Engine.powerLevel(ch);
-    if (v<0||v>Engine.skillRankCap(ch,id)) return;
+    // WZ4: the cap stops a raise only, so a rank over it (a Power Level lowered after spending) can still come down.
+    if (v<0 || (delta>0 && v>Engine.skillRankCap(ch,id))) return;
     if (v===0) delete ch.skills[id];
     else {
       const prev = ch.skills[id] || {};

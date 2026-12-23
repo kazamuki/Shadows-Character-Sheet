@@ -133,6 +133,22 @@ function renderedCorpus() {
       parts.push(visibleText(app));
     }
   }
+  // WZ4: the Skills step with Martial Arts trained (its style note is drawn only then) and a skill's strip open, its
+  // spoken labels too.
+  {
+    const ch = Engine.newCharacter();
+    ch.identity.name = "Vex";
+    ch.identity.archetype = "professional";
+    ch.creation.powerLevel = D.powerLevels[0].id;
+    ch.creation.rolls = { statPoints: 40, skillPoints: 30, credits: 1000 };
+    ch.skills["martial-arts"] = { rank: 2, ipe: 0 };
+    const step = D.creationFlow.steps.findIndex(s => s.id === "skills");
+    const app = boot({ storage: { "shadows.draft.v1": { ch, step, maxReached: step } } });
+    app.click("[data-open]");
+    app.click('#main [data-ranks="skill|stealth"]');
+    if (!app.$("#main .ranks")) throw new Error("WZ4: no strip to read");
+    parts.push(visibleText(app), app.$$("#main .ranks, #main .ranks button, #main [data-ranks]").map(e => e.getAttribute("aria-label")).join("\n"));
+  }
   return parts.join("\n");
 }
 
@@ -183,6 +199,7 @@ test("the app never narrates its own build state", () => {
     [/\bWIP\b/,                '"WIP"'],
     [/\bTBD\b/,                '"TBD"'],
     [/\bF\d{1,2}:/,            'an internal flag id ("F14:")'],
+    [/\bDecision \d/,           'a ledger number ("Decision 56")'],
   ];
   const found = banned.filter(([re]) => re.test(CORPUS)).map(([re, why]) => {
     const m = re.exec(CORPUS);
