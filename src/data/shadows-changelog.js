@@ -66,10 +66,10 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "GM Mode",
         "items": [
-          "**A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
+          "**A running fight has a turn strip** when people act one at a time: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
           "**Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Nothing jumps while you type.",
           "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip.",
-          "**On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.",
+          "**On a phone, a fight with a turn strip has a one-line bar**, and End the encounter is at the foot of the page.",
           "Type in an encounter row and press straight on to the next button, and the press counts.",
           "The bar at the top of a running fight stays put instead of jumping."
         ],
@@ -85,7 +85,7 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "Shadows Character App",
         "items": [
-          "**What's new is easier to read.** Each release is sorted by where you'll see the change, and every line says what kind of change it is."
+          "**What's new is easier to read.** From this release on, changes are sorted by where you'll see them, and every line says what kind of change it is."
         ],
         "types": [
           "look"

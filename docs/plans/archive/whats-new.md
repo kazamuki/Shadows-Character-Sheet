@@ -193,6 +193,8 @@ and under it sits above its line. No bullets in a typed list.
 **The summary.** Version, date, **Unread** if it applies, then the counts: icon, number and the type's name in lower case ("11
 new", "4 look and feel"), in type order, none for a type with no lines. They wrap on a phone. A folded release shows them too.
 
+**Three lines below changed after review** (What's new, the turn strip, the phone bar): Ken's text is in [PR 529's comment](https://github.com/kazamuki/Shadows-Character-Sheet/pull/529#issuecomment-8007833680), and `CHANGELOG.md` has it. The block below is the text as first approved.
+
 **The release's text**, for a voice pass. It replaces everything under `[Unreleased]`. Lines that landed after `dd5a937` are
 kept, and put under their area and type.
 

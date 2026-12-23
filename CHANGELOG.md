@@ -72,7 +72,7 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 
 #### New
 
-- **A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.
+- **A running fight has a turn strip** when people act one at a time: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.
 
 #### Improved
 
@@ -81,7 +81,7 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 #### Look and feel
 
 - **A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip.
-- **On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.
+- **On a phone, a fight with a turn strip has a one-line bar**, and End the encounter is at the foot of the page.
 
 #### Fixed
 
@@ -92,7 +92,7 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 
 #### Look and feel
 
-- **What's new is easier to read.** Each release is sorted by where you'll see the change, and every line says what kind of change it is.
+- **What's new is easier to read.** From this release on, changes are sorted by where you'll see them, and every line says what kind of change it is.
 
 ## v0.99.0 — 2026-12-13
 
