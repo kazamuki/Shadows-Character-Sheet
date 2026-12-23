@@ -5058,6 +5058,9 @@ function bindEncounters(main){
     // The cue: the waiting question into view between the bar and the foot, and focus on Passed, or on the question.
     "data-ehit-cue": () => { const box=$("main").querySelector("[data-ehit-check]"), q=box && box.querySelector(".enc-prompt"); if (!q) return;
       if (q.scrollIntoView) q.scrollIntoView({ block:"nearest" });
+      // A tall question on a short screen can still run under the foot: take up what room is left below the bar.
+      const at=q.getBoundingClientRect(), bar=$("main").querySelector(".enc-bar"), foot=$("main").querySelector(".enc-hit-foot");
+      if (bar && foot){ const dy=Math.min(at.bottom - foot.getBoundingClientRect().top, at.top - bar.getBoundingClientRect().bottom); if (dy>0) pageScrollBy(Math.ceil(dy)); }
       const to=q.querySelector('[data-ehit-ans$="|pass"]') || q; to.focus({ preventScroll:true }); },
     // A hit of more than twice what the row holds asks first (U1). Cancel lands back in the damage field with its number.
     "data-ehit-apply": () => { const d=S.encHit, r=encHitRow(); if (!r) return;

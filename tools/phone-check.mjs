@@ -1739,6 +1739,17 @@ const formUnder = () => {
   const a = t.getBoundingClientRect(), b = e.getBoundingClientRect();
   return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left && a.left < b.right ? `the toast (${Math.round(a.top)}–${Math.round(a.bottom)}) covers the focused field (${Math.round(b.top)}–${Math.round(b.bottom)})` : "";
 };
+// The foot's cue puts the whole question between the bar and the pinned foot.
+const formCue = async damage => {
+  const q = s => document.querySelector("#main " + s), frames = () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  const inp = q("[data-ehit-damage]");
+  inp.value = damage; inp.dispatchEvent(new Event("input", { bubbles: true }));
+  inp.scrollIntoView({ block: "center" }); await frames();
+  const cue = q("[data-ehit-cue]"); if (cue.classList.contains("off")) return "";
+  cue.click(); await frames();
+  const a = q("[data-ehit-check] .enc-prompt").getBoundingClientRect(), bar = q(".enc-bar").getBoundingClientRect(), foot = q(".enc-hit-foot").getBoundingClientRect();
+  return a.top < bar.bottom - 1 || a.bottom > foot.top + 1 ? `the cue leaves the question at ${Math.round(a.top)}–${Math.round(a.bottom)} (bar ${Math.round(bar.bottom)}, foot ${Math.round(foot.top)})` : "";
+};
 const formContrast = () => {
   const lum = c => { const m = c.match(/[\d.]+/g).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
   const ground = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)$/.test(c) && c !== "transparent") return c; } return "rgb(255,255,255)"; };
@@ -1799,6 +1810,7 @@ async function hitForm(browser, file, rows) {
         if (f) bad.push(`${who}: after a Tab, ${f}`);
         await p.keyboard.press("Tab");
       }
+      for (const damage of ["30", "300"]) { const off = await p.evaluate(formCue, damage); if (off) bad.push(`${who}: at ${damage} damage, ${off}`); }
       // An undo toast, up, at the form's top and its end.
       for (const at of ["start", "end"]) {
         await p.evaluate(a => { document.querySelector("#main [data-ehit-apply]").scrollIntoView({ block: a === "end" ? "end" : "nearest" });
