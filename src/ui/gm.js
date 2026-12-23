@@ -4229,67 +4229,85 @@ function encSeatPreview(res){
   if (res.after.down) bits.push("Down");
   return bits.join(" · ");
 }
-function encPromptHtml(d, res, pc, seat){
-  const out=[], names=condNames;
-  const ask = (key, label) => pc && !seat ? "" : `<span class="form-toggle" role="group" aria-label="${esc(label)}">
+// The check this hit raises, Shock or At zero (never both), or the line that says there is none. A typed PC has nothing to
+// press, so the question itself takes focus from the cue.
+function encHitCheckHtml(d, st){
+  const { res, seat } = st, typed=st.pc && !seat, names=condNames;
+  const p=res.ok ? res.prompts : {}, pc=st.pc || seat, who = pc ? "they make a " : "";
+  const ask = (key, label) => typed ? "" : `<span class="form-toggle" role="group" aria-label="${esc(label)}">
       <button type="button" data-ehit-ans="${key}|pass" class="${d[key]==="pass" ? "on" : ""}" aria-pressed="${d[key]==="pass"}">Passed</button>
       <button type="button" data-ehit-ans="${key}|fail" class="${d[key]==="fail" ? "on" : ""}" aria-pressed="${d[key]==="fail"}">Failed</button></span>`;
-  pc = pc || seat;
-  const p=res.prompts, who = pc ? "they make a" : "";
-  if (p.shock) out.push(`<div class="enc-prompt"><p>Shock: ${who ? `${who} ` : ""}${esc(p.shock.check)}${pc ? " on their sheet" : ""}. Failed: ${esc(names(p.shock.onFail))}.</p>${ask("shock", "Shock check")}</div>`);
-  if (p.atZero) out.push(`<div class="enc-prompt"><p>At zero: ${who ? `${who} ` : ""}${esc(p.atZero.check)}${pc ? " on their sheet" : ""}. Passed: ${esc(names(p.atZero.onPass))}. Failed: ${esc(names(p.atZero.onFail))}.</p>${ask("atZero", "At Zero check")}</div>`);
-  if (p.deathMark) out.push(`<div class="enc-prompt"><p>Dying: this hit is a Death Mark.</p></div>`);
-  if (p.conditions.length){
-    const on=encHitTicked(d, res);
-    out.push(`<div class="enc-prompt"><p>This hit can cause:</p><ul class="enc-offered">${p.conditions.map(id=>{
-      const c=Engine.conditionById(id), loc=c.location ? Engine.locationById(res.location) : null;
-      return `<li><label class="enc-check"><input type="checkbox" data-ehit-cond="${esc(id)}"${on.includes(id) ? " checked" : ""}> ${esc(c.name + (loc ? ` (${loc.name})` : ""))}</label>
+  const box = (text, key, label) => `<div class="enc-prompt"${typed ? ` tabindex="-1"` : ""}><p>${text}</p>${ask(key, label)}</div>`;
+  if (p.shock) return box(`Shock: ${who}${esc(p.shock.check)}${pc ? " on their sheet" : ""}. Failed: ${esc(names(p.shock.onFail))}.`, "shock", "Shock check");
+  if (p.atZero) return box(`At zero: ${who}${esc(p.atZero.check)}${pc ? " on their sheet" : ""}. Passed: ${esc(names(p.atZero.onPass))}. Failed: ${esc(names(p.atZero.onFail))}.`, "atZero", "At Zero check");
+  return `<p class="enc-nocheck">No check to make.</p>`;
+}
+// What Type and Kind say the hit can cause, drawn from the start: the notes, a Death Mark, and the Conditions. A tick is
+// kept while armor stops the hit; only then is its box disabled.
+function encHitCondsHtml(d, st){
+  const { res, ahead } = st;
+  const on = id => id in d.conds ? d.conds[id] : ahead.always.includes(id);
+  const out=[];
+  if (ahead.enemy) out.push(`<p class="enc-armor enc-armor-extra">${esc(D.armorRules.enemyText)}</p>`);
+  ahead.notes.forEach(n=>out.push(`<p class="enc-armor enc-armor-extra">${esc(n)}</p>`));
+  if (ahead.deathMark) out.push(`<div class="enc-prompt"><p>Dying: this hit is a Death Mark.</p></div>`);
+  if (ahead.conditions.length){
+    out.push(`<div class="enc-prompt"><p>This hit can cause:</p><ul class="enc-offered">${ahead.conditions.map(id=>{
+      const c=Engine.conditionById(id), loc=c.location ? Engine.locationById(ahead.location) : null, off=res.ok && !res.prompts.conditions.includes(id);
+      return `<li><label class="enc-check"><input type="checkbox" data-ehit-cond="${esc(id)}"${on(id) ? " checked" : ""}${off ? " disabled" : ""}> ${esc(c.name + (loc ? ` (${loc.name})` : ""))}</label>
         <button type="button" class="tag" data-tip="condition" data-term="${esc(id)}" aria-label="What ${esc(c.name)} does">?</button></li>`; }).join("")}</ul></div>`);
   }
   return out.join("");
 }
-// The panel's live part (U1): Apply and Cancel sit above it, so nothing it grows moves them. The preview is one node,
-// a polite live region updated in place, so it is announced without being recreated; the prompts and any refusal sit below it.
+// What this hit could ask before its damage is known: the engine's own answer to one big enough to get through, so
+// what a Type and Kind can cause stays the engine's rule.
+function encHitAhead(d, r, seat){
+  const res=Engine.resolveEncounterHit(S.table, S.encOpen, r.id, encHitInput(Object.assign({}, d, { damage:"1000000", prot:"1" }), seat));
+  if (!res.ok) return { conditions:[], always:[], notes:[], deathMark:null, enemy:false, location:d.loc };
+  return { conditions:res.prompts.conditions, always:res.prompts.always, notes:res.notes||[], deathMark:res.prompts.deathMark,
+    enemy:r.kind!=="pc" && !!(res.armor && res.armor.piece), location:res.location };
+}
 function encHitState(d, r){
   const seat=encSeatOn(r), pc=r.kind==="pc" && !seat;
-  return { seat, pc, res:Engine.resolveEncounterHit(S.table, S.encOpen, r.id, encHitInput(d, seat)) };
+  return { seat, pc, res:Engine.resolveEncounterHit(S.table, S.encOpen, r.id, encHitInput(d, seat)), ahead:encHitAhead(d, r, seat) };
 }
 const encHitPreviewText = st => st.res.ok ? (st.seat ? encSeatPreview(st.res) : encHitPreview(st.res, st.pc)) : st.res.why;
-function encHitExtraHtml(d, st){
-  const { res, seat, pc } = st;
-  if (!res.ok) return "";
-  return `${!pc && !seat && res.armor && res.armor.piece ? `<p class="enc-armor enc-armor-extra">${esc(D.armorRules.enemyText)}</p>` : ""}
-       ${(res.notes||[]).map(n=>`<p class="enc-armor enc-armor-extra">${esc(n)}</p>`).join("")}${encPromptHtml(d, res, pc, seat)}`;
-}
 const encHitErrHtml = d => d.err ? `<p class="enc-err" role="alert">${esc(d.err)}</p>` : "";
-function encHitBtnsHtml(st){
-  return `<div class="enc-condbtns enc-hit-btns"><button class="btn sm primary" data-ehit-apply${st.res.ok ? "" : " disabled"}>Apply</button><button class="btn sm" data-ehit-cancel>Cancel</button></div>`;
-}
-function encHitLiveHtml(d, st){
-  return `<div data-ehit-live><p class="enc-preview${st.res.ok ? "" : " enc-refusal"}" data-ehit-preview role="status" aria-live="polite">${esc(encHitPreviewText(st))}</p>
-    <div data-ehit-extra>${encHitExtraHtml(d, st)}</div><div data-ehit-err>${encHitErrHtml(d)}</div></div>`;
+// The check nobody has answered, named for the foot's button; "" when none waits.
+const encHitDue = (d, st) => !st.res.ok ? "" : st.res.prompts.shock && !d.shock ? "Shock check" : st.res.prompts.atZero && !d.atZero ? "At zero" : "";
+// The result, Cancel and Apply, pinned to the bottom of the screen while the form runs past it. The preview is one node,
+// a polite live region changed in place; a refusal takes its place until the next edit.
+function encHitFootHtml(d, st){
+  const due=encHitDue(d, st);
+  return `<div class="enc-hit-foot"><div class="enc-hit-res${d.err ? " refused" : ""}"><p class="enc-preview${st.res.ok ? "" : " enc-refusal"}" data-ehit-preview role="status" aria-live="polite">${esc(encHitPreviewText(st))}</p>
+    <div data-ehit-err>${encHitErrHtml(d)}</div></div>
+    <div class="enc-hit-btns"><button type="button" class="btn sm enc-hit-cue${due ? "" : " off"}" data-ehit-cue>${esc(due || "Shock check")}</button>
+    <button type="button" class="btn sm" data-ehit-cancel>Cancel</button><button type="button" class="btn sm primary" data-ehit-apply${st.res.ok ? "" : " disabled"}>Apply</button></div></div>`;
 }
 function encHitHtml(v){
   const d=S.encHit, r=v.row, seat=encSeatOn(r), pc=r.kind==="pc" && !seat, massive=d.cat==="massive";
   const ch = seat ? Engine.rowCharacter(S.table, S.encOpen, r.id) : null, st = encHitState(d, r);
-  const toggle = (attr, label, items) => `<span class="form-toggle" role="group" aria-label="${esc(label)}">${items.map(([val, label, on])=>
-    `<button type="button" ${attr}="${esc(val)}" class="${on ? "on" : ""}" aria-pressed="${on}">${esc(label)}</button>`).join("")}</span>`;
-  // The damage, Apply · Cancel and the preview come first, and stay where they are while the fields under them change (Decision 270, U1's rule).
+  const toggle = (attr, label, items, off) => `<span class="form-toggle" role="group" aria-label="${esc(label)}">${items.map(([val, label, on])=>
+    `<button type="button" ${attr}="${esc(val)}" class="${on ? "on" : ""}" aria-pressed="${on}"${off ? " disabled" : ""}>${esc(label)}</button>`).join("")}</span>`;
+  // Fields, then what the hit can cause, then the result with Cancel and Apply. The foot is a child of .enc-hit, or it doesn't pin.
   return `<div class="enc-hit" data-ehitpanel="${esc(r.id)}">
-    <label class="field"><span>${pc ? (massive ? "Health Levels gone" : "Got through") : "Damage"}</span><input type="number" min="0" step="1" inputmode="numeric" data-ehit-damage value="${esc(d.damage)}"></label>
-    ${encHitBtnsHtml(st)}${encHitLiveHtml(d, st)}
     <div class="enc-hit-fields">
-    <label class="field"><span>Type</span><select data-ehit-type>${D.damageTypes.map(t=>`<option value="${esc(t.id)}"${t.id===d.type ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
-    <div class="field"><span>Kind</span>${toggle("data-ehit-cat", "Kind", D.damageCategories.map(c=>[c.id, c.name, c.id===d.cat]))}</div>
-    ${pc || (seat && massive) ? "" : `<div class="field"><span>Armor-piercing</span>${toggle("data-ehit-ap", "Armor-piercing", [["1", "AP", d.ap]])}</div>`}
-    <label class="field"><span>Where</span><select data-ehit-loc>${D.bodyLocations.map(l=>`<option value="${esc(l.id)}"${l.id===d.loc ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+    <label class="field enc-f-dmg"><span>${pc ? (massive ? "Health Levels gone" : "Got through") : "Damage"}</span><input type="number" min="0" step="1" inputmode="numeric" data-ehit-damage value="${esc(d.damage)}"></label>
+    <label class="field enc-f-type"><span>Type</span><select data-ehit-type>${D.damageTypes.map(t=>`<option value="${esc(t.id)}"${t.id===d.type ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
+    <div class="field enc-f-kind"><span>Kind</span>${toggle("data-ehit-cat", "Kind", D.damageCategories.map(c=>[c.id, c.name, c.id===d.cat]))}</div>
+    <label class="field enc-f-loc"><span>Where</span><select data-ehit-loc>${D.bodyLocations.map(l=>`<option value="${esc(l.id)}"${l.id===d.loc ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+    ${pc ? "" : `<div class="field enc-f-ap"><span>Armor</span>${toggle("data-ehit-ap", "Armor-piercing", [["1", "AP", d.ap]], seat && massive)}</div>`}
     ${seat ? encSeatAsksHtml(d, ch, r) : ""}
-    <label class="field"><span>From</span><input type="text" data-ehit-from value="${esc(d.from)}" placeholder="Rook's SMG" autocomplete="off"></label>
-    </div></div>`;
+    <label class="field enc-f-from"><span>From</span><input type="text" data-ehit-from value="${esc(d.from)}" placeholder="Rook's SMG" autocomplete="off"></label>
+    </div>
+    <div class="enc-hit-asks"><div class="enc-hit-conds" data-ehit-conds>${encHitCondsHtml(d, st)}</div><div class="enc-hit-check" data-ehit-check>${encHitCheckHtml(d, st)}</div></div>
+    ${encHitFootHtml(d, st)}</div>`;
 }
-// The PROT field: asked when armor could answer. An immune hit (Decision 267) has nothing to soak, so it isn't.
-const encSeatProtHtml = (d, worn, bypass, probe) => worn && !bypass && !(probe.ok && probe.immuneBy) && (!probe.ok || probe.covered)
-  ? `<label class="field"><span>PROT roll</span><input type="text" inputmode="numeric" pattern="[0-9]*" data-ehit-prot value="${esc(d.prot)}"></label>` : "";
+// The PROT field: asked when armor could answer. An immune hit (Decision 267) has nothing to soak, so it isn't. While the
+// seat wears armor its place is kept, so the fields after it don't move.
+const encSeatProtHtml = (d, worn, bypass, probe) => !worn ? "" : !bypass && !(probe.ok && probe.immuneBy) && (!probe.ok || probe.covered)
+  ? `<label class="field"><span>PROT roll</span><input type="text" inputmode="numeric" pattern="[0-9]*" data-ehit-prot value="${esc(d.prot)}"></label>`
+  : `<div class="field enc-prot-gap" aria-hidden="true"><span>PROT roll</span><input type="text" disabled></div>`;
 // What the player's own Take a hit also asks (Decision 257): PROT roll, From a spell, melee, Natural Armor ticks.
 function encSeatAsksHtml(d, ch, r){
   const bypass=d.cat==="massive", as=Engine.armorState(ch), worn=as.worn, nat=Engine.naturalArmor(ch, Object.keys(d.nat).filter(k=>d.nat[k]));
@@ -4310,7 +4328,8 @@ function encSeatAsksHtml(d, ch, r){
   const prot = encSeatProtHtml(d, worn, bypass, probe);
   const natLine = nat.base>0 || nat.conditional.length
     ? `<p class="enc-armor enc-seat-armor">Natural Armor ${nat.total}</p>${nat.conditional.map(c=>check(`data-ehit-nat="${esc(c.id)}"`, c.active, `${c.name} (${c.amount ? `+${c.amount}` : `answers ${c.resAgainst.join(", ")}`}, ${c.while})`)).join("")}` : "";
-  return `<div class="enc-seat-asks">${bits.join("")}${armor}<span data-ehit-protslot>${prot}</span>${natLine}</div>`;
+  const ticks = x => x ? `<div class="enc-hit-ticks">${x}</div>` : "";
+  return `<div class="enc-seat-asks">${ticks(bits.join(""))}${armor}<span class="enc-protslot" data-ehit-protslot>${prot}</span>${ticks(natLine)}</div>`;
 }
 function encCondFormHtml(v){
   const d=S.encCond, def=Engine.conditionById(d.id);
@@ -4907,21 +4926,26 @@ function bindEncounters(main){
   };
   const openingWrite = f => { const r=Engine.setOpening(S.table, eid(), f); if (!r.ok){ notice(r.why); return false; } tableChange(()=>{}); return true; };
   const pickNextAdd = id => { const ids=[...$("main").querySelectorAll("[data-enc-addcast]")].map(b=>b.dataset.encAddcast); const at=ids.indexOf(id); return ids[at+1] || ids[at-1] || null; };
-  // The preview and prompts redraw on their own, so a field keeps its value and its caret.
-  const hitLive = () => { const box=main.querySelector("[data-ehit-live]"), r=encHitRow();
-    if (box && r){
-      const d=S.encHit, st=encHitState(d, r), pre=box.querySelector("[data-ehit-preview]"), text=encHitPreviewText(st), ap=main.querySelector("[data-ehit-apply]");
-      if (pre.textContent!==text) pre.textContent=text;
-      pre.classList.toggle("enc-refusal", !st.res.ok);
-      box.querySelector("[data-ehit-extra]").innerHTML=encHitExtraHtml(d, st);
-      box.querySelector("[data-ehit-err]").innerHTML=encHitErrHtml(d);
-      if (ap) ap.disabled=!st.res.ok;
-    }
+  // The questions and the foot redraw on their own, so a field keeps its value and its caret.
+  const hitLive = () => { const form=main.querySelector("[data-ehitpanel]"), r=encHitRow();
+    if (!form || !r) return;
+    const d=S.encHit, st=encHitState(d, r), q=sel=>form.querySelector(sel), pre=q("[data-ehit-preview]"), text=encHitPreviewText(st), due=encHitDue(d, st), cue=q("[data-ehit-cue]");
+    if (pre.textContent!==text) pre.textContent=text;
+    pre.classList.toggle("enc-refusal", !st.res.ok);
+    q("[data-ehit-conds]").innerHTML=encHitCondsHtml(d, st);
+    q("[data-ehit-check]").innerHTML=encHitCheckHtml(d, st);
+    q("[data-ehit-err]").innerHTML=encHitErrHtml(d);
+    q(".enc-hit-res").classList.toggle("refused", !!d.err);
+    q("[data-ehit-apply]").disabled=!st.res.ok;
+    cue.classList.toggle("off", !due); if (due && cue.textContent!==due) cue.textContent=due;
     // A seat's PROT field comes and goes with an immune hit; it is swapped only when that changes, so typing in it isn't disturbed.
-    const slot=main.querySelector("[data-ehit-protslot]");
-    if (slot && r && encSeatOn(r)){ const ch=Engine.rowCharacter(S.table, S.encOpen, r.id), d=S.encHit,
+    const slot=q("[data-ehit-protslot]");
+    if (slot && encSeatOn(r)){ const ch=Engine.rowCharacter(S.table, S.encOpen, r.id),
         html=encSeatProtHtml(d, Engine.armorState(ch).worn, d.cat==="massive", Engine.resolveEncounterHit(S.table, S.encOpen, r.id, encHitInput(d, true)));
-      if (!!html !== !!slot.querySelector("[data-ehit-prot]")) slot.innerHTML=html; } };
+      if (html.includes("data-ehit-prot")!==!!slot.querySelector("[data-ehit-prot]")) slot.innerHTML=html; } };
+  // Focus back on a control the press redrew, without moving the page under the GM's hand: the hit form's controls have
+  // scroll margins that clear the bar and the pinned foot, and a plain focus would scroll to honour them.
+  const stay = sel => { const el=$("main").querySelector(sel); if (el) el.focus({ preventScroll:true }); };
   const applyHitNow = () => { const d=S.encHit, row=d.row, r=encHitRow(); if (!r) return;
     const seat=encSeatOn(r), res=Engine.resolveEncounterHit(S.table, eid(), row, encHitInput(d, seat));
     const choices={ shock:d.shock, atZero:d.atZero, conditions: res.ok ? encHitTicked(d, res) : [] };
@@ -5028,9 +5052,13 @@ function bindEncounters(main){
       const hr=encHitRow(); if (encSeatOn(hr)){ const copyCh=Engine.rowCharacter(S.table, S.encOpen, hr.id); S.encHit.nat=runningNatural(copyCh); S.encHit.pw=Object.fromEntries(Engine.hitAnswers(copyCh).immune.map(x=>[x.id, true])); }
       S.encDmg=null; S.encCond=null; S.encStats=null; redraw(); focus("[data-ehit-damage]"); },
     "data-ehit-cancel": () => { const row=S.encHit.row; S.encHit=null; redraw(); focus(attrSel("data-ehit", row)) || focus(attrSel("data-edmg", `${row}|-1`)); },
-    "data-ehit-cat": b => { const d=S.encHit; d.cat=b.dataset.ehitCat; d.conds={}; d.shock=""; d.atZero=""; d.err=""; redraw(); focus(attrSel("data-ehit-cat", d.cat)); },
-    "data-ehit-ap": () => { const d=S.encHit; d.ap=!d.ap; d.err=""; redraw(); focus("[data-ehit-ap]"); },
-    "data-ehit-ans": b => { const d=S.encHit, [k, a]=b.dataset.ehitAns.split("|"); d[k]= d[k]===a ? "" : a; d.err=""; hitLive(); focus(attrSel("data-ehit-ans", b.dataset.ehitAns)); },
+    "data-ehit-cat": b => { const d=S.encHit; d.cat=b.dataset.ehitCat; d.conds={}; d.shock=""; d.atZero=""; d.err=""; redraw(); stay(attrSel("data-ehit-cat", d.cat)); },
+    "data-ehit-ap": () => { const d=S.encHit; d.ap=!d.ap; d.err=""; redraw(); stay("[data-ehit-ap]"); },
+    "data-ehit-ans": b => { const d=S.encHit, [k, a]=b.dataset.ehitAns.split("|"); d[k]= d[k]===a ? "" : a; d.err=""; hitLive(); stay(attrSel("data-ehit-ans", b.dataset.ehitAns)); },
+    // The cue: the waiting question into view between the bar and the foot, and focus on Passed, or on the question.
+    "data-ehit-cue": () => { const box=$("main").querySelector("[data-ehit-check]"), q=box && box.querySelector(".enc-prompt"); if (!q) return;
+      if (q.scrollIntoView) q.scrollIntoView({ block:"nearest" });
+      const to=q.querySelector('[data-ehit-ans$="|pass"]') || q; to.focus({ preventScroll:true }); },
     // A hit of more than twice what the row holds asks first (U1). Cancel lands back in the damage field with its number.
     "data-ehit-apply": () => { const d=S.encHit, r=encHitRow(); if (!r) return;
       const hr=Engine.encounterView(S.table, eid(), packsMemo).rows.find(x=>x.row.id===d.row), n=Math.floor(Number(d.damage));
@@ -5144,12 +5172,12 @@ function bindEncounters(main){
     else if ("econdId" in d){ S.encCond.id=el.value; S.encCond.loc=""; S.encCond.err=""; redraw(); focus("[data-econd-id]"); }
     else if ("econdLoc" in d) S.encCond.loc=el.value;
     else if ("ehitType" in d){ S.encHit.type=el.value; S.encHit.conds={}; S.encHit.err=""; hitLive(); }
-    else if ("ehitLoc" in d){ S.encHit.loc=el.value; S.encHit.err=""; if (encSeatOn(encHitRow())){ redraw(); focus("[data-ehit-loc]"); } else hitLive(); }
+    else if ("ehitLoc" in d){ S.encHit.loc=el.value; S.encHit.err=""; if (encSeatOn(encHitRow())){ redraw(); stay("[data-ehit-loc]"); } else hitLive(); }
     else if ("ehitSpell" in d){ S.encHit.spell=el.checked; S.encHit.err=""; hitLive(); }
     else if ("ehitMelee" in d){ S.encHit.melee=el.checked; S.encHit.err=""; hitLive(); }
-    else if ("ehitPow" in d){ S.encHit.pw[d.ehitPow]=el.checked; S.encHit.err=""; redraw(); focus(attrSel("data-ehit-pow", d.ehitPow)); }
+    else if ("ehitPow" in d){ S.encHit.pw[d.ehitPow]=el.checked; S.encHit.err=""; redraw(); stay(attrSel("data-ehit-pow", d.ehitPow)); }
     else if ("ehitSilver" in d){ S.encHit.silver=el.checked; S.encHit.err=""; hitLive(); }
-    else if ("ehitNat" in d){ S.encHit.nat[d.ehitNat]=el.checked; S.encHit.err=""; redraw(); focus(attrSel("data-ehit-nat", d.ehitNat)); }
+    else if ("ehitNat" in d){ S.encHit.nat[d.ehitNat]=el.checked; S.encHit.err=""; redraw(); stay(attrSel("data-ehit-nat", d.ehitNat)); }
     else if ("ehitCond" in d){ S.encHit.conds[d.ehitCond]=el.checked; }
     else if ("ewKeep" in d){ encWrapDraft(d.ewKeep).keep=el.checked; redraw(); focus(attrSel("data-ew-keep", d.ewKeep)); }
     else if ("ewLine" in d){ encWrapDraft(d.ewLine).line=el.checked; redraw(); focus(attrSel("data-ew-line", d.ewLine)); }
@@ -5202,7 +5230,7 @@ function bindEncounters(main){
     if (ev.key==="Escape" && ev.target.closest("[data-estatsform]")){ ev.preventDefault(); closeStats(); return; }
     if (ev.key==="Enter" && ev.target.matches("[data-enc-pname]")){ ev.preventDefault(); addPlayer(); }
     else if (ev.key==="Enter" && ev.target.matches("[data-econd-src], [data-econd-rounds]")){ ev.preventDefault(); act["data-econd-add"](); }
-    else if (ev.key==="Enter" && ev.target.matches("[data-ehit-damage], [data-ehit-from]")){ ev.preventDefault(); const b=main.querySelector("[data-ehit-apply]"); if (b && !b.disabled) act["data-ehit-apply"](); }
+    else if (ev.key==="Enter" && ev.target.matches("[data-ehit-damage], [data-ehit-prot], [data-ehit-from]")){ ev.preventDefault(); const b=main.querySelector("[data-ehit-apply]"); if (b && !b.disabled) act["data-ehit-apply"](); }
   };
   // The encounter's clocks are S7's, bound where the page draws the Add a clock (an ended encounter's are text, and wrap-up hides them).
   const here=encOpenNow();

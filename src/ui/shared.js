@@ -772,6 +772,15 @@ function playNight(b, run){
 // entry is still the newest one (by identity: a seq is reused once an undo
 // pops it), so a leftover toast can't take back a later action. Lives outside
 // #main so a re-render doesn't wipe it.
+// The undo toast sits above an open hit form's result, Cancel and Apply (HF1). The foot is pinned only while the form runs
+// past the screen and moves with the page otherwise, so it is measured, not styled.
+function toastAboveFoot(){
+  const el=document.getElementById("undotoast"); if (!el) return;
+  el.style.bottom="";
+  const foot=el.hidden ? null : document.querySelector("#main .enc-hit-foot"); if (!foot) return;
+  const at=foot.getBoundingClientRect(), rest=window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
+  if (rest > at.top - 8 && rest - el.offsetHeight < at.bottom) el.style.bottom=`${Math.ceil(window.innerHeight - at.top) + 8}px`;
+}
 const TOAST_MS = 6000;
 let toastTimer = null;
 function undoToastEl(){
@@ -820,6 +829,7 @@ function showUndoToast(ch, entry, label, done, wrap){
     if (had && !el.contains(document.activeElement)) toastLanding();
   };
   const x=el.querySelector("[data-toastclose]"); if (x) x.onclick=hideUndoToast;
+  toastAboveFoot();
 }
 
 // ── The table's undo toast (Decision 212) ─────────────────────────────
@@ -848,6 +858,7 @@ function paintTableToast(msg, table, entry, fresh, act){
   };
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
   toastActBind(el, act);
+  toastAboveFoot();
 }
 function showTableDone(label){ showTableNote("Undone: "+label); }
 // A line in the toast, without an Undo: it says a key was heard (Decision 272).
@@ -856,6 +867,7 @@ function showTableNote(msg){
   el.innerHTML=`<span class="toast-msg">${esc(msg)}</span>`;
   el.hidden=false; tableToast=null;
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, 2500);
+  toastAboveFoot();
 }
 
 // ── Modal (Decision 111) ──────────────────────────────────────────────
@@ -1162,6 +1174,7 @@ function notice(msg, act){
   clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
   toastActBind(el, act);
+  toastAboveFoot();
 }
 // A toast's own button beside Undo (Decision 336): Open takes the GM where the press made something.
 function toastActBind(el, act){
