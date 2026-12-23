@@ -402,6 +402,9 @@ test("WN1: the parser refuses a release sorted halfway", async () => {
     ["a heading deeper than a type", "### GM Mode\n\n##### New\n\n- a", /no in-app rendering/],
   ];
   for (const [what, body, want] of bad) assert.throws(() => parseChangelog(notes(body, CUTOFF)), want, what);
+  // The file's last release has no heading after it: only the end of the file can catch its empty last type.
+  assert.throws(() => parseChangelog(`## [Unreleased] — app 9.9.9\n\n### GM Mode\n\n#### New\n\n- a\n\n#### Fixed\n\n${CUTOFF}\n`),
+    /#### Fixed.*9\.9\.9.*no bullets/, "an empty last type at the end of the file");
   assert.deepEqual(parseChangelog(notes("", CUTOFF))[0], { version: "9.9.9", date: null, intro: [], items: [] }, "an empty [Unreleased]");
 });
 
