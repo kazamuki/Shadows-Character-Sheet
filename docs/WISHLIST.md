@@ -1168,3 +1168,4 @@ A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills:
 **Plan:** none yet
 
 The mirror of TQ12. An id-less old file is imported first and stored under its derived TAG (Decision 326). Later a pre-T2 re-export of the same character arrives carrying its own random TAG, and Home or a seat adds it as a second copy with no ask, because the two TAGs differ and nothing compares `created` and name when the file has a TAG. A fix would let a file's own TAG be overridden by a match on `created` and name, which is a rule of its own under Decisions 133 and 141 (a file's TAG is its identity), so it needs a proposal, not a patch.
+
