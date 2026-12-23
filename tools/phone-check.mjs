@@ -1567,6 +1567,14 @@ const formShape = () => {
   return { kindLines: new Set(kinds).size, sideways: de.scrollWidth - de.clientWidth,
     check: Math.round(R(q("[data-ehit-check]")).height), preview: Math.round(R(q("[data-ehit-preview]")).height), foot: Math.round(R(q(".enc-hit-foot")).height) };
 };
+// While the form runs past the screen, its foot is pinned to the bottom of it, with Apply on screen.
+const formPinned = () => {
+  const form = document.querySelector("#main .enc-hit"), foot = document.querySelector("#main .enc-hit-foot"), apply = document.querySelector("#main [data-ehit-apply]");
+  __pg().scrollTop += form.getBoundingClientRect().top - window.innerHeight / 2;
+  const f = form.getBoundingClientRect(), b = foot.getBoundingClientRect(), a = apply.getBoundingClientRect();
+  if (f.bottom <= window.innerHeight + 1) return "";   // the whole of it is on screen
+  return Math.abs(b.bottom - window.innerHeight) > 1 || a.bottom > window.innerHeight ? `the foot isn't pinned (foot ${Math.round(b.top)}–${Math.round(b.bottom)} of ${window.innerHeight}, form to ${Math.round(f.bottom)})` : "";
+};
 const formFocus = () => {
   const e = document.activeElement; if (!e || !e.closest(".enc-hit") || e.closest(".enc-hit-foot")) return null;
   const r = e.getBoundingClientRect(), bar = document.querySelector("#main .enc-bar").getBoundingClientRect(), foot = document.querySelector("#main .enc-hit-foot").getBoundingClientRect();
@@ -1620,6 +1628,7 @@ async function hitForm(browser, file, rows) {
       if (await p.locator("#main [data-ehit-prot]").count()) seats++;
       if (!await p.locator("#main [data-ehit-ap]").count()) typed++;
       const open = await p.evaluate(formFocus); if (open) bad.push(`${who}: after Hit, ${open}`);
+      const loose = await p.evaluate(formPinned); if (loose) bad.push(`${who}: ${loose}`);
       const s = await p.evaluate(formShape);
       for (const k of Object.keys(tall)) tall[k] = Math.max(tall[k], s[k]);
       if (s.kindLines !== 1) bad.push(`${who}: Kind is ${s.kindLines} lines`);
