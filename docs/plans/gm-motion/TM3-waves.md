@@ -7,7 +7,8 @@ Default, TMQ4 above all).
 **Built on:** Decisions 210 and 261 (sides and their order), 253 (Ambush, Delay), 270 (a jump never acts), 318 (the table's
 beats), 368 (the turn strip, TM1), 371 (hits you can see, TM2).
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Waiting for Ken's approval**, and his answers to TMQ14–TMQ17 (§4).
+**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all defaults"), with
+TMQ14–TMQ17 at their defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM3 build** (Sonnet), then a fresh
 **TM3 review** (Opus).
@@ -101,7 +102,7 @@ If an answer in §4 isn't the default, change the text to match before pasting. 
 
 ## 4. Questions for Ken
 
-A question left blank is answered "Default".
+**Answered 2026-12-23, each at its default:** "Approve, all defaults". Nothing here is open.
 
 | # | Question | Default |
 |---|---|---|
