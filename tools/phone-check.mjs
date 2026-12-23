@@ -1667,6 +1667,180 @@ async function stripTurns(browser, file, rows) {
   rows.push({ width: "strip turned", screen: "844x390 and 390x844", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
+// TM3 (Decision 379): the strip in waves, a card for each side. The clinic fight by side, Pier 9's four sides run again, and
+// six sides with 13 people. The header and bar hold 258's share at 375 and 390; no card's words are cut and its mark is clear
+// of them; the bar's own top and height never change through two rounds, the Reset and Finish the round; a card's and a
+// chip's tap land just under the bar; a real hit on the last side takes the strip to its card and brings it back; and a
+// change of mode, or a phone turned, leaves the actor in view.
+const WAVE_FIGHTS = {
+  clinic: () => { Engine.editEncounter(S.table, S.encOpen, { by: "wave" }); },
+  pier9: () => {
+    const e = S.table.encounters.find(x => x.name === "Pier 9: three-way");
+    e.status = "running"; e.round = 1; e.acted = []; e.rows.forEach(r => { r.out = false; r.delay = null; }); e.turn = null; S.encOpen = e.id;
+    e.turn = Engine.encounterView(S.table, e.id).rows[0].row.id;
+  },
+  six: () => {
+    const id = S.encOpen;
+    Engine.editEncounter(S.table, id, { by: "wave" });
+    const e = () => S.table.encounters.find(x => x.id === id);
+    while (e().sides.length < 6) Engine.addSide(S.table, id, {});
+    for (let i = e().rows.length; i < 13; i++) Engine.addParticipant(S.table, id, { kind: "pc", name: "Extra " + i });
+    const sides = e().sides.map(x => x.id);
+    // The crew goes first with two; the next side has four, one acted and one waiting; the rest share the other seven.
+    e().rows.forEach((r, i) => { r.side = i < 2 ? sides[0] : i < 6 ? sides[1] : sides[2 + (i - 6) % 4]; r.out = false; });
+    e().acted = [e().rows[2].id, e().rows[3].id]; e().rows[3].delay = { until: "the door opens" };
+    e().turn = e().rows[0].id;
+  },
+};
+const waveMeasure = () => {
+  const bar = document.querySelector("#main .enc-bar"), strip = bar && bar.querySelector(".enc-strip"), hdr = document.querySelector("header.top");
+  if (!strip) return null;
+  const R = el => el.getBoundingClientRect(), shown = el => R(el).width > 0 && R(el).height > 0 && getComputedStyle(el).visibility !== "hidden";
+  const ink = el => { const g = document.createRange(); g.selectNodeContents(el); const t = g.getBoundingClientRect(), b = R(el); return { left: t.left, right: Math.min(t.right, b.right), top: t.top, bottom: t.bottom }; };
+  const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  const cut = [], covered = [], words = [];
+  for (const card of strip.querySelectorAll(".enc-card:not(.open) > .enc-chip")) {
+    const w = card.querySelector(".enc-card-words"), c = R(card), t = ink(w);
+    words.push(w.textContent);
+    if (w.scrollWidth > w.clientWidth + 0.5 || t.left < c.left - 0.5 || t.right > c.right + 0.5) cut.push(w.textContent);
+    const mark = card.querySelector(".enc-chip-cond");
+    if (mark) for (const el of [card.querySelector(".enc-card-name"), w, card.querySelector(".enc-card-bars")]) if (hit(R(mark), el.classList.contains("enc-card-bars") ? R(el) : ink(el))) covered.push(`${el.className} on ${card.querySelector(".enc-card-name").textContent}`);
+  }
+  for (const el of strip.querySelectorAll(".enc-item.gone .enc-chip-name, .enc-chip-word")) {
+    const c = R(el.closest(".enc-chip")), t = ink(el);
+    if (el.scrollWidth > el.clientWidth + 0.5 || t.left < c.left - 0.5 || t.right > c.right + 0.5) cut.push(el.textContent);
+  }
+  const buttons = [...bar.querySelectorAll(":scope > button")].filter(shown), de = document.documentElement;
+  const pinned = getComputedStyle(hdr).position === "sticky" ? R(hdr).height : 0;
+  return { header: Math.round(pinned), top: Math.round(R(bar).top * 10) / 10, bar: Math.round(R(bar).height * 10) / 10, lines: new Set(buttons.map(b => Math.round(R(b).top))).size,
+    ends: [...document.querySelectorAll("#main [data-enc-end]")].filter(shown).length, cut, covered, words, over: de.scrollWidth - de.clientWidth,
+    chipH: Math.round(Math.min(...[...strip.querySelectorAll(".enc-chip"), ...strip.querySelectorAll(".enc-card")].map(c => R(c).height))),
+    btnH: Math.round(Math.min(...buttons.map(b => R(b).height))) };
+};
+const actorShows = () => {
+  const s = document.querySelector("#main .enc-strip"), a = s && s.querySelector('[aria-current="true"]');
+  if (!a) return null;
+  const r = s.getBoundingClientRect(), k = a.getBoundingClientRect();
+  return k.left >= r.left - 1 && k.right <= r.right + 1;
+};
+async function stripWaves(browser, file, rows, sizes = STRIP_WIDTHS) {
+  const seed = tableSeed();
+  for (const z of sizes) {
+    for (const [name, setup] of Object.entries(WAVE_FIGHTS)) {
+      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+      await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+        localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+        [seed.table, seed.packKey, seed.pack]);
+      const p = await c.newPage(), errors = [], bad = [], info = [], places = [];
+      p.on("pageerror", e => errors.push(e.message));
+      await p.goto(pathToFileURL(file).href);
+      await p.click("[data-topen]");
+      await p.click('[data-tn="fight"]');
+      await p.evaluate(`(${setup})(); tableChange(() => {});`);
+      await p.waitForTimeout(200);
+      const judge = async what => {
+        const m = await p.evaluate(waveMeasure);
+        if (!m) { bad.push(`${what}: no strip`); return null; }
+        const share = (m.header + m.bar) / z.height;
+        places.push({ what, top: m.top, bar: m.bar });
+        if (z.width <= 390 && share > ENC_BAR_MAX_SHARE) bad.push(`${what}: header + bar ${m.header + m.bar}px, ${(share * 100).toFixed(1)}%`);
+        if (z.width <= 390 && m.lines !== 1) bad.push(`${what}: the bar's buttons are on ${m.lines} lines`);
+        if (m.ends !== 1) bad.push(`${what}: ${m.ends} End buttons show`);
+        if (m.cut.length) bad.push(`${what}: cut: ${m.cut.join(", ")}`);
+        if (m.covered.length) bad.push(`${what}: the mark is over ${m.covered.join(", ")}`);
+        if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
+        if (m.chipH < 44 || (z.width <= 640 && m.btnH < 44)) bad.push(`${what}: a chip ${m.chipH}px, a button ${m.btnH}px, 44 wanted`);
+        return m;
+      };
+      const opened = await judge("as opened");
+      if (opened) info.push(`${opened.header + opened.bar}px ${(((opened.header + opened.bar) / z.height) * 100).toFixed(1)}%`);
+      if (name === "six" && opened && !opened.words.includes("1 of 4 acted · 1 waiting")) bad.push(`no card says 1 of 4 acted · 1 waiting: ${opened.words.join(" | ")}`);
+      // With a later side open its card is well along the strip, and the actor must still be where stripX says.
+      await p.evaluate(() => { const v = Engine.encounterView(S.table, S.encOpen), side = [...v.sides].reverse().find(x => x.rowIds.length);
+        Engine.setTurn(S.table, S.encOpen, side.rowIds[0]); tableChange(() => {}); });
+      await p.waitForTimeout(700);
+      if ((await p.evaluate(actorShows)) === false) bad.push("a later side opened: the actor is off the strip");
+      await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(700);
+      const slid = await p.evaluate(() => ({ shows: (() => { const s = document.querySelector("#main .enc-strip"), a = s.querySelector('[aria-current="true"]'); if (!a) return null; const r = s.getBoundingClientRect(), k = a.getBoundingClientRect(); return { lead: k.left - r.left, max: s.scrollWidth - s.clientWidth - s.scrollLeft }; })() }));
+      // One folded chip before the actor (48px), unless the strip is at an end.
+      if (slid.shows && slid.shows.max > 1 && Math.abs(slid.shows.lead - 48) > 2 && slid.shows.lead > 48) bad.push(`the actor sits ${Math.round(slid.shows.lead)}px in, 48 wanted`);
+      await p.evaluate(() => { const v = Engine.encounterView(S.table, S.encOpen); Engine.setTurn(S.table, S.encOpen, v.rows[0].row.id); tableChange(() => {}); });
+      await p.waitForTimeout(700);
+      // A card's tap, near and far, then a chip's: the heading or the row lands just under the bar.
+      const under = async (what, tap, sel) => {
+        await tap(); await p.waitForTimeout(150);
+        const gap = await p.evaluate(sel => { const el = document.querySelector(sel), bar = document.querySelector("#main .enc-bar");
+          return { gap: el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1, focused: document.activeElement === el }; }, sel);
+        if (gap.gap < -0.5 || (gap.gap > 24 && !gap.atEnd)) bad.push(`a tap on ${what}: it is ${Math.round(gap.gap)}px below the bar`);
+        if (!gap.focused) bad.push(`a tap on ${what}: it has no focus`);
+      };
+      const sideIds = await p.evaluate(() => [...document.querySelectorAll("#main .enc-strip [data-ecard]")].map(b => b.dataset.ecard));
+      for (const [what, id] of [["the near card", sideIds[0]], ["the far card", sideIds[sideIds.length - 1]]]) await under(what, () => p.click(`#main .enc-strip [data-ecard="${id}"]`), `#main [data-eside-sec="${id}"] .enc-side-h`);
+      const chip = await p.evaluate(() => [...document.querySelectorAll("#main .enc-strip [data-echip]")].pop().dataset.echip);
+      await under("a chip", () => p.click(`#main .enc-strip [data-echip="${chip}"]`), `#main [data-erow="${chip}"]`);
+      // A real hit on someone on the last side: the strip goes to their card and the actor is back at the end.
+      // Reaching for a far card scrolled the strip, which counts as the GM's own look, so it's put home first.
+      await p.evaluate(() => { const s = document.querySelector("#main .enc-strip"); s.scrollLeft = stripHome(s); });
+      await p.waitForTimeout(150);
+      const target = await p.evaluate(() => { const v = Engine.encounterView(S.table, S.encOpen), side = [...v.sides].reverse().find(x => x.rowIds.length); return { side: side.id, row: side.rowIds[0] }; });
+      // Hit where the row has one; a row with no Health to work from has Hurt instead.
+      if (await p.locator(`#main [data-ehit="${target.row}"]`).count()) {
+        await p.click(`#main [data-ehit="${target.row}"]`);
+        await p.fill("#main [data-ehit-damage]", "9");
+        await p.click("#main [data-ehit-apply]");
+      } else {
+        await p.click(`#main [data-edmg="${target.row}|1"]`);
+        await p.fill("#main [data-edmgn]", "3"); await p.press("#main [data-edmgn]", "Enter");
+      }
+      await p.waitForTimeout(700);
+      const there = await p.evaluate(id => { const s = document.querySelector("#main .enc-strip"), card = s.querySelector(`[data-ecard="${id}"]`);
+        if (!card) return null; const r = s.getBoundingClientRect(), k = card.getBoundingClientRect(); return k.left >= r.left - 1 && k.right <= r.right + 1; }, target.side);
+      if (there === false) bad.push("a hit on the last side: its card isn't in view during the hold");
+      await p.waitForTimeout(1400);
+      if ((await p.evaluate(actorShows)) === false) bad.push("a hit on the last side: the actor isn't in view at the end");
+      // Two rounds of real presses, the Reset and Finish the round: the bar never moves.
+      let resets = 0, turns = 0;
+      for (let i = 0; i < 60 && resets < 2; i++) {
+        const finish = p.locator("#main .enc-bar [data-efinish]:not([disabled])");
+        if (await p.locator("#main .enc-bar [data-efinish]").count()) {
+          await judge(`at the Reset ${resets + 1}`);
+          for (const inp of await p.locator("#main [data-esrc]").all()) await inp.fill("1");
+          await finish.click(); resets++; await p.waitForTimeout(700);
+          await judge(`after Finish the round ${resets}`);
+          if (name === "clinic" && z.width === 844) info.push(`row after Finish ${await p.evaluate(() => { const r = document.querySelector("#main .enc-row.active"), bar = document.querySelector("#main .enc-bar"); return r ? Math.round(r.getBoundingClientRect().top - bar.getBoundingClientRect().bottom) : "none"; })}px`);
+          continue;
+        }
+        await p.click("#main .enc-bar [data-enext]"); turns++; await p.waitForTimeout(350);
+        await judge(`turn ${turns}`);
+      }
+      if (resets < 2) bad.push(`only ${resets} rounds finished`);
+      const first = places[0];
+      // Just above a phone's width a long actor's name wraps the status onto a second line, as it does one at a time, so
+      // only the bar's top is held at those widths (the wrap is reported).
+      const wraps = z.width > 640 && z.width < 768;
+      const moved = places.filter(x => first && (Math.abs(x.top - first.top) > 0.6 || (!wraps && Math.abs(x.bar - first.bar) > 0.6)));
+      if (wraps) info.push(`heights ${[...new Set(places.map(x => x.bar))].join("/")}`);
+      if (moved.length) bad.push(`the bar moved: ${moved.slice(0, 4).map(x => `${x.what} top ${x.top} height ${x.bar}`).join(", ")} against top ${first.top} height ${first.bar}`);
+      info.push(`bar ${first && first.bar}px over ${places.length} looks`);
+      // A change of mode with the strip scrolled away, each way.
+      for (const to of ["person", "wave"]) {
+        await p.evaluate(() => { const s = document.querySelector("#main .enc-strip"); s.scrollLeft = s.scrollWidth; }); await p.waitForTimeout(100);
+        await p.click(`#main [data-eby="${to}"]`); await p.waitForTimeout(200);
+        if ((await p.evaluate(actorShows)) === false) bad.push(`changed to ${to} with the strip scrolled away: the actor is off it`);
+      }
+      // A phone turned in the middle of a side.
+      if (z.width === 844) {
+        await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(400);
+        await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+        if ((await p.evaluate(actorShows)) === false) bad.push("turned upright: the actor is off the strip");
+      }
+      if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+      rows.push({ width: `waves ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${name}`, layout: bad.length ? bad.slice(0, 6).join("; ") : `ok (${info.join("; ")})`, ok: !bad.length });
+      await c.close();
+    }
+  }
+}
+
 // HF1: the GM's hit form, in real layout. On every row of the clinic fight, the players' seat and a typed PC: typing any
 // type, kind, damage and PROT moves no field and no Apply by more than 1px, at the form's top and at its end; a focused
 // field is clear of the bar and the pinned foot after Hit and after each Tab; Kind is one line; a raised check is on screen
@@ -2575,6 +2749,7 @@ const PASSES = [
   { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },
   { name: "stripFloors", parts: STRIP_WIDTHS, secs: 11, run: (o, z) => stripFloors(browser, file, o.rows, [z]) },
   { name: "stripTurns", secs: 15, run: o => stripTurns(browser, file, o.rows) },
+  { name: "stripWaves", parts: STRIP_WIDTHS, secs: 30, run: (o, z) => stripWaves(browser, file, o.rows, [z]) },
   { name: "readoutFloors", parts: NIGHT_WIDTHS, secs: 15, run: (o, z) => readoutFloors(browser, file, o.rows, [z]) },
   { name: "twoTabsCheck", secs: 1, run: o => twoTabsCheck(browser, file, o.rows) },
   { name: "characterLayout", parts: LAYOUT_WIDTHS, secs: 3, run: (o, z) => characterLayout(browser, file, o.rows, [z]) },

@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.113.0",
+    "version": "0.114.0",
     "date": null,
     "intro": [
       "Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip."
@@ -73,6 +73,7 @@ window.SHADOWS_CHANGELOG = [
         "title": "GM Mode",
         "items": [
           "**A running fight has a turn strip** when people act one at a time: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
+          "**A fight in waves has the turn strip too**, with a card for each side: whose turn it is, how many have acted and who's hurt. Tap a card to jump to that side.",
           "**Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Nothing jumps while you type.",
           "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip.",
           "**On a phone, a fight with a turn strip has a one-line bar**, and End the encounter is at the foot of the page.",
@@ -80,6 +81,7 @@ window.SHADOWS_CHANGELOG = [
           "The bar at the top of a running fight stays put instead of jumping."
         ],
         "types": [
+          "new",
           "new",
           "improved",
           "look",

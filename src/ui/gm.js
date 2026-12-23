@@ -124,7 +124,7 @@ function rowHit(enc, v, w){
     : (h.left-(h.pastZero||0))-(g.left-(g.pastZero||0));
   const count=!kind ? null : totals ? (h.down ? null : { from:g.down ? 0 : g.left, to:h.left }) : { from:g.taken, to:h.taken };
   const share=x=>Math.max(0, Math.min(1, x.down ? 0 : x.left/x.total));
-  const bar=kind && totals && h.total>0 && g.total>0 && !chipWord(v) ? { from:share(g), to:share(h) } : null;
+  const bar=kind && totals && h.total>0 && g.total>0 ? { from:share(g), to:share(h) } : null;
   let cells=null;
   if (kind && h.levels===g.levels && h.levels>0 && h.levels<=ENC_SEG_MAX && h.hpPer>0 && g.hpPer>0){
     const of=x=>hlCellsOf({ levels:x.levels, hpPer:x.hpPer, damage:x.taken, massive:x.gone });
@@ -239,13 +239,23 @@ function playTableBeats(){
       // The strip: the marker slides from where it was, the strip slides home. A draw that isn't this turn's (an undo at once) plays nothing.
       const strip=main.querySelector(".enc-strip"), chip=strip && strip.querySelector('[aria-current="true"]'), was=stripWas && stripWas.enc===b.turn.enc ? stripWas : null;
       if (strip && chip && was && strip.dataset.enc===b.turn.enc && chip.dataset.echip===b.turn.row && !strip.dataset.touched){
-        const m=chip.querySelector(".enc-mark"), width=chip.offsetWidth || 0;
-        // After a Reset there's no old marker: it comes from the strip's right end.
-        const from=was.mark || { left:(strip.scrollLeft || 0)+(strip.clientWidth || 0)-width, width };
-        if (m){
-          m.style.setProperty("--mk-dx", `${from.left-(chip.offsetLeft || 0)}px`);
-          m.style.setProperty("--mk-sx", `${width ? from.width/width : 1}`);
-          mark(m, "beat-slide"); if (b.round) mark(m, "long");
+        const card=chip.closest(".enc-card");
+        if (card && was.side!==card.dataset.side){
+          // In waves a side that starts opens (Decision 379): its card is ringed and its people slide out, all done by .5s.
+          // The marker never slides to it, since the card it left has closed.
+          const people=[...card.querySelectorAll(".enc-card-people > li")];
+          const gap=people.length>1 ? Math.min(SIDE_GAP_MS, Math.floor((SIDE_DONE_MS-SIDE_OUT_MS)/(people.length-1))) : 0;
+          mark(card, "beat-open");
+          people.forEach((li, i)=>mark(li, "beat-out", i*gap));
+        } else {
+          const m=chip.querySelector(".enc-mark"), width=chip.offsetWidth || 0;
+          // After a Reset there's no old marker: it comes from the strip's right end.
+          const from=was.mark || { left:(strip.scrollLeft || 0)+(strip.clientWidth || 0)-width, width };
+          if (m){
+            m.style.setProperty("--mk-dx", `${from.left-stripX(strip, chip)}px`);
+            m.style.setProperty("--mk-sx", `${width ? from.width/width : 1}`);
+            mark(m, "beat-slide"); if (b.round) mark(m, "long");
+          }
         }
         stripSlide(strip, stripHome(strip), STRIP_SLIDE_MS);
       }
@@ -272,7 +282,7 @@ function playTableBeats(){
       }, TRIP_BACK_MS));
     }
     if (main.firstElementChild!==page) return;
-    hits.forEach(h=>playHit(h, { row:row(h.row), chip:strip && [...strip.querySelectorAll("[data-echip]")].find(c=>c.dataset.echip===h.row), arrive, mark, run, undo }));
+    hits.forEach(h=>playHit(h, { row:row(h.row), chip:strip && stripTarget(strip, h.row), arrive, mark, run, undo }));
   });
 }
 // One row's beats. The right values are already in the HTML: a count writes the old number and the run's end writes the
@@ -329,7 +339,7 @@ function playHit(hit, { row, chip, arrive, mark, run, undo }){
   }
   if (chip){
     if (hit.kind) mark(chip, hit.kind==="hurt" ? "beat-hurt" : "beat-heal", arrive);
-    if (hit.bar) fill(chip.querySelector(".enc-chip-bar i"), hit.bar.from, hit.bar.to, BEAT_COUNT_MS, arrive);
+    if (hit.bar) fill(chip.querySelector(chip.dataset.echip ? ".enc-chip-bar i" : `${attrSel("data-emini", hit.row)} i`), hit.bar.from, hit.bar.to, BEAT_COUNT_MS, arrive);
     if (hit.added.length) mark(chip.querySelector(".enc-chip-cond"), "beat-pop", arrive);
   }
 }
@@ -4610,7 +4620,7 @@ function encSideHtml(s, v, e){
       ${crew || others < 2 ? "" : `<button class="btn sm danger" data-esiderm="${id}">Remove side</button>`}</details>`;
   const rows = s.rowIds.map(rid=>v.rows.find(r=>r.row.id===rid)).filter(Boolean);
   return `<section class="enc-side" data-eside-sec="${id}">
-    <div class="enc-side-head"><h2 class="enc-side-h">${esc(s.title)}</h2>${encSideRollHtml(s, ended)}${s.tied ? `<span class="tag enc-tied">Tied: reroll</span>` : ""}${more}</div>
+    <div class="enc-side-head"><h2 class="enc-side-h" tabindex="-1">${esc(s.title)}</h2>${encSideRollHtml(s, ended)}${s.tied ? `<span class="tag enc-tied">Tied: reroll</span>` : ""}${more}</div>
     ${rows.length ? `<ul class="enc-rows">${rows.map(r=>encRowHtml(r, e, ended ? null : v.sides)).join("")}</ul>` : `<p class="step-note">Nobody on this side.</p>`}</section>`;
 }
 // The plan (252): the book's Encounter Design worksheet. Labels and printed lists are 2642's words.
@@ -4692,14 +4702,16 @@ function encOpeningHtml(v){
 }
 // Whether the Reset's inputs are complete (a number for each source that ticks): the bar's Finish the round follows the checklist's own (Decision 299).
 const encResetOk = e => Engine.resolveEncounterReset(S.table, e.id, encResetInput()).ok;
-// ── The turn strip (Decision 368, TM1) ───────────────────────────────
-// A chip for every row in a running one-at-a-time fight, in the order they act. Computed from encounterView on every draw;
-// nothing about it is saved. The scroll is view state only, carried across a redraw in module state (never S).
+// ── The turn strip (Decisions 368, 379; TM1, TM3) ─────────────────────
+// A chip for every row in a running one-at-a-time fight, in the order they act. In waves, a card for each side: the one
+// acting is open on its people's chips, and the rest show health and how many have acted. Computed from encounterView on
+// every draw; nothing about it is saved. The scroll is view state only, carried across a redraw in module state (never S).
 const STRIP_LEAD = 48;       // one folded chip and the gap after it: what stays visible before the actor
 const STRIP_SLIDE_MS = 280;
-let stripWas = null;         // { enc, turn, left, sliding, mark:{left,width}|null }, read off the old strip before a redraw
+const SIDE_GAP_MS = 50, SIDE_OUT_MS = 250, SIDE_DONE_MS = 500;   // a side opening: each person's slide, and when all are done
+let stripWas = null;         // { enc, by, side, turn, left, shown, sliding, mark:{left,width}|null }, read off the old strip before a redraw
 let stripAnim = 0;           // the running slide; any newer slide or the GM's own finger makes it stale
-const encStripOn = e => e.status==="running" && e.by!=="wave" && !encWrapNow(e);
+const encStripOn = e => e.status==="running" && !encWrapNow(e);
 const chipGone = v => !!v.row.out || (v.acted && !v.active && !v.row.delay);
 const chipWord = v => v.row.out ? "Out" : v.health.down ? "Down" : v.row.delay ? "Waiting" : v.opening==="ambushed" ? "No turn" : "";
 // Initials in the order the rows were added (encounter.rows), so they don't change as the turn moves.
@@ -4713,27 +4725,67 @@ function chipInitials(rows, labels){
   });
   return out;
 }
+// One person's <li>: the same in both modes.
+function encStripItem(v, x, initials){
+  const id=x.row.id, h=x.health, gone=v.atReset || chipGone(x), word=chipWord(x), acted=x.acted && !x.active && !x.row.delay;
+  const hp=Number.isFinite(h.total) && Number.isFinite(h.left) ? `HP ${h.left} of ${h.total}` : "";
+  const n=x.conditions.length, has=n ? `${n} ${n===1 ? "Condition" : "Conditions"}` : "";
+  const say=[x.label, hp, word, has, acted ? "acted" : ""].filter(Boolean).join(", ");
+  const tone=hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone });
+  const under=word ? `<span class="enc-chip-word${word==="Down" ? " down" : ""}" aria-hidden="true">${esc(word)}</span>`
+    : hp && h.total>0 ? `<span class="enc-chip-bar${tone}" aria-hidden="true"><i style="transform:scaleX(${Math.max(0, Math.min(1, h.left/h.total)).toFixed(3)})"></i></span>` : "";
+  const inner=`<span class="vh">${esc(say)}</span><span class="enc-chip-name" aria-hidden="true">${esc(gone ? initials.get(id) : x.label)}</span>${under}${n ? `<i class="enc-chip-cond" aria-hidden="true"></i>` : ""}${x.active ? `<i class="enc-mark" aria-hidden="true"></i>` : ""}`;
+  const title=gone ? ` title="${esc(x.label)}"` : "";
+  return `<li class="enc-item${gone ? " gone" : ""}">${v.atReset ? `<span class="enc-chip"${title}>${inner}</span>`
+    : `<button type="button" class="enc-chip" data-echip="${esc(id)}"${x.active ? ` aria-current="true"` : ""}${title}>${inner}</button>`}</li>`;
+}
+// A closed side's small bar for one person: Down is a flat line, not an empty bar, and no Health total an empty frame.
+function encMiniHtml(x){
+  const h=x.health, id=esc(x.row.id);
+  if (h.down) return `<span class="enc-mini down" data-emini="${id}"></span>`;
+  const known=Number.isFinite(h.total) && Number.isFinite(h.left) && h.total>0;
+  const tone=hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone });
+  return `<span class="enc-mini${known ? tone : ""}" data-emini="${id}">${known ? `<i style="transform:scaleX(${Math.max(0, Math.min(1, h.left/h.total)).toFixed(3)})"></i>` : ""}</span>`;
+}
+// A card for every side, in the order the sides act (Decision 379). The side holding the row with the turn is open, its
+// name over `item` for each person. Every other side is one card: its name, a bar for each person who isn't out, how many
+// have acted, and one mark if any of them has a Condition. It lists everyone on the side (data-epeople), since someone
+// who is out has no bar and can still be hit.
+function encSideStripHtml(v, item){
+  const act=v.rows.find(x=>x.active), byId=new Map(v.rows.map(x=>[x.row.id, x]));
+  return v.sides.map(s=>{
+    const people=s.rowIds.map(id=>byId.get(id)).filter(Boolean), id=esc(s.id), name=esc(s.title);
+    if (act && act.side===s.id) return `<li class="enc-card open" data-side="${id}"><span class="enc-card-name" aria-hidden="true">${name}</span><ul class="enc-card-people" aria-label="${name}">${people.map(item).join("")}</ul></li>`;
+    const live=people.filter(x=>!x.row.out);
+    // Someone waiting is in the engine's acted list, so the count asks chipGone.
+    const gone=live.filter(chipGone).length, waiting=live.filter(x=>x.row.delay).length;
+    const counting=live.length>0 && !live.every(x=>x.opening==="ambushed");
+    const acted=`${gone} of ${live.length} acted`;
+    const words=!people.length ? "Nobody" : !live.length ? "All out" : !counting ? "No turn" : acted+(waiting ? ` · ${waiting} waiting` : "");
+    const down=live.filter(x=>x.health.down).length, marked=live.filter(x=>x.conditions.length).length;
+    const say=[s.title, !counting ? words : acted, counting && waiting ? `${waiting} waiting` : "", down ? `${down} Down` : "", marked ? `${marked} with Conditions` : ""].filter(Boolean).join(", ");
+    const inner=`<span class="vh">${esc(say)}</span><span class="enc-card-name" aria-hidden="true">${name}</span><span class="enc-card-bars" aria-hidden="true">${live.map(encMiniHtml).join("")}</span><span class="enc-card-words" aria-hidden="true">${words}</span>${marked ? `<i class="enc-chip-cond" aria-hidden="true"></i>` : ""}`;
+    const attrs=`class="enc-chip${counting && gone===live.length ? " done" : ""}" data-ecard="${id}" data-epeople="${esc(JSON.stringify(people.map(x=>x.row.id)))}"`;
+    return `<li class="enc-card" data-side="${id}">${v.atReset ? `<span ${attrs}>${inner}</span>` : `<button type="button" ${attrs}>${inner}</button>`}</li>`;
+  }).join("");
+}
 function encStripHtml(v){
   const e=v.encounter, initials=chipInitials(e.rows, new Map(v.rows.map(x=>[x.row.id, x.label])));
-  const items=v.rows.map(x=>{
-    const id=x.row.id, h=x.health, gone=v.atReset || chipGone(x), word=chipWord(x), acted=x.acted && !x.active && !x.row.delay;
-    const hp=Number.isFinite(h.total) && Number.isFinite(h.left) ? `HP ${h.left} of ${h.total}` : "";
-    const n=x.conditions.length, has=n ? `${n} ${n===1 ? "Condition" : "Conditions"}` : "";
-    const say=[x.label, hp, word, has, acted ? "acted" : ""].filter(Boolean).join(", ");
-    const tone=hpTone(h.pain && { level:h.pain.level, down:false }, { damage:h.taken, massive:h.gone });
-    const under=word ? `<span class="enc-chip-word${word==="Down" ? " down" : ""}" aria-hidden="true">${esc(word)}</span>`
-      : hp && h.total>0 ? `<span class="enc-chip-bar${tone}" aria-hidden="true"><i style="transform:scaleX(${Math.max(0, Math.min(1, h.left/h.total)).toFixed(3)})"></i></span>` : "";
-    const inner=`<span class="vh">${esc(say)}</span><span class="enc-chip-name" aria-hidden="true">${esc(gone ? initials.get(id) : x.label)}</span>${under}${n ? `<i class="enc-chip-cond" aria-hidden="true"></i>` : ""}${x.active ? `<i class="enc-mark" aria-hidden="true"></i>` : ""}`;
-    const title=gone ? ` title="${esc(x.label)}"` : "";
-    return `<li class="enc-item${gone ? " gone" : ""}">${v.atReset ? `<span class="enc-chip"${title}>${inner}</span>`
-      : `<button type="button" class="enc-chip" data-echip="${esc(id)}"${x.active ? ` aria-current="true"` : ""}${title}>${inner}</button>`}</li>`;
-  }).join("");
-  return `<ul class="enc-strip" aria-label="Turn order" data-enc="${esc(e.id)}" data-turn="${esc(e.turn || "")}">${items}</ul>`;
+  const item=x=>encStripItem(v, x, initials);
+  const items=v.by==="wave" ? encSideStripHtml(v, item) : v.rows.map(item).join("");
+  return `<ul class="enc-strip" aria-label="Turn order" data-enc="${esc(e.id)}" data-by="${v.by}" data-turn="${esc(e.turn || "")}">${items}</ul>`;
+}
+// A chip's left edge inside the strip. An open card is positioned, so a chip's own offsetLeft counts from the card.
+const stripX = (strip, el) => { let x=0; for (let n=el; n && n!==strip; n=n.offsetParent) x+=n.offsetLeft || 0; return x; };
+// Where someone shows on the strip: their chip, else the closed card of the side they're on.
+function stripTarget(strip, rowId){
+  return [...strip.querySelectorAll("[data-echip]")].find(c=>c.dataset.echip===rowId)
+    || [...strip.querySelectorAll("[data-ecard]")].find(c=>JSON.parse(c.dataset.epeople).includes(rowId)) || null;
 }
 // Where the actor shows with one folded chip before them. Nobody acting: the start.
 function stripAt(strip, chip){
   const max=(strip.scrollWidth || 0)-(strip.clientWidth || 0);
-  return Math.max(0, Math.min((chip.offsetLeft || 0)-STRIP_LEAD, max));
+  return Math.max(0, Math.min(stripX(strip, chip)-STRIP_LEAD, max));
 }
 function stripHome(strip){
   const chip=strip.querySelector('[aria-current="true"]'); return chip ? stripAt(strip, chip) : 0;
@@ -4755,7 +4807,7 @@ function stripSlide(strip, to, ms){
   requestAnimationFrame(step);
 }
 // Whether a chip is wholly on screen, the strip scrolled to `left`; `stripShows` asks it of the actor's.
-const stripHolds = (strip, c, left) => (c.offsetLeft || 0)>=left-1 && (c.offsetLeft || 0)+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1;
+const stripHolds = (strip, c, left) => { const x=stripX(strip, c); return x>=left-1 && x+(c.offsetWidth || 0)<=left+(strip.clientWidth || 0)+1; };
 const stripShows = (strip, left) => {
   const c=strip.querySelector('[aria-current="true"]'); return !!c && stripHolds(strip, c, left);
 };
@@ -4783,19 +4835,20 @@ function stripWatched(s, shown){
 }
 const stripRead = main => {
   const s=main.querySelector(".enc-strip"); if (!s) return null;
-  const c=s.querySelector('[aria-current="true"]');
-  return { enc:s.dataset.enc, turn:s.dataset.turn, left:s.scrollLeft || 0, shown:stripShows(s, s.scrollLeft || 0), sliding:s.dataset.sliding==="1", mark:c ? { left:c.offsetLeft || 0, width:c.offsetWidth || 0 } : null };
+  const c=s.querySelector('[aria-current="true"]'), open=s.querySelector(".enc-card.open");
+  return { enc:s.dataset.enc, by:s.dataset.by, side:open ? open.dataset.side : "", turn:s.dataset.turn, left:s.scrollLeft || 0, shown:stripShows(s, s.scrollLeft || 0), sliding:s.dataset.sliding==="1", mark:c ? { left:stripX(s, c), width:c.offsetWidth || 0 } : null };
 };
 // The new strip, placed. A turn that moves and will be played starts where the old one was, and the beat slides it home
 // (playTableBeats). The same turn keeps the GM's place, unless a slide was under way, or the redraw moved the actor out of a
 // view it was in (people added ahead of them). Anything else is put home at once.
 function placeStrip(main){
   const s=main.querySelector(".enc-strip"); if (!s){ stripTrip=null; return; }
-  const was=stripWas && stripWas.enc===s.dataset.enc ? stripWas : null;
+  // A change of mode draws another layout: where the old one was scrolled means nothing in it.
+  const was=stripWas && stripWas.enc===s.dataset.enc && stripWas.by===s.dataset.by ? stripWas : null;
   const plays=!calm() && typeof requestAnimationFrame==="function";
   const moved=was && tableBeat && tableBeat.turn && tableBeat.turn.enc===s.dataset.enc && plays;
   // A trip under way when this draw came: the strip goes back to where it started, unless this draw makes another.
-  const old=stripTrip && stripTrip.enc===s.dataset.enc && stripTrip.turn===s.dataset.turn ? stripTrip : null;
+  const old=was && stripTrip && stripTrip.enc===s.dataset.enc && stripTrip.turn===s.dataset.turn ? stripTrip : null;
   stripTrip=null;
   if (moved){ s.scrollLeft=was.left; s.dataset.sliding="1"; }
   else if (old) s.scrollLeft=old.back;
@@ -4805,7 +4858,7 @@ function placeStrip(main){
   // A second hit during a trip goes from where the strip is and still returns to the first place.
   const hurt=!moved && plays && was && was.turn===s.dataset.turn && tableBeat && tableBeat.hits ? tableBeat.hits.filter(h=>h.enc===s.dataset.enc && h.kind) : [];
   if (hurt.length===1){
-    const chip=[...s.querySelectorAll("[data-echip]")].find(c=>c.dataset.echip===hurt[0].row), back=s.scrollLeft || 0;
+    const chip=stripTarget(s, hurt[0].row), back=s.scrollLeft || 0;
     if (chip && (old || !stripHolds(s, chip, back))){
       const from=was.left, there=old && stripHolds(s, chip, from) ? from : stripAt(s, chip);
       stripTrip={ enc:s.dataset.enc, turn:s.dataset.turn, row:hurt[0].row, back, shown:old ? old.shown : was.shown, there, fresh:true };
@@ -4981,6 +5034,8 @@ function bindEncounters(main){
       const ends=[...$("main").querySelectorAll("[data-enc-end]")]; const to=ends.find(shown) || ends[0]; if (to) to.focus(); },
     // A chip jumps to its row and never acts (Decision 270).
     "data-echip": b => { const el=rowEl(b.dataset.echip); if (!el) return; if (el.scrollIntoView) scrollRow(el, "start"); el.focus({ preventScroll:true }); },
+    // A side's card jumps to its heading and never gives the side the turn (Decision 379). At the Reset it's a span.
+    "data-ecard": b => { if (b.tagName!=="BUTTON") return; const h=$("main").querySelector(`${attrSel("data-eside-sec", b.dataset.ecard)} .enc-side-h`); if (!h) return; if (h.scrollIntoView) scrollRow(h, "start"); h.focus({ preventScroll:true }); },
     "data-ew-end": () => { const e=encOpenNow(), w=Engine.encounterWrapUp(S.table, e.id), rows={};
       for (const u of w.rows){
         const st=S.encWrap.rows[u.row.id]||{}, keep=u.kind==="entry" && !!st.keep;
