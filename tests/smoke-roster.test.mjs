@@ -40,13 +40,13 @@ test("What's new: a returning player sees one quiet line, and opening the notes 
   app.click("#homenews [data-whatsnew]");
   const rels = app.$$("#modal .wn-rel");
   assert.ok(rels.length > 10, `only ${rels.length} releases in What's new`);
-  // Everything after 0.19.0 is New and open; 0.19.0 itself and older are neither.
+  // Everything after 0.19.0 is Unread and open; 0.19.0 itself and older are neither.
   const fresh = rels.filter(r => r.querySelector(".wn-new")).map(r => r.querySelector(".wn-ver").textContent);
   const newer = v => { const [a,b,c] = v.split(".").map(Number); return a > 0 || b > 19 || (b === 19 && c > 0); };
   const want = [...app.window.SHADOWS_CHANGELOG].map(r => r.version).filter(newer);   // out of the page's realm
-  assert.deepEqual([...fresh], [...want], "New should mark exactly the releases after 0.19.0");
-  assert.ok(fresh.includes("0.19.1") && !fresh.includes("0.19.0"), "the version they'd already seen is marked New");
-  for (const r of rels) assert.equal(r.open, !!r.querySelector(".wn-new"), "a New release is closed, or an old one open");
+  assert.deepEqual([...fresh], [...want], "Unread should mark exactly the releases after 0.19.0");
+  assert.ok(fresh.includes("0.19.1") && !fresh.includes("0.19.0"), "the version they'd already seen is marked Unread");
+  for (const r of rels) assert.equal(r.open, !!r.querySelector(".wn-new"), "an Unread release is closed, or an old one open");
   assert.equal(app.window.localStorage.getItem("shadows.seenVersion"), APP_V(), "opening the notes didn't mark them seen");
   assert.ok(!app.$("#homenews .wn-note"), "the notice outlived opening the notes");
   // A release's groups (### in CHANGELOG.md) each draw their title above their own list.
@@ -56,6 +56,65 @@ test("What's new: a returning player sees one quiet line, and opening the notes 
     heads.forEach((h, n) => assert.equal(h.nextElementSibling.querySelectorAll("li").length, r.groups[n].items.length, `${r.version}'s ${r.groups[n].title} lines`));
   }
   assert.match(app.$("#modal .whatsnew").innerHTML, /<strong>/, "the notes' **bold** didn't render");
+});
+
+const openNotes = (storage = {}) => {
+  const app = boot({ storage });
+  app.click("#homenews [data-whatsnew]");
+  return app;
+};
+
+test("What's new: a sorted release has a chip on each line and counts them in its summary", () => {
+  const app = openNotes();
+  assert.deepEqual(app.errors, []);
+  const data = [...app.window.SHADOWS_CHANGELOG], rels = app.$$("#modal .wn-rel");
+  const WORD = { new: "New", improved: "Improved", look: "Look and feel", fixed: "Fixed" };
+  let sorted = 0, older = 0;
+  for (const [i, r] of data.entries()) {
+    const types = [...(r.groups || [])].flatMap(g => [...(g.types || [])]);
+    const chips = [...rels[i].querySelectorAll(".wn-chip")], counts = [...rels[i].querySelectorAll("summary .wn-count")];
+    if (!types.length) {
+      older++;
+      assert.equal(chips.length + counts.length, 0, `${r.version} has no types, but drew a chip or a count`);
+      assert.ok(!rels[i].querySelector(".wn-counts"), `${r.version} has nothing to count, but its summary has an empty box for it`);
+      continue;
+    }
+    sorted++;
+    const lines = [...rels[i].querySelectorAll(".wn-typed li")];
+    assert.equal(lines.length, types.length, `${r.version}'s lines`);
+    lines.forEach((li, n) => {
+      const chip = li.querySelector(".wn-chip");
+      assert.equal(chip.textContent, WORD[types[n]], `${r.version}, line ${n + 1}: the chip's word`);
+      assert.ok(chip.classList.contains(`wn-t-${types[n]}`), `${r.version}, line ${n + 1}: the chip's colour`);
+      assert.ok(chip.querySelector('[aria-hidden="true"] svg'), `${r.version}, line ${n + 1}: no hidden icon`);
+      assert.equal(li.firstElementChild, chip, `${r.version}, line ${n + 1}: the type isn't read before the line`);
+    });
+    const want = Object.keys(WORD).map(k => [k, types.filter(t => t === k).length]).filter(([, n]) => n)
+      .map(([k, n]) => `${n} ${WORD[k].toLowerCase()}`);
+    assert.deepEqual(counts.map(c => c.textContent), want, `${r.version}'s counts`);
+    for (const c of counts) assert.ok(c.querySelector('[aria-hidden="true"] svg'), "a count with no hidden icon");
+  }
+  assert.ok(sorted && older, `checked ${sorted} sorted and ${older} older releases`);
+});
+
+test("What's new: a release you haven't opened is tagged Unread", () => {
+  const app = openNotes({ "shadows.seenVersion": "0.19.0" });
+  const tags = app.$$("#modal .wn-new").map(t => t.textContent);
+  assert.ok(tags.length, "no tag at all");
+  assert.deepEqual([...new Set(tags)], ["Unread"]);
+});
+
+test("WN1: a type the window doesn't know, or a missing one, draws its line with no chip and throws nothing", () => {
+  const app = boot();
+  app.window.SHADOWS_CHANGELOG = [{ version: "9.9.9", date: null, intro: [], items: [],
+    groups: [{ title: "The Sheet", items: ["one", "two", "<img src=x onerror=alert(1)>"], types: ["new", "nonsense"] }] }];
+  app.click("#homenews [data-whatsnew]");
+  assert.deepEqual(app.errors, []);
+  const lines = app.$$("#modal .wn-typed li");
+  assert.deepEqual(lines.map(li => li.querySelector(".wn-line").textContent), ["one", "two", "<img src=x onerror=alert(1)>"]);
+  assert.deepEqual(lines.map(li => !!li.querySelector(".wn-chip")), [true, false, false]);
+  assert.deepEqual(app.$$("#modal summary .wn-count").map(c => c.textContent), ["1 new"]);
+  assert.ok(!app.$("#modal .wn-rel img"), "a line was drawn as markup");
 });
 
 test("What's new: someone who used the app before the mark existed gets the notice once", () => {

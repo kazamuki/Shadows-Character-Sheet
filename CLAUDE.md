@@ -255,7 +255,11 @@ commit as the work they describe.
 
 **The changelog, in detail.** Lines go under `## [Unreleased] — app X.Y.Z` in
 `CHANGELOG.md`, in player voice: no decision numbers, audit ids, document
-numbers, or who ruled what. `npm run changelog` regenerates
+numbers, or who ruled what. Each line goes under its area (`### The Sheet`, `### Character Creation`,
+`### GM Mode`, `### Shadows Character App`) and its type (`#### New`, `#### Improved`, `#### Look and feel`,
+`#### Fixed`), in those orders, in one or two sentences (Decision 377). **New** is something the app couldn't do;
+**Improved**, something it now does better; **Look and feel**, how it looks or moves; **Fixed**, something that was
+wrong. `npm run changelog` regenerates
 `src/data/shadows-changelog.js`, the app's **What's new** window, which players
 read (Decision 123). Never edit the generated file by hand. `docs.test.mjs`
 fails if it lags the markdown, but no test can tell when a visible change never

@@ -56,7 +56,7 @@ an approval this needs. "Nothing" is fine.
 <!-- Tick what the tier requires, and strike through or delete the rest. CLAUDE.md "Change tiers" is the rule, and the close-the-session skill walks it. -->
 
 - [ ] The pre-push tests pass (CLAUDE.md, *What to run, and when*), or `npm run verify:docs` for a docs-only change, and CI is green on the pushed commit
-- [ ] **Fix, if a player can see it:** a `CHANGELOG.md` line in player voice, `npm run changelog`, and `npm run bump`
+- [ ] **Fix, if a player can see it:** a `CHANGELOG.md` line in player voice, under its area and type, `npm run changelog`, and `npm run bump`
 - [ ] **Fix:** the finding's status in `docs/INDEX.md` §2
 - [ ] **Content:** `gamedataVersion` per Decision 68, a closed flag's three edits, and an entry in `docs/log/2026.md`
 - [ ] **Rule or shape:** proposed to Ken first, a numbered decision with its INDEX line and supersession marks, a schema bump and migrate step if a saved file's shape moved, and STATE rewritten
