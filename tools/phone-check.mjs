@@ -1114,6 +1114,23 @@ async function encounterEndFloors(browser, file, rows) {
     } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
     if (errors.length) bad.push(errors.join("; "));
     rows.push({ width: w.name, screen: "EN5: the wrap-up", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    // The same fight's row in the Activity Log: End's long label, The fight, and the words wide enough to read.
+    bad = []; let log = "";
+    try {
+      await page.click("#modal .modal-foot [data-modalclose]");
+      await page.click('#topnav [data-sec="progression"]');
+      await page.waitForSelector("#main .auditlog [data-wrapup]", { state: "attached" });
+      const m = await page.evaluate(floor => { const b = document.querySelector("#main .auditlog [data-wrapup]"); b.closest("details") && (b.closest("details").open = true);
+        const row = b.closest(".jrow"), what = row.querySelector(".what"), r = row.getBoundingClientRect(), t = what.getBoundingClientRect(), g = b.getBoundingClientRect(), list = row.parentElement;
+        return { text: Math.round(t.width), row: Math.round(r.width), tall: Math.round(r.height), button: Math.min(g.width, g.height), past: g.right > r.right + 0.5, side: list.scrollWidth - list.clientWidth }; }, floor);
+      if (m.text < Math.min(260, m.row * 0.6)) bad.push(`the log's words are ${m.text}px of ${m.row}px`);
+      if (m.past) bad.push("The fight is past its row");
+      if (m.button < 24 - 0.5) bad.push(`The fight is ${Math.round(m.button)}px`);
+      if (m.side > 0) bad.push(`the log scrolls sideways by ${m.side}px`);   // the list, not the page: the header strip is another frame's
+      log = `words ${m.text}px, row ${m.tall}px tall`;
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN5: the fight's row in the Activity Log", layout: bad.length ? bad.join("; ") : `ok (${log})`, ok: !bad.length });
     await ctx.c.close();
   }
 }

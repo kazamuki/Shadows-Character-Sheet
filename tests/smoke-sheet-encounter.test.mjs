@@ -115,7 +115,7 @@ test("EN1 14: Log session mid-encounter says so first and logs one entry", () =>
   const ch = upyr({ run: true });
   Engine.encounterStart(ch); Engine.applyReset(ch, {}, {});
   const app = open(ch, "progression");
-  assert.match(flat(app.$("[data-sesencounter]")), /Ends the encounter \(Round 2\) first and switches everything off\./);
+  assert.match(flat(app.$("[data-sesencounter]")), /Logging ends the encounter \(Round 2\) and switches everything off\./);
   const n = activeChar(app).audit.length;
   app.$("[data-seshours]").value = "3"; app.$("[data-seshours]").dispatchEvent(new app.window.Event("input", { bubbles: true }));
   app.click("[data-seslog]");

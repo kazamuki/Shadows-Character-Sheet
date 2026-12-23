@@ -2051,7 +2051,7 @@ window.SHADOWS_DATA = {
         { "type": "derivedMod", "stat": "SAN", "amount": -15 },
         { "type": "rule", "ruleText": "Start of combat: a Sanity Check. Fail, and you're berserk for the encounter: attack any threat, −2 on defense, +2 to hit and +4 damage hand to hand, COOL TN +1. Break it with COOL (Target 9, Threshold 3) each turn; stop an attack on an ally with COOL (Target 9, Threshold 2)." },
         { "type": "limit", "per": "encounter", "text": "The Sanity Check at the start of combat." },
-        { "type": "endsWith", "when": "used", "text": "If you went berserk, it ends here." }
+        { "type": "endsWith", "when": "used", "text": "Any rage ends here." }
       ]
     },
     {
@@ -2065,7 +2065,7 @@ window.SHADOWS_DATA = {
         { "type": "rule", "ruleText": "First blood in an encounter: a Sanity Check. Pass, and it's off until the next one." },
         { "type": "failOn", "faces": [2, 3], "skills": ["combat-sense"], "whenText": "after you fail first blood's Sanity Check, for the encounter" },
         { "type": "limit", "per": "encounter", "text": "The Sanity Check at first blood." },
-        { "type": "endsWith", "when": "used", "text": "If the blood had you, it lets go." }
+        { "type": "endsWith", "when": "used", "text": "Any pull of the blood ends here." }
       ]
     },
     {

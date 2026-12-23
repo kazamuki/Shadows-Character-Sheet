@@ -6880,7 +6880,9 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        step, the pool's refill, Health Levels lost, or only words. A tag marked `used` applies if a use was spent. End asks for
        a dose, a number of doses, or armor wear only when it applies, and a blank answer means none. Each goes through the
        effect's own writer. Refuel lands before a kept power pays; healing still owed lands before Quickstitch takes its
-       Health Levels, which can leave you Unconscious but never Dying. Log session applies what needs no answer.
+       Health Levels, which can leave you Unconscious but never Dying. The doses it fills in are what left the gear since Start,
+       less each +1 in Loadout; a strip bought takes none off. Its toast says only that the encounter ended. Log session
+       applies what needs no answer.
      - **Why:** the book puts these at the end of the encounter or the scene, and they're the ones players forget.
      - **Rejected:** ids in End's code (135); After the fight opening after End (two Undos for one press); refusing End until
        everything is answered; storing a dose when it's taken (a new field for one question).
@@ -6890,13 +6892,14 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 372. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
      *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
      - **Decided:** the summary undoes the log one entry at a time on a copy and adds up what each entry changed between Start and
-       End: damage taken, Sanity lost, LUCK and SFR spent, Exhaustion gained, Conditions picked up and shed, uses spent, and what
-       still runs. End's own changes aren't the fight's. End's entry records the encounter it closed, so its fight can be found
+       End: damage taken, Sanity lost, LUCK and SFR spent, Exhaustion gained, Conditions picked up and shed, uses spent less any
+       put back, and what still runs. End's own changes aren't the fight's. End's entry records the encounter it closed, so its fight can be found
        later. If the Start entry is gone, it says so and gives no totals. The player's line is part of the entry's label.
      - **Why:** labels get reworded and changes don't. A stored total is a second copy to go wrong (constraint 7).
      - **Rejected:** parsing labels; storing totals in the entry (a file could claim any); comparing only the first state and the
        last (SFR spent and won back would read as nothing spent); taking a press of − off what was spent (it can't tell a
-       correction from a refill, and Undo already leaves nothing behind).
+       correction from a refill, and Undo already leaves nothing behind). A use is the exception: mid-fight only Put one back
+       lowers it, so that's always a correction.
      - **Replaces:** nothing. Extends 49 and 359.
      - **Revisit if:** an entry records its after as well as its before, or the log gets a limit on its length.
      - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).

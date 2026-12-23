@@ -730,6 +730,13 @@ table.edit .lo-rounds .fire{flex-wrap:nowrap}   /* its width counts, so Done doe
 .auditlog .jrow .what{flex:1}
 .auditlog .jrow .x{background:none; border:0; color:var(--dim); cursor:pointer; font-size:.9rem}
 .auditlog .jrow .x:hover{color:var(--magenta-text)}
+.auditlog .jrow:has([data-wrapup]) .what{min-width:0; overflow-wrap:anywhere}   /* a typed line with no spaces wraps too */
+/* Decision 372: a row with The fight carries End's long label, so below 640px the words get a line of their own, under the rest. */
+@media (max-width:640px){
+  .auditlog .jrow:has([data-wrapup]){flex-wrap:wrap}
+  .auditlog .jrow:has([data-wrapup]) .what{order:1; flex:1 1 100%}
+  .auditlog .jrow [data-wrapup]{margin-left:auto}
+}
 .trk{display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--panel);
   border:1px solid var(--frame); border-radius:6px; padding:13px 16px; margin-bottom:12px}
 .trk h2{font-family:var(--display); font-size:.95rem; letter-spacing:.05em; min-width:110px; overflow-wrap:anywhere}

@@ -7679,17 +7679,24 @@ const Engine = (() => {
       if (was) was(S);
     }
   }
+  // Steps as the walk hears them, newest first, added up in the order they happened. A step down takes back only when
+  // `back` says it's a correction, and never below none.
+  const tallied = (steps, back) => steps.reduceRight((n, d)=>d>0 ? n+d : back(d) ? Math.max(0, n+d) : n, 0);
+  // A dose's way back: +1 in Loadout. A strip bought is more than one and corrects nothing.
+  const doseBack = d => d===-1;
   const gearCount = (ch, id) => listOf(ch, "gear").reduce((n, o)=>n + (isPlainObj(o) && !o.custom && o.id===id && !isPartMag(o) ? nonNegInt(o.qty) : 0), 0);
-  // How many of each of `ids` left the gear since Start: every drop, so a dose put back doesn't hide the one taken. {} with no Start in the log.
+  // How many of each of `ids` left the gear since Start: every drop, less each +1 that put one back. {} with no Start in the log.
   function gearGone(ch, ids){
     const out = {};
     if (!ids.length) return out;
     const log = logOf(ch), start = startIndex(log, nonNegInt(ch.trackers.encounter.from), log.length);
     if (start<0) return out;
+    const steps = ids.map(()=>[]);
     walkLog(ch, start, (i, S)=>{
       const after = ids.map(id=>gearCount(S, id));
-      return was => ids.forEach((id, k)=>{ const d = gearCount(was, id) - after[k]; if (d>0) out[id] = (out[id]||0) + d; });
+      return was => ids.forEach((id, k)=>steps[k].push(gearCount(was, id) - after[k]));
     });
+    ids.forEach((id, k)=>{ const n = tallied(steps[k], doseBack); if (n) out[id] = n; });
     return out;
   }
   const endRow = (id, name, g, took) => ({ key:id, name, text:txt(g.text), ask: g.ask==="took" || g.ask==="count" ? g.ask : "", took,
@@ -7874,7 +7881,10 @@ const Engine = (() => {
           sfr:nonNegInt(sub("sfr").spent), exhaustion, cond, uses:usesOf(S), gear:Object.fromEntries(gearIds.map(id=>[id, gearCount(S, id)])) };
       };
       const totals = { damage:0, massive:0, san:0, luck:0, sfr:0, exhaustion:0 };
-      const gained = new Map(), shed = new Map(), uses = new Map(), took = {};
+      const gained = new Map(), shed = new Map(), used = new Map(), taken = new Map();
+      const step = (m, k, d) => { if (!d) return; if (!m.has(k)) m.set(k, []); m.get(k).push(d); };
+      // Every key with anything left after its corrections, newest first.
+      const left = (m, back) => [...m].map(([k, steps])=>[k, tallied(steps, back)]).filter(([, n])=>n>0);
       const bump = (m, k, n) => m.set(k, (m.get(k)||0) + n);
       let running = open ? runningNow(ch) : [];
       walkLog(ch, start, (i, S)=>{
@@ -7885,8 +7895,8 @@ const Engine = (() => {
           for (const k of Object.keys(totals)) if (after[k]>before[k]) totals[k] += after[k] - before[k];
           for (const [k, name] of after.cond) if (!before.cond.has(k)) bump(gained, name, 1);
           for (const [k, name] of before.cond) if (!after.cond.has(k)) bump(shed, name, 1);
-          for (const k of Object.keys(after.uses)) if (after.uses[k]>(before.uses[k]||0)) bump(uses, k, after.uses[k] - (before.uses[k]||0));
-          for (const id of gearIds) if (before.gear[id]>after.gear[id]) took[id] = (took[id]||0) + before.gear[id] - after.gear[id];
+          for (const k of new Set([...Object.keys(before.uses), ...Object.keys(after.uses)])) step(used, k, (after.uses[k]||0) - (before.uses[k]||0));
+          for (const id of gearIds) step(taken, id, before.gear[id] - after.gear[id]);
         });
       });
       const rows = limitedUses(ch), named = rows.map(r=>r.key);
@@ -7894,11 +7904,11 @@ const Engine = (() => {
         // The log is walked newest first; these read in the order they happened.
         gained:[...gained].map(([name, n])=>({ name, n })).reverse(), shed:[...shed].map(([name, n])=>({ name, n })).reverse(),
         // Named and ordered as the sheet draws them; one it no longer holds is named by its id's data.
-        uses:[...uses].sort((a, b)=>named.indexOf(a[0]) - named.indexOf(b[0])).map(([key, n])=>{
+        uses:left(used, ()=>true).sort((a, b)=>named.indexOf(a[0]) - named.indexOf(b[0])).map(([key, n])=>{
           const r = rows.find(x=>x.key===key), def = (taggedLimits().get(useKeyId(key)) || {}).def;
           return { key, name: r ? r.name : txt(def && def.name) || key, n };
         }),
-        running, took: Object.keys(took).map(id=>({ id, name:txt((equipmentById(id)||{}).name), n:took[id] })) };
+        running, took: left(taken, doseBack).map(([id, n])=>({ id, name:txt((equipmentById(id)||{}).name), n })) };
     } catch (e) { return none(rounds); }
   }
   // What is still on: running powers, chrome left on, timers that aren't a power's own count, and Conditions.

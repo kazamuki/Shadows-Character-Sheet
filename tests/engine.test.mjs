@@ -20304,6 +20304,47 @@ test("EN5: End asks for wear only when a hit could have landed, or the armor rep
   same(asked(lost), true, "with Start gone the log can't say, so End asks");
 });
 
+// Ken, on PR 519: a use put back comes off "Used", and nothing else comes off what was spent.
+test("EN5: a use put back comes off the wrap-up's Used, and SFR spent stays", () => {
+  const ch = en5Fight();
+  const spent = Engine.encounterSummary(ch).sfr;
+  en5Commit(ch, "tracker", "Back", () => ch2a.ok(Engine.putBackUse(ch, "seta-16-surge")));
+  same([Engine.encounterSummary(ch).uses, Engine.encounterSummary(ch).sfr], [[], spent]);
+  en5Commit(ch, "tracker", "Again", () => ch2a.ok(Engine.useLimited(ch, "seta-16-surge")));
+  same(Engine.encounterSummary(ch).uses.map(u => u.n), [1]);
+  // A use from before the fight, put back inside it, takes nothing off one spent after.
+  const old = en5Wolf();
+  Engine.adjustPanelTracker(old, Engine.archPanels(old).find(p => p.resource === "sfr").id, 11);   // room for the Surge to give back
+  en5Commit(old, "tracker", "Before", () => { old.trackers.uses["seta-16-surge"] = 1; });
+  en5Start(old);
+  en5Commit(old, "tracker", "Back", () => ch2a.ok(Engine.putBackUse(old, "seta-16-surge")));
+  en5Commit(old, "tracker", "Use", () => ch2a.ok(Engine.useLimited(old, "seta-16-surge")));
+  same(Engine.encounterSummary(old).uses.map(u => u.n), [1]);
+});
+
+test("EN5: Loadout's +1 takes a dose back off what End fills in, and a new strip doesn't", () => {
+  const filled = ch => (Engine.endEffects(ch).find(r => r.key === "quickstitch") || {}).took;
+  const summed = ch => Engine.encounterSummary(ch).took.map(t => t.n);
+  const gear = (ch, label, n) => en5Commit(ch, "loadout", label, () => ch2a.ok(Engine.useGear(ch, Engine.carriedGear(ch, "quickstitch").index, n)));
+  const tap = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(tap);
+  gear(tap, "Dose", 1);
+  gear(tap, "+1", -1);
+  same([filled(tap), summed(tap)], [0, []], "a mis-tap and its +1");
+  const strip = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(strip);
+  gear(strip, "Dose", 2);
+  en5Commit(strip, "loadout", "Bought", () => { strip.gear.find(g => g.id === "quickstitch").qty += D.equipment.find(d => d.id === "quickstitch").pack; });
+  same([filled(strip), summed(strip)], [2, [2]], "doses taken, then a strip bought");
+  gear(strip, "+1", -1);
+  same(filled(strip), 1);
+  const spare = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(spare);
+  gear(spare, "+1", -1);
+  gear(spare, "Dose", 1);
+  same(filled(spare), 1, "a +1 before any dose takes nothing off a later one");
+});
+
 test("EN5 12: the wrap-up reads recorded changes, never a label", () => {
   const ch = en5Told(), end = en5Seq(ch), was = Engine.encounterSummary(ch, end);
   ch.audit.forEach((e, i) => { e.label = `reworded ${i}`; });

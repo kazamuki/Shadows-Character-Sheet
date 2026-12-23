@@ -60,7 +60,7 @@ for (const width of [WIDE, NARROW]) {
     assert.match(text, /A dose restores SFR equal to your RoU\./);
     assert.match(text, /Quickstitch doses you took this scene/);
     assert.equal(app.$(`${DR} [data-act="doses:quickstitch"]`).value, "", "nothing left the gear, so it starts blank");
-    assert.match(text, /If a hit landed, roll for wear\. Leave it blank to do it later on Trackers\./);
+    assert.match(text, /If a hit landed, roll for wear, or leave it blank and do it later on Trackers\./);
     assert.match(text, /Anything to remember\? \(optional\)/);
     assert.equal(app.$(`${DR} [data-act="line"]`).getAttribute("maxlength"), "140");
     assert.doesNotMatch(text, /Health Level goes|Your SFR is full|SFR \d+ \/ \d+/);
@@ -76,7 +76,7 @@ for (const width of [WIDE, NARROW]) {
     change(app, `${DR} [data-act="took:forge-fang"]`, true);
     assert.match(flat(form(app)), /SFR 5 \/ 13 → 10 \/ 13\./);
     change(app, `${DR} [data-act="doses:quickstitch"]`, "2");
-    assert.match(flat(form(app)), /2 Health Levels go: HP left 25 → 15\./);
+    assert.match(flat(form(app)), /You lose 2 Health Levels: HP left 25 → 15\./);
     input(app, `${DR} [data-act="line"]`, "We got the <b>case</b>.");
     apply(app);
     const entry = last(app);
@@ -95,7 +95,8 @@ for (const width of [WIDE, NARROW]) {
     assert.match(body, /Used: Seta-16 Surge/);
     assert.doesNotMatch(body, /Shed|LUCK spent|Sanity lost|Exhaustion|Massive|Still running|cost you nothing/);
     assert.equal(focused(app), app.$("#modal .modal-foot [data-modalclose]"), "focus is the Close");
-    assert.ok(app.$("#modal #undotoast .toast-msg.wrap"), "the toast is inside the dialog, and wraps");
+    assert.equal(flat(app.$("#modal #undotoast .toast-msg")), "Ended the encounter · 1 round", "the toast is inside the dialog, and short");
+    assert.match(entry.label, /Refuel|Seta-16 Surge/, "while the log's line has what End did");
     press(app, "#undotoast [data-toastundo]");
     assert.equal(modal(app), null, "the wrap-up closes with End");
     assert.equal(activeChar(app).trackers.encounter.round, 1);
@@ -124,7 +125,7 @@ for (const width of [WIDE, NARROW]) {
 
   test(`EN5 screen: Log a session says what it ends, "End encounter first" opens End's form, and logging is one entry with no dialog, at ${width}`, () => {
     const app = open(fight(), "progression", width);
-    assert.match(flat(app.$("[data-sesencounter]")), /^Ends the encounter \(Round 1\) first and switches everything off\. Took doses, or a hit to your armor\? End it yourself first\./);
+    assert.match(flat(app.$("[data-sesencounter]")), /^Logging ends the encounter \(Round 1\) and switches everything off\. If you took a dose or a hit to your armor, end it yourself first\./);
     press(app, "#main [data-encendfirst]");
     assert.ok(form(app), "End's form is in the panel");
     assert.equal(focused(app), app.$(`${DR} [data-actpanel="encend"] h3`));
@@ -155,7 +156,7 @@ test("EN5 screen: wear is greyed on half an answer, with armorWear's own words, 
   assert.equal(go().disabled, false);
   change(app, `${DR} [data-act="shCheck"]`, "3");
   change(app, `${DR} [data-act="shRoll"]`, "2");
-  assert.match(flat(app.$(`${DR} [data-encwear]`)), /gets 2 back from Self-Healing: 25 → 27\./);
+  assert.match(flat(app.$(`${DR} [data-encwear]`)), /Self-Healing gives Hammerlock Reaper Overcoat 2 Integrity back: 25 → 27\./);
   apply(app);
   assert.equal(activeChar(app).armor[0].integrityLoss, 3);
   assert.match(last(app).label, /Armor wear: Hammerlock Reaper Overcoat \+2 Self-Healing/);
@@ -171,12 +172,31 @@ test("EN5 screen: no wear row on undamaged armor with nothing to repair, and the
   openEnd(app);
   assert.equal(app.$(`${DR} [data-encwear]`), null);
   assert.equal(app.$(`${DR} [data-act="doses:quickstitch"]`).value, "2");
-  assert.match(flat(form(app)), /2 Health Levels go: HP left 30 → 20\./);
+  assert.match(flat(form(app)), /You lose 2 Health Levels: HP left 30 → 20\./);
   change(app, `${DR} [data-act="doses:quickstitch"]`, "1");
-  assert.match(flat(form(app)), /1 Health Level goes: HP left 30 → 25\./);
+  assert.match(flat(form(app)), /You lose 1 Health Level: HP left 30 → 25\./);
   change(app, `${DR} [data-act="doses:quickstitch"]`, "99");
-  assert.match(flat(form(app)), /6 Health Levels go: HP left 30 → 0\./, "never more than there are");
-  assert.match(flat(form(app)), /That's your last Health Level\. You're Unconscious, not Dying\./);
+  assert.match(flat(form(app)), /You lose 6 Health Levels: HP left 30 → 0\./, "never more than there are");
+  assert.match(flat(form(app)), /That takes your last Health Level\. You fall Unconscious, not Dying\./);
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN5 screen: a Self-Healing roll that brings nothing back says only that", () => {
+  const app = open(fight({ armor: "hammerlock-reaper-overcoat", loss: 5 }), "main");
+  openEnd(app);
+  change(app, `${DR} [data-act="shCheck"]`, "1");
+  assert.equal(flat(app.$(`${DR} [data-encwear] [data-encpreview]`)), "Self-Healing gives nothing back this time.");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN5 screen: the wrap-up says Shook off", () => {
+  const ch = fight({ blinded: false });
+  record(ch, "condition", "Prone", () => ok(Engine.addCondition(ch, { id: "prone" })));
+  record(ch, "condition", "Up", () => ok(Engine.removeCondition(ch, ch.trackers.conditions.findIndex(c => c.id === "prone"))));
+  const app = open(ch, "main");
+  openEnd(app);
+  apply(app);
+  assert.match(flat(app.$("#modal .modal-body")), /Shook off: Prone/);
   assert.deepEqual(app.errors, []);
 });
 

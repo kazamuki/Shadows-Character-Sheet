@@ -1779,7 +1779,7 @@ const usesBackWords = r => featureOn("encounter") && (r.usesCleared || []).lengt
 function encounterEndLabel(r, opts){
   const o = opts || {}, names = rows => andList(rows.map(x=>x.name));
   const line = String(o.line||"").slice(0, LINE_MAX).trim().replace(/\.+$/, "");
-  const parts = [`Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}${line ? `: ${line}` : ""}`, ...(o.did||[])];
+  const parts = [`${encendHead(r)}${line ? `: ${line}` : ""}`, ...(o.did||[])];
   if (r.stopped.length) parts.push(`${names(r.stopped)} stopped`);
   if (r.kept.length){ const sfr = r.kept.reduce((n, x)=>n + x.sfr, 0); parts.push(`Kept ${names(r.kept)}${sfr ? `, paid ${sfr} SFR` : ""}`); }
   if (r.chromeKept.length) parts.push(`Kept ${r.chromeKept.length} system${r.chromeKept.length===1 ? "" : "s"} on`);
@@ -1792,6 +1792,8 @@ function encounterEndLabel(r, opts){
   return parts.reduce((all, x)=>!all ? x : `${all}${/[!?]$/.test(all) ? "" : "."} ${x}`, "");
 }
 const LINE_MAX = 140;
+// What End's toast says (Decision 371): the head of its log line. The wrap-up under it carries the rest.
+const encendHead = r => `Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}`;
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
 function encendPanelHtml(ch, st){
   const e = Engine.encounterState(ch);
@@ -1838,15 +1840,15 @@ function encendAnswers(ch, st){
     h += `<div data-encask="${esc(x.key)}"><div class="hitrow"><label class="field"><span>${esc(`${x.name} doses you took this scene`)}</span><input type="number" min="0" inputmode="numeric" data-act="doses:${esc(x.key)}" value="${esc(dosesTyped(st, x))}"></label></div>${said(x)}`;
     if (n && d){
       const left = Engine.hlState(dry).hpLeft, lv = Math.ceil(d.hp / Engine.hlState(dry).hpPer);   // the ones there were to lose
-      h += `<p class="hitnote" data-encpreview>${lv} Health Level${lv===1?" goes":"s go"}: HP left ${left + d.hp} → ${left}.</p>`;
-      if (d.down) h += `<p class="hitwhy" data-encdown>That's your last Health Level. You're Unconscious, not Dying.</p>`;
+      h += `<p class="hitnote" data-encpreview>You lose ${lv} Health Level${lv===1?"":"s"}: HP left ${left + d.hp} → ${left}.</p>`;
+      if (d.down) h += `<p class="hitwhy" data-encdown>That takes your last Health Level. You fall Unconscious, not Dying.</p>`;
     }
     h += `</div>`;
   }
   const w = Engine.wearAsked(ch);
   let ok = true;
   if (w){
-    h += `<div data-encwear><p class="hitnote">If a hit landed, roll for wear. Leave it blank to do it later on Trackers.</p>` + wearFieldsHtml(st, w);
+    h += `<div data-encwear><p class="hitnote">If a hit landed, roll for wear, or leave it blank and do it later on Trackers.</p>` + wearFieldsHtml(st, w);
     if (input.wear){
       const a = Engine.armorWear(clone(ch), w.index, input.wear);
       ok = a.ok;
@@ -1870,7 +1872,11 @@ function wearFieldsHtml(st, w){
   }
   return h;
 }
-const wearResult = r => `${r.name} ${r.lost || !(r.selfHeal && r.selfHeal.healed) ? `loses ${r.lost} Integrity${r.selfHeal&&r.selfHeal.healed?` and ${r.selfHeal.feature} gives back ${r.selfHeal.healed}`:""}` : `gets ${r.selfHeal.healed} back from ${r.selfHeal.feature}`}: ${r.before} → ${r.after}.`;
+const wearResult = r => {
+  const sh = r.selfHeal, back = sh && sh.healed || 0;
+  if (sh && !r.lost) return back ? `${sh.feature} gives ${r.name} ${back} Integrity back: ${r.before} → ${r.after}.` : `${sh.feature} gives nothing back this time.`;
+  return `${r.name} loses ${r.lost} Integrity${back ? ` and ${sh.feature} gives back ${back}` : ""}: ${r.before} → ${r.after}.`;
+};
 function resetPanelHtml(ch, st){
   const r=Engine.resolveReset(ch, actInput(ch, st));
   let h=`<div class="hitpanel" data-actpanel="reset"><h3 tabindex="-1" data-acthead>Turn Reset</h3>`;
@@ -2753,7 +2759,7 @@ function logSessionHtml(ch, secs){
     </div>
     <label class="field"><span>Notes</span><textarea data-sesnotes style="min-height:70px" placeholder="Leads, debts, names to remember"></textarea></label>
     ${downtimeHtml(ch)}
-    ${encounterHere() ? `<p class="sub" data-sesencounter>Ends the encounter (Round ${Engine.encounterState(ch).round}) first and switches everything off. Took doses, or a hit to your armor? End it yourself first. <button type="button" class="btn sm" data-encendfirst="1">End encounter first</button></p>` : ""}
+    ${encounterHere() ? `<p class="sub" data-sesencounter>Logging ends the encounter (Round ${Engine.encounterState(ch).round}) and switches everything off. If you took a dose or a hit to your armor, end it yourself first. <button type="button" class="btn sm" data-encendfirst="1">End encounter first</button></p>` : ""}
     <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap">
       <label class="check ses-mp"><input type="checkbox" data-sesmp checked> Milestone Point</label>
       <button class="btn go" data-seslog="1" disabled>Log session</button>
@@ -5745,7 +5751,7 @@ function wrapUpHtml(ch, entry){
     s.massive ? `Massive damage: ${many(s.massive, "Health Level")}` : "",
     s.san ? `Sanity lost ${s.san}` : "", s.luck ? `LUCK spent ${s.luck}` : "", s.sfr ? `SFR spent ${s.sfr}` : "",
     s.exhaustion ? `Exhaustion gained ${s.exhaustion}` : "",
-    s.gained.length ? `Picked up: ${named(s.gained)}` : "", s.shed.length ? `Shed: ${named(s.shed)}` : "",
+    s.gained.length ? `Picked up: ${named(s.gained)}` : "", s.shed.length ? `Shook off: ${named(s.shed)}` : "",
     s.uses.length ? `Used: ${named(s.uses)}` : "", s.running.length ? `Still running: ${s.running.join(", ")}` : ""
   ].filter(Boolean);
   const body = !s.ok ? `<p>The start of this fight isn't in the log any more, so there's nothing to add up.</p>`
@@ -6376,7 +6382,7 @@ function bindActControls(root){
       if (!dry.ok){ notice(dry.why); return; }
       S.act=null;
       const n = (ch.audit||[]).length;
-      commit("encounter", encounterEndLabel(dry, { line, did:didWords(ch, dry.did, effects) }), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true });
+      commit("encounter", encounterEndLabel(dry, { line, did:didWords(ch, dry.did, effects) }), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true, toast:encendHead(dry) });
       // The drawer is the vitals panel again (renderDrawer closed the sheet): Start where it shows now, then what it cost.
       focusStart();
       if ((ch.audit||[]).length>n) openWrapUp(ch, ch.audit[ch.audit.length-1].seq, { onClose:focusStart });
