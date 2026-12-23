@@ -779,6 +779,15 @@ test("TM3: the cards' marks, bars and rings read in both themes, and without col
   assert.match(rule(".enc-card"), /min-height:60px/, "the same least height open or closed");
 });
 
+test("TM3: above a phone's width a strip fight's status is one line, cut with an ellipsis, in either mode", () => {
+  const css = wizCss().replace(/\r\n/g, "\n");
+  assert.match(css, /@media \(min-width:641px\)\{\n  \.enc-bar\.has-strip \.enc-status\{flex:1 1 0; min-width:12ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;/);
+  // The whole name stays in the page for a screen reader: the cut is CSS alone.
+  const app = fight();
+  press(app, `Engine.editParticipant(S.table, S.encOpen, "${idNamed(app, "A")}", { name: "A very long name that would wrap the status line" })`);
+  assert.match(app.$(".enc-status").textContent, /A very long name that would wrap the status line$/);
+});
+
 test("TM3: the stylesheet clears the taller bar and stops the new motion under reduced motion", () => {
   const css = wizCss().replace(/\r\n/g, "\n");
   assert.match(css, /\.enc-bar\.has-strip ~ \.enc-side :is\(\.enc-row, \.enc-side-h\)\{scroll-margin-top:calc\(var\(--hdr-off\) \+ 140px\)\}/);

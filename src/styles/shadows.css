@@ -2069,6 +2069,12 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-mini.hurt i{background:var(--magenta-text)}
 .enc-mini.down{height:2px; border:0; border-radius:0; background:var(--magenta-text)}
 .enc-card-words{display:block; font-family:var(--mono); font-size:.7rem; line-height:1.1; color:var(--dim); white-space:nowrap}
+/* Above a phone's width, a long actor's name in a strip fight's status is cut with "…" rather than wrapping the buttons
+   onto a new line, so the bar holds still. The round is first, so it's never what's cut. The padding and the margin cancel:
+   they leave the new round's glow room inside the clip. */
+@media (min-width:641px){
+  .enc-bar.has-strip .enc-status{flex:1 1 0; min-width:12ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:10px; margin:-10px}
+}
 .enc-bar.has-strip ~ .enc-rows .enc-row{scroll-margin-top:calc(var(--hdr-off) + 128px)}
 /* In waves the bar is 16px taller, and the rows sit in their sides: a row or a side's heading jumped to clears it. */
 .enc-bar.has-strip ~ .enc-side :is(.enc-row, .enc-side-h){scroll-margin-top:calc(var(--hdr-off) + 140px)}

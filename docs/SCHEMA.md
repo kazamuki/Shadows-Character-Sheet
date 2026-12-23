@@ -7005,11 +7005,11 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.113.0, WZ4, log 2026-12-23 (ranks in two taps).
 
 379. **In Wave Initiative the turn strip has a card for each side: the one acting is open, and the rest show their health and how many have acted.**
-     *2026-12-23 · Ken + Claude · Touches: turn strip, Wave Initiative, encounter sides, enc-strip, enc-card, enc-mini, encStripOn, encStripHtml, encSideStripHtml, stripRead, stripTrip, placeStrip, stripX, stripTarget, playTableBeats, rowHit, data-ecard, enc-bar, enc-foot, scroll-margin-top, phone-check, Decisions 210, 253, 261, 270, 368, 371, TM3*
-     - **Decided:** A running waves fight has the strip and the phone's one-line bar. Cards go in the sides' order. The acting side's card is open: its name over TM1's chips, in the order its rows were added. A closed card has the side's name, a health bar per person, how many have acted, and one mark if anyone there has a Condition. People who are out aren't shown or counted on it. A side that starts flashes and its people slide out; the marker slides only within a side. A hit on a closed side flashes its card, and the strip goes to it and back. A card jumps to its side and never acts. A change of mode plays nothing.
-     - **Why:** In waves the question is which side is up and how much of it is left, and a chip for everyone hid that (Ken, GM Motion Lab, 2026-12-21).
+     *2026-12-23 · Ken + Claude · Touches: turn strip, Wave Initiative, encounter sides, enc-strip, enc-card, enc-mini, enc-status, encStripOn, encStripHtml, encSideStripHtml, stripRead, stripTrip, placeStrip, stripX, stripTarget, playTableBeats, rowHit, data-ecard, enc-bar, enc-foot, scroll-margin-top, phone-check, Decisions 210, 253, 261, 270, 368, 371, TM3*
+     - **Decided:** A running waves fight has the strip and the phone's one-line bar, cards in the sides' order. The acting side's card is open: its name over TM1's chips, in the order its rows were added. A closed card has the side's name, a health bar per person, how many have acted, and one mark if anyone there has a Condition. People who are out aren't shown or counted on it. A side that starts flashes and its people slide out; the marker slides only within a side. A hit on a closed side flashes its card, and the strip goes to it and back. A card jumps to its side and never acts. A change of mode plays nothing. Above a phone's width, the status of either mode's strip fight stays one line, a long name ending in "…" (Ken).
+     - **Why:** In waves the question is which side is up and how much is left of it, which chips for everyone hid (Ken, 2026-12-21).
      - **Rejected:**
-       - A chip for everyone, as one at a time: with four sides it's three phone-widths long, and suggests an order inside a side.
+       - A chip for everyone: four sides is three phone-widths, and suggests an order inside a side.
        - "2 of 5 gone": it can read as two dead (TMQ4).
        - The marker sliding from side to side: the card it leaves closes as it goes.
        - A card that gives its side the turn: a mis-tap changes the fight (270).

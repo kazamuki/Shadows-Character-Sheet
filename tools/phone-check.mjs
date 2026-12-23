@@ -1815,11 +1815,7 @@ async function stripWaves(browser, file, rows, sizes = STRIP_WIDTHS) {
       }
       if (resets < 2) bad.push(`only ${resets} rounds finished`);
       const first = places[0];
-      // Just above a phone's width a long actor's name wraps the status onto a second line, as it does one at a time, so
-      // only the bar's top is held at those widths (the wrap is reported).
-      const wraps = z.width > 640 && z.width < 768;
-      const moved = places.filter(x => first && (Math.abs(x.top - first.top) > 0.6 || (!wraps && Math.abs(x.bar - first.bar) > 0.6)));
-      if (wraps) info.push(`heights ${[...new Set(places.map(x => x.bar))].join("/")}`);
+      const moved = places.filter(x => first && (Math.abs(x.top - first.top) > 0.6 || Math.abs(x.bar - first.bar) > 0.6));
       if (moved.length) bad.push(`the bar moved: ${moved.slice(0, 4).map(x => `${x.what} top ${x.top} height ${x.bar}`).join(", ")} against top ${first.top} height ${first.bar}`);
       info.push(`bar ${first && first.bar}px over ${places.length} looks`);
       // A change of mode with the strip scrolled away, each way.
@@ -1827,6 +1823,31 @@ async function stripWaves(browser, file, rows, sizes = STRIP_WIDTHS) {
         await p.evaluate(() => { const s = document.querySelector("#main .enc-strip"); s.scrollLeft = s.scrollWidth; }); await p.waitForTimeout(100);
         await p.click(`#main [data-eby="${to}"]`); await p.waitForTimeout(200);
         if ((await p.evaluate(actorShows)) === false) bad.push(`changed to ${to} with the strip scrolled away: the actor is off it`);
+      }
+      // Above a phone's width the status is one line in both modes: the same bar on every turn, a long name cut with "…",
+      // the round whole and the buttons their own size.
+      if (name === "clinic" && z.width > 640) {
+        for (const by of ["person", "wave"]) {
+          await p.click(`#main [data-eby="${by}"]`); await p.waitForTimeout(200);
+          const seen = [];
+          for (let i = 0; i < 14; i++) {
+            seen.push(await p.evaluate(() => { const bar = document.querySelector("#main .enc-bar"), st = bar.querySelector(".enc-status"), r = st.querySelector("[data-eround]").getBoundingClientRect(), s = st.getBoundingClientRect();
+              return { h: Math.round(bar.getBoundingClientRect().height * 10) / 10, text: st.textContent, whole: r.right <= s.right + 0.5,
+                btns: [...bar.querySelectorAll(":scope > button")].map(b => Math.round(b.offsetWidth)).join(), cut: st.scrollWidth > st.clientWidth }; }));
+            const go = p.locator("#main .enc-bar [data-enext]");
+            if (!(await go.count())) break;
+            await go.click(); await p.waitForTimeout(350);
+          }
+          if (!seen.some(x => x.text.includes("Dr. Imani Achterberg"))) bad.push(`${by}: the long name never acted`);
+          const hs = [...new Set(seen.map(x => x.h))];
+          if (hs.length !== 1) bad.push(`${by}: the bar is ${hs.join(" then ")}px tall`);
+          if (seen.some(x => !x.whole)) bad.push(`${by}: the round is cut`);
+          info.push(`${by} ${hs[0]}px${seen.some(x => x.cut) ? ", name cut" : ""}`);
+          if (await p.locator("#main .enc-bar [data-efinish]").count()) {
+            for (const inp of await p.locator("#main [data-esrc]").all()) await inp.fill("1");
+            await p.click("#main .enc-bar [data-efinish]"); await p.waitForTimeout(700);
+          }
+        }
       }
       // A phone turned in the middle of a side.
       if (z.width === 844) {
