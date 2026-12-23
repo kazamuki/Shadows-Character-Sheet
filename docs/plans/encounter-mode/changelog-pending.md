@@ -26,3 +26,8 @@ Until then nothing here goes in `CHANGELOG.md`, and EN1 bumped no app version.
 - What you can do once a fight, a scene or a session is counted, and comes back when it should.
 - Using a power pays its SFR and starts its rounds in one press.
 - Nine Lives and Unfazed are offered right where you mark the check.
+
+## EN5: End's effects and the wrap-up
+
+- What's running switches off unless you keep it. The sheet asks about armor wear and doses if you have any, and one Undo takes it all back.
+- A wrap-up adds up your damage, Conditions, LUCK, SFR and uses. It stays in the Activity Log with a line of your own.

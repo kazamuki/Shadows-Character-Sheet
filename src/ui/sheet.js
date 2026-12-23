@@ -469,7 +469,7 @@ function stripEncounterHtml(ch){
   if (!featureOn("encounter")) return "";
   const e=Engine.encounterState(ch);
   if (e.open) return `<button type="button" class="enc-pill on" data-encround aria-label="Round ${e.round}, open the encounter">Round ${e.round}</button>`;
-  return e.canStart.ok ? `<button type="button" class="btn sm enc-pill" data-encstart="1">Start encounter</button>` : "";
+  return e.canStart.ok ? `<button type="button" class="btn sm enc-pill enc-go" data-encstart="1">Start encounter</button>` : "";
 }
 
 // Horizontal vitals bar — the locked sheet's at-a-glance readout, shown
@@ -1683,7 +1683,8 @@ function newActForm(kind){
            clear:{}, stop:{}, massive:"", difficulty:"medium", roll:"", shCheck:"", shRoll:"", dose:"1", fromGear:null,
            sev:"", srcHere:true, source:"", vr:null, san:"",
            chromeCheck:"", sfOut:"", sfRow:"", sfRounds:"", sfLimb:"", pulse:false,
-           keep:{} };    // End encounter: what the player unticked Switch off on, as "p:<power id>" and "c:<part rid>"
+           keep:{},      // End encounter: what the player unticked Switch off on, as "p:<power id>" and "c:<part rid>"
+           took:{}, doses:{}, line:"" };    // and its answers: a dose taken, how many, and a line of the player's own
 }
 // The System Failure pick the panel's fields make (Decision 352): Held, or the table's row with the limb and the rounds it asks. Null until it's one.
 function sysFailPick(st){
@@ -1739,29 +1740,60 @@ function actInput(ch, st){
     // Decision 367: in an encounter the kit heals by the round, so there's no HP to type.
     return { kind:"nanomed", dose: st.dose, hp: st.hp==="" ? proposed : st.hp, proposed, byRound: encounterHere() };
   }
-  if (st.kind==="wear") return { difficulty: st.difficulty, roll: st.roll, selfHealCheck: st.shCheck, selfHealRoll: st.shRoll };
+  if (st.kind==="wear") return wearInput(st);
   if (st.kind==="encend"){
     const keys = Object.keys(st.keep||{}).filter(k=>st.keep[k]);
+    const asked = {};
+    for (const x of Engine.endEffects(ch)){
+      if (x.ask==="took" && st.took[x.key]) asked[x.key] = true;
+      if (x.ask==="count"){ const n = Math.floor(Number(dosesTyped(st, x))); if (n>0) asked[x.key] = n; }
+    }
+    // Sent only when a roll is typed; on armor that repairs itself, no wear die means no hit landed.
+    const w = Engine.wearAsked(ch), wr = wearInput(st);
+    const wear = w && (wr.roll!=="" || wr.selfHealCheck!=="") ? Object.assign(wr, wr.roll==="" ? { noHit:true } : {}) : undefined;
     return { keep: { powers: keys.filter(k=>k.startsWith("p:")).map(k=>k.slice(2)), chrome: keys.filter(k=>k.startsWith("c:")).map(k=>k.slice(2)),
-      timers: keys.filter(k=>k.startsWith("t:")).map(k=>k.slice(2)) } };
+      timers: keys.filter(k=>k.startsWith("t:")).map(k=>k.slice(2)) }, asked, wear,
+      ended: Engine.sceneConditions(ch).map(c=>c.id).filter(id=>!st.keep["x:"+id]) };
   }
   return {};
 }
+const wearInput = st => ({ difficulty: st.difficulty, roll: st.roll, selfHealCheck: st.shCheck, selfHealRoll: st.shRoll });
+// What the player typed for a count, or what left their gear since Start until they type.
+const dosesTyped = (st, x) => st.doses[x.key]!==undefined ? st.doses[x.key] : String(x.took || "");
+// What End did, as the log line says it. `effects` is endEffects() of the character before, which names each tracker.
+function didWords(ch, did, effects){
+  return (did||[]).map(d=>{
+    if (d.sfr!==undefined) return `${d.name} +${d.sfr} SFR`;
+    if (d.from!==undefined){
+      const x = effects.find(e=>e.key===d.key), p = x && Engine.archPanels(ch).find(a=>a.id===x.tracker);
+      return `${d.name}: ${p ? p.title : ""} ${d.from} → ${d.to}`;
+    }
+    if (d.hp!==undefined) return `${d.name} −${d.hp} HP${d.down ? ", Unconscious" : ""}`;
+    return `${d.name}: ${String(d.text||"").replace(/\.$/, "")}`;
+  });
+}
+const wearWords = w => [w.lost ? `−${w.lost} Integrity` : "", w.selfHeal && w.selfHeal.healed ? `+${w.selfHeal.healed} ${w.selfHeal.feature}` : ""].filter(Boolean).join(", ");
 // Decision 369: the uses a path gave back, as its line says them. Nothing with the switch off.
 const usesBackWords = r => featureOn("encounter") && (r.usesCleared || []).length ? `Uses back: ${r.usesCleared.map(u=>u.name).join(", ")}` : "";
 // Decision 359: what End encounter's log line says, from the engine's own answer.
-function encounterEndLabel(r){
-  const names = rows => andList(rows.map(x=>x.name));
-  const parts = [`Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}`];
+function encounterEndLabel(r, opts){
+  const o = opts || {}, names = rows => andList(rows.map(x=>x.name));
+  const line = String(o.line||"").slice(0, LINE_MAX).trim().replace(/\.+$/, "");
+  const parts = [`${encendHead(r)}${line ? `: ${line}` : ""}`, ...(o.did||[])];
   if (r.stopped.length) parts.push(`${names(r.stopped)} stopped`);
   if (r.kept.length){ const sfr = r.kept.reduce((n, x)=>n + x.sfr, 0); parts.push(`Kept ${names(r.kept)}${sfr ? `, paid ${sfr} SFR` : ""}`); }
   if (r.chromeKept.length) parts.push(`Kept ${r.chromeKept.length} system${r.chromeKept.length===1 ? "" : "s"} on`);
   if (r.unpaid.length) parts.push(`${names(r.unpaid)} stopped: not enough SFR`);
-  if (r.timersEnded.length) parts.push(`${andList([...new Set(r.timersEnded)])} ended${r.healed ? `, +${r.healed} HP` : ""}`);
+  const over = [...new Set([...r.timersEnded, ...(r.conditionsEnded||[])])];
+  if (over.length) parts.push(`${andList(over)} ended${r.healed ? `, +${r.healed} HP` : ""}`);
+  if (r.wear && wearWords(r.wear)) parts.push(`Armor wear: ${r.wear.name} ${wearWords(r.wear)}`);
   const back = usesBackWords(r);
   if (back) parts.push(back);
-  return parts.join(". ");
+  return parts.reduce((all, x)=>!all ? x : `${all}${/[!?]$/.test(all) ? "" : "."} ${x}`, "");
 }
+const LINE_MAX = 140;
+// What End's toast says (Decision 372): the head of its log line. The wrap-up under it carries the rest.
+const encendHead = r => `Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}`;
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
 function encendPanelHtml(ch, st){
   const e = Engine.encounterState(ch);
@@ -1773,17 +1805,78 @@ function encendPanelHtml(ch, st){
   const counting = [];
   Engine.timers(ch).filter(t=>!t.run).forEach(t=>{ const c=counting.find(x=>x.key===t.key);
     if (c) c.healLeft += t.healLeft; else counting.push({ key:t.key, name:t.name, rounds:t.rounds, healLeft:t.healLeft }); });
-  if (e.running.length || e.chrome.length || counting.length){
+  const scene = Engine.sceneConditions(ch);
+  if (e.running.length || e.chrome.length || counting.length || scene.length){
     h += `<p class="hitnote">Still running:</p>`;
     e.running.forEach(r=>{ h += row("p:" + r.id, `${r.name}${r.each==="round" ? ` · ${r.sfr} SFR a round` : ""}`, r.each==="round" ? `Pays ${r.sfr} SFR for the next scene.` : ""); });
     e.chrome.forEach(c=>{ h += row("c:" + c.rid, c.name, ""); });
     counting.forEach(t=>{ h += row("t:" + t.key, `${t.name} · ${roundsText(t.rounds)} left`, t.healLeft ? `Gives its last ${t.healLeft} HP now.` : "", "End it"); });
+    scene.forEach(c=>{ h += row("x:" + c.id, c.name, "", "End it"); });
   } else h += `<p class="hitnote">Nothing is running.</p>`;
+  const end = encendAnswers(ch, st);
+  h += end.html;
   // Decision 369: the encounter's and the scene's uses come back with it.
   const back = timersShown() ? Engine.limitedUses(ch).filter(x=>x.used && (x.per==="encounter" || x.per==="scene")).map(x=>x.name) : [];
   if (back.length) h += `<p class="hitnote" data-usesback>Uses that come back: ${esc(back.join(", "))}.</p>`;
-  return h + actButtons(true, "End encounter") + `</div>`;
+  h += `<div class="hitrow"><label class="field enc-line"><span>Anything to remember? (optional)</span><input type="text" maxlength="${LINE_MAX}" data-act="line" value="${esc(st.line)}"></label></div>`;
+  return h + actButtons(end.ok, "End encounter") + `</div>`;
 }
+// Decision 372: what the fight's end does, each said before the press, and the few things only the player knows. A row draws only
+// when it applies, and a blank answer means none. `ok` is false on a wear answer armorWear would refuse.
+function encendAnswers(ch, st){
+  const effects = Engine.endEffects(ch), input = actInput(ch, st);
+  const dry = clone(ch), r = Engine.encounterEnd(dry, Object.assign({}, input, { wear:undefined })), did = (r.ok && r.did) || [];
+  const said = x => `<p class="hitnote">${esc(x.text)}</p>`;
+  let h = effects.filter(x=>!x.ask).map(x=>`<p class="hitnote" data-encends="${esc(x.key)}"><b>${esc(x.name)}</b> · ${esc(x.text)}</p>`).join("");
+  for (const x of effects.filter(x=>x.ask==="took")){
+    const on = !!st.took[x.key], d = did.find(y=>y.key===x.key), sf = Engine.sfr(ch), spent = (ch.trackers.sfr && ch.trackers.sfr.spent) || 0;
+    const need = x.need ? x.need.charAt(0).toLowerCase() + x.need.slice(1) : x.name;
+    h += `<div data-encask="${esc(x.key)}"><div class="hitrow"><label class="check"><input type="checkbox" data-act="took:${esc(x.key)}" ${on?"checked":""}> ${esc(`Took ${need} this scene`)}</label></div>${said(x)}`;
+    if (on) h += `<p class="hitnote" data-encpreview>${d ? `SFR ${Math.max(0, sf.value - spent)} / ${sf.value} → ${Math.max(0, sf.value - spent) + d.sfr} / ${sf.value}.` : "Your SFR is full."}</p>`;
+    h += `</div>`;
+  }
+  for (const x of effects.filter(x=>x.ask==="count")){
+    const n = input.asked[x.key] || 0, d = did.find(y=>y.key===x.key);
+    h += `<div data-encask="${esc(x.key)}"><div class="hitrow"><label class="field"><span>${esc(`${x.name} doses you took this scene`)}</span><input type="number" min="0" inputmode="numeric" data-act="doses:${esc(x.key)}" value="${esc(dosesTyped(st, x))}"></label></div>${said(x)}`;
+    if (n && d){
+      const left = Engine.hlState(dry).hpLeft, lv = Math.ceil(d.hp / Engine.hlState(dry).hpPer);   // the ones there were to lose
+      h += `<p class="hitnote" data-encpreview>You lose ${lv} Health Level${lv===1?"":"s"}: HP left ${left + d.hp} → ${left}.</p>`;
+      if (d.down) h += `<p class="hitwhy" data-encdown>That takes your last Health Level. You fall Unconscious, not Dying.</p>`;
+    }
+    h += `</div>`;
+  }
+  const w = Engine.wearAsked(ch);
+  let ok = true;
+  if (w){
+    h += `<div data-encwear><p class="hitnote">If a hit landed, roll for wear, or leave it blank and do it later on Trackers.</p>` + wearFieldsHtml(st, w);
+    if (input.wear){
+      const a = Engine.armorWear(clone(ch), w.index, input.wear);
+      ok = a.ok;
+      h += a.ok ? `<p class="hitnote" data-encpreview>${esc(wearResult(a))}</p>` : `<p class="hitwhy">${esc(a.why)}</p>`;
+    }
+    h += `</div>`;
+  }
+  return { html:h, ok };
+}
+// The wear fields both forms draw (After the fight on Trackers, and End's).
+function wearFieldsHtml(st, w){
+  const R=D.armorRules||{}, dice=R.integrityLossByDifficulty||{};
+  let h=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · Integrity ${w.integrity}/${w.integrityMax}</span>
+    <label class="field"><span>How hard was it</span><select data-act="difficulty">${Object.keys(dice).map(k=>actOpt(k, `${titleCase(k)} (${dice[k]})`, st.difficulty===k)).join("")}</select></label>
+    ${actNum(st,"roll","Wear die",`max="${esc(String(dice[st.difficulty]||"").replace(/^1?d/,""))}"`)}</div>`;
+  const sh = w.scrapped ? null : w.features.map(f=>(D.armorFeatureGlossary||[]).find(g=>g.id===f)).find(g=>g && g.afterEncounter);
+  if (sh){
+    const A=sh.afterEncounter;
+    h+=`<div class="hitrow"><span class="hitnote">${esc(sh.id)}: roll ${esc(A.checkDie)}. On ${A.succeedsOn} or better it regains ${esc(A.restoresDie)} Integrity.</span>
+      ${actNum(st,"shCheck",`${esc(sh.id)} roll`)}${Number(st.shCheck)>=A.succeedsOn?actNum(st,"shRoll","Integrity regained"):""}</div>`;
+  }
+  return h;
+}
+const wearResult = r => {
+  const sh = r.selfHeal, back = sh && sh.healed || 0;
+  if (sh && !r.lost) return back ? `${sh.feature} gives ${r.name} ${back} Integrity back: ${r.before} → ${r.after}.` : `${sh.feature} gives nothing back this time.`;
+  return `${r.name} loses ${r.lost} Integrity${back ? ` and ${sh.feature} gives back ${back}` : ""}: ${r.before} → ${r.after}.`;
+};
 function resetPanelHtml(ch, st){
   const r=Engine.resolveReset(ch, actInput(ch, st));
   let h=`<div class="hitpanel" data-actpanel="reset"><h3 tabindex="-1" data-acthead>Turn Reset</h3>`;
@@ -1931,16 +2024,7 @@ function wearPanelHtml(ch, st){
   const R=D.armorRules||{}, w=Engine.armorState(ch).worn;
   let h=`<div class="hitpanel" data-actpanel="wear"><h3>After the fight</h3><p class="hitnote">${esc(R.wearNote||"")}</p>`;
   if (!w) return h + `<p class="hitwhy">No body armor worn.</p>` + actButtons(false, "Apply wear") + `</div>`;
-  const dice=R.integrityLossByDifficulty||{};
-  h+=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · Integrity ${w.integrity}/${w.integrityMax}</span>
-    <label class="field"><span>How hard was it</span><select data-act="difficulty">${Object.keys(dice).map(k=>actOpt(k, `${titleCase(k)} (${dice[k]})`, st.difficulty===k)).join("")}</select></label>
-    ${actNum(st,"roll","Wear die",`max="${esc(String(dice[st.difficulty]||"").replace(/^1?d/,""))}"`)}</div>`;
-  const sh = w.scrapped ? null : w.features.map(f=>(D.armorFeatureGlossary||[]).find(g=>g.id===f)).find(g=>g && g.afterEncounter);
-  if (sh){
-    const A=sh.afterEncounter;
-    h+=`<div class="hitrow"><span class="hitnote">${esc(sh.id)}: roll ${esc(A.checkDie)}. On ${A.succeedsOn} or better it regains ${esc(A.restoresDie)} Integrity.</span>
-      ${actNum(st,"shCheck",`${esc(sh.id)} roll`)}${Number(st.shCheck)>=A.succeedsOn?actNum(st,"shRoll","Integrity regained"):""}</div>`;
-  }
+  h+=wearFieldsHtml(st, w);
   const c=clone(ch), r=Engine.armorWear(c, w.index, actInput(ch, st));
   if (!r.ok) h+=`<p class="hitwhy">${esc(r.why)}</p>`;
   else h+=`<div class="hitresult"><p>${esc(`${r.name} loses ${r.lost} Integrity${r.selfHeal&&r.selfHeal.healed?` and ${r.selfHeal.feature} gives back ${r.selfHeal.healed}`:""}: ${r.before} → ${r.after}.`)}${
@@ -2675,7 +2759,7 @@ function logSessionHtml(ch, secs){
     </div>
     <label class="field"><span>Notes</span><textarea data-sesnotes style="min-height:70px" placeholder="Leads, debts, names to remember"></textarea></label>
     ${downtimeHtml(ch)}
-    ${featureOn("encounter") && Engine.encounterState(ch).open ? `<p class="sub" data-sesencounter>Ends the encounter (Round ${Engine.encounterState(ch).round}) first, switching everything off.</p>` : ""}
+    ${encounterHere() ? `<p class="sub" data-sesencounter>Logging ends the encounter (Round ${Engine.encounterState(ch).round}) and switches everything off. If you took a dose or a hit to your armor, end it yourself first. <button type="button" class="btn sm" data-encendfirst="1">End encounter first</button></p>` : ""}
     <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap">
       <label class="check ses-mp"><input type="checkbox" data-sesmp checked> Milestone Point</label>
       <button class="btn go" data-seslog="1" disabled>Log session</button>
@@ -2749,6 +2833,7 @@ function sessionHistoryHtml(ch, secs){
       `<div class="jrow"><span class="d">${esc(String(e.date).slice(0,16).replace("T"," "))}</span>
         <span class="chip ${auditChip(e.kind)}">${esc(e.kind)}</span>
         <span class="what">${esc(e.label)||"(change)"}</span>
+        ${timersShown() && Engine.closedEncounter(e) ? `<button type="button" class="btn sm" data-wrapup="${esc(e.seq)}">The fight</button>` : ""}
         ${ri===0?`<button class="x" data-undolast title="Undo this action">↶</button>`:""}</div>`).join("") + `</div>`;
     if (S.admin) h += `<button class="btn sm" data-admin-clearlog="1" style="margin-top:10px">Clear activity log</button>
       <span class="sub" style="display:block;margin-top:4px">Admin only · clearing the log can't be undone (it removes history, not character values).</span>`;
@@ -5656,6 +5741,39 @@ function bindSpellCast(body, foot){
 // label, the same undo — never a second code path.
 // O1: a closed SAN panel hands focus back to the button that opened it.
 function focusSanButton(kind){ const b=document.querySelector(attrSel("data-actopen", kind)); if (b) b.focus(); }
+const focusStart = () => takeFocus(document.querySelector("#hdrstrip [data-encstart]")) || takeFocus(document.querySelector("#vdrawer [data-encstart]"));
+// Decision 373: what a fight cost, read back from the log when it's asked. One dialog, opened by End and by the log's row.
+function wrapUpHtml(ch, entry){
+  const s = Engine.encounterSummary(ch, entry.seq), many = (n, w) => `${n} ${w}${n===1 ? "" : "s"}`;
+  const named = rows => rows.map(x=>x.n>1 ? `${x.name} ×${x.n}` : x.name).join(", ");
+  const lines = [
+    s.damage ? `Damage taken ${s.damage}` : "",
+    s.massive ? `Massive damage: ${many(s.massive, "Health Level")}` : "",
+    s.san ? `Sanity lost ${s.san}` : "", s.luck ? `LUCK spent ${s.luck}` : "", s.sfr ? `SFR spent ${s.sfr}` : "",
+    s.exhaustion ? `Exhaustion gained ${s.exhaustion}` : "",
+    s.gained.length ? `Picked up: ${named(s.gained)}` : "", s.shed.length ? `Shook off: ${named(s.shed)}` : "",
+    s.uses.length ? `Used: ${named(s.uses)}` : "", s.running.length ? `Still running: ${s.running.join(", ")}` : ""
+  ].filter(Boolean);
+  const body = !s.ok ? `<p>The start of this fight isn't in the log any more, so there's nothing to add up.</p>`
+    : lines.length ? lines.map(l=>`<p data-wrapline>${esc(l)}</p>`).join("") : `<p>It cost you nothing you can count.</p>`;
+  return { title:`The fight · ${many(s.rounds, "round")}`, html:`<div data-wrapup-seq="${esc(entry.seq)}"><p class="wrap-label" data-wraplabel>${esc(entry.label)}</p>${body}</div>` };
+}
+function openWrapUp(ch, seq, opts){
+  const entry = (ch.audit||[]).slice().reverse().find(e=>e && e.seq===seq && Engine.closedEncounter(e));
+  if (!entry) return;
+  const w = wrapUpHtml(ch, entry), o = opts || {};
+  openModal({ title:w.title, html:w.html, foot:`<button type="button" class="btn" data-modalclose>Close</button>`,
+    onClose:o.onClose, returnTo:o.returnTo, bind:(body, foot)=>foot.querySelector("[data-modalclose]").focus() });
+  if (document.getElementById("undotoast")) undoToastEl();    // the toast rides inside the dialog, so Undo is in reach
+}
+// Undo from inside the wrap-up takes back End: the dialog closes with it, on the panel's head, or Round n below 1280px.
+function closeStaleWrapUp(){
+  const d = document.querySelector("#modal[open] [data-wrapup-seq]");
+  if (!d || !S.ch) return;
+  if ((S.ch.audit||[]).some(e=>e && String(e.seq)===d.dataset.wrapupSeq && Engine.closedEncounter(e))) return;
+  closeModal();
+  (vitalsShown() && panelFocus("[data-enchead]")) || takeFocus(document.querySelector("#hdrstrip [data-encround]"));
+}
 // Decision 361: an encounter is open on this sheet, with its switch on. The one test every panel path asks.
 const encounterHere = () => featureOn("encounter") && S.screen==="sheet" && !!S.ch && Engine.encounterState(S.ch).open;
 // Decision 362: a press opens in the panel when it's made there, or from a popover while an encounter is open.
@@ -6156,6 +6274,8 @@ function bindActControls(root){
     else if (k.startsWith("clear:")) st.clear[k.slice(6)]=v;
     else if (k.startsWith("stop:")) st.stop[k.slice(5)]=v;
     else if (k.startsWith("keep:")) st.keep[k.slice(5)]=!v;      // End encounter's box is Switch off: unticked keeps it
+    else if (k.startsWith("took:")) st.took[k.slice(5)]=v;
+    else if (k.startsWith("doses:")) st.doses[k.slice(6)]=v;
     else {
       st[k]=v;
       if (st.kind==="rest" && (k==="days" || k==="speed")) st.hp="";     // re-propose BOD × days
@@ -6257,12 +6377,15 @@ function bindActControls(root){
       commit("san", `Recovered ${plural(rec.days,"day")}${vr ? " (VR therapy)" : ""}: +${n} SAN`, ()=>{ Engine.sanLoss(ch, -n); });
       focusSanButton("sanrest");
     } else if (st.kind==="encend"){
-      const dry=Engine.encounterEnd(clone(ch), input);
+      // Read before the commit: the drawer drops the form the moment the encounter closes.
+      const dry=Engine.encounterEnd(clone(ch), input), effects=Engine.endEffects(ch), line=st.line;
       if (!dry.ok){ notice(dry.why); return; }
       S.act=null;
-      commit("encounter", encounterEndLabel(dry), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true });
-      // The drawer is the vitals panel again (renderDrawer closed the sheet): Start where it shows now.
-      takeFocus(document.querySelector("#hdrstrip [data-encstart]")) || takeFocus(document.querySelector("#vdrawer [data-encstart]"));
+      const n = (ch.audit||[]).length;
+      commit("encounter", encounterEndLabel(dry, { line, did:didWords(ch, dry.did, effects) }), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true, toast:encendHead(dry) });
+      // The drawer is the vitals panel again (renderDrawer closed the sheet): Start where it shows now, then what it cost.
+      focusStart();
+      if ((ch.audit||[]).length>n) openWrapUp(ch, ch.audit[ch.audit.length-1].seq, { onClose:focusStart });
     } else if (st.kind==="wear"){
       const w=Engine.armorState(ch).worn; if (!w) return;
       const r=Engine.armorWear(clone(ch), w.index, input);
@@ -6503,16 +6626,20 @@ function bindSheet(){
       : pick.value==="held" ? { rejection:"held" } : { rejection:"fail", rids:[...downEl.querySelectorAll("[data-sesrejpart]:checked")].map(x=>x.dataset.sesrejpart) };
     // The Milestone Point may be the one a training waits for: logging lands it in the same commit (Decision 230).
     const dry = Engine.logSession(clone(ch), entry), landed = dry.trained, off = stoppedNames(ch, dry.stopped);
+    const ended = didWords(ch, dry.did, Engine.endEffects(ch));    // ch is still as it was
     // Decisions 349, 352: it also switches chrome off and counts Integration down, and the log says which.
     const cyNames = rids => andList(cyPartNames(ch, rids)), chromeOff = cyNames(dry.chromeOff), integrated = cyNames(dry.integrated);
     // ch is still as it was: the rows that end are the ones counting now.
     const timers = andList(onceForEffects(Engine.timers(ch).filter(x=>!x.run), x=>x.name)), dt = dry.downtime || {},
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
     const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
-    const said = [off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid, usesBackWords(dry)].filter(Boolean);
+    const said = [...ended, off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid, usesBackWords(dry)].filter(Boolean);
     commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); }, { wrap: !!usesBackWords(dry) });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
+  // Decisions 372 and 373: Log a session's "End encounter first" opens End's form in the panel; the log's button, that fight's wrap-up.
+  main.querySelectorAll("[data-encendfirst]").forEach(b=>b.onclick=()=>openActInPanel("encend"));
+  main.querySelectorAll("[data-wrapup]").forEach(b=>b.onclick=()=>openWrapUp(ch, Number(b.dataset.wrapup), { returnTo:`[data-wrapup="${Number(b.dataset.wrapup)}"]` }));
   main.querySelectorAll("[data-sesdel]").forEach(b=>b.onclick=()=>{
     const i=Number(b.dataset.sesdel), s=ch.sessions[i]||{};
     askFirst({ title:"Delete this session?", text:"Its IP and Milestone Point come off the totals. If you've spent that IP, what you have left can go negative.",

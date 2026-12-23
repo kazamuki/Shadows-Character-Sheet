@@ -282,6 +282,25 @@ test("a Turn Reset that ends a DeSync says the HP the character has after Apply"
   assert.equal(on.line, "1 damage goes on. HP left: 20 → 19.");
 });
 
+// EN4's open guard: "free" is the form's word for a use that passes, and the engine only knows "pass".
+test("a Turn Reset answered with Nine Lives says the HP the character has after Apply", () => {
+  const ch = bleeding(deSynced({ exhaustion: 0, rounds: 1 }), 39);
+  ch.advantages.push({ id: "nine-lives", rank: 1 });
+  ok(Engine.encounterStart(ch));
+  const app = openSheet(ch, "main", { width: 1300, storage: { "shadows.feature.encounter": "on" } });
+  app.click('#vdrawer [data-actopen="reset"]');
+  // The preview asks the engine in the engine's words. Today the answer moves no HP, so only the question itself shows it.
+  app.window.eval("window.__asked = []; const real = Engine.resetHp; Engine.resetHp = (c, i, a) => { window.__asked.push(a.atZero); return real(c, i, a); };");
+  setField(app, '[data-act="atZero"]', "free");
+  const line = app.$$('[data-actpanel="reset"] .hitresult p').map(flat).find(s => /HP left/.test(s));
+  assert.equal(app.window.__asked.at(-1), "pass");
+  app.click("[data-actapply]");
+  assert.deepEqual(app.errors, []);
+  assert.equal(line, "1 damage goes on. HP left: 1 → 0, then 30 as Limb DeSync ends.");
+  assert.equal(Engine.hlState(activeChar(app)).hpLeft, 30);
+  assert.deepEqual(activeChar(app).trackers.uses, { "nine-lives": 1 });
+});
+
 test("with a heal after the ticks, the heal's line says where the HP lands, and the ticks' line doesn't", () => {
   // No archetype in the data heals each round and takes chrome; this fixture opens the vampire to it, in the engine and in the page.
   const vamp = D.archetypes.find(a => a.id === "vampire"), was = vamp.chrome;

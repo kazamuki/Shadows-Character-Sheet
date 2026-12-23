@@ -3375,15 +3375,17 @@ const Engine = (() => {
   // and the roll comes off the top of Integrity. It can leave armor
   // Compromised, never scrap -- only Massive does that. A feature with an
   // `afterEncounter` roll (Self-Healing) is asked for in the same action.
+  // `noHit` (End encounter's form, Decision 372): no wear die, only that roll. It's after *each* encounter, hit or not.
   function armorWear(ch, index, input){
     input = input || {};
     const e = listOf(ch, "armor")[index];
     if (!e || typeof e!=="object") return { ok:false, why:"That armor isn't on the sheet." };
     const p = armorPiece(e, index);
     if (p.slot!=="body") return { ok:false, why:`${p.name} doesn't track Integrity.` };
-    const die = ((D().armorRules||{}).integrityLossByDifficulty||{})[input.difficulty];
-    if (!die) return { ok:false, why:"Choose how hard the fight was." };
-    const r = checkRoll(die, input.roll, "wear die");
+    const noHit = input.noHit===true;
+    const die = noHit ? "" : ((D().armorRules||{}).integrityLossByDifficulty||{})[input.difficulty];
+    if (!noHit && !die) return { ok:false, why:"Choose how hard the fight was." };
+    const r = noHit ? { ok:true, value:0 } : checkRoll(die, input.roll, "wear die");
     if (!r.ok) return r;
     const lost = Math.min(r.value, p.integrity);
     let loss = p.integrityLoss + lost, selfHeal = null;
@@ -4491,7 +4493,7 @@ const Engine = (() => {
     });
     ch.trackers.luck.spent = 0;
     // The Milestone Point this session earned may be the one a training was waiting for (Decision 230).
-    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, healed, usesCleared, encounter: enc ? { rounds: enc.rounds } : null,
+    return {ok:true, trained:settleTraining(ch), stopped, chromeOff, integrated, timersEnded, healed, usesCleared, encounter: enc ? { rounds: enc.rounds } : null, ...(enc && enc.did && enc.did.length ? { did: enc.did } : {}),
             downtime:{ maintained:down.maintained, held:down.held, rejected:down.rejected, kept:down.kept }};
   }
 
@@ -7641,8 +7643,155 @@ const Engine = (() => {
       return { ok:true, round:1 };
     } catch (e) { return { ok:false, why:"Encounters start once the character is locked." }; }
   }
-  // choices: { keep: { powers:[ids], chrome:[rids] } }. Order: the round's SFR clears, then a kept power pays for the new scene
-  // through chargeRunning, then chrome's round clears with the kept parts left on (nothing is billed: only Turn Reset bills).
+  // ── What a fight's end does, and what it cost (Decisions 372 and 373) ──
+  // An `endsWith` grant says what an effect does when the encounter ends: `when:"used"` applies only if a use was spent; `ask`
+  // is the one question the sheet can't answer ("took" a dose, or a "count" of them); `sfr:"rou"` refills the pool by the Rate
+  // of Use, `tracker` adds a step, `losesLevels` takes that many Health Levels a dose, and `empties` names the Condition if it
+  // takes the last one. A grant with only `text` is said and nothing else.
+  const endGrant = def => isPlainObj(def) && Array.isArray(def.grants) ? def.grants.find(g=>isPlainObj(g) && g.type==="endsWith") || null : null;
+  const logOf = ch => isPlainObj(ch) && Array.isArray(ch.audit) ? ch.audit : [];
+  const encounterOp = e => isPlainObj(e) && Array.isArray(e.patch) ? e.patch.find(o=>isPlainObj(o) && Array.isArray(o.path)
+    && o.path.length===2 && o.path[0]==="trackers" && o.path[1]==="encounter") || null : null;
+  // The encounter a log entry closed, { round, from }, or null: End's entry and Log session's hold it as it was.
+  function closedEncounter(entry){
+    const b = (encounterOp(entry) || {}).before;
+    return isPlainObj(b) && Number.isInteger(b.round) && b.round>=1 ? { round:b.round, from:nonNegInt(b.from) } : null;
+  }
+  // The Start entry's place in the log, before `end`: the one at `from` that opened an encounter, never `seq` alone (a cleared
+  // log starts again at 1). -1 when it isn't there.
+  function startIndex(log, from, end){
+    for (let i=end-1;i>=0;i--){
+      const e = log[i], op = encounterOp(e);
+      if (op && e.seq===from && !isPlainObj(op.before)) return i;
+    }
+    return -1;
+  }
+  // Undoes the log one entry at a time, newest first, on a copy without the log, down to (not through) `lo`. `see(i, state)`
+  // hears each entry before it's undone, when the copy is the character just after it; `was` hears the state before it.
+  function walkLog(ch, lo, see){
+    const log = logOf(ch), copy = {};
+    for (const k of Object.keys(ch)) if (k!=="audit") copy[k] = ch[k];
+    const S = _clone(copy);
+    for (let i=log.length-1;i>lo;i--){
+      const was = see(i, S);
+      const patch = isPlainObj(log[i]) && Array.isArray(log[i].patch) ? log[i].patch : [];
+      for (let j=patch.length-1;j>=0;j--){ try { _applyOp(S, patch[j]); } catch (e) { /* a file's op that can't be undone */ } }
+      if (was) was(S);
+    }
+  }
+  // Steps as the walk hears them, newest first, added up in the order they happened. A step down takes back only when
+  // `back` says it's a correction, and never below none.
+  const tallied = (steps, back) => steps.reduceRight((n, d)=>d>0 ? n+d : back(d) ? Math.max(0, n+d) : n, 0);
+  // A dose's way back: +1 in Loadout. A strip bought is more than one and corrects nothing.
+  const doseBack = d => d===-1;
+  const gearCount = (ch, id) => listOf(ch, "gear").reduce((n, o)=>n + (isPlainObj(o) && !o.custom && o.id===id && !isPartMag(o) ? nonNegInt(o.qty) : 0), 0);
+  // How many of each of `ids` left the gear since Start: every drop, less each +1 that put one back. {} with no Start in the log.
+  function gearGone(ch, ids){
+    const out = {};
+    if (!ids.length) return out;
+    const log = logOf(ch), start = startIndex(log, nonNegInt(ch.trackers.encounter.from), log.length);
+    if (start<0) return out;
+    const steps = ids.map(()=>[]);
+    walkLog(ch, start, (i, S)=>{
+      const after = ids.map(id=>gearCount(S, id));
+      return was => ids.forEach((id, k)=>steps[k].push(gearCount(was, id) - after[k]));
+    });
+    ids.forEach((id, k)=>{ const n = tallied(steps[k], doseBack); if (n) out[id] = n; });
+    return out;
+  }
+  const endRow = (id, name, g, took) => ({ key:id, name, text:txt(g.text), ask: g.ask==="took" || g.ask==="count" ? g.ask : "", took,
+    sfr:txt(g.sfr), tracker:txt(g.tracker), losesLevels:nonNegInt(g.losesLevels), empties:txt(g.empties), need:"" });
+  // What the fight's end does to this character, as it stands: held effects whose `when` is met, and tagged gear carried now or
+  // gone since Start. [] with no encounter open.
+  function endEffects(ch){
+    try {
+      if (!encounterOpen(ch)) return [];
+      const used = Object.keys(usesOf(ch)).map(useKeyId), out = [], seen = new Set();
+      for (const { def, id:heldId } of grantSources(ch, false)){
+        const id = txt(isPlainObj(def) && def.id) || heldId, g = endGrant(def);
+        if (!g || !id || seen.has(id)) continue;
+        seen.add(id);
+        if (g.when==="used" && !used.includes(id)) continue;
+        const row = endRow(id, txt(g.name) || txt(def.name), g, 0);
+        row.need = txt((def.withdrawal || {}).need);      // what a "took" question asks after, in the data's words
+        out.push(row);
+      }
+      const gear = (D().equipment||[]).filter(d=>endGrant(d)), gone = gearGone(ch, gear.map(d=>d.id));
+      for (const d of gear){
+        if (seen.has(d.id) || (!gone[d.id] && !carriedGear(ch, d.id))) continue;
+        out.push(endRow(d.id, txt(d.name), endGrant(d), gone[d.id]||0));
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // The Conditions on that can end with the scene and aren't counting down (those are with the timers), for End's form.
+  function sceneConditions(ch){
+    try {
+      const counting = new Set(timers(ch).filter(t=>t.conditionIndex!=null).map(t=>t.conditionIndex)), out = [], seen = new Set();
+      ch.trackers.conditions.forEach((e, i)=>{
+        const def = isPlainObj(e) ? conditionById(e.id) : null;
+        if (!def || def.endsWithScene!==true || counting.has(i) || seen.has(def.id)) return;
+        seen.add(def.id); out.push({ id:def.id, name:txt(def.name) });
+      });
+      return out;
+    } catch (e) { return []; }
+  }
+  // The armor End's form asks to have wear rolled for: the body armor worn and not scrap, when you took damage or it lost
+  // Integrity since Start, or it repairs itself after each fight and has something to repair. Null otherwise.
+  function wearAsked(ch){
+    try {
+      if (!encounterOpen(ch)) return null;
+      const w = armorState(ch).worn;
+      if (!w || w.scrapped) return null;
+      if (w.integrityLoss>0 && w.features.some(f=>(featureById(f)||{}).afterEncounter)) return w;
+      const log = logOf(ch), start = startIndex(log, nonNegInt(ch.trackers.encounter.from), log.length);
+      if (start<0) return w;                                    // the log can't say, so ask: a blank answer is none
+      const read = S => { const t = isPlainObj(S.trackers) ? S.trackers : {};
+        return [nonNegInt(t.damage), nonNegInt(t.massiveLevels), nonNegInt((listOf(S, "armor")[w.index] || {}).integrityLoss)]; };
+      let hit = false;
+      walkLog(ch, start, (i, S)=>{ const after = read(S); return was=>{ const before = read(was); if (after.some((v, k)=>v>before[k])) hit = true; }; });
+      return hit ? w : null;
+    } catch (e) { return null; }
+  }
+  const DOSES_MAX = 99;
+  // Refuel: before a kept power pays. The refill is the Rate of Use, never past what's spent.
+  function refill(ch, row, asked, did){
+    if (row.sfr!=="rou" || (row.ask && asked[row.key]!==true)) return;
+    const panel = sfrTrackerPanel(ch), rou = (sfr(ch)||{}).rou;
+    if (!panel || !(rou>0)) return;
+    const gain = Math.min(Math.floor(rou), usePool(ch).spent);
+    const back = -gain;
+    if (gain>0){ adjustPanelTracker(ch, panel.id, back); did.push({ key:row.key, name:row.name, sfr:gain }); }
+  }
+  // The withdrawal step, never past the tracker's last; then the Health Levels the doses cost.
+  function fightEnds(ch, rows, asked, did){
+    for (const row of rows){
+      if (!row.tracker) continue;
+      const p = archPanels(ch).find(x=>x && x.id===row.tracker && x.type==="tracker");
+      if (!p) continue;
+      const from = panelTracker(ch, p).count;
+      adjustPanelTracker(ch, row.tracker, 1);
+      did.push({ key:row.key, name:row.name, from, to:panelTracker(ch, p).count });
+    }
+    for (const row of rows){
+      if (!row.losesLevels) continue;
+      const n = asked[row.key], doses = Number.isInteger(n) && n>0 ? Math.min(DOSES_MAX, n) : 0;
+      if (!doses) continue;
+      const hs = hlState(ch);
+      if (hs.down || !hs.hpPer) continue;        // already at zero: nothing to lose, nothing past it
+      const to = Math.min(hs.capacity, hs.damage + row.losesLevels * doses * hs.hpPer), down = to>=hs.capacity;
+      ch.trackers.damage = to;
+      if (down && row.empties) addCondition(ch, { id:row.empties });      // refuses when it's on already
+      did.push({ key:row.key, name:row.name, hp:to - hs.damage, down });
+    }
+  }
+  // The effects that only have words.
+  const saidOnly = (rows, did) => rows.filter(r=>!r.ask && !r.sfr && !r.tracker && !r.losesLevels).forEach(r=>did.push({ key:r.key, name:r.name, text:r.text }));
+  // choices: { keep:{ powers, chrome, timers }, asked:{ <effect id>: true | n }, wear:{ difficulty, roll, selfHealCheck,
+  // selfHealRoll, noHit }, ended:[condition ids] }. A missing or senseless answer means none. The order, and the only one
+  // (Decision 372): what applies is read and the wear checked before any write; the round's SFR clears, Refuel refills, kept
+  // powers pay; unkept timers end and give their healing; the ticked Conditions end; chrome's round clears (nothing is billed:
+  // only Turn Reset bills); the withdrawal step, then the doses' Health Levels; the uses come back and the encounter closes.
   function encounterEnd(ch, choices){
     try {
       if (!encounterOpen(ch)) return { ok:false, why:"No encounter is running." };
@@ -7651,15 +7800,38 @@ const Engine = (() => {
       const keepC = Array.isArray(keep.chrome) ? keep.chrome.filter(x=>typeof x==="string") : [];
       const keepT = Array.isArray(keep.timers) ? keep.timers.filter(x=>typeof x==="string") : [];
       const rounds = ch.trackers.encounter.round;
+      const effects = endEffects(ch), asked = isPlainObj(choices) && isPlainObj(choices.asked) ? choices.asked : {};
+      // Wear first: it can refuse, and nothing has been written yet (armorWear writes only when it succeeds).
+      let wear = null;
+      const w = isPlainObj(choices) && isPlainObj(choices.wear) ? choices.wear : null;
+      if (w && [w.roll, w.selfHealCheck, w.selfHealRoll].some(v=>v!=null && v!=="")){
+        const worn = armorState(ch).worn;
+        if (worn){
+          const r = armorWear(ch, worn.index, w);
+          if (!r.ok) return { ok:false, why:r.why };
+          wear = r;
+        }
+      }
+      const did = [];
       const run = runningPowers(ch), names = Object.fromEntries(run.map(r=>[r.id, r.name]));
       const stopIds = run.map(r=>r.id).filter(id=>!keepP.includes(id));
       sfrRoundClear(ch);
+      effects.forEach(row=>refill(ch, row, asked, did));
       const { charged, stopped } = chargeRunning(ch, stopIds);
       // Decision 366: what isn't kept ends here, before chrome's round clears, so a part a timer held is judged without it.
       const counted = endTimers(ch, keepT);
+      const ended = isPlainObj(choices) && Array.isArray(choices.ended) ? choices.ended : [], conditionsEnded = [];
+      for (const id of new Set(ended.filter(x=>typeof x==="string"))){
+        const def = conditionById(id);
+        if (!def || def.endsWithScene!==true) continue;
+        for (let i=ch.trackers.conditions.length-1;i>=0;i--)
+          if (isPlainObj(ch.trackers.conditions[i]) && ch.trackers.conditions[i].id===id){ removeCondition(ch, i); if (!conditionsEnded.includes(def.name)) conditionsEnded.push(txt(def.name)); }
+      }
       const parts = chromeParts(ch), st = chromeStored(ch, parts), off = new Set(parts.filter(p=>p.offline).map(p=>p.rid));
       const on = st.on.filter(x=>keepC.includes(x) && !off.has(x));
       ch.trackers.chrome = { on, billed:[], uses:{}, ...chromeExtrasOf(ch) };
+      fightEnds(ch, effects, asked, did);
+      saidOnly(effects, did);
       const usesCleared = clearUses(ch, ["encounter","scene"]);
       ch.trackers.encounter = null;
       const nm = id => names[id] || nameOfRunnable(ch, id);
@@ -7668,8 +7840,88 @@ const Engine = (() => {
         kept: charged.map(x=>({ id:x.id, name:nm(x.id), sfr:x.sfr })),
         unpaid: stopped.filter(x=>x.why==="unpaid").map(x=>({ id:x.id, name:nm(x.id) })),
         chromeOff: st.on.filter(x=>!on.includes(x)), chromeKept: on,
-        timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed, usesCleared };
+        timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed, usesCleared, did, wear, conditionsEnded };
     } catch (e) { return { ok:false, why:"No encounter is running." }; }
+  }
+  // Decision 373: the wrap-up is read back from the log's recorded changes, never from a label, and nothing of it is stored.
+  // With no `endSeq` it reads the open encounter so far; with one, the encounter that entry closed. Damage, Massive damage,
+  // SAN, LUCK, SFR, Exhaustion and uses add up every rise; Conditions count what came and went; End's own changes aren't
+  // the fight's. `ok:false` (with the rounds) when the Start entry isn't in the log. Pure: it works on a copy. Never throws.
+  function encounterSummary(ch, endSeq){
+    const none = rounds => ({ ok:false, rounds, damage:0, massive:0, san:0, luck:0, sfr:0, exhaustion:0, gained:[], shed:[], uses:[], running:[], took:[] });
+    let rounds = 0;
+    try {
+      const log = logOf(ch), open = endSeq===undefined || endSeq===null;
+      let end = log.length, from = 0;
+      if (open){
+        if (!encounterOpen(ch)) return none(0);
+        rounds = ch.trackers.encounter.round; from = nonNegInt(ch.trackers.encounter.from);
+      } else {
+        for (end=log.length-1; end>=0 && !(log[end] && log[end].seq===endSeq && closedEncounter(log[end])); end--);
+        if (end<0) return none(0);
+        ({ round:rounds, from } = closedEncounter(log[end]));
+      }
+      const start = startIndex(log, from, end);
+      if (start<0) return none(rounds);
+      const tol = tolLeft(ch), tolPanel = tol ? archPanels(ch).find(x=>x && x.id===tol.panelId) : null;
+      const gearIds = (D().equipment||[]).filter(d=>endGrant(d)).map(d=>d.id);
+      const measure = S => {
+        const t = isPlainObj(S.trackers) ? S.trackers : {};
+        const sub = k => isPlainObj(t[k]) ? t[k] : {};
+        const cond = new Map();
+        (Array.isArray(t.conditions) ? t.conditions : []).forEach(e=>{
+          const def = isPlainObj(e) ? conditionById(e.id) : null;
+          if (!def) return;
+          const loc = def.location ? locationById(e.location) : null;
+          cond.set(conditionKey(e), txt(def.name) + (loc ? ` (${loc.name})` : ""));
+        });
+        let exhaustion = 0;
+        if (tolPanel && isPlainObj(t.panel)){ const s = panelStore(S, tolPanel, false); exhaustion = nonNegInt(s.obj[s.key]); }
+        return { damage:nonNegInt(t.damage), massive:nonNegInt(t.massiveLevels), san:nonNegInt(sub("san").loss), luck:nonNegInt(sub("luck").spent),
+          sfr:nonNegInt(sub("sfr").spent), exhaustion, cond, uses:usesOf(S), gear:Object.fromEntries(gearIds.map(id=>[id, gearCount(S, id)])) };
+      };
+      const totals = { damage:0, massive:0, san:0, luck:0, sfr:0, exhaustion:0 };
+      const gained = new Map(), shed = new Map(), used = new Map(), taken = new Map();
+      const step = (m, k, d) => { if (!d) return; if (!m.has(k)) m.set(k, []); m.get(k).push(d); };
+      // Every key with anything left after its corrections, newest first.
+      const left = (m, back) => [...m].map(([k, steps])=>[k, tallied(steps, back)]).filter(([, n])=>n>0);
+      const bump = (m, k, n) => m.set(k, (m.get(k)||0) + n);
+      let running = open ? runningNow(ch) : [];
+      walkLog(ch, start, (i, S)=>{
+        if (i===end) running = runningNow(S);      // what was left on after End
+        const after = i<end ? measure(S) : null;
+        return after && (was=>{
+          const before = measure(was);
+          for (const k of Object.keys(totals)) if (after[k]>before[k]) totals[k] += after[k] - before[k];
+          for (const [k, name] of after.cond) if (!before.cond.has(k)) bump(gained, name, 1);
+          for (const [k, name] of before.cond) if (!after.cond.has(k)) bump(shed, name, 1);
+          for (const k of new Set([...Object.keys(before.uses), ...Object.keys(after.uses)])) step(used, k, (after.uses[k]||0) - (before.uses[k]||0));
+          for (const id of gearIds) step(taken, id, before.gear[id] - after.gear[id]);
+        });
+      });
+      const rows = limitedUses(ch), named = rows.map(r=>r.key);
+      return { ok:true, rounds, ...totals,
+        // The log is walked newest first; these read in the order they happened.
+        gained:[...gained].map(([name, n])=>({ name, n })).reverse(), shed:[...shed].map(([name, n])=>({ name, n })).reverse(),
+        // Named and ordered as the sheet draws them; one it no longer holds is named by its id's data.
+        uses:left(used, ()=>true).sort((a, b)=>named.indexOf(a[0]) - named.indexOf(b[0])).map(([key, n])=>{
+          const r = rows.find(x=>x.key===key), def = (taggedLimits().get(useKeyId(key)) || {}).def;
+          return { key, name: r ? r.name : txt(def && def.name) || key, n };
+        }),
+        running, took: left(taken, doseBack).map(([id, n])=>({ id, name:txt((equipmentById(id)||{}).name), n })) };
+    } catch (e) { return none(rounds); }
+  }
+  // What is still on: running powers, chrome left on, timers that aren't a power's own count, and Conditions.
+  function runningNow(S){
+    const out = [];
+    try {
+      runningPowers(S).forEach(r=>out.push(r.name));
+      const parts = chromeParts(S), on = new Set(chromeStored(S, parts).on);
+      parts.filter(p=>on.has(p.rid)).forEach(p=>out.push(p.name));
+      timers(S).filter(t=>!t.run && t.conditionIndex==null).forEach(t=>out.push(t.name));
+      conditionState(S).active.forEach(a=>out.push(a.label));
+    } catch (e) { /* a copy a file's log made strange: say what was read */ }
+    return [...new Set(out)];
   }
   // ── What a power answers a hit with (Decision 267, W132) ──
   // The one reader of a `hitTaken` grant. `immune`: running powers whose grant makes a hit that isn't `magical` nothing.
@@ -14196,7 +14448,7 @@ const Engine = (() => {
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,
-    naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd,
+    naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,
     gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, setGearSpellMod, spellModChoices, weaponClass, majorRows, setMajorRow,

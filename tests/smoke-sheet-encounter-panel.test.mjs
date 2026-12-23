@@ -298,7 +298,9 @@ test("EN2 13: End from the panel, and focus after", () => {
   press(app, `${DR} [data-actapply]`);
   assert.equal(app.$(`${DR} [data-encpanel]`), null, "still the panel");
   assert.ok(app.$(`${DR} [data-vitals-pin]`), "not the vitals panel");
-  assert.equal(focused(app), app.$(`${DR} [data-encstart]`), "Apply's focus");
+  assert.equal(focused(app), app.$("#modal .modal-foot [data-modalclose]"), "the wrap-up's Close");   // EN5
+  press(app, "#modal .modal-foot [data-modalclose]");
+  assert.equal(focused(app), app.$(`${DR} [data-encstart]`), "Close's focus");
   app.click("[data-toastundo]");
   assert.equal(activeChar(app).trackers.encounter.round, 1, "one Undo didn't restore the encounter");
   assert.ok(app.$(`${DR} [data-encpanel]`));
@@ -313,6 +315,7 @@ test("EN2 13: End from the panel, and focus after", () => {
   press(narrow, `${DR} [data-actopen="encend"]`);
   press(narrow, `${DR} [data-actapply]`);
   assert.ok(!narrow.$(DR).classList.contains("open"), "the sheet stayed open");
+  press(narrow, "#modal .modal-foot [data-modalclose]");
   assert.equal(focused(narrow), narrow.$(`${STRIP} [data-encstart]`));
   assert.deepEqual(app.errors.concat(narrow.errors), []);
 });

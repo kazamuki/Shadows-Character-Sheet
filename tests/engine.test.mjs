@@ -3293,8 +3293,11 @@ test("the Werewolf's vulnerabilities: EMP is the Forge Fang's alone, and Resilie
   same(Engine.archetypeContent(werewolf("forge-fang")).vulnerabilities.map(v => v.id), ["silver", "feral-mind", "call-of-the-wild", "emp"]);
   const tb = werewolf("trueborn");
   same([Engine.naturalArmor(tb).conditional.length, Engine.naturalArmor(tb).total], [0, 0], "a Trueborn still has a moon's Natural Armor");
-  for (const o of WWD().specialization.options) for (const k of ["transformation", "additionalPowers", "grants"])
-    assert.equal(o[k], undefined, `${o.name} still carries ${k}`);
+  // EN5: an option may say what a fight's end does (`endsWith`), and nothing else.
+  for (const o of WWD().specialization.options){
+    for (const k of ["transformation", "additionalPowers"]) assert.equal(o[k], undefined, `${o.name} still carries ${k}`);
+    for (const g of o.grants || []) assert.equal(g.type, "endsWith", `${o.name} carries a ${g.type} grant`);
+  }
 });
 
 test("Werewolf form lifts REF, MOB and BOD in skills, Health and weapon damage, but not WILL, TOL, prices or caps (Decision 195)", () => {
@@ -10876,6 +10879,8 @@ test("L3 4 (engine): a weapon's class is read from the data, for catalog and cus
     if (g.type === "checkMod") {
       assert.ok(g.skills.every(s => Engine.skillById(s)), `${d.id}: unknown Skill`);
       assert.ok(Number.isInteger(g.amount) && g.amount >= 1, `${d.id}: amount`);
+    } else if (g.type === "endsWith") {
+      assert.ok(g.text && g.ask === "count" && Number.isInteger(g.losesLevels) && g.losesLevels >= 1 && Engine.conditionById(g.empties), `${d.id}: endsWith shape`);
     } else {
       assert.equal(g.type, "weaponBonus", `${d.id}: ${g.type}`);
       assert.ok(["acc", "damage"].includes(g.to) && Number.isInteger(g.amount) && g.amount >= 1, `${d.id}: weaponBonus shape`);
@@ -17640,8 +17645,9 @@ test("CH2a: the writer guard: only gainExhaustion and restHours write the TOL co
   for (const [a, b] of cut) outside = outside.slice(0, a) + outside.slice(b);
   const calls = [...outside.matchAll(/adjustPanelTracker\(([^)]*)\)/g)].map(m => m[1].replace(/\s+/g, " ").trim());
   const allowed = calls.filter(a => /^ch, panel\.id, [\w.]+$/.test(a));
-  same(calls.filter(a => !allowed.includes(a)), [], "every other caller is named on purpose");
-  assert.equal(allowed.length, 5, "today's five callers");   // EN4: a limited use's price
+  // EN5: the withdrawal step is named on its own line, a tracker the data says, never the TOL panel.
+  same(calls.filter(a => !allowed.includes(a)), ["ch, row.tracker, 1"], "every other caller is named on purpose");
+  assert.equal(allowed.length, 6, "today's six callers");   // EN4: a limited use's price; EN5: Refuel
   // Each caller's `panel` is the SFR tracker's, read from the nearest declaration above it.
   for (const m of outside.matchAll(/adjustPanelTracker\(ch, panel\.id, [\w.]+\)/g)) {
     const decls = [...outside.slice(0, m.index).matchAll(/\bpanel = ([^;\n]*)/g)];
@@ -20026,7 +20032,8 @@ test("EN4: passFor answers a check only while a use is left and may be used", ()
 test("EN4: nothing else moves for a character who never uses anything", () => {
   const f = JSON.parse(readFileSync(join(ROOT, "tests/en4-main.fixture.json"), "utf8"));
   const hit = { damage: 30, damageType: "ballistic", category: "regular" };
-  const strip = o => { const c = jsonOf(o); delete c.usesCleared; delete c.uses; return c; };
+  // EN5 adds `did`, `wear` and `conditionsEnded` to End's answer; a character with nothing tagged gets none of them.
+  const strip = o => { const c = jsonOf(o); delete c.usesCleared; delete c.uses; delete c.did; delete c.wear; delete c.conditionsEnded; return c; };
   for (const [name, was] of Object.entries(f)) {
     const load = () => Engine.migrate(jsonOf(was.saved));
     const open = () => en4Start(load());
@@ -20055,5 +20062,370 @@ test("EN4: the new exports are total", () => {
       Engine.limitedUses(ch); Engine.useLimited(ch, "nine-lives"); Engine.useLimited(ch, null);
       Engine.putBackUse(ch, "nine-lives"); Engine.putBackUse(ch); Engine.passFor(ch, "atZero");
     });
+  }
+});
+
+// ── EN5: what a fight's end does, and what it cost (Decisions 372 and 373) ──
+const en5Commit = (ch, kind, label, fn) => { const was = jsonOf(ch); const r = fn(); Engine.recordAction(ch, kind, label, was); return r; };
+const en5Start = ch => { en5Commit(ch, "encounter", "Start", () => ch2a.ok(Engine.encounterStart(ch))); return ch; };
+const en5End = (ch, choices, label = "Ended") => en5Commit(ch, "encounter", label, () => Engine.encounterEnd(ch, choices));
+const en5Gear = (ch, id, qty) => { ch.gear.push({ id, qty, notes: "" }); return ch; };
+// The order's Forge Fang: Heroic, every Stat 6 -- 13 SFR, RoU 5, 6 Health Levels of 5 HP.
+function en5Wolf(extra = {}) {
+  const ch = en4Wolf("forge-fang");
+  ch.archetypeChoices.basePowers = { "seta-16-surge": 1, ...extra };
+  return ch;
+}
+const en5Rows = ch => Engine.endEffects(ch).map(r => r.key);
+const en5Cotw = ch => Engine.panelTracker(ch, Engine.archPanels(ch).find(p => p.id === "call-of-the-wild")).count;
+const en5Body = ch => { const { audit, meta, ...rest } = jsonOf(ch); return rest; };
+
+// The fight of EN5 1: 11 SFR spent, Surge used, two Quickstitch doses carried.
+function en5Fight() {
+  const ch = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(ch);
+  en5Commit(ch, "tracker", "Spend", () => Engine.adjustPanelTracker(ch, Engine.archPanels(ch).find(p => p.resource === "sfr").id, 11));
+  en5Commit(ch, "tracker", "Surge", () => ch2a.ok(Engine.useLimited(ch, "seta-16-surge")));
+  return ch;
+}
+
+test("EN5 1: End refuels, steps the withdrawal, takes the doses' Health Levels and gives the uses back, in one Undo", () => {
+  const ch = en5Fight();
+  same([Engine.health(ch).levels, Engine.health(ch).hpPer, Engine.sfr(ch).value, Engine.sfr(ch).rou], [6, 5, 13, 5]);
+  same(ch.trackers.sfr.spent, 8);
+  same(en5Rows(ch), ["forge-fang", "seta-16-surge", "quickstitch"]);
+  const before = en5Body(ch);
+  const r = en5End(ch, { asked: { "forge-fang": true, quickstitch: 2 } });
+  same([ch.trackers.sfr.spent, en5Cotw(ch), ch.trackers.damage, ch.trackers.uses, ch.trackers.encounter], [3, 1, 10, {}, null]);
+  same(r.did, [{ key: "forge-fang", name: "Refuel", sfr: 5 }, { key: "seta-16-surge", name: "Seta-16 Surge", from: 0, to: 1 }, { key: "quickstitch", name: "Quickstitch", hp: 10, down: false }]);
+  same(Engine.encounterEnd(ch, {}).ok, false, "pressed twice");
+  ch2a.ok(Engine.undoLastAction(ch));
+  assert.deepEqual(en5Body(ch), before, "one Undo puts it all back");
+  en5End(ch, { asked: { "forge-fang": true, quickstitch: 2 } });
+  same([ch.trackers.sfr.spent, en5Cotw(ch), ch.trackers.damage], [3, 1, 10], "End, Undo, End again");
+});
+
+test("EN5 2: the doses stop at the last Health Level, leaving Unconscious and never Dying", () => {
+  const ch = en5Gear(en5Wolf(), "quickstitch", 5);
+  ch.trackers.damage = 22;
+  en5Start(ch);
+  const r = en5End(ch, { asked: { quickstitch: 2 } });
+  same(ch.trackers.damage, 30);
+  same(ch.trackers.conditions.map(c => c.id), ["unconscious"]);
+  same(r.did.find(d => d.key === "quickstitch"), { key: "quickstitch", name: "Quickstitch", hp: 8, down: true });
+});
+
+test("EN5 3: already at zero, the doses move nothing and add no Condition", () => {
+  const ch = en5Gear(en5Wolf(), "quickstitch", 5);
+  ch.trackers.damage = 30;
+  en5Start(ch);
+  const r = en5End(ch, { asked: { quickstitch: 2 } });
+  same([ch.trackers.damage, ch.trackers.conditions], [30, []]);
+  same(r.did.filter(d => d.key === "quickstitch"), []);
+});
+
+test("EN5 4: Call of the Wild at 3 stays 3, and End still says the step", () => {
+  const ch = en5Fight();
+  const id = "call-of-the-wild";
+  Engine.adjustPanelTracker(ch, id, 3);
+  const r = en5End(ch, {});
+  same(en5Cotw(ch), 3);
+  same(r.did.find(d => d.key === "seta-16-surge"), { key: "seta-16-surge", name: "Seta-16 Surge", from: 3, to: 3 });
+});
+
+test("EN5 5: a step for the fight, not for each use: twice is one, never or put back is none", () => {
+  const twice = en5Fight();
+  en5Commit(twice, "tracker", "Again", () => ch2a.ok(Engine.useLimited(twice, "seta-16-surge")));
+  en5End(twice, {});
+  same(en5Cotw(twice), 1);
+  const never = en5Start(en5Wolf());
+  same(en5Rows(never), ["forge-fang"]);
+  en5End(never, {});
+  same(en5Cotw(never), 0);
+  const back = en5Fight();
+  en5Commit(back, "tracker", "Put back", () => ch2a.ok(Engine.putBackUse(back, "seta-16-surge")));
+  same(en5Rows(back).includes("seta-16-surge"), false);
+  en5End(back, {});
+  same(en5Cotw(back), 0);
+});
+
+test("EN5 6: the last dose takes its row off the sheet, and End still asks, offering what left the gear", () => {
+  const took = ch => (Engine.endEffects(ch).find(r => r.key === "quickstitch") || {}).took;
+  const ch = en5Gear(en5Wolf(), "quickstitch", 2);
+  en5Start(ch);
+  for (let i = 0; i < 2; i++) en5Commit(ch, "loadout", "Dose", () => ch2a.ok(Engine.useGear(ch, Engine.carriedGear(ch, "quickstitch").index, 1)));
+  same(Engine.carriedGear(ch, "quickstitch"), null);
+  same(took(ch), 2);
+  const early = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Commit(early, "loadout", "Dose", () => ch2a.ok(Engine.useGear(early, 0, 2)));
+  en5Start(early);
+  same(took(early), 0, "doses used before Start aren't this fight's");
+});
+
+test("EN5 7: healing still owed lands before the doses take their Health Levels", () => {
+  const ch = en5Gear(en5Wolf(), "quickstitch", 5);
+  ch.trackers.damage = 28;
+  en5Start(ch);
+  ch.trackers.timers = [{ effect: "nanomed-kit", rounds: 4, of: 4, every: 1 }];
+  const r = en5End(ch, { asked: { quickstitch: 1 } });
+  same([r.healed, ch.trackers.damage, ch.trackers.conditions], [4, 29, []]);
+});
+
+test("EN5 8: a kept power pays for the next scene, and the fight's totals don't count End's own", () => {
+  const vamp = subject({ base: 6, bod: 6 });
+  vamp.identity.archetype = "vampire";
+  vamp.archetypeChoices.specialization = ["upyr"];
+  vamp.creation.powerLevel = "heroic";
+  vamp.archetypeChoices.basePowers = { "iron-hide": 1 };
+  en5Start(vamp);
+  en5Commit(vamp, "tracker", "Iron Hide", () => ch2a.ok(Engine.startPower(vamp, "iron-hide")));
+  const spent = vamp.trackers.sfr.spent;
+  assert.ok(spent > 0);
+  const r = en5End(vamp, { keep: { powers: ["iron-hide"] } });
+  same(r.kept.map(k => k.id), ["iron-hide"]);
+  const end = vamp.audit[vamp.audit.length - 1].seq;
+  const s = Engine.encounterSummary(vamp, end);
+  same([s.ok, s.sfr], [true, spent], "only what was spent inside the fight, not the kept power's next scene");
+  assert.ok(s.running.includes("Iron Hide"), "still running");
+});
+
+// No character holds a refill and a kept power today, so the data is lent one (EN5 §11).
+test("EN5: the refill comes before a kept power pays", () => {
+  const quick = D.equipment.find(d => d.id === "quickstitch");
+  withData(quick, "grants", [{ type: "endsWith", sfr: "rou", text: "A dose restores SFR equal to your RoU." }], () => {
+    const vamp = subject({ base: 6, bod: 6 });
+    vamp.identity.archetype = "vampire";
+    vamp.archetypeChoices.specialization = ["upyr"];
+    vamp.creation.powerLevel = "heroic";
+    vamp.archetypeChoices.basePowers = { "iron-hide": 1 };
+    en5Gear(vamp, "quickstitch", 1);
+    en5Start(vamp);
+    en5Commit(vamp, "tracker", "Iron Hide", () => ch2a.ok(Engine.startPower(vamp, "iron-hide")));
+    const spent = vamp.trackers.sfr.spent;
+    assert.ok(spent > 0 && spent < Engine.sfr(vamp).rou, `spent ${spent}`);
+    const r = en5End(vamp, { keep: { powers: ["iron-hide"] } });
+    same(r.did.find(d => d.key === "quickstitch").sfr, spent);
+    same(vamp.trackers.sfr.spent, r.kept[0].sfr, "refilled, then the next scene is paid for");
+  });
+});
+
+test("EN5 9: wear is checked before anything is written, and Self-Healing rolls with no hit", () => {
+  const make = (id, loss = 0) => {
+    const ch = en5Wolf();
+    ch.armor.push({ id, integrityLoss: loss, notes: "", worn: true, scrapped: false, upgrades: [] });
+    return en5Start(ch);
+  };
+  const skip = make("kevlar-vest");
+  same(en5End(skip, { wear: { difficulty: "hard", roll: "" } }).ok, true, "a difficulty with no roll is no wear");
+  same(skip.armor[0].integrityLoss, 0);
+  const bad = make("kevlar-vest");
+  Engine.addCondition(bad, { id: "blinded" });
+  Engine.adjustPanelTracker(bad, Engine.archPanels(bad).find(p => p.resource === "sfr").id, 3);
+  assert.ok(bad.trackers.sfr.turn > 0, "something this round for a half-done End to clear");
+  const before = en5Body(bad);
+  const die = D.armorRules.integrityLossByDifficulty.medium;
+  assert.match(die, /d6/);
+  const no = Engine.encounterEnd(bad, { wear: { difficulty: "medium", roll: 9 }, ended: ["blinded"] });
+  same(no.ok, false);
+  assert.match(no.why, /1d6/);                      // armorWear's own words
+  assert.deepEqual(en5Body(bad), before, "nothing was written");
+  const heal = make("hammerlock-reaper-overcoat", 5);
+  const r = en5End(heal, { wear: { noHit: true, selfHealCheck: 3, selfHealRoll: 2 } });
+  same([r.ok, r.wear.lost, r.wear.selfHeal.healed, heal.armor[0].integrityLoss], [true, 0, 2, 3]);
+  const half = make("hammerlock-reaper-overcoat", 5);
+  const was = en5Body(half);
+  same(Engine.encounterEnd(half, { wear: { difficulty: "medium", roll: 3 } }).ok, false, "a wear die with the Self-Healing roll blank");
+  assert.deepEqual(en5Body(half), was);
+  same(Engine.encounterEnd(half, {}).ok, true, "clear the die and End goes through");
+});
+
+test("EN5 10: a Condition that can end with the scene ends if ticked; Prone isn't listed and stays", () => {
+  const make = () => { const ch = en5Start(en5Wolf()); Engine.addCondition(ch, { id: "blinded" }); Engine.addCondition(ch, { id: "prone" }); return ch; };
+  const ch = make();
+  same(Engine.sceneConditions(ch), [{ id: "blinded", name: "Blinded" }]);
+  const r = en5End(ch, { ended: ["blinded", "prone", "nobody"] });
+  same([r.conditionsEnded, ch.trackers.conditions.map(c => c.id)], [["Blinded"], ["prone"]]);
+  const kept = make();
+  en5End(kept, { ended: [] });
+  same(kept.trackers.conditions.map(c => c.id), ["blinded", "prone"]);
+  const timed = make();
+  Engine.setConditionRounds(timed, 0, 3);
+  same(Engine.sceneConditions(timed), [], "a Blinded counting down is listed once, with the timers");
+});
+
+// EN5 1's fight, plus 9 damage taken and healed, 2 LUCK, Blinded picked up and shed, over two rounds.
+function en5Told() {
+  const ch = en5Fight();
+  en5Commit(ch, "damage", "Turn Reset", () => ch2a.ok(Engine.applyReset(ch, {}, {})));
+  en5Commit(ch, "damage", "Hit", () => { ch.trackers.damage += 9; });
+  en5Commit(ch, "damage", "Heal", () => { Engine.healStep(ch, 9); });
+  en5Commit(ch, "tracker", "Luck", () => { ch.trackers.luck.spent += 2; });
+  en5Commit(ch, "condition", "Blinded", () => ch2a.ok(Engine.addCondition(ch, { id: "blinded" })));
+  en5Commit(ch, "condition", "Clear", () => ch2a.ok(Engine.removeCondition(ch, 0)));
+  en5End(ch, { asked: { "forge-fang": true, quickstitch: 2 } });
+  return ch;
+}
+const en5Seq = ch => ch.audit[ch.audit.length - 1].seq;
+const en5Totals = s => [s.ok, s.rounds, s.damage, s.luck, s.sfr, s.gained, s.shed];
+const EN5_TOLD = [true, 2, 9, 2, 11, [{ name: "Blinded", n: 1 }], [{ name: "Blinded", n: 1 }]];
+
+test("EN5 11: the wrap-up adds up what each entry changed between Start and End, however long ago", () => {
+  const ch = en5Told(), end = en5Seq(ch);
+  same(en5Totals(Engine.encounterSummary(ch, end)), EN5_TOLD);
+  same(Engine.encounterSummary(ch, end).uses, [{ key: "seta-16-surge", name: "Seta-16 Surge", n: 1 }]);
+  const open = en5Fight();
+  same([Engine.encounterSummary(open).ok, Engine.encounterSummary(open).sfr], [true, 11], "the open fight so far");
+  en5Commit(ch, "damage", "Later", () => { ch.trackers.damage += 4; });
+  en5Start(ch);
+  en5Commit(ch, "tracker", "Luck", () => { ch.trackers.luck.spent += 1; });
+  same(en5Totals(Engine.encounterSummary(ch, end)), EN5_TOLD, "three entries later, one of them a Start");
+  same(Engine.encounterSummary(ch, end), Engine.encounterSummary(ch, end), "twice reads the same");
+});
+
+test("EN5: the wrap-up names Conditions in the order they came and went", () => {
+  const ch = en5Start(en5Wolf());
+  for (const id of ["blinded", "prone", "bleeding"]) en5Commit(ch, "condition", id, () => ch2a.ok(Engine.addCondition(ch, { id })));
+  for (const id of ["prone", "blinded"]) en5Commit(ch, "condition", id, () => ch2a.ok(Engine.removeCondition(ch, ch.trackers.conditions.findIndex(c => c.id === id))));
+  const s = Engine.encounterSummary(ch);
+  same([s.gained.map(x => x.name), s.shed.map(x => x.name)], [["Blinded", "Prone", "Bleeding"], ["Prone", "Blinded"]]);
+});
+
+test("EN5: End asks for wear only when a hit could have landed, or the armor repairs itself", () => {
+  const make = (id = "kevlar-vest", loss = 0) => { const ch = en5Wolf(); ch.armor.push({ id, integrityLoss: loss, notes: "", worn: true, scrapped: false, upgrades: [] }); return en5Start(ch); };
+  const asked = ch => !!Engine.wearAsked(ch);
+  same([asked(make()), asked(make("kevlar-vest", 4))], [false, false], "no hit since Start, whatever it lost before");
+  const hurt = make(); en5Commit(hurt, "damage", "Hit", () => { hurt.trackers.damage += 2; });
+  const soaked = make(); en5Commit(soaked, "damage", "Hit", () => { soaked.armor[0].integrityLoss = 3; });
+  same([asked(hurt), asked(soaked)], [true, true], "damage taken, or only Integrity lost");
+  const scrap = make(); en5Commit(scrap, "damage", "Hit", () => { scrap.trackers.damage += 2; scrap.armor[0].scrapped = true; });
+  same(asked(scrap), false, "scrap has no wear to take");
+  same([asked(make("hammerlock-reaper-overcoat")), asked(make("hammerlock-reaper-overcoat", 5))], [false, true], "Self-Healing with something to repair");
+  const lost = make(); lost.audit = [];
+  same(asked(lost), true, "with Start gone the log can't say, so End asks");
+});
+
+// Ken, on PR 519: a use put back comes off "Used", and nothing else comes off what was spent.
+test("EN5: a use put back comes off the wrap-up's Used, and SFR spent stays", () => {
+  const ch = en5Fight();
+  const spent = Engine.encounterSummary(ch).sfr;
+  en5Commit(ch, "tracker", "Back", () => ch2a.ok(Engine.putBackUse(ch, "seta-16-surge")));
+  same([Engine.encounterSummary(ch).uses, Engine.encounterSummary(ch).sfr], [[], spent]);
+  en5Commit(ch, "tracker", "Again", () => ch2a.ok(Engine.useLimited(ch, "seta-16-surge")));
+  same(Engine.encounterSummary(ch).uses.map(u => u.n), [1]);
+  // A use from before the fight, put back inside it, takes nothing off one spent after.
+  const old = en5Wolf();
+  Engine.adjustPanelTracker(old, Engine.archPanels(old).find(p => p.resource === "sfr").id, 11);   // room for the Surge to give back
+  en5Commit(old, "tracker", "Before", () => { old.trackers.uses["seta-16-surge"] = 1; });
+  en5Start(old);
+  en5Commit(old, "tracker", "Back", () => ch2a.ok(Engine.putBackUse(old, "seta-16-surge")));
+  en5Commit(old, "tracker", "Use", () => ch2a.ok(Engine.useLimited(old, "seta-16-surge")));
+  same(Engine.encounterSummary(old).uses.map(u => u.n), [1]);
+});
+
+test("EN5: Loadout's +1 takes a dose back off what End fills in, and a new strip doesn't", () => {
+  const filled = ch => (Engine.endEffects(ch).find(r => r.key === "quickstitch") || {}).took;
+  const summed = ch => Engine.encounterSummary(ch).took.map(t => t.n);
+  const gear = (ch, label, n) => en5Commit(ch, "loadout", label, () => ch2a.ok(Engine.useGear(ch, Engine.carriedGear(ch, "quickstitch").index, n)));
+  const tap = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(tap);
+  gear(tap, "Dose", 1);
+  gear(tap, "+1", -1);
+  same([filled(tap), summed(tap)], [0, []], "a mis-tap and its +1");
+  const strip = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(strip);
+  gear(strip, "Dose", 2);
+  en5Commit(strip, "loadout", "Bought", () => { strip.gear.find(g => g.id === "quickstitch").qty += D.equipment.find(d => d.id === "quickstitch").pack; });
+  same([filled(strip), summed(strip)], [2, [2]], "doses taken, then a strip bought");
+  gear(strip, "+1", -1);
+  same(filled(strip), 1);
+  const spare = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(spare);
+  gear(spare, "+1", -1);
+  gear(spare, "Dose", 1);
+  same(filled(spare), 1, "a +1 before any dose takes nothing off a later one");
+});
+
+test("EN5 12: the wrap-up reads recorded changes, never a label", () => {
+  const ch = en5Told(), end = en5Seq(ch), was = Engine.encounterSummary(ch, end);
+  ch.audit.forEach((e, i) => { e.label = `reworded ${i}`; });
+  same(Engine.encounterSummary(ch, end), was);
+});
+
+test("EN5 13: with Start gone from the log there are no totals, only the rounds, even once a new log passes the old from", () => {
+  const ch = en5Fight();
+  ch.audit = [];
+  en5Commit(ch, "damage", "Turn Reset", () => ch2a.ok(Engine.applyReset(ch, {}, {})));
+  en5End(ch, {});
+  const one = Engine.encounterSummary(ch, en5Seq(ch));
+  same([one.ok, one.rounds, one.sfr, one.damage], [false, 2, 0, 0]);
+  const grown = en5Fight();
+  grown.audit = [];
+  for (let i = 0; i < 5; i++) en5Commit(grown, "tracker", "Luck", () => { grown.trackers.luck.spent += 1; });
+  assert.ok(grown.audit.length > grown.trackers.encounter.from, "a stranger has the old seq");
+  same(Engine.encounterSummary(grown).ok, false);
+  en5End(grown, {});
+  same(Engine.encounterSummary(grown, en5Seq(grown)).ok, false);
+});
+
+test("EN5 14: logging a session mid-fight ends it in one entry, takes the step once and counts no doses, and its row reads the same", () => {
+  const ch = en5Fight();
+  const n = ch.audit.length;
+  const r = en5Commit(ch, "session", "Log", () => Engine.logSession(ch, { title: "t", date: "2026-12-22" }));
+  same([ch.audit.length, en5Cotw(ch), ch.trackers.damage, ch.trackers.encounter], [n + 1, 1, 0, null]);
+  same(r.did, [{ key: "seta-16-surge", name: "Seta-16 Surge", from: 0, to: 1 }]);
+  same(Engine.closedEncounter(ch.audit[ch.audit.length - 1]), { round: 1, from: 1 });
+  const s = Engine.encounterSummary(ch, en5Seq(ch));
+  same([s.ok, s.sfr, s.damage, s.uses.map(u => u.name)], [true, 11, 0, ["Seta-16 Surge"]]);
+});
+
+test("EN5: every endsWith has its words and names a tracker or Condition the data has", () => {
+  const rows = [];
+  const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (o.type === "endsWith") rows.push(o); Object.values(o).forEach(walk); } };
+  walk(D);
+  assert.equal(rows.length, 6);
+  for (const g of rows) {
+    assert.ok(g.text, JSON.stringify(g));
+    if (g.tracker) assert.ok(JSON.stringify(D.archetypes).includes(`"id":"${g.tracker}"`), g.tracker);
+    if (g.empties) assert.ok(Engine.conditionById(g.empties), g.empties);
+  }
+});
+
+test("EN5: the end effects, End and the wrap-up are total over any character and any choices", () => {
+  const junk = [null, undefined, {}, [], "x", 3, Engine.newCharacter(), Engine.migrate({ trackers: { encounter: { round: 2, from: 1, at: 1 } }, advantages: [null], identity: { archetype: "nobody" } })];
+  for (const ch of junk) assert.doesNotThrow(() => { Engine.endEffects(ch); Engine.sceneConditions(ch); Engine.encounterSummary(ch); Engine.encounterSummary(ch, 3); Engine.closedEncounter(ch); Engine.encounterEnd(ch, { asked: [], wear: [], ended: "x" }); });
+  const choices = [
+    { asked: [] }, { asked: { quickstitch: -1 } }, { asked: { quickstitch: "2" } }, { asked: { quickstitch: NaN } },
+    { ended: ["paralyzed", "nobody"] }, { wear: "x" }, { asked: { "forge-fang": "yes" } },
+  ];
+  for (const c of choices) {
+    const ch = en5Gear(en5Wolf(), "quickstitch", 5);
+    Engine.addCondition(ch, { id: "paralyzed" });
+    en5Start(ch);
+    ch.trackers.sfr = { spent: 8, turn: 0 };
+    same(en5End(ch, c).ok, true, JSON.stringify(c));
+    same([ch.trackers.damage, ch.trackers.sfr.spent, ch.trackers.conditions.map(x => x.id)], [0, 8, ["paralyzed"]], JSON.stringify(c));
+  }
+  const big = en5Gear(en5Wolf(), "quickstitch", 5);
+  en5Start(big);
+  same(en5End(big, { asked: { quickstitch: 1e9 } }).did.find(d => d.key === "quickstitch").hp, 30);
+});
+
+// Nothing else moves: written from main before EN5's engine changed (tests/en5-main.fixture.json).
+test("EN5: nothing else moves for a character who holds none of the tagged effects", () => {
+  const f = JSON.parse(readFileSync(join(ROOT, "tests/en5-main.fixture.json"), "utf8"));
+  const strip = o => { const c = jsonOf(o); delete c.did; delete c.wear; delete c.conditionsEnded; return c; };
+  const keepAll = c => ({ keep: { powers: Engine.encounterState(c).running.map(r => r.id), chrome: Engine.encounterState(c).chrome.map(p => p.rid) } });
+  const runs = {
+    end: c => Engine.encounterEnd(c, {}),
+    endKept: c => Engine.encounterEnd(c, keepAll(c)),
+    log: c => Engine.logSession(c, { title: "t", date: "2026-12-22" }),
+    reset: c => Engine.applyReset(c, {}, { atZero: "pass", dyingCheck: "pass" }),
+  };
+  assert.ok(Object.keys(f).length >= 15);
+  for (const [name, was] of Object.entries(f)) for (const [path, fn] of Object.entries(runs)) {
+    const c = Engine.migrate(jsonOf(was.saved)), r = strip(fn(c));
+    if (path === "log" || path.startsWith("end")) same((r.did || []), [], `${name} ${path}`);
+    assert.deepEqual(r, was[path].r, `${name} ${path}: the answer`);
+    assert.deepEqual(jsonOf({ t: c.trackers, gear: c.gear, armor: c.armor }), { t: was[path].t, gear: was[path].gear, armor: was[path].armor }, `${name} ${path}: the character`);
   }
 });

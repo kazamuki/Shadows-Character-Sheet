@@ -1000,6 +1000,143 @@ async function encounterUseFloors(browser, file, rows) {
     await c.close();
   }
 }
+// EN5 (Decisions 372, 373): the switch on with no fight open, where Start is a pill in the header (ENQ59); then End's form with every row
+// it can show, and the wrap-up it opens, at EN2's sizes. The header stays inside its budget, nothing scrolls sideways, and the
+// controls are a finger's size.
+async function encounterEndFloors(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const make = () => {
+    const ch = lockedCharacter("werewolf");
+    ch.creation.powerLevel = "heroic"; ch.archetypeChoices.specialization = ["forge-fang"];
+    ch.archetypeChoices.basePowers = { "seta-16-surge": 1 };
+    ch.advantages.push({ id: "junkyard-genius", rank: 1 });
+    ch.disadvantages.push({ id: "berserker", rank: 1 }, { id: "blood-lust", rank: 1 });
+    ch.gear.push({ id: "quickstitch", qty: 5, notes: "" });
+    ch.armor.push({ id: "hammerlock-reaper-overcoat", integrityLoss: 5, notes: "", worn: true, scrapped: false, upgrades: [] });
+    return ch;
+  };
+  const still = make();
+  const fight = make();
+  const rec = (kind, label, fn) => { const was = JSON.parse(JSON.stringify(fight)); fn(); Engine.recordAction(fight, kind, label, was); };
+  const must = r => { if (!r.ok) throw new Error(`phone-check's End character: ${r.why}`); };
+  rec("encounter", "Started an encounter", () => must(Engine.encounterStart(fight)));
+  rec("tracker", "Spent", () => Engine.adjustPanelTracker(fight, Engine.archPanels(fight).find(p => p.resource === "sfr").id, 11));
+  for (const key of ["seta-16-surge", "junkyard-genius", "berserker", "blood-lust"]) rec("tracker", key, () => must(Engine.useLimited(fight, key)));
+  rec("condition", "Conditions", () => { must(Engine.addCondition(fight, { id: "blinded" })); must(Engine.addCondition(fight, { id: "deafened" })); });
+  rec("damage", "Hit", () => { fight.trackers.damage = Engine.hlState(fight).capacity - 1; });   // one dose empties the last Health Level
+  const seedOf = ch => JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "tablet, portrait", width: 768, height: 1024 },
+    { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
+  const open = async (w, seed, errors) => {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    const page = await c.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    return { c, page };
+  };
+  for (const w of sizes) {
+    // No fight open: Start is in the header's strip below 1280px, in the column's head from there.
+    let errors = [], bad = [], info = "";
+    let ctx = await open(w, seedOf(still), errors);
+    try {
+      const sel = w.column ? "#vdrawer [data-encstart]" : "header.top [data-encstart]";
+      await ctx.page.waitForSelector(sel);
+      const h = await ctx.page.evaluate(() => { __pg().scrollTop = __pg().scrollHeight;
+        const hd = document.querySelector("header.top").getBoundingClientRect(), go = document.querySelector("header.top [data-encstart]"), hp = document.querySelector('header.top [data-vpop="hp"]');
+        const inside = el => !!el && (r => r.width > 0 && r.top >= hd.top - 0.5 && r.bottom <= hd.bottom + 0.5 && r.right <= hd.right + 0.5)(el.getBoundingClientRect());
+        let target = 0;
+        if (go) { const a = getComputedStyle(go, "::after"), r = go.getBoundingClientRect(); target = Math.min(Math.max(r.width, parseFloat(a.width) || 0), Math.max(r.height, parseFloat(a.height) || 0)); }
+        return { header: Math.round(hd.height), go: inside(go), hp: inside(hp), target, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      if (!w.column) {
+        const share = h.header / w.height;
+        if (share > HEADER_MAX_SHARE) bad.push(`header ${h.header}px (${Math.round(share * 100)}%)`);
+        if (!h.go) bad.push("Start encounter is out of the header");
+        if (!h.hp) bad.push("HP is out of the header");
+        if (h.target < (w.touch ? 44 : 24) - 0.5) bad.push(`Start's target is ${Math.round(h.target)}px`);
+        info = `header ${h.header}px (${Math.round(share * 100)}%)`;
+      }
+      if (h.page > 0) bad.push(`the page scrolls sideways by ${h.page}px`);
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN5: no fight open, Start encounter", layout: bad.length ? bad.join("; ") : `ok (${info})`, ok: !bad.length });
+    await ctx.c.close();
+
+    errors = []; bad = [];
+    ctx = await open(w, seedOf(fight), errors);
+    const page = ctx.page, floor = w.touch ? 44 : 24;
+    let form = "";
+    try {
+      if (!w.column) await page.click("header.top [data-encround]");   // the bottom sheet starts closed
+      await page.click('#vdrawer [data-actopen="encend"]');
+      await page.check('#vdrawer [data-act="took:forge-fang"]');
+      await page.fill('#vdrawer [data-act="doses:quickstitch"]', "2");
+      await page.fill('#vdrawer [data-act="shCheck"]', "3");
+      await page.click('#vdrawer [data-actpanel="encend"] h3');   // a typed field's redraw waits for a press: this brings the roll's box
+      await page.fill('#vdrawer [data-act="shRoll"]', "2");
+      await page.fill('#vdrawer [data-act="line"]', "x".repeat(140));
+      await page.press('#vdrawer [data-act="line"]', "Tab");
+      const missing = await page.evaluate(list => list.filter(sel => !document.querySelector(sel)),
+        ['#vdrawer [data-act="keep:x:blinded"]', "#vdrawer [data-encends]", '#vdrawer [data-encask="forge-fang"] [data-encpreview]', '#vdrawer [data-encask="quickstitch"] [data-encdown]', "#vdrawer [data-encwear]", "#vdrawer [data-usesback]", '#vdrawer [data-act="line"]']);
+      if (missing.length) bad.push(`not drawn: ${missing.join(", ")}`);
+      const m = await page.evaluate(drawerFloors, [floor, [], INLINE_TERM]);
+      if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+      if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
+      if (m.past.length) bad.push(`past the panel's edge: ${[...new Set(m.past)].join(", ")}`);
+      if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+      if (m.tiny.length) bad.push(`text under 11px: ${m.tiny.join(", ")}`);
+      if (m.page > 0) bad.push(`wide: ${await page.evaluate(() => [...new Set([...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && el.getBoundingClientRect().width > 0).map(el => `${el.tagName}.${el.className}`))].slice(0, 6).join(" "))}`);
+      // Apply is reachable: scrolled to, it sits whole inside the panel's box and nothing is over it.
+      const apply = await page.evaluate(() => { const b = document.querySelector('#vdrawer [data-actpanel="encend"] [data-actapply]'); b.scrollIntoView({ block: "center" });
+        const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return b.disabled ? "greyed" : hit === b ? "" : "covered"; });
+      if (apply) bad.push(`End encounter is ${apply}`);
+      form = `form ${await page.evaluate(() => Math.round(document.querySelector('#vdrawer [data-actpanel="encend"]').getBoundingClientRect().height))}px`;
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN5: End's form with every row", layout: bad.length ? bad.join("; ") : `ok (${form})`, ok: !bad.length });
+    bad = [];
+    try {
+      await page.click('#vdrawer [data-actpanel="encend"] [data-actapply]');
+      await page.waitForSelector("#modal[open] [data-wrapup-seq]");
+      const m = await page.evaluate(floor => { const d = document.querySelector("#modal"), r = d.getBoundingClientRect(), body = d.querySelector(".modal-body"), de = document.documentElement, small = [];
+        for (const el of d.querySelectorAll(".modal-foot button, #undotoast [data-toastundo]")) { const b = el.getBoundingClientRect(); if (b.width && Math.min(b.width, b.height) < floor - 0.5) small.push(`${el.textContent.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`); }
+        const t = d.querySelector("#undotoast"), x = d.querySelector(".modal-foot [data-modalclose]").getBoundingClientRect(), b = t && t.getBoundingClientRect();
+        const over = !!b && b.width > 0 && b.left < x.right - 0.5 && b.right > x.left + 0.5 && b.top < x.bottom - 0.5 && b.bottom > x.top + 0.5;
+        return { over, small, page: de.scrollWidth - de.clientWidth, side: body.scrollWidth - body.clientWidth, out: r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5,
+          toast: !!d.querySelector("#undotoast [data-toastundo]") }; }, floor);
+      if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+      if (m.side > 0) bad.push(`the wrap-up scrolls sideways by ${m.side}px`);
+      if (m.out) bad.push("the wrap-up is off the screen");
+      if (m.small.length) bad.push(`small: ${m.small.join(", ")}`);
+      if (!m.toast) bad.push("Undo isn't inside the wrap-up");
+      if (m.over) bad.push("the toast covers Close");
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN5: the wrap-up", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    // The same fight's row in the Activity Log: End's long label, The fight, and the words wide enough to read.
+    bad = []; let log = "";
+    try {
+      await page.click("#modal .modal-foot [data-modalclose]");
+      await page.click('#topnav [data-sec="progression"]');
+      await page.waitForSelector("#main .auditlog [data-wrapup]", { state: "attached" });
+      const m = await page.evaluate(floor => { const b = document.querySelector("#main .auditlog [data-wrapup]"); b.closest("details") && (b.closest("details").open = true);
+        const row = b.closest(".jrow"), what = row.querySelector(".what"), r = row.getBoundingClientRect(), t = what.getBoundingClientRect(), g = b.getBoundingClientRect(), list = row.parentElement;
+        return { text: Math.round(t.width), row: Math.round(r.width), tall: Math.round(r.height), button: Math.min(g.width, g.height), past: g.right > r.right + 0.5, side: list.scrollWidth - list.clientWidth }; }, floor);
+      if (m.text < Math.min(260, m.row * 0.6)) bad.push(`the log's words are ${m.text}px of ${m.row}px`);
+      if (m.past) bad.push("The fight is past its row");
+      if (m.button < 24 - 0.5) bad.push(`The fight is ${Math.round(m.button)}px`);
+      if (m.side > 0) bad.push(`the log scrolls sideways by ${m.side}px`);   // the list, not the page: the header strip is another frame's
+      log = `words ${m.text}px, row ${m.tall}px tall`;
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "EN5: the fight's row in the Activity Log", layout: bad.length ? bad.join("; ") : `ok (${log})`, ok: !bad.length });
+    await ctx.c.close();
+  }
+}
 // What the floors measure inside the encounter panel: run in the page.
 function drawerFloors([floor, secs, inlineSrc]){
           const inlineTerm = (0, eval)(inlineSrc), dr = document.querySelector("#vdrawer"), de = document.documentElement;
@@ -2097,6 +2234,7 @@ try {
   await encounterFloors(browser, file, rows);
   await encounterTimerFloors(browser, file, rows);
   await encounterUseFloors(browser, file, rows);
+  await encounterEndFloors(browser, file, rows);
   await printFloors(browser, file, rows);
   await tagScanFloors(browser, file, rows);
   await nightFloors(browser, file, rows);
