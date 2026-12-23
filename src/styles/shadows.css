@@ -744,6 +744,13 @@ table.edit .lo-rounds .fire{flex-wrap:nowrap}   /* its width counts, so Done doe
 .auditlog .jrow .what{flex:1}
 .auditlog .jrow .x{background:none; border:0; color:var(--dim); cursor:pointer; font-size:.9rem}
 .auditlog .jrow .x:hover{color:var(--magenta-text)}
+.auditlog .jrow:has([data-wrapup]) .what{min-width:0; overflow-wrap:anywhere}   /* a typed line with no spaces wraps too */
+/* Decision 373: a row with The fight carries End's long label, so below 640px the words get a line of their own, under the rest. */
+@media (max-width:640px){
+  .auditlog .jrow:has([data-wrapup]){flex-wrap:wrap}
+  .auditlog .jrow:has([data-wrapup]) .what{order:1; flex:1 1 100%}
+  .auditlog .jrow [data-wrapup]{margin-left:auto}
+}
 .trk{display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--panel);
   border:1px solid var(--frame); border-radius:6px; padding:13px 16px; margin-bottom:12px}
 .trk h2{font-family:var(--display); font-size:.95rem; letter-spacing:.05em; min-width:110px; overflow-wrap:anywhere}
@@ -1236,6 +1243,16 @@ body:has(.vdrawer.encounter.open) .toast{z-index:85}   /* Undo, and a refusal's 
 button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; cursor:pointer}
 .enc-pill::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
 @media (pointer:coarse){ .enc-pill::after{width:max(100%, 44px); height:max(100%, 44px)} }
+/* Decision 372 (ENQ59): below 1280px Start takes Round n's shape, its finger-sized ::after with it, so it doesn't grow the header to a second line. */
+@media (max-width:1279px){
+  .hdr-strip button.enc-pill.enc-go{font-family:var(--mono); font-size:.78rem; font-weight:500; text-transform:none; letter-spacing:normal; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; min-height:0; cursor:pointer}
+}
+/* End's line of the player's own, and the wrap-up's copy of the log's line. */
+.hitrow label.field.enc-line{flex:1 1 100%}
+.enc-line input{width:100%}
+[data-wrapup-seq] .wrap-label{color:var(--dim); font-size:.85rem; overflow-wrap:anywhere}
+[data-wrapup-seq] p{margin:0 0 6px}
+.modal:has([data-wrapup-seq]) .toast{bottom:84px}   /* over the foot, so the toast never covers Close */
 @media (min-width:1280px){
   body.vitals-pinned .vdrawer.encounter{top:0; left:auto; bottom:0; height:100vh; max-height:none; border-top:0; border-left:1px solid var(--frame); box-shadow:none; transform:none}
 }

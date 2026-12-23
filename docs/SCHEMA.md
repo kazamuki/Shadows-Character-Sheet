@@ -5621,7 +5621,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     → **Superseded in part by Decision 336** — a row's Take is Hurt, and a row with a stat block shows its rolls.
     → **Superseded in part by Decision 337** — a row with no HP shows Stats beside Hurt.
     → **Superseded in part by Decision 368** — a running fight's bar no longer wraps to hold End on a phone: it is one line over the turn strip.
-    → **Superseded in part by Decision 372** — the Hit panel's Apply no longer sits above its preview: the result, Cancel and Apply are a foot under the form, pinned to the screen.
+    → **Superseded in part by Decision 374** — the Hit panel's Apply no longer sits above its preview: the result, Cancel and Apply are a foot under the form, pinned to the screen.
 
 270. **A table at play shows one Tonight strip; the open session is the latest one not closed out, and Jot files to it; Close out ends on its awards and an Export; a running encounter reads as play.**
      *2026-11-06 · Ken + Claude · Touches: Tonight strip, tbl-bar, enc-bar, openSession, nextSession, last session, Jot, jotWhere, addTableNote, _sessionOnDay, Unexported, tableUnexported, exportTable, markTableExported, openTable, scroll, h1 focus, close-out's end, writeCloseOut, Debrief, JOURNAL, Close to full, clocksNearFull, clocks, clockCountText, clock +/−, encounter title, Rename, data-enc-title, Combat Sense, data-eorder, More, Play, Setup, Remove, Hit panel order, encHitHtml, phone-check, Decision 203, Decision 204, Decision 205, Decision 208, Decision 245, Decision 258, Decision 269*
@@ -5637,7 +5637,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** two sessions run at once.
      - **Built:** app 0.64.0, no data or schema move, PR #309, log 2026-11-06 (U2).
     → **Superseded in part by Decision 337** — Setup holds Quick stats.
-    → **Superseded in part by Decision 372** — the Hit panel no longer leads with Apply: it reads fields, what the hit can cause, then the result and Apply.
+    → **Superseded in part by Decision 374** — the Hit panel no longer leads with Apply: it reads fields, what the hit can cause, then the result and Apply.
 
 271. **A record opens to read: a dossier with Edit one press away; Notes lists titles that open one at a time; Add sits below what it adds to.**
      *2026-11-06 · Ken + Claude · Touches: read view, dossier, Edit, Done, S.editing, member page, castPageHtml, place page, placePageHtml, faction page, factionPageHtml, session page, sessionPageHtml, threadRowHtml, Current, Make current, readBlockHtml, stat block, summary line, What they want, If pushed, Their line, Key NPCs, factionsKeyFor, member's clocks, Notes tab, noteCardHtml, openNote, S.noteOpen, Delete this note, quick-add, Add, keepPlace, tab focus, placeCardHtml, breadcrumb, placeLines, N lines, roster-list, card grid, sess-list, Sessions order, Slot in a pack, phone-check, Decision 176, Decision 179, Decision 204, Decision 208, Decision 243, Decision 244, Decision 258, Decision 270*
@@ -6877,7 +6877,6 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
      - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
-
 371. **A hit, a heal or a new Condition plays once on the row and on the person's chip, and the strip goes to them and comes back.**
      *2026-12-22 · Ken + Claude · Touches: tableBeatsFrom, playTableBeats, rowHits, stripTrip, stripRead, placeStrip, stripSlide, encHealthHtml, encSegsHtml, encCondHtml, encArmorHtml, seatArmorText, enc-hp, enc-segs, enc-cond, enc-chip, enc-chip-cond, Hit, Hurt, Heal, Death Marks, Finish the round, scrollRow, typed fields, Down, BEAT_TABLE_MS, Decisions 269, 316, 318, 368, TM2*
      - **Decided:** When a press changes a row's damage, its HP counts, the amount floats off it (a heal's is the HP restored) and its segments move; a higher Pain Level from a hit or a Condition, a new Condition, broken armor and a Death Mark each get a beat. The chip flashes, magenta for harm and green for healing. If one person was hit off the strip's edge, the strip slides to them, holds, and returns. A chip keeps a mark while its person has a Condition. The Reset's damage plays on everyone at once and the strip doesn't travel. After the GM's own Hit, Hurt or Heal the page moves only as far as the row's HP line needs. A typed field plays nothing, Down included.
@@ -6891,7 +6890,36 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the strip's trip hides who is acting when a GM needs it, or groups are often hit at once.
      - **Built:** app 0.109.0, PR #516, log entry 2026-12-22.
 
-372. **The GM's hit form reads top to bottom: fields, what it can cause, then the result and Apply in a foot pinned to the screen; typing moves nothing.**
+372. **End encounter does what the data says a fight's end does, asks only what the sheet can't know, and it's one Undo.**
+     *2026-12-22 · Ken + Claude · Touches: grants endsWith, Engine.endEffects, encounterEnd, choices.asked, choices.wear, choices.ended, armorWear, After the fight, Self-Healing, Seta-16 Surge, Refuel, Quickstitch, Junkyard Genius, Berserker, Blood Lust, Call of the Wild, conditions endsWithScene, Blinded, Deafened, Disoriented, logSession, W128, ENQ14, ENQ15, ENQ54, ENQ56, ENQ58, EN5*
+     - **Decided:** an `endsWith` grant says what an effect does when the encounter ends (which ends its scene): a tracker's
+       step, the pool's refill, Health Levels lost, or only words. A tag marked `used` applies if a use was spent. End asks for
+       a dose, a number of doses, or armor wear only when it applies, and a blank answer means none. Each goes through the
+       effect's own writer. Refuel lands before a kept power pays; healing still owed lands before Quickstitch takes its
+       Health Levels, which can leave you Unconscious but never Dying. The doses it fills in are what left the gear since Start,
+       less each +1 in Loadout; a strip bought takes none off. Its toast says only that the encounter ended. Log session
+       applies what needs no answer.
+     - **Why:** the book puts these at the end of the encounter or the scene, and they're the ones players forget.
+     - **Rejected:** ids in End's code (135); After the fight opening after End (two Undos for one press); refusing End until
+       everything is answered; storing a dose when it's taken (a new field for one question).
+     - **Replaces:** nothing. Extends 100, 196, 360, 366, 367, 369.
+     - **Revisit if:** the sheet knows a scene (W208), or the book changes one of these effects.
+     - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
+373. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
+     *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
+     - **Decided:** the summary undoes the log one entry at a time on a copy and adds up what each entry changed between Start and
+       End: damage taken, Sanity lost, LUCK and SFR spent, Exhaustion gained, Conditions picked up and shed, uses spent less any
+       put back, and what still runs. End's own changes aren't the fight's. End's entry records the encounter it closed, so its fight can be found
+       later. If the Start entry is gone, it says so and gives no totals. The player's line is part of the entry's label.
+     - **Why:** labels get reworded and changes don't. A stored total is a second copy to go wrong (constraint 7).
+     - **Rejected:** parsing labels; storing totals in the entry (a file could claim any); comparing only the first state and the
+       last (SFR spent and won back would read as nothing spent); taking a press of − off what was spent (it can't tell a
+       correction from a refill, and Undo already leaves nothing behind). A use is the exception: mid-fight only Put one back
+       lowers it, so that's always a correction.
+     - **Replaces:** nothing. Extends 49 and 359.
+     - **Revisit if:** an entry records its after as well as its before, or the log gets a limit on its length.
+     - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
+374. **The GM's hit form reads top to bottom: fields, what it can cause, then the result and Apply in a foot pinned to the screen; typing moves nothing.**
      *2026-12-22 · Ken + Claude · Touches: Hit panel order, encHitHtml, encHitAhead, hitLive, enc-hit-foot, Apply, Cancel, preview, Kind, AP, PROT roll, Shock, At Zero, Conditions a hit can cause, Enter, undo toast, scroll-margin, phone-check, Decisions 191, 192, 257, 269, 270*
      - **Decided:** The fields come first, then the Conditions this hit can cause (there from the start) and its check, then the result, Cancel and Apply in a foot pinned to the screen while the form runs past it. The check and result keep their room, so typing moves nothing. An unanswered check is a button in the foot. Enter applies from Damage, PROT roll and From.
      - **Why:** Most hits need more than a number, and Apply at the top sent the GM back up over 400px on a phone; the questions opening pushed every field down (Ken, playtest, 2026-12-22).

@@ -1687,7 +1687,8 @@ window.SHADOWS_DATA = {
       "description": "NYTE City is full of broken things. Most people see junk. You see potential.\n\nWith your sense of how technology works you can apply it in ways that most people don't. Once per encounter, you can improvise a device using the materials and technology around you. This device offers a +3 synergy bonus to TECH-related skill checks as long as the device is operational.\n\nYou cannot use this Advantage if there is no technology or machinery within reach. This also requires that you have access to basic tools if the gadget is complex enough. At the end of the encounter, the device falls inert but can be properly reconstructed later, if desired.",
       "grants": [
         { "type": "rule", "ruleText": "Once per encounter, improvise a device from tech in reach: +3 to TECH Skill Checks while it works. A complex one needs basic tools." },
-        { "type": "limit", "per": "encounter", "text": "Improvise a device: +3 to TECH Skill Checks while it works." }
+        { "type": "limit", "per": "encounter", "text": "Improvise a device: +3 to TECH Skill Checks while it works." },
+        { "type": "endsWith", "when": "used", "text": "Your improvised device falls inert." }
       ]
     },
     {
@@ -2049,7 +2050,8 @@ window.SHADOWS_DATA = {
       "grants": [
         { "type": "derivedMod", "stat": "SAN", "amount": -15 },
         { "type": "rule", "ruleText": "Start of combat: a Sanity Check. Fail, and you're berserk for the encounter: attack any threat, −2 on defense, +2 to hit and +4 damage hand to hand, COOL TN +1. Break it with COOL (Target 9, Threshold 3) each turn; stop an attack on an ally with COOL (Target 9, Threshold 2)." },
-        { "type": "limit", "per": "encounter", "text": "The Sanity Check at the start of combat." }
+        { "type": "limit", "per": "encounter", "text": "The Sanity Check at the start of combat." },
+        { "type": "endsWith", "when": "used", "text": "Any rage ends here." }
       ]
     },
     {
@@ -2062,7 +2064,8 @@ window.SHADOWS_DATA = {
         { "type": "derivedMod", "stat": "SAN", "amount": -5 },
         { "type": "rule", "ruleText": "First blood in an encounter: a Sanity Check. Pass, and it's off until the next one." },
         { "type": "failOn", "faces": [2, 3], "skills": ["combat-sense"], "whenText": "after you fail first blood's Sanity Check, for the encounter" },
-        { "type": "limit", "per": "encounter", "text": "The Sanity Check at first blood." }
+        { "type": "limit", "per": "encounter", "text": "The Sanity Check at first blood." },
+        { "type": "endsWith", "when": "used", "text": "Any pull of the blood ends here." }
       ]
     },
     {
@@ -3573,6 +3576,7 @@ window.SHADOWS_DATA = {
               { "name": "Refuel", "text": "A Seta-16 dose restores SFR equal to your RoU at the end of the scene." },
               { "name": "Need", "text": "A daily Seta-16 dose (see Call of the Wild)." }
             ],
+            "grants": [{ "type": "endsWith", "name": "Refuel", "ask": "took", "sfr": "rou", "text": "A dose restores SFR equal to your RoU." }],
             "shiftCost": { "hl": 1, "category": "withering" },
             "withdrawal": {
               "need": "A Seta-16 dose",
@@ -3673,7 +3677,7 @@ window.SHADOWS_DATA = {
           "grants": [{ "type": "attackMod", "kinds": ["bite"], "damage": { "plus": 2, "perRank": 1 }, "text": "AP", "whenText": "while your Steel Fangs are out" }] },
         { "id": "serrated-claws", "origin": "forge-fang", "name": "Serrated Claws", "cost": "Rank", "effect": "Extend until retracted or the scene ends: claw attacks cause Bleeding for rounds equal to rank. Extending again costs again.", "perRank": "+1 round of Bleeding (max 3)", "maxRank": 3,
           "grants": [{ "type": "attackMod", "kinds": ["claw"], "rounds": { "plus": 1, "perRank": 1 }, "text": "Bleeding for {rounds}", "whenText": "while your Serrated Claws are out" }] },
-        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3, "grants": [{ "type": "limit", "per": "encounter", "gives": { "sfr": { "plus": 3, "perRank": 3 } }, "text": "Take SFR back now. One withdrawal step when the encounter ends; no dose clears it before a night's rest." }] },
+        { "id": "seta-16-surge", "origin": "forge-fang", "name": "Seta-16 Surge", "cost": "None", "effect": "Once per encounter, regain SFR equal to your rank × 3. When the encounter ends, gain one withdrawal step; no dose clears it until you've had a night's rest.", "perRank": "+3 SFR regained (max 3)", "maxRank": 3, "grants": [{ "type": "limit", "per": "encounter", "gives": { "sfr": { "plus": 3, "perRank": 3 } }, "text": "Take SFR back now. One withdrawal step when the encounter ends; no dose clears it before a night's rest." }, { "type": "endsWith", "when": "used", "tracker": "call-of-the-wild", "text": "One withdrawal step. No dose clears it until you've had a night's rest." }] },
         { "id": "drone-pack", "origin": "forge-fang", "name": "Drone Pack", "cost": "1 SFR / drone (up to 3)", "effect": "Wolf drones with Natural Armor 1 and EMP Vulnerable. They power down at the end of the duration, and destroyed drones cost Çredits to replace.", "perRank": "+1 minute (max 3)", "maxRank": 3 },
         { "id": "combat-analytics", "origin": "forge-fang", "name": "Combat Analytics", "cost": "Rank", "effect": "Scan one target you can see. You learn its defenses, immunities, and vulnerabilities, and gain +1 to your attacks against it for the scene.", "perRank": "+1 to attacks (max 3)", "maxRank": 3, "grants": [{"type": "checkMod", "perRank": 1, "skills": ["archery", "beam-weapons", "handguns", "heavy-weapons", "martial-arts", "melee", "rifles", "smgs"], "whenText": "on attacks against the scanned target, for the scene"}] },
         { "id": "null-field", "origin": "forge-fang", "name": "Null Field", "cost": "Rank", "run": { "sfr": { "perRank": 1 }, "each": "start" }, "effect": "Absorbs up to 5 Elemental, Spirit, or Aether damage, until used up or the scene ends.", "perRank": "+5 absorbed (max 3)", "maxRank": 3,
@@ -4856,7 +4860,7 @@ window.SHADOWS_DATA = {
     { "id": "energy-shield-cartridge", "name": "Energy Shield Cartridge", "category": "tech", "availability": "Rare", "cost": 1800, "consumable": true, "notes": "Single use, SMART Brace required", "flavorLine": "A single-use cartridge that slots into a SMART Brace and auto-triggers against incoming ballistic or kinetic attacks." },
     { "id": "silver-card", "name": "Silver Card", "category": "medical", "availability": "Common", "cost": 800, "consumable": true, "action": "Fast", "notes": "Emergency medical beacon — 5 minute response", "flavorLine": "Healthcare that fits in your wallet." },
     { "id": "nanomed-kit", "name": "Nanomed Kit", "category": "medical", "availability": "Uncommon", "cost": 4500, "consumable": true, "action": "Fast", "notes": "Clears Conditions, stabilizes, regenerates for BOD rounds", "flavorLine": "A pressurized injector loaded with targeted nanites." },
-    { "id": "quickstitch", "name": "Quickstitch", "category": "medical", "availability": "Common", "cost": 1500, "costText": "1,500Ç / strip of 5", "pack": 5, "unit": "dose", "consumable": true, "action": "Fast", "notes": "+2 Health Levels for the scene, 1 comes back out", "flavorLine": "A pressurized shot of adrenaline and coagulant, sold in strips of five." },
+    { "id": "quickstitch", "name": "Quickstitch", "category": "medical", "availability": "Common", "cost": 1500, "costText": "1,500Ç / strip of 5", "pack": 5, "unit": "dose", "consumable": true, "action": "Fast", "notes": "+2 Health Levels for the scene, 1 comes back out", "flavorLine": "A pressurized shot of adrenaline and coagulant, sold in strips of five.", "grants": [{ "type": "endsWith", "ask": "count", "losesLevels": 1, "empties": "unconscious", "text": "You lose 1 Health Level for each dose." }] },
     { "id": "slowstitch", "name": "Slowstitch", "category": "medical", "availability": "Common", "cost": 1000, "costText": "1,000Ç / strip of 5", "pack": 5, "unit": "dose", "consumable": true, "action": "Fast", "notes": "+1 Health Level per dose, an hour owed per dose", "flavorLine": "A regenerative compound sold in strips of five." },
     { "id": "speed-heal", "name": "Speed Heal", "category": "medical", "availability": "Common", "cost": 2100, "costText": "2,100Ç / dose", "pack": 1, "unit": "dose", "consumable": true, "action": "Fast", "notes": "2× healing rate for 24 hours", "flavorLine": "Healthcare in a syringe." },
     { "id": "anodyne-hush", "name": "Anodyne \"Hush\"", "category": "medical", "availability": "Common", "cost": 250, "consumable": true, "action": "Fast", "notes": "−1 Pain Level for 1d4 rounds", "flavorLine": "A fast-acting nerve block." },
@@ -5347,7 +5351,7 @@ window.SHADOWS_DATA = {
       "effect": "−1 HP per round.",
       "recovery": "BOD Essence TN 8 TH 1, Medical (Difficulty 15), or a Nanomed Kit.",
       "ongoing": { "hp": 1, "per": "round" } },
-    { "id": "blinded", "name": "Blinded", "short": "can't see · −5 attack/defense",
+    { "id": "blinded", "name": "Blinded", "endsWithScene": true, "short": "can't see · −5 attack/defense",
       "effect": "Can't see. Autofail any check requiring sight. Attack/Defense at −5.",
       "recovery": "BOD Essence TN 8 TH 1, or end of scene if temporary.",
       "attackDefense": -5 },
@@ -5355,7 +5359,7 @@ window.SHADOWS_DATA = {
       "effect": "Ongoing damage based on the source. −1 to all rolls.",
       "recovery": "Remove the source, then treat as Bleeding.",
       "rollPenalty": -1, "ongoing": { "source": true, "per": "round" } },
-    { "id": "deafened", "name": "Deafened", "short": "can't hear",
+    { "id": "deafened", "name": "Deafened", "endsWithScene": true, "short": "can't hear",
       "effect": "Can't hear. Autofail any check requiring hearing. Can't hear instructions or comms.",
       "recovery": "BOD Essence TN 8 TH 1, or end of scene if temporary." },
     { "id": "desynced", "name": "DeSynced", "short": "cyberware offline",
@@ -5364,7 +5368,7 @@ window.SHADOWS_DATA = {
     { "id": "disarmed", "name": "Disarmed", "short": "weapon dropped",
       "effect": "You aren't holding your weapon and can't use it.",
       "recovery": "Recover the weapon, spending a Move, Fast, or Standard action." },
-    { "id": "disoriented", "name": "Disoriented", "short": "−1 to rolls",
+    { "id": "disoriented", "name": "Disoriented", "endsWithScene": true, "short": "−1 to rolls",
       "effect": "−1 to all rolls.",
       "recovery": "BOD Essence TN 8 TH 1, or end of scene if temporary.",
       "rollPenalty": -1 },
