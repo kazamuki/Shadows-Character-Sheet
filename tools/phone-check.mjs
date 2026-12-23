@@ -997,7 +997,7 @@ async function encounterUseFloors(browser, file, rows) {
     await c.close();
   }
 }
-// EN5 (Decisions 371, 372): the switch on with no fight open, where Start is a pill in the header (ENQ59); then End's form with every row
+// EN5 (Decisions 372, 373): the switch on with no fight open, where Start is a pill in the header (ENQ59); then End's form with every row
 // it can show, and the wrap-up it opens, at EN2's sizes. The header stays inside its budget, nothing scrolls sideways, and the
 // controls are a finger's size.
 async function encounterEndFloors(browser, file, rows) {

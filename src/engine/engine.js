@@ -3375,7 +3375,7 @@ const Engine = (() => {
   // and the roll comes off the top of Integrity. It can leave armor
   // Compromised, never scrap -- only Massive does that. A feature with an
   // `afterEncounter` roll (Self-Healing) is asked for in the same action.
-  // `noHit` (End encounter's form, Decision 371): no wear die, only that roll. It's after *each* encounter, hit or not.
+  // `noHit` (End encounter's form, Decision 372): no wear die, only that roll. It's after *each* encounter, hit or not.
   function armorWear(ch, index, input){
     input = input || {};
     const e = listOf(ch, "armor")[index];
@@ -7643,7 +7643,7 @@ const Engine = (() => {
       return { ok:true, round:1 };
     } catch (e) { return { ok:false, why:"Encounters start once the character is locked." }; }
   }
-  // ── What a fight's end does, and what it cost (Decisions 371 and 372) ──
+  // ── What a fight's end does, and what it cost (Decisions 372 and 373) ──
   // An `endsWith` grant says what an effect does when the encounter ends: `when:"used"` applies only if a use was spent; `ask`
   // is the one question the sheet can't answer ("took" a dose, or a "count" of them); `sfr:"rou"` refills the pool by the Rate
   // of Use, `tracker` adds a step, `losesLevels` takes that many Health Levels a dose, and `empties` names the Condition if it
@@ -7789,7 +7789,7 @@ const Engine = (() => {
   const saidOnly = (rows, did) => rows.filter(r=>!r.ask && !r.sfr && !r.tracker && !r.losesLevels).forEach(r=>did.push({ key:r.key, name:r.name, text:r.text }));
   // choices: { keep:{ powers, chrome, timers }, asked:{ <effect id>: true | n }, wear:{ difficulty, roll, selfHealCheck,
   // selfHealRoll, noHit }, ended:[condition ids] }. A missing or senseless answer means none. The order, and the only one
-  // (Decision 371): what applies is read and the wear checked before any write; the round's SFR clears, Refuel refills, kept
+  // (Decision 372): what applies is read and the wear checked before any write; the round's SFR clears, Refuel refills, kept
   // powers pay; unkept timers end and give their healing; the ticked Conditions end; chrome's round clears (nothing is billed:
   // only Turn Reset bills); the withdrawal step, then the doses' Health Levels; the uses come back and the encounter closes.
   function encounterEnd(ch, choices){
@@ -7843,7 +7843,7 @@ const Engine = (() => {
         timersEnded: counted.names, timersKept: counted.kept, healed: counted.healed, usesCleared, did, wear, conditionsEnded };
     } catch (e) { return { ok:false, why:"No encounter is running." }; }
   }
-  // Decision 372: the wrap-up is read back from the log's recorded changes, never from a label, and nothing of it is stored.
+  // Decision 373: the wrap-up is read back from the log's recorded changes, never from a label, and nothing of it is stored.
   // With no `endSeq` it reads the open encounter so far; with one, the encounter that entry closed. Damage, Massive damage,
   // SAN, LUCK, SFR, Exhaustion and uses add up every rise; Conditions count what came and went; End's own changes aren't
   // the fight's. `ok:false` (with the rounds) when the Start entry isn't in the log. Pure: it works on a copy. Never throws.

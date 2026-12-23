@@ -1792,7 +1792,7 @@ function encounterEndLabel(r, opts){
   return parts.reduce((all, x)=>!all ? x : `${all}${/[!?]$/.test(all) ? "" : "."} ${x}`, "");
 }
 const LINE_MAX = 140;
-// What End's toast says (Decision 371): the head of its log line. The wrap-up under it carries the rest.
+// What End's toast says (Decision 372): the head of its log line. The wrap-up under it carries the rest.
 const encendHead = r => `Ended the encounter · ${r.rounds} round${r.rounds===1 ? "" : "s"}`;
 // The End encounter panel (Decision 360): what is running, each ticked Switch off; unticking keeps it.
 function encendPanelHtml(ch, st){
@@ -1821,7 +1821,7 @@ function encendPanelHtml(ch, st){
   h += `<div class="hitrow"><label class="field enc-line"><span>Anything to remember? (optional)</span><input type="text" maxlength="${LINE_MAX}" data-act="line" value="${esc(st.line)}"></label></div>`;
   return h + actButtons(end.ok, "End encounter") + `</div>`;
 }
-// Decision 371: what the fight's end does, each said before the press, and the few things only the player knows. A row draws only
+// Decision 372: what the fight's end does, each said before the press, and the few things only the player knows. A row draws only
 // when it applies, and a blank answer means none. `ok` is false on a wear answer armorWear would refuse.
 function encendAnswers(ch, st){
   const effects = Engine.endEffects(ch), input = actInput(ch, st);
@@ -5742,7 +5742,7 @@ function bindSpellCast(body, foot){
 // O1: a closed SAN panel hands focus back to the button that opened it.
 function focusSanButton(kind){ const b=document.querySelector(attrSel("data-actopen", kind)); if (b) b.focus(); }
 const focusStart = () => takeFocus(document.querySelector("#hdrstrip [data-encstart]")) || takeFocus(document.querySelector("#vdrawer [data-encstart]"));
-// Decision 372: what a fight cost, read back from the log when it's asked. One dialog, opened by End and by the log's row.
+// Decision 373: what a fight cost, read back from the log when it's asked. One dialog, opened by End and by the log's row.
 function wrapUpHtml(ch, entry){
   const s = Engine.encounterSummary(ch, entry.seq), many = (n, w) => `${n} ${w}${n===1 ? "" : "s"}`;
   const named = rows => rows.map(x=>x.n>1 ? `${x.name} ×${x.n}` : x.name).join(", ");
@@ -6637,7 +6637,7 @@ function bindSheet(){
     commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); }, { wrap: !!usesBackWords(dry) });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
-  // Decisions 371 and 372: Log a session's "End encounter first" opens End's form in the panel; the log's button, that fight's wrap-up.
+  // Decisions 372 and 373: Log a session's "End encounter first" opens End's form in the panel; the log's button, that fight's wrap-up.
   main.querySelectorAll("[data-encendfirst]").forEach(b=>b.onclick=()=>openActInPanel("encend"));
   main.querySelectorAll("[data-wrapup]").forEach(b=>b.onclick=()=>openWrapUp(ch, Number(b.dataset.wrapup), { returnTo:`[data-wrapup="${Number(b.dataset.wrapup)}"]` }));
   main.querySelectorAll("[data-sesdel]").forEach(b=>b.onclick=()=>{

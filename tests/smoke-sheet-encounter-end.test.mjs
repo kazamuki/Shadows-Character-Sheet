@@ -1,5 +1,5 @@
 /**
- * EN5 (Decisions 371, 372): End's form, the wrap-up dialog, the Activity Log's button and Log a session's line, in jsdom against the
+ * EN5 (Decisions 372, 373): End's form, the wrap-up dialog, the Activity Log's button and Log a session's line, in jsdom against the
  * built single-file artifact, at 1300 and at 390. The switch is off by default, so these boot with its key. jsdom has no CSS:
  * the geometry is `npm run phone-check`'s.
  */

@@ -6874,7 +6874,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 367 in part (two effects start from Use, not Start). Extends 266, 331.
      - **Revisit if:** Deighton reworks Nine Lives, True Faith or Favored Skill (W130).
      - **Built:** no app or game data bump (switched off), character schema 0.50. PR #515, log 2026-12-22 (encounter-mode EN4).
-371. **End encounter does what the data says a fight's end does, asks only what the sheet can't know, and it's one Undo.**
+372. **End encounter does what the data says a fight's end does, asks only what the sheet can't know, and it's one Undo.**
      *2026-12-22 · Ken + Claude · Touches: grants endsWith, Engine.endEffects, encounterEnd, choices.asked, choices.wear, choices.ended, armorWear, After the fight, Self-Healing, Seta-16 Surge, Refuel, Quickstitch, Junkyard Genius, Berserker, Blood Lust, Call of the Wild, conditions endsWithScene, Blinded, Deafened, Disoriented, logSession, W128, ENQ14, ENQ15, ENQ54, ENQ56, ENQ58, EN5*
      - **Decided:** an `endsWith` grant says what an effect does when the encounter ends (which ends its scene): a tracker's
        step, the pool's refill, Health Levels lost, or only words. A tag marked `used` applies if a use was spent. End asks for
@@ -6889,7 +6889,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 100, 196, 360, 366, 367, 369.
      - **Revisit if:** the sheet knows a scene (W208), or the book changes one of these effects.
      - **Built:** no app or game data bump (switched off), no schema change. PR #519, log 2026-12-22 (encounter-mode EN5).
-372. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
+373. **The wrap-up is read back from the Activity Log's recorded changes, whenever it's opened, and nothing of it is stored.**
      *2026-12-22 · Ken + Claude · Touches: Engine.encounterSummary, Activity Log, End encounter, encounterEndLabel, trackers.encounter, recordAction, audit patch, Admin's Clear activity log, W128, ENQ17, ENQ23, ENQ32, ENQ55, EN5*
      - **Decided:** the summary undoes the log one entry at a time on a copy and adds up what each entry changed between Start and
        End: damage taken, Sanity lost, LUCK and SFR spent, Exhaustion gained, Conditions picked up and shed, uses spent less any

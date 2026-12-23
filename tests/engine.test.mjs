@@ -20065,7 +20065,7 @@ test("EN4: the new exports are total", () => {
   }
 });
 
-// ── EN5: what a fight's end does, and what it cost (Decisions 371 and 372) ──
+// ── EN5: what a fight's end does, and what it cost (Decisions 372 and 373) ──
 const en5Commit = (ch, kind, label, fn) => { const was = jsonOf(ch); const r = fn(); Engine.recordAction(ch, kind, label, was); return r; };
 const en5Start = ch => { en5Commit(ch, "encounter", "Start", () => ch2a.ok(Engine.encounterStart(ch))); return ch; };
 const en5End = (ch, choices, label = "Ended") => en5Commit(ch, "encounter", label, () => Engine.encounterEnd(ch, choices));

@@ -2426,7 +2426,7 @@ test("EN4 13: a hostile uses is safe on load and on Undo", () => {
   assert.equal(JSON.stringify(ch.trackers.uses), "{}");
 });
 
-// ── The wrap-up reads the log, and the log is a file's (EN5, Decisions 124, 372) ──
+// ── The wrap-up reads the log, and the log is a file's (EN5, Decisions 124, 373) ──
 function hostileLog() {
   const ch = Engine.newCharacter();
   for (const s of D.stats) ch.stats[s.id].base = 6;
