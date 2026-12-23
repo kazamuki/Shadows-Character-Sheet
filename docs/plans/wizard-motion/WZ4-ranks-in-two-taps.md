@@ -5,7 +5,8 @@ WZQ1–WZQ4 above all).
 **Built on:** Decisions 314 (a typed number goes through the buttons' presses), 332 (select on focus, the quick-set chips),
 164 (focus keeps its place), 279 and 276 (the fold, and browser state dropped when a step is left), 307 (the page's scroll).
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Waiting for Ken's approval.** One question, WZQ7 (§4).
+**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve with the hint"),
+so WZQ7 is its default: yes (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ4 build** (Sonnet), then a fresh
 **WZ4 review** (Opus).
@@ -78,7 +79,9 @@ N. **On a phone, tapping a skill's number opens its ranks, and one more tap sets
 Mark 332 `→ **Superseded in part by Decision N**` (on a phone, a skill's number opens its ranks) and its INDEX line to match.
 314 stands: every rank still goes through the presses.
 
-## 4. Questions for Ken
+## 4. Questions for Ken, answered 2026-12-23
+
+WZQ7: **yes, with the hint.**
 
 WZQ1–WZQ4 were answered with the plan: every rank shows, on two lines if needed; phones only; no keyboard; not on Stats yet.
 
