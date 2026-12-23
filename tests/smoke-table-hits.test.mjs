@@ -13,6 +13,14 @@ import { Engine, GM_ON, lockedCharacter, deadAirApp, runTable, tableCard, type, 
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const FRAME = 60, RUN = 1150, TRIP_RUN = 2100;
+/** Two of the page's own frames: a draw's beats are added in the first, so what would play has played by now. */
+const frames = app => new Promise(r => app.window.requestAnimationFrame(() => app.window.requestAnimationFrame(() => r())));
+/** A typed field draws late: wait for the draw itself (`ready` sees it), then its frames. */
+async function drawn(app, ready){
+  for (let i = 0; i < 400 && !ready(); i++) await wait(5);
+  assert.ok(ready(), "the draw landed");
+  await frames(app);
+}
 const calmed = app => { app.window.matchMedia = media => ({ media, matches: /prefers-reduced-motion:\s*reduce/.test(media), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }); };
 const ev = (app, expr) => app.window.eval(expr);
 const clinic = () => { const app = deadAirApp("encounters"); app.click('[data-tn="fight"]'); return app; };
@@ -215,16 +223,16 @@ test("TM2: changing a total isn't a hit", async () => {
   const none = what => assert.equal(app.$$(".beat-float, .beat-seg, .beat-hurt, .beat-heal").length, 0, what);
   // A typed HP, on a change (no input event before it).
   changeField(app, `[data-ehp="${a}"]`, "40");
-  await wait(FRAME);
+  await drawn(app, () => /^HP 34 \/ 40 /.test(text(app, a)));
   none("a typed HP");
   assert.match(text(app, a), /^HP 34 \/ 40 /);
   // A typed total that changes the segments.
   changeField(app, `[data-elevels="${a}"]`, "8");
-  await wait(FRAME);
+  await drawn(app, () => text(app, a).includes("of 8 Health Levels"));
   none("typed Health Levels");
   // Quick stats.
   press(app, `Engine.editParticipant(S.table, S.encOpen, "${a}", { hp: 30 })`);
-  await wait(FRAME);
+  await frames(app);
   none("a total changed by a press");
   // Quick stats on an NPC.
   press(app, `Engine.addParticipant(S.table, S.encOpen, { kind: "cast", id: Engine.addCastMember(S.table, { name: "Guard" }).id })`);
@@ -233,7 +241,7 @@ test("TM2: changing a total isn't a hit", async () => {
   press(app, `Engine.participantDamage(S.table, S.encOpen, "${g}", 3)`);
   await wait(RUN);
   press(app, `Engine.setRowStats(S.table, S.encOpen, "${g}", { bod: 9 })`);
-  await wait(FRAME);
+  await frames(app);
   none("Quick stats on an NPC");
   // A newer sheet in the seat.
   const s = seatFight();
@@ -244,7 +252,7 @@ test("TM2: changing a total isn't a hit", async () => {
   newer.meta.updated = "2026-10-03T10:00:00.000Z";
   s.app.window.__newer = newer;
   press(s.app, `Engine.importSeat(S.table, "${s.pid}", JSON.parse(${JSON.stringify(JSON.stringify(newer))}))`);
-  await wait(FRAME);
+  await frames(s.app);
   assert.equal(s.app.$$(".beat-float, .beat-seg, .beat-hurt, .beat-heal").length, 0, "a newer sheet");
 });
 
@@ -254,8 +262,7 @@ test("TM2: a typed HP that puts someone Down stamps nothing", async () => {
   damage(app, a, 6);
   await wait(RUN);
   changeField(app, `[data-ehp="${a}"]`, "4");
-  await wait(FRAME);
-  assert.ok(row(app, a).querySelector(".enc-down"), "they are Down");
+  await drawn(app, () => row(app, a).querySelector(".enc-down"));
   assert.equal(app.$$(".beat-stamp, .beat-float, .beat-hurt, .beat-seg").length, 0);
 });
 
@@ -497,21 +504,42 @@ test("TM2: undo, a redraw, opening the page and reduced motion play nothing", as
   assert.ok(app.$(".beat-float"), "a hit does play");
   await wait(RUN);
   app.click("[data-toastundo]");
-  await wait(FRAME);
+  await frames(app);
   assert.equal(left(app).length, 0, "undo");
   ev(app, "renderTable()");
-  await wait(FRAME);
+  await frames(app);
   assert.equal(left(app).length, 0, "a redraw");
   app.click('[data-tsec="notes"]'); app.click('[data-tsec="encounters"]');
   if (app.$("[data-enc-open]")) app.click("[data-enc-open]");
-  await wait(FRAME);
+  await frames(app);
   assert.equal(left(app).length, 0, "a tab switch");
   calmed(app);
   damage(app, a, 5);
-  await wait(FRAME);
+  await frames(app);
   assert.equal(left(app).length, 0, "reduced motion");
   assert.match(text(app, a), /^HP 15 \/ 20 /);
   assert.deepEqual(app.errors, []);
+});
+
+test("TM2: a redraw before a hit's first frame plays none of it", async () => {
+  const app = fight(names(2));
+  const a = idNamed(app, "A");
+  damage(app, a, 5);
+  ev(app, "renderTable()");
+  await frames(app);
+  assert.equal(left(app).length, 0);
+  assert.match(text(app, a), /^HP 15 \/ 20 /);
+});
+
+test("TM2: a redraw straight after a finger on the strip keeps the GM's place", async () => {
+  const app = six();
+  damage(app, F(app), 5);
+  await wait(SLIDE);
+  const s = app.$(".enc-strip");
+  s.dispatchEvent(new app.window.Event("pointerdown", { bubbles: true }));
+  s.scrollLeft = 130;
+  ev(app, "renderTable()");
+  assert.equal(scroll(app), 130);
 });
 
 test("TM2: the row's sentences are the same text", async () => {
@@ -581,7 +609,10 @@ test("TM2: after a hit the page asks for the HP line only if it's under the bar"
   assert.deepEqual(calls, [["enc-row", "nearest"], ["enc-health", "start"]]);
   calls.length = 0; healthTop = 300;
   hurtByForm(app, a, 3, -1);
-  assert.deepEqual(calls, [["enc-row", "nearest"]], "already in view: no second step");
+  assert.deepEqual(calls, [], "already in view: the page stays, whatever the rest of the row does");
+  healthTop = app.window.innerHeight - 10;
+  hurtByForm(app, a, 3);
+  assert.deepEqual(calls, [["enc-row", "nearest"]], "cut off at the foot: the row comes up");
 });
 
 test("TM2: the chip's mark, rings and segments read in both themes", () => {

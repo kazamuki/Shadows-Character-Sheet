@@ -1485,6 +1485,7 @@ async function hitFloors(browser, file, rows) {
         if (m.bottom > m.floor + 1) bad.push(`${what}: the HP line is under the toast (${m.top}–${m.bottom}, toast ${m.floor})`);
         if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
       };
+      let cut = 0;
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i], row = `#main [data-erow="${id}"]`;
         const hit = p.locator(`${row} [data-ehit="${id}"]`);
@@ -1505,7 +1506,32 @@ async function hitFloors(browser, file, rows) {
         await p.waitForTimeout(80);
         await judge(id, `a heal on row ${i + 1}`);
         await p.waitForTimeout(1100);
+        // The HP line in view just above the toast, with the row's foot cut off: a heal asks for no scroll. (Focus going
+        // back to a button under the fold moves the page on its own, so the calls are counted, not the pixels.)
+        await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1");
+        const set = await p.evaluate(id => {
+          const li = document.querySelector(`#main [data-erow="${id}"]`), line = li.querySelector(".enc-health"), bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
+          if (!toast || toast.hidden) return false;
+          const floor = toast.getBoundingClientRect().top;
+          __pg().scrollTop += line.getBoundingClientRect().bottom - (floor - 12);
+          const at = line.getBoundingClientRect();
+          if (!(at.top >= bar.getBoundingClientRect().bottom && at.bottom <= floor - 9 && li.getBoundingClientRect().bottom > floor)) return false;
+          const real = Element.prototype.scrollIntoView; window.__asked = 0;
+          Element.prototype.scrollIntoView = function (o) { window.__asked++; return real.call(this, o); };
+          window.__unask = () => { Element.prototype.scrollIntoView = real; };
+          return true;
+        }, id);
+        await p.keyboard.press("Enter");
+        await p.waitForTimeout(80);
+        if (set) {
+          cut++;
+          const asked = await p.evaluate(() => { window.__unask(); return window.__asked; });
+          if (asked) bad.push(`a heal on row ${i + 1}, foot cut off: the page was asked to scroll ${asked} times with the HP line in view`);
+          await judge(id, `a heal on row ${i + 1}, foot cut off`);
+        }
+        await p.waitForTimeout(1100);
       }
+      if (!cut) bad.push("no row had its foot cut off with the HP line in view");
       // A hit off the strip: the first row whose chip is out of view.
       await p.waitForTimeout(900);
       const off = await p.evaluate(() => {

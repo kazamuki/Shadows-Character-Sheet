@@ -4869,10 +4869,18 @@ function bindEncounters(main){
     el.style.scrollMarginBottom = top>0 ? `${Math.ceil(window.innerHeight-top)+16}px` : "";
     scrollRow(el, "nearest"); el.style.scrollMarginBottom=""; return true; };
   const toActive = () => { rowClear($("main").querySelector(".enc-row.active")); };
-  // After the GM's own Hit, Hurt or Heal (Decision 369): the row clear of the toast, and if its HP line is still under the
-  // bar (a row taller than the space, a phone on its side), up to that line. Nothing when it's all in view already.
-  const showNums = id => { const el=rowEl(id); if (!rowClear(el)) return;
+  // After the GM's own Hit, Hurt or Heal (Decision 369): nothing while the row's HP line is in view, between the bar and the
+  // toast, however much of the row is cut off. Otherwise the row clear of the toast, and if its HP line is still under the
+  // bar (a row taller than the space, a phone on its side), up to that line.
+  const showNums = id => { const el=rowEl(id); if (!el) return;
     const line=el.querySelector(".enc-health"), bar=$("main").querySelector(".enc-bar");
+    if (line && bar){
+      // The toast is read as rowClear reads it: mid-slide, 8px below where it comes to rest.
+      const toast=document.getElementById("undotoast"), top=toast && !toast.hidden ? toast.getBoundingClientRect().top : 0;
+      const at=line.getBoundingClientRect();
+      if (at.top>=bar.getBoundingClientRect().bottom && at.bottom<=(top>0 ? top-8 : window.innerHeight)) return;
+    }
+    if (!rowClear(el)) return;
     if (line && bar && line.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) scrollRow(line, "start"); };
   // Next keeps focus on Next and says who acts, once, from the page's one live region (outside <main>, so a redraw leaves it).
   const next = () => { const r=Engine.nextTurn(S.table, eid()); if (!r.ok){ notice(r.why); return; } S.encDelay=null; tableChange(()=>{});
