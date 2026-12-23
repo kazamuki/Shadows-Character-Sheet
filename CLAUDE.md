@@ -52,7 +52,7 @@ npm run bump -- X.Y.Z  # the app version, everywhere it's written, plus CHANGELO
 npm run release:check  # is this commit ready to tag? (release:prep dates the heading first)
 npm run phone-check    # layout and motion at phone to desktop widths, in real Chromium: about 2 minutes, 8 passes at once
                        # (PHONE_CHECK_JOBS changes that)
-node tools/phone-check.mjs --only=hitForm,stripTurns  # those passes only; --list names them. Not through npm: PowerShell drops its `--`
+node tools/phone-check.mjs --only=hitForm,stripTurns  # those passes only; --list names them. Not through npm: an older one loses the option in PowerShell
 npm run codex-pack     # the GM's pack, built from private/
 npm run fonts          # regenerate src/styles/fonts.css from the font packages (rarely)
 ```

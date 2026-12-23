@@ -41,7 +41,7 @@
  *         node tools/phone-check.mjs some.html                  check that built file instead
  *         node tools/phone-check.mjs --record-fixture           rewrite tools/frame-fixture.json (see FIXTURE_FILE)
  *
- * With an option, call it with node: PowerShell drops npm's bare `--`, npm keeps the option for itself, and every pass runs.
+ * With an option, call it with node: in PowerShell an older npm (seen with Node 22.12) keeps the option for itself, and every pass runs.
  *
  * The passes run side by side, 8 at once, because most of their time is spent waiting for an animation to play. PHONE_CHECK_JOBS=<n>
  * changes that: fewer on a slow or busy machine, 1 for one after another. The rows print in the same order however they ran
