@@ -140,6 +140,16 @@ A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus
 
 It would fit the magic glow-up plan, beside AE3, which gave Main its way into the cast panel (PT17). CH4 makes Chrome the one Main card for a character who runs chrome, with TOL as its meta line. Ken asked whether a caster's card should change the same way: casting reached from Main's card, with TOL as the secondary number, and perhaps one tap to **Cast a spell**. Today the TOL card shows TOL left and opens the TOL popover, where Cast a spell sits beside Gain Exhaustion and Rest (Decision 340). *To respect:* Decision 158 (spells stay on the Character tab; Main gets a way in, not a list); Decision 340 (Exhausted disables Cast and says why, so a one-tap card needs somewhere for that reason); CH4's N+2 (a character who casts and runs chrome has one card, Chrome, and casts from its popover); the strip's TOL pill (CHQ58); `cardsAfterLuck` and the alone-last rule (Decision 214).
 
+**W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2 · 💡 · Fix · raised 2026-12-22*\
+**Plan:** none yet
+
+A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1
+in the light one (3:1 wanted). The emptied segment passes, and the HP number beside the bar says the same in words. It
+is the same fill on the player's sheet and on a GM's encounter rows, so strengthen both together (`.hl-mini .seg i`,
+and the hit panel's `.hl .fill`).
+*To respect:* Ken, 2026-12-22: TM2 changed no segment colour. A partly filled segment must still read apart from an
+emptied one.
+
 ### Rules in play: powers, rounds, encounters, Sanity
 
 **W128 — The sheet knows when an encounter ends.** *Claude, from P18's sign-off · 🔎 · Rule or shape · raised 2026-10-16*\
@@ -1140,7 +1150,7 @@ Both are "once per day", which EN4 left as text: the sheet doesn't know a day, a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W213.** Everything above is open. What was built is in
+- **Next free number: W214.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
