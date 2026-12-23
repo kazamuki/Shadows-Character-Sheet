@@ -51,7 +51,8 @@ test("CH4 19: Turn Reset asks the BOD check, and Apply waits for it", () => {
   const n = activeChar(app).audit.length;
   app.click("[data-actapply]");
   assert.equal(activeChar(app).audit.length, n, "no commit");
-  assert.match(app.$("#notice, .notice, [role=status]") ? flat(app.$("#notice, .notice, [role=status]")) : app.window.document.body.textContent, /Mark the BOD check as passed or failed first\./);
+  assert.equal(app.$("#undotoast").hidden, false, "Apply said nothing");
+  assert.match(flat(app.$("#undotoast")), /Mark the BOD check as passed or failed first\./);
   setField(app, '[data-act="chromeCheck"]', "fail");
   app.click("[data-actapply]");
   assert.equal(chrome(app).aux, true);

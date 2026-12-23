@@ -14,6 +14,7 @@ import { statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { nodeTooOld } from "./test-run.mjs";   // no dependency of its own, so it loads before npm ci
 
 // Not ./build.mjs's ROOT: that imports jsdom, which is what may be missing.
 const ROOT_DIR = fileURLToPath(new URL("..", import.meta.url));
@@ -25,6 +26,10 @@ if (!existsSync(join(ROOT_DIR, "private/crb/README.md"))) {
   if (s.status === 0) console.log("SessionStart: fetched the private CRB mirror (`private/`).");
   else console.log(`SessionStart: couldn't fetch the private CRB mirror; the CRB conformance tests will fail until \`git submodule update --init private\` works.\n${(s.stderr || "").trim().split("\n").slice(-3).join("\n")}`);
 }
+
+// npm ci only warns about an old Node, and jsdom then crashes on load. Said every session, since the install succeeds.
+const old = nodeTooOld();
+if (old) console.log(`SessionStart: ${old}`);
 
 const mtime = f => { try { return statSync(join(ROOT_DIR, f)).mtimeMs; } catch { return 0; } };
 // npm rewrites node_modules/.package-lock.json on every install.
