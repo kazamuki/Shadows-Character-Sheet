@@ -12,6 +12,8 @@
 //       exit 0 if every path is a docs path (ZQ1), 1 if not. No paths, or the empty string, is 1: an empty diff runs everything
 //   node tools/test-run.mjs ci-changes
 //       for verify.yml: prints docs_only= and paths= for the pull request or push described by EVENT, BASE and HEAD
+//   node tools/test-run.mjs node
+//       exit 1, saying what to install, if this Node is too old for jsdom (`check` and `build` ask first: build.mjs imports it)
 //   node tools/test-run.mjs time
 //       runs each file alone and rewrites tests/timings.json (seconds, one decimal, sorted by name)
 //
@@ -149,10 +151,11 @@ export function nodeTooOld(version = process.versions.node, needs = JSON.parse(r
 
 function main(argv) {
   const [cmd, ...rest] = argv;
-  const old = ["all", "fast", "area", "time"].includes(cmd) && nodeTooOld();
+  const old = ["all", "fast", "area", "time", "node"].includes(cmd) && nodeTooOld();
   if (old) { console.error(old); return 1; }
   const guess = ["all", "shard"].includes(cmd) && untimedNote();
   if (guess) console.error(process.env.GITHUB_ACTIONS && cmd === "shard" ? `::warning::${guess}` : guess);
+  if (cmd === "node") return 0;
   if (cmd === "all") return run(testFiles());
   if (cmd === "fast") return run(FAST);
   if (cmd === "area") {
@@ -182,7 +185,7 @@ function main(argv) {
   }
   if (cmd === "docs-only") return isDocsOnly(rest) ? 0 : 1;
   if (cmd === "time") return timeAll();
-  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time");
+  console.error("usage: test-run.mjs all | fast | area <sheet|table|wizard> [--list] | shard <i>/<n> | list | docs-only <path>... | time | node");
   return 2;
 }
 

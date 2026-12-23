@@ -8,8 +8,8 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "check": "node tools/build.mjs --check",
+    "build": "node tools/test-run.mjs node && node tools/build.mjs",
+    "check": "node tools/test-run.mjs node && node tools/build.mjs --check",
     "changelog": "node tools/changelog.mjs",
     "test": "node tools/test-run.mjs all",
     "test:fast": "node tools/test-run.mjs fast",
