@@ -1,7 +1,7 @@
 # Work order HF1: The GM's hit form, top to bottom
 
 **Plan:** none. This is a one-session order that stands on its own (HF for hit form). It isn't in
-[`gm-motion.md`](gm-motion.md): that plan is about motion, it lists the Hit panel under *Left alone*, and nothing here
+[`gm-motion.md`](../gm-motion.md): that plan is about motion, it lists the Hit panel under *Left alone*, and nothing here
 animates. It is built between TM2 and TM3.
 **Source:** Ken, playtesting TM2 on 2026-12-22: "entering in damage, then needing to enter in the type/kind/where/prot,
 THEN having to go back up and hit apply feels wrong. Also the line to summarize the damage + protection pops into
@@ -13,7 +13,7 @@ existence which moves the whole form. The kinds selector looks odd too, since it
 **Status:** drafted 2026-12-22 by Claude (Opus). **Approved by Ken 2026-12-22** ("Approve"), with
 HFQ1–HFQ6 answered (§4). **Ready to build:** TM2 has merged and the pre-flight was re-run on `main`.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **HF1 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **HF1 build** (Sonnet), then a fresh
 **HF1 review** (Opus).
 **Beside other work:** not beside TM3, which edits the same functions. EN5 ([PR
 #519](https://github.com/Kazamuki/Shadows-Character-Sheet/pull/519), open at the re-check) doesn't touch `gm.js`, the hit's

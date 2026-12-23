@@ -5621,6 +5621,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     → **Superseded in part by Decision 336** — a row's Take is Hurt, and a row with a stat block shows its rolls.
     → **Superseded in part by Decision 337** — a row with no HP shows Stats beside Hurt.
     → **Superseded in part by Decision 368** — a running fight's bar no longer wraps to hold End on a phone: it is one line over the turn strip.
+    → **Superseded in part by Decision 372** — the Hit panel's Apply no longer sits above its preview: the result, Cancel and Apply are a foot under the form, pinned to the screen.
 
 270. **A table at play shows one Tonight strip; the open session is the latest one not closed out, and Jot files to it; Close out ends on its awards and an Export; a running encounter reads as play.**
      *2026-11-06 · Ken + Claude · Touches: Tonight strip, tbl-bar, enc-bar, openSession, nextSession, last session, Jot, jotWhere, addTableNote, _sessionOnDay, Unexported, tableUnexported, exportTable, markTableExported, openTable, scroll, h1 focus, close-out's end, writeCloseOut, Debrief, JOURNAL, Close to full, clocksNearFull, clocks, clockCountText, clock +/−, encounter title, Rename, data-enc-title, Combat Sense, data-eorder, More, Play, Setup, Remove, Hit panel order, encHitHtml, phone-check, Decision 203, Decision 204, Decision 205, Decision 208, Decision 245, Decision 258, Decision 269*
@@ -5636,6 +5637,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** two sessions run at once.
      - **Built:** app 0.64.0, no data or schema move, PR #309, log 2026-11-06 (U2).
     → **Superseded in part by Decision 337** — Setup holds Quick stats.
+    → **Superseded in part by Decision 372** — the Hit panel no longer leads with Apply: it reads fields, what the hit can cause, then the result and Apply.
 
 271. **A record opens to read: a dossier with Edit one press away; Notes lists titles that open one at a time; Add sits below what it adds to.**
      *2026-11-06 · Ken + Claude · Touches: read view, dossier, Edit, Done, S.editing, member page, castPageHtml, place page, placePageHtml, faction page, factionPageHtml, session page, sessionPageHtml, threadRowHtml, Current, Make current, readBlockHtml, stat block, summary line, What they want, If pushed, Their line, Key NPCs, factionsKeyFor, member's clocks, Notes tab, noteCardHtml, openNote, S.noteOpen, Delete this note, quick-add, Add, keepPlace, tab focus, placeCardHtml, breadcrumb, placeLines, N lines, roster-list, card grid, sess-list, Sessions order, Slot in a pack, phone-check, Decision 176, Decision 179, Decision 204, Decision 208, Decision 243, Decision 244, Decision 258, Decision 270*
@@ -6888,6 +6890,20 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 368 in part (the strip may leave the actor for a hit, and a chip carries a Condition mark). Extends 318.
      - **Revisit if:** the strip's trip hides who is acting when a GM needs it, or groups are often hit at once.
      - **Built:** app 0.109.0, PR #516, log entry 2026-12-22.
+
+372. **The GM's hit form reads top to bottom: fields, what it can cause, then the result and Apply in a foot pinned to the screen; typing moves nothing.**
+     *2026-12-22 · Ken + Claude · Touches: Hit panel order, encHitHtml, encHitAhead, hitLive, enc-hit-foot, Apply, Cancel, preview, Kind, AP, PROT roll, Shock, At Zero, Conditions a hit can cause, Enter, undo toast, scroll-margin, phone-check, Decisions 191, 192, 257, 269, 270*
+     - **Decided:** The fields come first, then the Conditions this hit can cause (there from the start) and its check, then the result, Cancel and Apply in a foot pinned to the screen while the form runs past it. The check and result keep their room, so typing moves nothing. An unanswered check is a button in the foot. Enter applies from Damage, PROT roll and From.
+     - **Why:** Most hits need more than a number, and Apply at the top sent the GM back up over 400px on a phone; the questions opening pushed every field down (Ken, playtest, 2026-12-22).
+     - **Rejected:**
+       - Apply left at the top with a second one at the bottom: two of one button, and the form still jumps.
+       - Apply last with nothing pinned or reserved: it slides as the result grows, which is why U1 moved it.
+       - Questions below Apply: answering one means going back up again.
+       - Shock and At zero asked after Apply: a second step on the hits that matter most.
+       - Kind as a drop-down, as on the player's sheet: two presses where one does, and it hides the other two.
+     - **Replaces:** Decision 270 in part (the Hit panel leads with Apply) and 269 in part (Apply above its preview).
+     - **Revisit if:** the book adds a fourth Kind, or GMs miss a check that the foot announced.
+     - **Built:** app 0.110.0, log entry 2026-12-22.
 
 ## 5. Open Flags
 
