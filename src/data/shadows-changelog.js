@@ -2,57 +2,93 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.111.0",
+    "version": "0.112.0",
     "date": null,
-    "intro": [],
-    "items": [
-      "**Start an encounter.** A fight gets its own panel: the round, Turn Reset, your resources, your attacks and your Conditions in one place. Main's Chrome, TOL and SFR open it while the fight is on.",
-      "**Rounds count themselves down.** Give a Condition its rounds and it comes off when they're up. Auras and crashes keep their own count, and in a fight a Nanomed Kit heals a round at a time.",
-      "**Limited uses.** Anything you get once a fight, a scene or a session is counted, and comes back when it should. Using a power pays its SFR in the same press.",
-      "**End it in one go.** What's running switches off unless you keep it. The sheet asks about armor wear and doses if you have any, and one Undo takes it all back.",
-      "**What the fight cost.** A wrap-up adds up your damage, Conditions, LUCK, SFR and uses. It stays in the Activity Log with a line of your own.",
-      "**Nine Lives and Unfazed** are offered right where you mark the check. Nine Lives is a free pass at zero, nine times in your life.",
-      "Logging a session ends an open encounter first, in the same Undo.",
-      "Encounter, Round and Scene are in Help's Vocab.",
-      "On a small phone, your vitals fit under the tabs even when you're down.",
-      "**Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Apply stays on screen, and nothing jumps while you type.",
-      "**Enter applies a hit from PROT roll** too.",
-      "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip. If they're off the edge, the strip goes to them and comes back.",
-      "**A name on the turn strip has a mark** while that person has a Condition.",
-      "After a hit or a heal, the page keeps that row's HP in view.",
-      "**The bar at the top of a running fight stays put** instead of jumping when the page reaches the top.",
-      "**A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
-      "**On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.",
-      "**Chrome raises your TOL.** A part that raises BOD raises your TOL and WILL with it, for as long as it's working. Any stat that feeds them counts.",
-      "**Fill your Frames.** A Frame takes as many Mods as your Sanity and your Çredits will stand, one of each to a limb.",
-      "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does. Add from the Body Shop on Loadout asks which Frame, which side and what you rolled for SAN, and a purchase takes its price, adds the part and costs the Sanity in one Undo. A part's numbers come from the catalog, so a correction reaches your character.",
-      "**Chrome weapons show on Main.** Claws and fists join your natural attacks, and arm cannons follow them with range, rate of fire and what a shot costs in Energy. Use them on the Chrome panel.",
-      "**Run your chrome.** With an NCI, Main has a Chrome card: switch systems on and off, use a weapon, and watch the round's draw against your TOL. Turn Reset bills the round, and every point past your TOL is Exhaustion. New parts draw double until a logged session or a Downtime calibration integrates them. A part you add can give a stat or Skill bonus, while it's on.",
-      "**Help knows chrome.** Overdraw, Integration and Energy Capacity are in Help's Vocab, in the book's words.",
-      "**Install chrome.** Loadout's new Cybernetics section installs an NCI from Class I to Class V, and parts of your own on the body, Frames with their Mods. If your body can't take chrome, it says why. An Enforcer starts with their Interpreter's Class I NCI. Running an NCI gives you TOL, as a caster has. The Interpreter no longer says an NCI adds to your Energy: it's your TOL.",
-      "TOL reads one way everywhere: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back, on Main's TOL card (or its Chrome card, if you run chrome) and on Trackers. If you have Slow Tide, a point takes two hours, and the button says so.",
-      "**When chrome fails.** Past zero TOL, Turn Reset names the BOD check. Fail it and your NCI's Aux takes over, until a fail on Aux crashes you into a System Failure. Its check names your target, you pick what the table gave you, and the sheet puts DeSynced, Standby and the rest on and counts them down. When one ends and your HP or TOL comes back, Turn Reset says where you land.",
-      "**EM pulses.** Your Chrome card shows your EMS. Hit by an EM pulse spends it, and with none left it's a System Failure check. Without an NCI, a pulse fries unused single-use parts.",
-      "**One card for chrome.** If you run chrome, Main's Chrome card takes TOL's place: your draw, with TOL beside it, and Gain Exhaustion and Rest in its popover.",
-      "**Help knows more chrome.** Aux, System Failure, Standby, Fragmentation, EMS, Firewall and NSB are in Help's Vocab, in the book's words.",
-      "**Chrome costs Sanity.** Each part you install lowers your Maximum SAN by its SAN cost, and your NCI by its class's. Your current SAN stays put unless it's now over the top. A restorative Frame costs half. Take a part out and the ceiling comes back.",
-      "**Buy your ceiling back.** Restore on Progression buys back Maximum SAN that chrome took, 5 IP a point.",
-      "**Cyber-Prophetical works.** Chrome takes no Maximum SAN, and IP buys it in play.",
-      "**Look after your chrome.** Loadout's Maintenance shows the Cybernetics check's Difficulty and what changes it. Pass or fail, it clears Rejection, brings Fried parts back and takes a session off Integration.",
-      "**Rejection.** After Massive Damage, a System Failure or a chopshop install, logging a session asks how Downtime went. Skip Maintenance and fail the BOD check, and the hardware you name takes −1 to checks until it's maintained. Both rules are still being tried out.",
-      "**Cyber Psion** skips both: its chrome needs no Maintenance.",
-      "**Fixed:** under 50 SAN, Main's Sanity card broke apart at the word WILL, and the rest of its line spilled loose between the cards. The card shows the band in one piece again, and its popover links the word and explains Minor Insanity.",
-      "**Fixed:** an unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now.",
-      "**Fixed:** in character creation, choosing a step from the list opens it at the top. It used to leave you partway down the page. On a phone the list keeps the step you're on in view, and a screen reader hears each new step's name.",
-      "**Fixed:** an open Condition stays the one you opened when another clears or you press Undo. The sheet could open a different one in its place, note box and all.",
-      "**Fixed:** type a note on a Condition or an Aberration and press straight on to the next button, and the press counts. Tab moves on from the note, too. The same goes for damage, SAN lost, a tracker's max, custom armor, weapons and gear, a power's notes, and Admin mode.",
-      "**Fixed:** in Rest, Focused Healing and Recover, type your number and press Apply once. Apply lights as you type, and the HP or SAN you get back follows the days."
+    "intro": [
+      "Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip."
     ],
+    "items": [],
     "groups": [
       {
-        "title": "GM mode",
+        "title": "The Sheet",
         "items": [
-          "**Fixed:** type a row's HP, Health Levels, Combat Sense, Awareness or name in an encounter and press straight on to the next button, and the press counts."
+          "**Start an encounter.** A fight gets its own panel: the round, Turn Reset, your resources, your attacks and your Conditions in one place. Conditions with a set number of rounds count themselves down.",
+          "**Limited uses.** Anything you get once a fight, a scene or a session is counted, and comes back when it should.",
+          "**End it in one go.** What's running switches off unless you keep it, and one Undo takes it all back. A wrap-up shows what the fight cost, and stays in the Activity Log.",
+          "**Install chrome.** Loadout's new Cybernetics section takes an NCI, Frames with their Mods, and parts of your own. If your body can't take chrome, it says why.",
+          "**The Body Shop.** Buy cyberware from a catalog of 93 parts, each with its numbers, where it fits and what it does.",
+          "**Run your chrome.** With an NCI, Main's Chrome card switches systems on and off and shows the round's draw against your TOL. Turn Reset bills it, and every point past your TOL is Exhaustion.",
+          "**Chrome changes your numbers.** A working part can raise your stats, and TOL and WILL rise with the stats that feed them. Claws, fists and arm cannons show with your attacks on Main.",
+          "**When chrome fails.** The sheet walks you through overdraw, Aux, System Failure and EM pulses. It names each check, puts the Conditions on and counts them down.",
+          "**Chrome costs Sanity.** Each part lowers your Maximum SAN while it's in. Take it out and the ceiling comes back, or buy it back on Progression at 5 IP a point.",
+          "**Look after your chrome.** Loadout's Maintenance shows the check and what changes it. Skip it and you risk Rejection. Both rules are still being tried out.",
+          "**TOL reads one way everywhere**: the number is what you have left. **Gain Exhaustion** takes it down and **Rest 1 hour** gives a point back.",
+          "**Nine Lives and Unfazed** are offered right where you mark the check. Nine Lives is a free pass at zero, nine times in your life.",
+          "**Help knows encounters and chrome.** Their terms are in Help's Vocab, in the book's words.",
+          "On a small phone, your vitals fit under the tabs even when you're down.",
+          "Type a note or a number on the sheet and press straight on to the next button, and the press counts. In Rest, Focused Healing and Recover, one press of Apply is enough.",
+          "An open Condition stays the one you opened when another clears or you press Undo.",
+          "Under 50 SAN, Main's Sanity card no longer breaks apart.",
+          "The Interpreter no longer says an NCI adds to your Energy: it's your TOL."
+        ],
+        "types": [
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "new",
+          "improved",
+          "improved",
+          "improved",
+          "look",
+          "fixed",
+          "fixed",
+          "fixed",
+          "fixed"
+        ]
+      },
+      {
+        "title": "Character Creation",
+        "items": [
+          "Choosing a step from the list opens it at the top, not partway down the page.",
+          "An unfinished Cyborg's Archetype step no longer shows a \"Not settled yet\" panel. The Cyborg is retired, and chrome is gear now."
+        ],
+        "types": [
+          "fixed",
+          "fixed"
+        ]
+      },
+      {
+        "title": "GM Mode",
+        "items": [
+          "**A running fight has a turn strip**: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.",
+          "**Hitting someone in a fight reads top to bottom**: fill in the hit, see what it does, then Apply. Nothing jumps while you type.",
+          "**A hit in a fight shows**: HP counts down, the amount floats off, and their name flashes on the turn strip.",
+          "**On a phone, the fight's bar is one line**, and End the encounter is at the foot of the page.",
+          "Type in an encounter row and press straight on to the next button, and the press counts.",
+          "The bar at the top of a running fight stays put instead of jumping."
+        ],
+        "types": [
+          "new",
+          "improved",
+          "look",
+          "look",
+          "fixed",
+          "fixed"
+        ]
+      },
+      {
+        "title": "Shadows Character App",
+        "items": [
+          "**What's new is easier to read.** Each release is sorted by where you'll see the change, and every line says what kind of change it is."
+        ],
+        "types": [
+          "look"
         ]
       }
     ]

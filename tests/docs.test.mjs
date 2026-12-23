@@ -369,6 +369,53 @@ test("a release's ### headings group its lines, and nothing else under one is al
   assert.throws(() => parseChangelog(md("#### Deeper\n\n- a")), /no in-app rendering/);
 });
 
+const notes = (body, cutoff) => `# Changelog\n\n## [Unreleased] — app 9.9.9\n\n${body}\n\n## v9.9.8 — 2026-01-01\n\n- old\n\n${cutoff}\n`;
+
+test("WN1: a release's #### types give each line a type, and items stay plain strings", async () => {
+  const { parseChangelog, CUTOFF } = await import("../tools/changelog.mjs");
+  const [rel, old] = parseChangelog(notes("### GM Mode\n\n#### New\n\n- a\n\n#### Fixed\n\n- b\n- c\n  and more", CUTOFF));
+  assert.deepEqual(rel.groups, [{ title: "GM Mode", items: ["a", "b", "c and more"], types: ["new", "fixed", "fixed"] }]);
+  assert.ok(!("groups" in old), "an untyped release gained a groups key");
+  // A heading closes the line above it, under the type that line was read in, with no blank line between.
+  const [tight] = parseChangelog(notes("### The Sheet\n#### Improved\n- a\n#### Look and feel\n- b\n### GM Mode\n#### New\n- c", CUTOFF));
+  assert.deepEqual(tight.groups.map(g => g.types), [["improved", "look"], ["new"]]);
+});
+
+test("WN1: the parser refuses a release sorted halfway", async () => {
+  const { parseChangelog, CUTOFF } = await import("../tools/changelog.mjs");
+  const bad = [
+    ["a type outside an area", "#### New\n\n- a", /9\.9\.9.*#### New.*no in-app rendering/],
+    ["a type that isn't one", "### GM Mode\n\n#### Changed\n\n- a", /#### Changed.*9\.9\.9/],
+    ["types out of order", "### GM Mode\n\n#### Fixed\n\n- a\n\n#### New\n\n- b", /#### New.*9\.9\.9/],
+    ["the same type twice", "### GM Mode\n\n#### New\n\n- a\n\n#### New\n\n- b", /#### New.*9\.9\.9/],
+    ["an empty first type", "### GM Mode\n\n#### New\n\n#### Fixed\n\n- a", /#### New.*9\.9\.9.*no bullets/],
+    ["an empty middle type", "### GM Mode\n\n#### New\n\n- a\n\n#### Improved\n\n#### Fixed\n\n- b", /#### Improved.*9\.9\.9.*no bullets/],
+    ["an empty last type", "### GM Mode\n\n#### New\n\n- a\n\n#### Fixed", /#### Fixed.*9\.9\.9.*no bullets/],
+    ["an empty last type before another area", "### The Sheet\n\n#### Fixed\n\n### GM Mode\n\n#### New\n\n- a", /#### Fixed.*9\.9\.9.*no bullets/],
+    ["a line outside an area", "- loose\n\n### GM Mode\n\n#### New\n\n- a", /9\.9\.9.*outside an area/],
+    ["a line above an area's first type", "### GM Mode\n\n- loose\n\n#### New\n\n- a", /GM Mode.*9\.9\.9.*outside a type/],
+    ["an area with no types", "### The Sheet\n\n- loose\n\n### GM Mode\n\n#### New\n\n- a", /The Sheet.*9\.9\.9.*outside a type/],
+    ["an area that isn't one", "### GM mode\n\n#### New\n\n- a", /GM mode.*9\.9\.9/],
+    ["areas out of order", "### GM Mode\n\n#### New\n\n- a\n\n### The Sheet\n\n#### New\n\n- b", /The Sheet.*9\.9\.9/],
+    ["an area twice", "### GM Mode\n\n#### New\n\n- a\n\n### GM Mode\n\n#### Fixed\n\n- b", /GM Mode.*9\.9\.9/],
+    ["a paragraph under a type", "### GM Mode\n\n#### New\n\nA paragraph.", /group holds bullets only/],
+    ["a heading deeper than a type", "### GM Mode\n\n##### New\n\n- a", /no in-app rendering/],
+  ];
+  for (const [what, body, want] of bad) assert.throws(() => parseChangelog(notes(body, CUTOFF)), want, what);
+  assert.deepEqual(parseChangelog(notes("", CUTOFF))[0], { version: "9.9.9", date: null, intro: [], items: [] }, "an empty [Unreleased]");
+});
+
+test("WN1: every release after 0.99.0 is sorted by area and type", async () => {
+  const { parseChangelog } = await import("../tools/changelog.mjs");
+  const after = v => { const [a, b, c] = v.split(".").map(Number); return a > 0 || b > 99 || (b === 99 && c > 0); };
+  const newer = parseChangelog(read("CHANGELOG.md")).filter(r => after(r.version));
+  assert.ok(newer.length, "no release after 0.99.0: nothing was checked");
+  for (const r of newer) {
+    assert.deepEqual(r.items, [], `${r.version} has lines outside an area`);
+    for (const g of r.groups || []) assert.ok(g.types, `${r.version}'s ${g.title} has no types`);
+  }
+});
+
 test("the pack schema version in STATE.md and CLAUDE.md is the one migratePack() stamps (Decision 180)", () => {
   const m = /table schema `[\d.]+` · pack schema `([\d.]+)`/.exec(STATE);
   assert.ok(m, "STATE.md's Versions line lost its pack schema number");

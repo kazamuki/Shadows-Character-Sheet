@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.111.0";
+const APP_VERSION = "0.112.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -427,6 +427,22 @@ function changelogDate(iso){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||""); if (!m) return "";
   return `${CL_MONTHS[+m[2]-1]} ${+m[3]}, ${m[1]}`;
 }
+// The kinds of change, in order (Decision 377); tools/changelog.mjs writes these keys into a sorted release's groups.
+const CL_TYPES = [["new","New"],["improved","Improved"],["look","Look and feel"],["fixed","Fixed"]];
+function changelogGroupHtml(g){
+  const items=g.items||[], types=g.types;
+  if (!types) return `<p class="wn-group">${esc(g.title)}</p><ul>${items.map(t=>`<li>${changelogInline(t)}</li>`).join("")}</ul>`;
+  return `<p class="wn-group">${esc(g.title)}</p><ul class="wn-typed">${items.map((t,i)=>{
+    const [k,name]=CL_TYPES.find(x=>x[0]===types[i]) || ["",""];
+    return `<li>${k?`<span class="wn-chip wn-t-${k}"><span aria-hidden="true">${uiIcon("cl_"+k)}</span>${name}</span> `:""}<span class="wn-line">${changelogInline(t)}</span></li>`;
+  }).join("")}</ul>`;
+}
+function changelogCountsHtml(r){
+  const all=(r.groups||[]).flatMap(g=>(g.items||[]).map((_,i)=>(g.types||[])[i]));
+  if (!all.length) return "";
+  return `<span class="wn-counts">${CL_TYPES.map(([k,name])=>{ const n=all.filter(t=>t===k).length;
+    return n ? `<span class="wn-count wn-t-${k}"><span aria-hidden="true">${uiIcon("cl_"+k)}</span>${n} ${name.toLowerCase()}</span>` : ""; }).filter(Boolean).join(" ")}</span>`;
+}
 function whatsNewHtml(){
   const rels=Array.isArray(window.SHADOWS_CHANGELOG) ? window.SHADOWS_CHANGELOG : [];
   if (!rels.length) return `<p class="step-note">No release notes in this copy.</p>`;
@@ -438,10 +454,10 @@ function whatsNewHtml(){
   return `<div class="whatsnew">${rels.map((r,i)=>{
     const fresh=isNew(r,i), open=fresh || (!anyNew && i===0);
     return `<details class="wn-rel"${open?" open":""}>
-      <summary><span class="wn-ver">${esc(r.version)}</span>${r.date?`<span class="wn-date">${esc(changelogDate(r.date))}</span>`:""}${fresh?`<span class="wn-new">New</span>`:""}</summary>
+      <summary><span class="wn-ver">${esc(r.version)}</span>${r.date?`<span class="wn-date">${esc(changelogDate(r.date))}</span>`:""}${fresh?`<span class="wn-new">Unread</span>`:""}${changelogCountsHtml(r)}</summary>
       ${(r.intro||[]).map(p=>`<p class="wn-intro">${changelogInline(p)}</p>`).join("")}
       ${(r.items||[]).length?`<ul>${r.items.map(t=>`<li>${changelogInline(t)}</li>`).join("")}</ul>`:""}
-      ${(r.groups||[]).map(g=>`<p class="wn-group">${esc(g.title)}</p><ul>${(g.items||[]).map(t=>`<li>${changelogInline(t)}</li>`).join("")}</ul>`).join("")}
+      ${(r.groups||[]).map(changelogGroupHtml).join("")}
     </details>`;
   }).join("")}</div>`;
 }

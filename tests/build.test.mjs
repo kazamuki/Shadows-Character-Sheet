@@ -248,6 +248,33 @@ test("every rule that paints a token background leaves readable text on it, in b
   assert.deepEqual(bad, []);
 });
 
+test("WN1: the four chip colors read at 4.5:1 on the window's ground in both themes, and no two match", () => {
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/\s+/g, " "), body: m[2] }));
+  const tokens = sel => Object.fromEntries(rules.filter(r => r.sel === sel)
+    .flatMap(r => [...r.body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)].map(m => [m[1], m[2].trim()])));
+  const dark = tokens(":root"), lightOwn = tokens(':root[data-theme="light"]'), light = Object.assign({}, dark, lightOwn);
+  const resolve = (v, t, d = 0) => { const m = /^var\(--([\w-]+)\)$/.exec(v || ""); return m && d < 5 ? resolve(t[m[1]], t, d + 1) : v; };
+  const lum = hex => [0, 2, 4].map(i => parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
+    .map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+    .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const kinds = ["new", "improved", "look", "fixed"];
+  for (const k of kinds) {
+    assert.ok(lightOwn[`cl-${k}`], `the light theme has no --cl-${k} of its own`);
+    assert.match(css, new RegExp(`\\.wn-t-${k}\\{color:var\\(--cl-${k}\\)\\}`), `nothing colours .wn-t-${k} with its token`);
+  }
+  for (const [name, t] of [["dark", dark], ["light", light]]) {
+    const colors = kinds.map(k => resolve(t[`cl-${k}`], t));
+    for (const [i, c] of colors.entries()) {
+      assert.match(c || "", /^#[0-9a-f]{6}$/i, `${name}: --cl-${kinds[i]} isn't a colour`);
+      const r = ratio(c, resolve(t.panel, t));
+      assert.ok(r >= 4.5, `${name}: --cl-${kinds[i]} on --panel is ${r.toFixed(2)}:1`);
+    }
+    assert.equal(new Set(colors.map(c => c.toLowerCase())).size, kinds.length, `${name}: two chips share a colour (${colors.join(" ")})`);
+  }
+});
+
 // W43: the W7 check above only sees text on a fill. A word coloured with a
 // token sits on the page's own grounds instead, and Aether Pulse, lit and
 // Neon Veil failed there (2.9–3.8:1) as section labels and as error text.
