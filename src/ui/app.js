@@ -439,7 +439,7 @@ function changelogGroupHtml(g){
 }
 function changelogCountsHtml(r){
   const all=(r.groups||[]).flatMap(g=>(g.items||[]).map((_,i)=>(g.types||[])[i]));
-  if (!all.length) return "";
+  if (!all.some(t=>CL_TYPES.some(x=>x[0]===t))) return "";
   return `<span class="wn-counts">${CL_TYPES.map(([k,name])=>{ const n=all.filter(t=>t===k).length;
     return n ? `<span class="wn-count wn-t-${k}"><span aria-hidden="true">${uiIcon("cl_"+k)}</span>${n} ${name.toLowerCase()}</span>` : ""; }).filter(Boolean).join(" ")}</span>`;
 }

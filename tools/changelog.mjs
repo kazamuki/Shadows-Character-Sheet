@@ -26,7 +26,7 @@ export const OUT = "src/data/shadows-changelog.js";
 export const AREAS = ["The Sheet", "Character Creation", "GM Mode", "Shadows Character App"];
 export const TYPES = { "New": "new", "Improved": "improved", "Look and feel": "look", "Fixed": "fixed" };
 
-const HEAD_RE =/^## (?:v([\d.]+)(?:\s+—\s+(\d{4}-\d{2}-\d{2}))?|\[Unreleased\]\s+—\s+app\s+([\d.]+))\s*$/;
+const HEAD_RE = /^## (?:v([\d.]+)(?:\s+—\s+(\d{4}-\d{2}-\d{2}))?|\[Unreleased\]\s+—\s+app\s+([\d.]+))\s*$/;
 
 /**
  * The player-facing sections, newest first:

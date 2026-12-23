@@ -395,7 +395,7 @@ test("WN1: the parser refuses a release sorted halfway", async () => {
     ["a line outside an area", "- loose\n\n### GM Mode\n\n#### New\n\n- a", /9\.9\.9.*outside an area/],
     ["a line above an area's first type", "### GM Mode\n\n- loose\n\n#### New\n\n- a", /GM Mode.*9\.9\.9.*outside a type/],
     ["an area with no types", "### The Sheet\n\n- loose\n\n### GM Mode\n\n#### New\n\n- a", /The Sheet.*9\.9\.9.*outside a type/],
-    ["an area that isn't one", "### GM mode\n\n#### New\n\n- a", /GM mode.*9\.9\.9/],
+    ["an area that isn't one", "### GM mode\n\n#### New\n\n- a", /GM mode.*9\.9\.9.*isn't one of/],
     ["areas out of order", "### GM Mode\n\n#### New\n\n- a\n\n### The Sheet\n\n#### New\n\n- b", /The Sheet.*9\.9\.9/],
     ["an area twice", "### GM Mode\n\n#### New\n\n- a\n\n### GM Mode\n\n#### Fixed\n\n- b", /GM Mode.*9\.9\.9/],
     ["a paragraph under a type", "### GM Mode\n\n#### New\n\nA paragraph.", /group holds bullets only/],

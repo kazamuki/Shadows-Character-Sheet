@@ -13,7 +13,8 @@
  *   ui     — free-to-use chrome icons from Lucide (https://lucide.dev),
  *            ISC license — permissive, no attribution required. Stroke style,
  *            keyed by semantic name (condition readouts + sheet tabs, and gmtab_* for GM mode's
- *            own eight tabs: lucide-static 1.70.0, one icon each, none shared with a sheet tab; S23, W145).
+ *            own eight tabs: lucide-static 1.70.0, one icon each, none shared with a sheet tab; S23, W145;
+ *            and cl_* for What's new's four kinds of change, the same version; WN1).
  * ──────────────────────────────────────────────────────────────────────── */
 window.SHADOWS_ICONS = {
   meta: { uiSet: "lucide", uiLicense: "ISC", brandSet: "get-dangerous-games" },

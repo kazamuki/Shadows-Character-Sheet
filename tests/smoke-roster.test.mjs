@@ -76,6 +76,7 @@ test("What's new: a sorted release has a chip on each line and counts them in it
     if (!types.length) {
       older++;
       assert.equal(chips.length + counts.length, 0, `${r.version} has no types, but drew a chip or a count`);
+      assert.ok(!rels[i].querySelector(".wn-counts"), `${r.version} has nothing to count, but its summary has an empty box for it`);
       continue;
     }
     sorted++;
