@@ -185,6 +185,9 @@ async function recordFrames(browser, file, seed) {
       if (!pinned) {
         await page.evaluate(() => { const w = document.createTreeWalker(document.getElementById("homenews"), NodeFilter.SHOW_TEXT);
           while (w.nextNode()) w.currentNode.textContent = w.currentNode.textContent.split(APP_VERSION).join("0.00.0"); });
+        // And a card says how long ago it changed, which wraps a phone's line once the run is ten minutes in.
+        await page.evaluate(() => { const w = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+          while (w.nextNode()) w.currentNode.textContent = w.currentNode.textContent.replace(/changed (just now|[0-9]+ (min|h) ago)/, "changed 1 min ago"); });
         frames[at("home")] = await snap(page);
       }
       await page.click("[data-open]");
@@ -2043,8 +2046,6 @@ try {
     rows.push({ width: "all", screen: `frame fixture (${Object.keys(was).length} frames)`,
       layout: diffs.length ? `${diffs.length} differ: ${diffs.slice(0, 8).join("; ")}` : "no difference", ok: !diffs.length });
   }
-  // TM2's hits run after the frames: the Home card says how long ago the seed changed, so anything slow before them
-  // can push "changed 9 min ago" to 10 and wrap the line.
   await hitFloors(browser, file, rows);
 } finally {
   await browser.close();

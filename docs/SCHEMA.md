@@ -6858,7 +6858,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - The beat keyed on HP left: typing a new total would look like a hit.
      - **Replaces:** 368 in part (the strip may leave the actor for a hit, and a chip carries a Condition mark). Extends 318.
      - **Revisit if:** the strip's trip hides who is acting when a GM needs it, or groups are often hit at once.
-     - **Built:** app 0.109.0, this work order's PR, log entry 2026-12-22.
+     - **Built:** app 0.109.0, PR #516, log entry 2026-12-22.
 
 ## 5. Open Flags
 
