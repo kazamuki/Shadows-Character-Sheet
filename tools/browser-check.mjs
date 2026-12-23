@@ -146,9 +146,10 @@ try {
   const folder = pathToFileURL(join(ROOT, "index.html")).href;
   const forms = [{ name: "the built file", ...file(pathToFileURL(built).href) }, { name: "index.html", url: folder, own: u => u === folder || u.startsWith(src) }];
   browser = await launch();
+  const opened = performance.now();
   const eye = await browser.newPage();
   const problems = (await Promise.all(forms.flatMap(f => WALKS.map(w => walk(browser, eye, f, w))))).flat();
-  const took = `${((performance.now() - began) / 1000).toFixed(1)}s, Chromium ${browser.version()}`;
+  const secs = ms => `${(ms / 1000).toFixed(1)}s`, took = `${secs(performance.now() - began)}, ${secs(opened - began)} of it to start; Chromium ${browser.version()}`;
   if (problems.length) { console.error(`browser-check: ${problems.length} problem${problems.length > 1 ? "s" : ""} (${took})\n  ${problems.join("\n  ")}`); process.exitCode = 1; }
   else console.log(`browser-check: ${WALKS.flatMap(w => w.steps.map(s => s.screen)).join(", ")} can all be seen, opened from disk as ${forms.map(f => f.name).join(" and ")} (${took})`);
 } catch (e) { console.error(`browser-check: ${e.message}`); process.exitCode = 1; }
