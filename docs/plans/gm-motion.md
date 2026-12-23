@@ -116,7 +116,7 @@ review apart from the bar's change on phones.
 |---|---|---|---|
 | **TM1** | [**The strip**](gm-motion/TM1-the-strip.md) (order approved 2026-12-21; **built 2026-12-22**, Decision 368, app 0.108.0) | The turn strip for one-at-a-time fights: chips, the marker, folding, tap to jump, the slide. The bar's one line on a phone and End's new place. The strip at the Reset and in a planned, wrapping-up or ended fight (TMQ3) | — |
 | **TM2** | [**Hits you can see**](gm-motion/TM2-hits-you-can-see.md) (order approved 2026-12-22; **built 2026-12-22**, Decision 371, app 0.109.0) | HP, segments, Pain, Conditions and armor on the row, for Hit, Hurt, Heal, Death Marks and the Reset's own damage; the chip's flash and the slide to a hit | TM1 |
-| **TM3** | **Waves** | The side cards, the opening side, a hit on a closed side, a change of mode mid-fight | TM1, TM2 |
+| **TM3** | [**Waves**](gm-motion/TM3-waves.md) (order drafted 2026-12-23, **waiting for Ken's approval**; built after WN1) | The side cards, the opening side, a hit on a closed side, a change of mode mid-fight | TM1, TM2 |
 | **TM4** | **Endings, and the rest of the table** | The Reset printing in, the new round, the fight's end, and §3's smaller beats | TM1 |
 
 TM1 and TM2 are the ask. If the plan stopped after them, the fight would already read better. TM4 can run before TM3.
@@ -160,6 +160,8 @@ the full verify.
 - The end plays only after the wrap-up is saved, and Undo after it lands back in the fight without a beat.
 - A step's text comes from the GM's packs and can be long or missing.
 - A seat's copy isn't in the table's "before", so its numbers have to be read before the file replaces them.
+- On a phone on its side (844×390), *Finish the round* leaves the top 78px of the acting row under the bar (TM2's review; `main`
+  did the same before it). TM3 makes the bar 16px taller in waves.
 
 ## 5. Decisions this changes, and what it leaves alone
 
