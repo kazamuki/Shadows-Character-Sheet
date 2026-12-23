@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test in jsdom, run against the built single-file artifact.
  *
- * This file: the GM's hit form, top to bottom (HF1). Pixels can't be seen here; `phone-check`'s `hitform` pass holds those.
+ * This file: the GM's hit form, top to bottom (HF1). Pixels can't be seen here; `phone-check`'s `hitForm` pass holds those.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";

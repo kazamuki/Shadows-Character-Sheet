@@ -34,14 +34,15 @@ export const UNTIMED = 60;
 export const SHARDS = 4;
 export const JOBS = 4;
 
-// How many test files run at once: SHADOWS_TEST_JOBS when it is a whole number from 1 up, JOBS otherwise.
-export function jobs(env = process.env) {
-  const raw = env.SHADOWS_TEST_JOBS;
-  if (raw === undefined || String(raw).trim() === "") return JOBS;
+// How many run at once: the variable when it is a whole number from 1 up, the usual number otherwise. Test files use it as it
+// stands; phone-check's passes bring their own (tools/phone-run.mjs).
+export function jobs(env = process.env, name = "SHADOWS_TEST_JOBS", usual = JOBS) {
+  const raw = env[name];
+  if (raw === undefined || String(raw).trim() === "") return usual;
   const n = Number(String(raw).trim());
   if (Number.isInteger(n) && n >= 1) return n;
-  console.error(`SHADOWS_TEST_JOBS="${raw}" isn't a whole number from 1 up; running ${JOBS} at a time`);
-  return JOBS;
+  console.error(`${name}="${raw}" isn't a whole number from 1 up; running ${usual} at a time`);
+  return usual;
 }
 
 // The inner loop's four: engine, rules, docs and build (npm run test:fast).

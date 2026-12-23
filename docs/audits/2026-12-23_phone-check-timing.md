@@ -1,8 +1,9 @@
 # Audit: why phone-check is slow, and how to make it faster
 
 **Date:** 2026-12-23 · **Measured:** `tools/phone-check.mjs` at `2dc6b8e` (HF1's branch, PR #521), so `hitForm` is included
-**Asked for by:** Ken. **This is documentation only.** Nothing in `tools/`, `src/` or `tests/` changed. The proposals in
-§4 wait on Ken's answers in §6.
+**Asked for by:** Ken. **This is documentation only.** Nothing in `tools/`, `src/` or `tests/` changed.
+**Answered 2026-12-23** (Ken, on PR #523): the default on all four questions in §6. Proposals 1, 2 and 3 were built the
+same day; the log entry has the times measured on the real command. The rest of this page is as it was written.
 
 ---
 

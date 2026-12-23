@@ -100,10 +100,10 @@ economics) are in `plans/archive/`.
 
 ## 4. Open engineering work
 
-**The audit plan is done**, and `npm run phone-check` passes (140). rev 9's
+**The audit plan is done**, and `npm run phone-check` passes. rev 9's
 `C1`–`C3` are still forward notes.
 
-**A faster verify** (Decisions 321 and 376): the full suite runs once for each push, in CI; what to run locally is in `CLAUDE.md`. Ken approved the next steps of `audits/2026-12-23_test-suite-audit.md` §9, in this order: the faster `phone-check`; two shortcuts in the test harness (they answer W178), with the check that can't fail; a real-browser check on every code PR; the tidying.
+**A faster verify** (Decisions 321 and 376): the full suite runs once for each push, in CI; what to run locally is in `CLAUDE.md`. `phone-check` takes about 2 minutes. Ken approved the next steps of `audits/2026-12-23_test-suite-audit.md` §9, in this order: two shortcuts in the test harness (they answer W178), with the check that can't fail; a real-browser check on every code PR; the tidying.
 
 ---
 

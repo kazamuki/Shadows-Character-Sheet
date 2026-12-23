@@ -35,11 +35,19 @@
  * $PHONE_CHECK_BROWSER (a path) if set, Playwright's own if installed (the
  * cloud image has it), otherwise installed Chrome or Edge.
  *
- * Usage:  npm run phone-check                  exit 1 if any width is over budget
- *         npm run phone-check -- some.html     check that built file instead
+ * Usage:  npm run phone-check                                   every pass; exit 1 if any width is over budget
+ *         node tools/phone-check.mjs --only=hitForm,stripTurns  those passes only, while working on what they check
+ *         node tools/phone-check.mjs --list                     the passes' names
+ *         node tools/phone-check.mjs some.html                  check that built file instead
+ *         node tools/phone-check.mjs --record-fixture           rewrite tools/frame-fixture.json (see FIXTURE_FILE)
  *
- * B19 is open, so the phone width fails today by design: S6 of the audit plan
- * makes it pass. Tablets are where play is expected (AQ10).
+ * With an option, call it with node: in PowerShell an older npm (seen with Node 22.12) keeps the option for itself, and every pass runs.
+ *
+ * The passes run side by side, 8 at once, because most of their time is spent waiting for an animation to play. PHONE_CHECK_JOBS=<n>
+ * changes that: fewer on a slow or busy machine, 1 for one after another. The rows print in the same order however they ran
+ * (docs/audits/2026-12-23_phone-check-timing.md). PASSES, near the end, is the list; tools/phone-run.mjs runs it.
+ *
+ * Tablets are where play is expected (AQ10).
  */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,6 +58,7 @@ import { buildHtml } from "./build.mjs";
 import { loadEngine } from "../tests/harness.mjs";
 import { characterFixtures } from "../tests/character-fixtures.mjs";
 import { syntheticPack } from "../tests/packfixture.mjs";
+import { againLine, phoneArgs, phoneJobs, runPasses } from "./phone-run.mjs";
 
 // The share of the screen's height the pinned header may take, once scrolled.
 const HEADER_MAX_SHARE = 0.2;
@@ -125,7 +134,7 @@ async function launch() {
 // S18 (L9): the frame fixture. The boxes of the header, the rail, `main`, the vitals column and `main`'s direct
 // children on Home, every wizard step and every sheet tab, recorded before the table got its own frame. A table's
 // rules are scoped to `.table-mode`, so any difference here is a rule that reached a screen it shouldn't.
-// `npm run phone-check -- --record-fixture` rewrites it; do that only when a screen is meant to move.
+// `node tools/phone-check.mjs --record-fixture` rewrites it; do that only when a screen is meant to move.
 const FIXTURE_FILE = new URL("./frame-fixture.json", import.meta.url);
 const FIXTURE_SIZES = [
   { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1300, height: 900 }, { width: 1980, height: 1080 },
@@ -134,9 +143,6 @@ const FIXTURE_SIZES = [
 // (WCAG 2.5.8, "Inline"). It must be a .term button, drawn in the line (a button reads inline-block even when set inline), with words of its own sentence beside it. A term made a block,
 // and every other small control, still counts. Tested against a real layout before the run (see selfTest).
 const INLINE_TERM = `(el) => el.matches("button.term") && /^inline(-block)?$/.test(getComputedStyle(el).display) && !!el.parentNode && [...el.parentNode.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() !== "")`;
-const args = process.argv.slice(2);
-const RECORD = args.includes("--record-fixture");
-const builtFile = args.find(a => !a.startsWith("--"));
 
 const frameBoxes = () => {
   const r = el => { if (!el) return null; const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(n => Math.round(n * 10) / 10); };
@@ -166,9 +172,9 @@ const STILL = () => document.addEventListener("DOMContentLoaded", () => {
 // Let a press settle (fonts, a redraw's second frame) before the boxes are read, so two runs of the same code agree.
 const snap = async page => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForTimeout(120); return page.evaluate(frameBoxes); };
 
-async function recordFrames(browser, file, seed) {
+async function recordFrames(browser, file, seed, sizes = FIXTURE_SIZES) {
   const frames = {};
-  for (const z of FIXTURE_SIZES) {
+  for (const z of sizes) {
     for (const pinned of [false, true]) {
       if (pinned && z.width < 1300) continue;
       const c = await browser.newContext({ viewport: { width: z.width, height: z.height } });
@@ -313,9 +319,9 @@ const tableMeasure = () => {
     tabOut: (() => { const t = document.querySelector("#topnav [data-tsec].active"), n = document.querySelector("#topnav"); if (!t || !n) return -1; const a = t.getBoundingClientRect(), b = n.getBoundingClientRect(); return Math.round(Math.max(0, b.left - a.left, a.right - b.right, a.top < b.top ? b.top - a.top : 0, a.bottom > b.bottom ? a.bottom - b.bottom : 0)); })() };
 };
 
-async function tableScreens(browser, file, rows, numbers) {
+async function tableScreens(browser, file, rows, numbers, sizes = TABLE_WIDTHS) {
   const seed = tableSeed();
-  for (const z of TABLE_WIDTHS) {
+  for (const z of sizes) {
     const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
     await c.addInitScript(([s, pk, pack]) => { try {
       localStorage.setItem("shadows.feature.gm", "on");
@@ -789,9 +795,6 @@ async function tableKeys(browser, file, rows) {
   }
 }
 
-const dir = mkdtempSync(join(tmpdir(), "shadows-phone-"));
-const file = join(dir, "shadows-character-sheet.html");
-writeFileSync(file, builtFile ? readFileSync(builtFile, "utf8") : buildHtml());
 // E6 (the phone): four floors that need a character the seed isn't. The frame fixture's seed stays as it is, so each brings its own: a
 // Werewolf (SFR, and CRANK switched on) makes seven vitals cards with CRANK alone on the last row; two weapons with attacks of two
 // digits ("1d10 + 20") are the ones that wrapped; a held Disadvantage and Professional's Milestone Points give Progression's spend row its
@@ -1323,7 +1326,8 @@ async function printFloors(browser, file, rows) {
 // the number's, the button's and the heading's boxes are the same before and after a press, the bars are inside the page's
 // width, and (dark theme) the flipped bars are black on a white patch. Reported: the bars' rendered width and the scale they
 // settled at (334px is 2px a unit; a narrower line shrinks them).
-async function tagScanFloors(browser, file, rows) {
+const SCAN_WIDTHS = [320, 375, 390, 768, 1280];
+async function tagScanFloors(browser, file, rows, sizes = SCAN_WIDTHS) {
   const { Engine, D } = loadEngine();
   const steps = D.creationFlow.steps.length;
   const draft = JSON.parse(JSON.stringify((() => { const ch = Engine.newCharacter(); ch.identity.name = "Phone Check"; ch.identity.archetype = "arcanist";
@@ -1340,7 +1344,7 @@ async function tagScanFloors(browser, file, rows) {
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const rgb = t => (String(t).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-  for (const w of [320, 375, 390, 768, 1280]) {
+  for (const w of sizes) {
     for (const name of ["Main", "Review"]) {
       const c = await browser.newContext({ viewport: { width: w, height: 900 } });
       await c.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) {} }, [name === "Main" ? "shadows.active.v1" : "shadows.draft.v1", name === "Main" ? sheetSeed : draftSeed]);
@@ -1448,7 +1452,7 @@ const MAJOR = "progression: a Major";
 // float's right edge at its number's, and no sideways scroll. Then once under reduced motion (nothing running a frame after the log)
 // and once in the light theme (the plate's line and title resolve to the light theme's gold, read with getComputedStyle).
 const NIGHT_WIDTHS = [{ name: "1280px", width: 1280, height: 900 }, { name: "375px", width: 375, height: 812 }];
-async function nightFloors(browser, file, rows) {
+async function nightFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
   const make = n => { const ch = lockedCharacter("arcanist", 0); ch.sessions = Array.from({ length: n }, (_, i) => ({ date: `2026-10-${String(i + 1).padStart(2, "0")}`, title: `Night ${i + 1}`, ipEarned: 10, milestonePoint: true, notes: "" })); return ch; };
   const run = async (w, n, { reduced = false, light = false } = {}) => {
     const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, reducedMotion: reduced ? "reduce" : "no-preference", colorScheme: light ? "light" : "dark" });
@@ -1523,7 +1527,7 @@ async function nightFloors(browser, file, rows) {
     await c.close();
     return { bad: [...m.bad, ...errors.map(e => `page error: ${e}`)], info: m.info };
   };
-  for (const w of NIGHT_WIDTHS) {
+  for (const w of sizes) {
     for (const [label, n, opts] of [["a Minor", 4, {}], ["a Major", 9, {}], ["reduced motion", 4, { reduced: true }], ["reduced motion, a Major", 9, { reduced: true }], ["light theme", 4, { light: true }], ["light theme, a Major", 9, { light: true }]]) {
       const r = await run(w, n, opts);
       rows.push({ width: w.name, screen: `night's end: ${label}`, layout: r.bad.length ? r.bad.join("; ") : `ok${r.info.gold ? ` (--gold ${r.info.gold})` : ""}`, ok: !r.bad.length });
@@ -1556,9 +1560,9 @@ const stripMeasure = () => {
     chipH: Math.round(Math.min(...[...strip.querySelectorAll(".enc-chip")].map(c => R(c).height))),
     btnH: Math.round(Math.min(...buttons.map(b => R(b).height))) };
 };
-async function stripFloors(browser, file, rows) {
+async function stripFloors(browser, file, rows, sizes = STRIP_WIDTHS) {
   const seed = tableSeed();
-  for (const z of STRIP_WIDTHS) {
+  for (const z of sizes) {
     for (const [name, rowsWanted, ambush] of [["", 7, false], [", 13 rows", 13, false], [", an ambush's first round", 7, true]]) {
       const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
       await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
@@ -1784,9 +1788,9 @@ const formContrast = () => {
   }
   return out;
 };
-async function hitForm(browser, file, rows) {
+async function hitForm(browser, file, rows, sizes = FORM_WIDTHS) {
   const seed = tableSeed();
-  for (const z of FORM_WIDTHS) {
+  for (const z of sizes) {
     const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
     await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
       localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
@@ -1891,9 +1895,9 @@ async function hitForm(browser, file, rows) {
 // A running fight's bar rests where it sticks (Ken, TM2): at the top of the page it sits right under the header, turn by
 // turn, through Finish the round and into the next, by turn and by side. A planned fight's bar keeps its place in the page.
 const BAR_WIDTHS = [{ width: 1940, height: 1000 }, { width: 768, height: 1024, touch: true }, { width: 390, height: 844, touch: true }];
-async function barRests(browser, file, rows) {
+async function barRests(browser, file, rows, sizes = BAR_WIDTHS) {
   const seed = tableSeed();
-  for (const z of BAR_WIDTHS) {
+  for (const z of sizes) {
     const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
     await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
       localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
@@ -1942,122 +1946,121 @@ const hitLine = id => {
   return { top: Math.round(R(line).top), bottom: Math.round(R(line).bottom), ceil: Math.round(R(bar).bottom), floor: Math.round(floor),
     over: de.scrollWidth - de.clientWidth, toast: !!toast && !toast.hidden };
 };
-async function hitFloors(browser, file, rows) {
+const HIT_FIGHTS = HIT_WIDTHS.flatMap(z => [7, 13].map(rowsWanted => ({ z, rowsWanted })));
+async function hitFloors(browser, file, rows, fights = HIT_FIGHTS) {
   const seed = tableSeed();
-  for (const z of HIT_WIDTHS) {
-    for (const rowsWanted of [7, 13]) {
-      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
-      await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
-        localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
-        [seed.table, seed.packKey, seed.pack]);
-      const p = await c.newPage(), errors = [], bad = [];
-      p.on("pageerror", e => errors.push(e.message));
-      await p.goto(pathToFileURL(file).href);
-      await p.click("[data-topen]");
-      await p.click('[data-tn="fight"]');
-      await p.evaluate(n => {
-        const e = Engine.encounterView(S.table, S.encOpen).encounter;
-        for (let i = e.rows.length; i < n; i++) { const r = Engine.addParticipant(S.table, e.id, { kind: "pc", name: ["WMW Mercer", "Wulfgar Mwangi Wolanski", "Mo Wei", "Zed", "Iris Vale", "Lou"][i - 7] });
-          Engine.editParticipant(S.table, e.id, r.id, { hp: 40, levels: 8 }); }
-        tableChange(() => {});
-      }, rowsWanted);
-      await p.waitForTimeout(150);
-      const ids = await p.evaluate(() => [...document.querySelectorAll("#main [data-erow]")].map(x => x.dataset.erow));
-      const judge = async (id, what) => {
-        const m = await p.evaluate(hitLine, id);
-        if (!m.toast) bad.push(`${what}: no undo toast`);
-        if (m.top < m.ceil - 1) bad.push(`${what}: the HP line is under the bar (${m.top}–${m.bottom}, bar ${m.ceil})`);
-        if (m.bottom > m.floor + 1) bad.push(`${what}: the HP line is under the toast (${m.top}–${m.bottom}, toast ${m.floor})`);
-        if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
-      };
-      let cut = 0;
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i], row = `#main [data-erow="${id}"]`;
-        const hit = p.locator(`${row} [data-ehit="${id}"]`);
-        if (await hit.count()) {
-          await hit.click();
-          await p.fill("#main [data-ehit-damage]", "3");
-          if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
-          await p.click("#main [data-ehit-apply]");
-          if (await p.locator("dialog[open]").count()) await p.click("dialog[open] .btn.primary");
-        } else {
-          await p.locator(`${row} [data-emore] summary`).click();
-          await p.click(`${row} [data-edmg="${id}|1"]`); await p.fill("#main [data-edmgn]", "3"); await p.press("#main [data-edmgn]", "Enter");
-        }
-        await p.waitForTimeout(80);
-        await judge(id, `a hit on row ${i + 1}`);
-        await p.waitForTimeout(1100);
-        await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1"); await p.press("#main [data-edmgn]", "Enter");
-        await p.waitForTimeout(80);
-        await judge(id, `a heal on row ${i + 1}`);
-        await p.waitForTimeout(1100);
-        // The HP line in view just above the toast, with the row's foot cut off: a heal asks for no scroll. (Focus going
-        // back to a button under the fold moves the page on its own, so the calls are counted, not the pixels.)
-        await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1");
-        const set = await p.evaluate(id => {
-          const li = document.querySelector(`#main [data-erow="${id}"]`), line = li.querySelector(".enc-health"), bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
-          if (!toast || toast.hidden) return false;
-          const floor = toast.getBoundingClientRect().top;
-          __pg().scrollTop += line.getBoundingClientRect().bottom - (floor - 12);
-          const at = line.getBoundingClientRect();
-          if (!(at.top >= bar.getBoundingClientRect().bottom && at.bottom <= floor - 9 && li.getBoundingClientRect().bottom > floor)) return false;
-          const real = Element.prototype.scrollIntoView; window.__asked = 0;
-          Element.prototype.scrollIntoView = function (o) { window.__asked++; return real.call(this, o); };
-          window.__unask = () => { Element.prototype.scrollIntoView = real; };
-          return true;
-        }, id);
-        await p.keyboard.press("Enter");
-        await p.waitForTimeout(80);
-        if (set) {
-          cut++;
-          const asked = await p.evaluate(() => { window.__unask(); return window.__asked; });
-          if (asked) bad.push(`a heal on row ${i + 1}, foot cut off: the page was asked to scroll ${asked} times with the HP line in view`);
-          await judge(id, `a heal on row ${i + 1}, foot cut off`);
-        }
-        await p.waitForTimeout(1100);
+  for (const { z, rowsWanted } of fights) {
+    const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+    await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+      localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+      [seed.table, seed.packKey, seed.pack]);
+    const p = await c.newPage(), errors = [], bad = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-topen]");
+    await p.click('[data-tn="fight"]');
+    await p.evaluate(n => {
+      const e = Engine.encounterView(S.table, S.encOpen).encounter;
+      for (let i = e.rows.length; i < n; i++) { const r = Engine.addParticipant(S.table, e.id, { kind: "pc", name: ["WMW Mercer", "Wulfgar Mwangi Wolanski", "Mo Wei", "Zed", "Iris Vale", "Lou"][i - 7] });
+        Engine.editParticipant(S.table, e.id, r.id, { hp: 40, levels: 8 }); }
+      tableChange(() => {});
+    }, rowsWanted);
+    await p.waitForTimeout(150);
+    const ids = await p.evaluate(() => [...document.querySelectorAll("#main [data-erow]")].map(x => x.dataset.erow));
+    const judge = async (id, what) => {
+      const m = await p.evaluate(hitLine, id);
+      if (!m.toast) bad.push(`${what}: no undo toast`);
+      if (m.top < m.ceil - 1) bad.push(`${what}: the HP line is under the bar (${m.top}–${m.bottom}, bar ${m.ceil})`);
+      if (m.bottom > m.floor + 1) bad.push(`${what}: the HP line is under the toast (${m.top}–${m.bottom}, toast ${m.floor})`);
+      if (m.over) bad.push(`${what}: the page scrolls sideways by ${m.over}px`);
+    };
+    let cut = 0;
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i], row = `#main [data-erow="${id}"]`;
+      const hit = p.locator(`${row} [data-ehit="${id}"]`);
+      if (await hit.count()) {
+        await hit.click();
+        await p.fill("#main [data-ehit-damage]", "3");
+        if (await p.locator("#main [data-ehit-prot]").count()) await p.fill("#main [data-ehit-prot]", "1");
+        await p.click("#main [data-ehit-apply]");
+        if (await p.locator("dialog[open]").count()) await p.click("dialog[open] .btn.primary");
+      } else {
+        await p.locator(`${row} [data-emore] summary`).click();
+        await p.click(`${row} [data-edmg="${id}|1"]`); await p.fill("#main [data-edmgn]", "3"); await p.press("#main [data-edmgn]", "Enter");
       }
-      if (!cut) bad.push("no row had its foot cut off with the HP line in view");
-      // A hit off the strip: the first row whose chip is out of view.
-      await p.waitForTimeout(900);
-      const off = await p.evaluate(() => {
-        const s = document.querySelector("#main .enc-strip"), sr = s.getBoundingClientRect();
-        const c = [...s.querySelectorAll("[data-echip]")].find(c => { const r = c.getBoundingClientRect(); return r.left < sr.left - 1 || r.right > sr.right + 1; });
-        return c ? c.dataset.echip : null;
-      });
-      const inView = id => p.evaluate(id => { const s = document.querySelector("#main .enc-strip"), c = s.querySelector(id ? `[data-echip="${id}"]` : '[aria-current="true"]'), a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1; }, id);
-      if (off) {
-        await p.evaluate(id => tableChange(() => Engine.participantDamage(S.table, S.encOpen, id, 2)), off);
-        await p.waitForTimeout(700);
-        if (!await inView(off)) bad.push("the hit chip is off the strip during the hold");
-        await p.waitForTimeout(1500);
-        if (!await inView(null)) bad.push("the actor is off the strip at the end");
-      } else if (z.width <= 390) bad.push("no chip was off the strip to hit");
-      // The mark against every name and initials: everyone with a Condition, then folded by Next.
-      await p.evaluate(() => { const e = Engine.encounterView(S.table, S.encOpen); e.rows.forEach(v => Engine.participantAddCondition(S.table, S.encOpen, v.row.id, { id: "prone" })); tableChange(() => {}); });
-      const marks = () => p.evaluate(() => { const hit = [];
-        for (const chip of document.querySelectorAll("#main .enc-strip .enc-chip")) {
-          const m = chip.querySelector(".enc-chip-cond"), name = chip.querySelector(".enc-chip-name"); if (!m) continue;
-          const rg = document.createRange(); rg.selectNodeContents(name); const a = m.getBoundingClientRect(), t = rg.getBoundingClientRect(), n = name.getBoundingClientRect();
-          const l = Math.max(t.left, n.left), r = Math.min(t.right, n.right);
-          // The letters themselves, not their line box: the font's ink above and below the baseline.
-          const cs = getComputedStyle(name), g = document.createElement("canvas").getContext("2d"); g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-          const ink = g.measureText(name.textContent), base = t.top + ink.fontBoundingBoxAscent;
-          // A cut name ends in "…", low dots: the letters stop where it starts.
-          const end = name.scrollWidth > name.clientWidth ? n.right - g.measureText("…").width : r;
-          if (a.left < end - 0.5 && a.right > l && a.top < base + ink.actualBoundingBoxDescent && a.bottom > base - ink.actualBoundingBoxAscent + 0.5) hit.push(`${name.textContent} (mark ${Math.round(a.left)}–${Math.round(a.right)} × ${a.top.toFixed(1)}–${a.bottom.toFixed(1)}, letters ${Math.round(l)}–${Math.round(r)} × ${(base - ink.actualBoundingBoxAscent).toFixed(1)}–${(base + ink.actualBoundingBoxDescent).toFixed(1)})`);
-        }
-        return { hit, count: document.querySelectorAll("#main .enc-strip .enc-chip-cond").length }; });
-      for (let i = 0; i < 30; i++) {
-        const m = await marks();
-        if (m.hit.length) { bad.push(`the Condition mark is on ${m.hit.join(", ")}`); break; }
-        if (!m.count) { bad.push("no Condition marks"); break; }
-        if (!(await p.locator("#main .enc-bar [data-enext]").count())) break;
-        await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(400);
+      await p.waitForTimeout(80);
+      await judge(id, `a hit on row ${i + 1}`);
+      await p.waitForTimeout(1100);
+      await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1"); await p.press("#main [data-edmgn]", "Enter");
+      await p.waitForTimeout(80);
+      await judge(id, `a heal on row ${i + 1}`);
+      await p.waitForTimeout(1100);
+      // The HP line in view just above the toast, with the row's foot cut off: a heal asks for no scroll. (Focus going
+      // back to a button under the fold moves the page on its own, so the calls are counted, not the pixels.)
+      await p.click(`${row} [data-edmg="${id}|-1"]`); await p.fill("#main [data-edmgn]", "1");
+      const set = await p.evaluate(id => {
+        const li = document.querySelector(`#main [data-erow="${id}"]`), line = li.querySelector(".enc-health"), bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
+        if (!toast || toast.hidden) return false;
+        const floor = toast.getBoundingClientRect().top;
+        __pg().scrollTop += line.getBoundingClientRect().bottom - (floor - 12);
+        const at = line.getBoundingClientRect();
+        if (!(at.top >= bar.getBoundingClientRect().bottom && at.bottom <= floor - 9 && li.getBoundingClientRect().bottom > floor)) return false;
+        const real = Element.prototype.scrollIntoView; window.__asked = 0;
+        Element.prototype.scrollIntoView = function (o) { window.__asked++; return real.call(this, o); };
+        window.__unask = () => { Element.prototype.scrollIntoView = real; };
+        return true;
+      }, id);
+      await p.keyboard.press("Enter");
+      await p.waitForTimeout(80);
+      if (set) {
+        cut++;
+        const asked = await p.evaluate(() => { window.__unask(); return window.__asked; });
+        if (asked) bad.push(`a heal on row ${i + 1}, foot cut off: the page was asked to scroll ${asked} times with the HP line in view`);
+        await judge(id, `a heal on row ${i + 1}, foot cut off`);
       }
-      if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
-      rows.push({ width: `hits ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${rowsWanted} rows`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
-      await c.close();
+      await p.waitForTimeout(1100);
     }
+    if (!cut) bad.push("no row had its foot cut off with the HP line in view");
+    // A hit off the strip: the first row whose chip is out of view.
+    await p.waitForTimeout(900);
+    const off = await p.evaluate(() => {
+      const s = document.querySelector("#main .enc-strip"), sr = s.getBoundingClientRect();
+      const c = [...s.querySelectorAll("[data-echip]")].find(c => { const r = c.getBoundingClientRect(); return r.left < sr.left - 1 || r.right > sr.right + 1; });
+      return c ? c.dataset.echip : null;
+    });
+    const inView = id => p.evaluate(id => { const s = document.querySelector("#main .enc-strip"), c = s.querySelector(id ? `[data-echip="${id}"]` : '[aria-current="true"]'), a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1; }, id);
+    if (off) {
+      await p.evaluate(id => tableChange(() => Engine.participantDamage(S.table, S.encOpen, id, 2)), off);
+      await p.waitForTimeout(700);
+      if (!await inView(off)) bad.push("the hit chip is off the strip during the hold");
+      await p.waitForTimeout(1500);
+      if (!await inView(null)) bad.push("the actor is off the strip at the end");
+    } else if (z.width <= 390) bad.push("no chip was off the strip to hit");
+    // The mark against every name and initials: everyone with a Condition, then folded by Next.
+    await p.evaluate(() => { const e = Engine.encounterView(S.table, S.encOpen); e.rows.forEach(v => Engine.participantAddCondition(S.table, S.encOpen, v.row.id, { id: "prone" })); tableChange(() => {}); });
+    const marks = () => p.evaluate(() => { const hit = [];
+      for (const chip of document.querySelectorAll("#main .enc-strip .enc-chip")) {
+        const m = chip.querySelector(".enc-chip-cond"), name = chip.querySelector(".enc-chip-name"); if (!m) continue;
+        const rg = document.createRange(); rg.selectNodeContents(name); const a = m.getBoundingClientRect(), t = rg.getBoundingClientRect(), n = name.getBoundingClientRect();
+        const l = Math.max(t.left, n.left), r = Math.min(t.right, n.right);
+        // The letters themselves, not their line box: the font's ink above and below the baseline.
+        const cs = getComputedStyle(name), g = document.createElement("canvas").getContext("2d"); g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const ink = g.measureText(name.textContent), base = t.top + ink.fontBoundingBoxAscent;
+        // A cut name ends in "…", low dots: the letters stop where it starts.
+        const end = name.scrollWidth > name.clientWidth ? n.right - g.measureText("…").width : r;
+        if (a.left < end - 0.5 && a.right > l && a.top < base + ink.actualBoundingBoxDescent && a.bottom > base - ink.actualBoundingBoxAscent + 0.5) hit.push(`${name.textContent} (mark ${Math.round(a.left)}–${Math.round(a.right)} × ${a.top.toFixed(1)}–${a.bottom.toFixed(1)}, letters ${Math.round(l)}–${Math.round(r)} × ${(base - ink.actualBoundingBoxAscent).toFixed(1)}–${(base + ink.actualBoundingBoxDescent).toFixed(1)})`);
+      }
+      return { hit, count: document.querySelectorAll("#main .enc-strip .enc-chip-cond").length }; });
+    for (let i = 0; i < 30; i++) {
+      const m = await marks();
+      if (m.hit.length) { bad.push(`the Condition mark is on ${m.hit.join(", ")}`); break; }
+      if (!m.count) { bad.push("no Condition marks"); break; }
+      if (!(await p.locator("#main .enc-bar [data-enext]").count())) break;
+      await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(400);
+    }
+    if (errors.length) bad.push(`page error: ${errors.join("; ")}`);
+    rows.push({ width: `hits ${z.width}×${z.height}${z.touch ? " touch" : ""}`, screen: `${rowsWanted} rows`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    await c.close();
   }
 }
 
@@ -2067,7 +2070,7 @@ async function hitFloors(browser, file, rows) {
 // above the undo toast, its edge drawn), Next session's clock line + from Tonight's chip (the stamped Full inside the viewport and above
 // the toast), and Write on the open session (the heading and every printed line inside the viewport and above the toast). No sideways
 // scroll. Then under reduced motion (nothing running a frame after each press) and in the light theme (.co-mp resolves to --gold).
-async function tableBeatFloors(browser, file, rows) {
+async function tableBeatFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
   const seed = tableSeed();
   const init = ([s, pk, pack, theme]) => { try { localStorage.setItem("shadows.feature.gm", "on"); if (theme) localStorage.setItem("shadows.theme", theme);
     localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} };
@@ -2143,7 +2146,7 @@ async function tableBeatFloors(browser, file, rows) {
     await c.close();
     return { bad: [...bad, ...errors.map(e => `page error: ${e}`)], info };
   };
-  for (const w of NIGHT_WIDTHS) {
+  for (const w of sizes) {
     for (const [label, opts] of [["", {}], ["reduced motion", { reduced: true }], ["light theme", { light: true }]]) {
       const r = await run(w, opts);
       rows.push({ width: w.name, screen: `the table's beats${label ? ": " + label : ""}`, layout: r.bad.length ? r.bad.join("; ") : `ok${r.info.mp ? ` (.co-mp seen, --gold ${r.info.gold})` : ""}`, ok: !r.bad.length });
@@ -2155,7 +2158,7 @@ async function tableBeatFloors(browser, file, rows) {
 // must sit under the header and above the toast, inside the viewport, take no tap and push nothing sideways; its text and its edge
 // must show against its own panel; and it must be gone by 1.3s. Then under reduced motion (nothing drawn, nothing animating) and in
 // the light theme, where --cyan is --frame and the edge has to be --gold to show.
-async function readoutFloors(browser, file, rows) {
+async function readoutFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
   const seed = tableSeed();
   const init = ([theme]) => { try { localStorage.setItem("shadows.feature.gm", "on"); if (theme) localStorage.setItem("shadows.theme", theme); } catch (e) {} };
   const kinds = [
@@ -2214,7 +2217,7 @@ async function readoutFloors(browser, file, rows) {
     }
     return { bad: [...bad, ...errors.map(e => "page error: " + e)], info };
   };
-  for (const w of NIGHT_WIDTHS) {
+  for (const w of sizes) {
     for (const [label, opts] of [["", {}], ["reduced motion", { reduced: true }], ["light theme", { light: true }]]) {
       const r = await run(w, opts);
       rows.push({ width: w.name, screen: "a file reads in" + (label ? ": " + label : ""), layout: r.bad.length ? r.bad.join("; ") : "ok" + (r.info.edge ? " (edge " + r.info.edge + ")" : ""), ok: !r.bad.length });
@@ -2245,36 +2248,12 @@ async function twoTabsCheck(browser, file, rows) {
     }
     if (!layout && errors.length) layout = "page errors: " + errors.join("; ");
   } finally { await c.close(); }
-  if (!layout) console.log("Two tabs: the other tab is told");
   rows.push({ width: "all", screen: "two tabs (Decision 325)", layout: layout || "page B is told with no press, and a press there writes nothing", ok: !layout });
 }
 
-const browser = await launch();
-// K4 (Decision 307): from 1280px the page scrolls in #app, not the window. `__pg()` is whichever box scrolls, as the app's pageScroller() says,
-// in every page this run opens; each scroll and each read of the scroll position below goes through it.
-{ const nc = browser.newContext.bind(browser);
-  browser.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { window.__pg = () => (matchMedia("(min-width:1280px)").matches && document.getElementById("app")) || document.scrollingElement; }); return c; }; }
-const rows = [], tableNumbers = [];
-// --readout: only I4's pass.
-if (args.includes("--readout")) {
-  try { await readoutFloors(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
-  console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
-  process.exit(rows.some(r => !r.ok) ? 1 : 0);
-}
-// --two-tabs: only T1's pass.
-if (args.includes("--two-tabs")) {
-  try { await twoTabsCheck(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
-  console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
-  process.exit(rows.some(r => !r.ok) ? 1 : 0);
-}
-// --table-beats: only I3's pass, for the inner loop (the full run still runs it).
-if (args.includes("--table-beats")) {
-  try { await tableBeatFloors(browser, file, rows); await stripFloors(browser, file, rows); await stripTurns(browser, file, rows); await hitFloors(browser, file, rows); await barRests(browser, file, rows); } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }); }
-  console.table(rows.map(r => ({ ...r, ok: r.ok ? "ok" : "OVER" })));
-  process.exit(rows.some(r => !r.ok) ? 1 : 0);
-}
-try {
-  for (const w of WIDTHS) {
+// Home, every sheet tab, the widest strips and the wizard, at each width.
+async function everyTab(browser, file, rows, sizes = WIDTHS) {
+  for (const w of sizes) {
     const errors = [];
     const open = async s => {
       const c = await browser.newContext({ viewport: { width: w.width, height: w.height },
@@ -2462,23 +2441,11 @@ try {
     if (errors.length) rows.push({ width: w.name, screen: "(page errors)", header: errors.join("; "), overflow: "", ok: false });
     await ctx.close();
   }
-  await phoneFloors(browser, file, rows);
-  await weaponFloors(browser, file, rows);
-  await sheetHelp(browser, file, rows);
-  await encounterFloors(browser, file, rows);
-  await encounterTimerFloors(browser, file, rows);
-  await encounterUseFloors(browser, file, rows);
-  await encounterEndFloors(browser, file, rows);
-  await printFloors(browser, file, rows);
-  await tagScanFloors(browser, file, rows);
-  await nightFloors(browser, file, rows);
-  await tableBeatFloors(browser, file, rows);
-  await stripFloors(browser, file, rows);
-  await stripTurns(browser, file, rows);
-  await readoutFloors(browser, file, rows);
-  await twoTabsCheck(browser, file, rows);
+}
+
+async function characterLayout(browser, file, rows, sizes = LAYOUT_WIDTHS) {
   // P16 (Decision 246): the Character tab's layout. jsdom has no layout, so this is where it's held.
-  for (const w of LAYOUT_WIDTHS) {
+  for (const w of sizes) {
     for (const f of characterFixtures()) {
       const c = await browser.newContext({ viewport: { width: w.width, height: w.height } });
       await c.addInitScript(([ch, pinned]) => { try {
@@ -2542,30 +2509,81 @@ try {
       await c.close();
     }
   }
-  // S18: a table's screens, at four widths.
-  if (!RECORD) { await tableScreens(browser, file, rows, tableNumbers); await tableExtras(browser, file, rows, tableNumbers); await tableHelp(browser, file, rows, tableNumbers); await tableKeys(browser, file, rows); }
-  // S18 (L9): the frame fixture, recorded or diffed.
-  const frames = await recordFrames(browser, file, seed);
-  if (RECORD) {
-    writeFileSync(FIXTURE_FILE, JSON.stringify(frames, null, 1) + "\n");
-    console.log(`Recorded ${Object.keys(frames).length} frames to tools/frame-fixture.json.`);
-  } else {
+}
+
+// What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
+// long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
+let browser, file, record = false;
+const tableNumbers = [];
+const PASSES = [
+  { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
+  { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
+  { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
+  { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
+  { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },
+  { name: "encounterTimerFloors", secs: 2, run: o => encounterTimerFloors(browser, file, o.rows) },
+  { name: "encounterUseFloors", secs: 2, run: o => encounterUseFloors(browser, file, o.rows) },
+  { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },
+  { name: "printFloors", secs: 3, run: o => printFloors(browser, file, o.rows) },
+  { name: "tagScanFloors", parts: SCAN_WIDTHS, secs: 4, run: (o, z) => tagScanFloors(browser, file, o.rows, [z]) },
+  { name: "nightFloors", parts: NIGHT_WIDTHS, secs: 4, run: (o, z) => nightFloors(browser, file, o.rows, [z]) },
+  { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },
+  { name: "stripFloors", parts: STRIP_WIDTHS, secs: 11, run: (o, z) => stripFloors(browser, file, o.rows, [z]) },
+  { name: "stripTurns", secs: 15, run: o => stripTurns(browser, file, o.rows) },
+  { name: "readoutFloors", parts: NIGHT_WIDTHS, secs: 15, run: (o, z) => readoutFloors(browser, file, o.rows, [z]) },
+  { name: "twoTabsCheck", secs: 1, run: o => twoTabsCheck(browser, file, o.rows) },
+  { name: "characterLayout", parts: LAYOUT_WIDTHS, secs: 3, run: (o, z) => characterLayout(browser, file, o.rows, [z]) },
+  { name: "tableScreens", parts: TABLE_WIDTHS, secs: 1.5, table: true, run: (o, z) => tableScreens(browser, file, o.rows, o.numbers, [z]) },
+  { name: "tableExtras", secs: 3, table: true, run: o => tableExtras(browser, file, o.rows, o.numbers) },
+  { name: "tableHelp", secs: 1.5, table: true, run: o => tableHelp(browser, file, o.rows, o.numbers) },
+  { name: "tableKeys", secs: 2, table: true, run: o => tableKeys(browser, file, o.rows) },
+  // S18 (L9): the frame fixture, recorded or diffed once every size is in.
+  { name: "frames", parts: FIXTURE_SIZES, secs: 5, run: async (o, z) => { o.frames = await recordFrames(browser, file, seed, [z]); }, finish: (outs, out) => {
+    const frames = Object.assign({}, ...outs.map(o => o.frames));
+    if (record) {
+      writeFileSync(FIXTURE_FILE, JSON.stringify(frames, null, 1) + "\n");
+      console.log(`Recorded ${Object.keys(frames).length} frames to tools/frame-fixture.json.`);
+      return;
+    }
     const was = JSON.parse(readFileSync(FIXTURE_FILE, "utf8"));
     const diffs = [];
     for (const k of new Set([...Object.keys(was), ...Object.keys(frames)])) {
       const a = JSON.stringify(was[k] ?? null), b = JSON.stringify(frames[k] ?? null);
       if (a !== b) diffs.push(k);
     }
-    rows.push({ width: "all", screen: `frame fixture (${Object.keys(was).length} frames)`,
+    out.rows.push({ width: "all", screen: `frame fixture (${Object.keys(was).length} frames)`,
       layout: diffs.length ? `${diffs.length} differ: ${diffs.slice(0, 8).join("; ")}` : "no difference", ok: !diffs.length });
-  }
-  await hitFloors(browser, file, rows);
-  await barRests(browser, file, rows);
-  await hitForm(browser, file, rows);
+  } },
+  { name: "hitFloors", parts: HIT_FIGHTS, secs: f => f.rowsWanted > 7 ? 59 : 30, run: (o, f) => hitFloors(browser, file, o.rows, [f]) },
+  { name: "barRests", parts: BAR_WIDTHS, secs: 3, run: (o, z) => barRests(browser, file, o.rows, [z]) },
+  { name: "hitForm", parts: FORM_WIDTHS, secs: 29, run: (o, z) => hitForm(browser, file, o.rows, [z]) },
+];
+
+const names = PASSES.map(p => p.name), args = phoneArgs(process.argv.slice(2), names);
+if (!args.error && args.record && args.only && !args.only.includes("frames")) args.error = "--record-fixture is written by the frames pass, so --only has to name it";
+if (args.error) { console.error(`phone-check: ${args.error}`); process.exit(2); }
+if (args.list) { console.log(names.join("\n")); process.exit(0); }
+record = args.record;
+const passes = PASSES.filter(p => (!args.only || args.only.includes(p.name)) && !(record && p.table)), most = phoneJobs(), began = performance.now();
+
+browser = await launch();
+// K4 (Decision 307): from 1280px the page scrolls in #app, not the window. `__pg()` is whichever box scrolls, as the app's pageScroller() says,
+// in every page this run opens; each scroll and each read of the scroll position below goes through it.
+{ const nc = browser.newContext.bind(browser);
+  browser.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { window.__pg = () => (matchMedia("(min-width:1280px)").matches && document.getElementById("app")) || document.scrollingElement; }); return c; }; }
+const dir = mkdtempSync(join(tmpdir(), "shadows-phone-"));
+file = join(dir, "shadows-character-sheet.html");
+const rows = [], over = new Set();
+try {
+  writeFileSync(file, args.file ? readFileSync(args.file, "utf8") : buildHtml());
+  console.log(`${passes.length} of ${PASSES.length} passes, ${most} at once. A split pass's seconds are its parts' added up.`);
+  const got = await runPasses(passes, { most, onDone: p => { if (p.over) over.add(p.name); console.log(`${String(p.done).padStart(3)}/${p.of}  ${p.name.padEnd(21)} ${p.seconds.toFixed(1).padStart(6)}s  ${p.over ? `${p.over} OVER of ${p.rows}` : `${p.rows} ok`}${p.parts > 1 ? `, ${p.parts} parts` : ""}`); } });
+  rows.push(...got.rows); tableNumbers.push(...got.numbers);
 } finally {
   await browser.close();
   rmSync(dir, { recursive: true, force: true });
 }
+console.log(`Done in ${Math.round((performance.now() - began) / 1000)}s.\n`);
 
 console.log(`Header budget: ${HEADER_MAX_SHARE * 100}% of the screen's height, pinned after scrolling. Overflow budget: none. On the sheet, the name should fit.`);
 console.log(`Controls: 24px or more, 44px on the touch phone. Text: 11px or more.`);
@@ -2579,5 +2597,8 @@ if (keyNumbers.length) { console.log("\nThe keys (Decision 259), scrollY before 
 const bad = rows.filter(r => !r.ok);
 for (const r of bad.filter(r => String(r.width).startsWith("table "))) console.log(`${r.width} | ${r.screen} | ${r.layout}`);
 const byWidth = [...new Set(bad.map(r => r.width))];
-console.log(bad.length ? `\nOver budget at: ${byWidth.join(", ")}.` : "\nEvery width fits.");
+if (args.only) console.log(`\nA partial run: ${passes.map(p => p.name).join(", ")}, ${passes.length} of ${PASSES.length} passes. The check before a PR is the full run.`);
+console.log(bad.length ? `\nOver budget at: ${byWidth.join(", ")}.` : args.only ? "\nEvery width in it fits." : "\nEvery width fits.");
+const again = record ? "" : againLine(names.filter(n => over.has(n)), { most, file: args.file });
+if (again) console.log(again);
 process.exit(bad.length ? 1 : 0);
