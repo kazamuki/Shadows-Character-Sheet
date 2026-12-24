@@ -1376,6 +1376,45 @@ async function panelWidthFloors(browser, file, rows) {
       await c.close();
     }
   }
+  // Two columns: the picker opens beside the panel, no further over it than a left-column row's popout; and typing in the
+  // filter, or a redraw with text in it, leaves the filter's box where it was.
+  {
+    const { c, page, errors } = await boot({ width: 1440, height: 900 }, banded, "550");
+    const bad = [];
+    try {
+      const at = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }, sel);
+      const still = async from => {
+        const was = await at("#vpop [data-condq]"), box = await at("#vpop"), moved = [];
+        for (const k of ["b", "l", "e"]) {
+          await page.keyboard.type(k);
+          const now = await at("#vpop [data-condq]");
+          if (Math.abs(now.top - was.top) > 0.5) moved.push(`${k} ${Math.round(was.top)} to ${Math.round(now.top)}`);
+        }
+        await page.evaluate(() => renderMain());
+        const now = await at("#vpop [data-condq]"), after = await at("#vpop");
+        if (Math.abs(now.top - was.top) > 0.5) moved.push(`a redraw, ${Math.round(was.top)} to ${Math.round(now.top)}`);
+        if (Math.abs(after.bottom - box.bottom) > 0.5) moved.push(`the popout's foot, ${Math.round(box.bottom)} to ${Math.round(after.bottom)}`);
+        if (moved.length) bad.push(`${from}: the filter moved (${moved.join("; ")})`);
+        await page.click("#vpop [data-popclose]");
+      };
+      await page.click('#main [data-vpop="condadd"]');
+      await still("Main");
+      await page.click("[data-encstart]");
+      await page.waitForSelector("#vdrawer [data-encpanel]");
+      await page.click('#vdrawer [data-vpop="san"]');
+      const row = await at('#vdrawer [data-vpop="san"]'), left = await at("#vpop");
+      if (Math.abs(left.right - (row.left - 10)) > 1) bad.push(`a left-column row's popout ends at ${Math.round(left.right)}, its row starts at ${Math.round(row.left)}`);
+      await page.click("#vpop [data-popclose]");
+      await page.click('#vdrawer [data-vpop="condadd"]');
+      const btn = await at('#vdrawer [data-vpop="condadd"]'), picker = await at("#vpop"), panel = await at("#vdrawer");
+      if (btn.left < panel.left + 200) bad.push("the panel isn't two columns");
+      if (picker.right > left.right + 0.5) bad.push(`the picker ends at ${Math.round(picker.right)}, past a left-column row's popout (${Math.round(left.right)})`);
+      await still("the panel");
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: "1440x900", screen: "EN7: the picker beside two columns, and the filter held still", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    await c.close();
+  }
   for (const w of [{ name: "1280x600", width: 1280, height: 600 }, { name: "1440x900", width: 1440, height: 900 }, { name: "phone, touch", width: 390, height: 844, touch: true }]) {
     for (const [screen, sel, open] of [["Add a Condition", '#main [data-vpop="condadd"]', null], ["Pain & Conditions, its list open", '#main [data-vpop="pain"]', "#vpop [data-condpalette] > summary"],
       ["SAN", '#main [data-vpop="san"]', null]]) {

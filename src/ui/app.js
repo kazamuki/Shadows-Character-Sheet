@@ -122,6 +122,7 @@ const stripShown = () => S.screen==="sheet" && !!S.ch && !vitalsColumn();
 // A window too narrow for it shows the panel narrower and forgets nothing: only a drag, a key or a double-click stores.
 const WIDTH_KEY = "shadows.ui.vitalsWidth", PIN_MIN = 300, PIN_MAX = 720, SHEET_MIN = 840, PIN_STEP = 20;
 let pinKept = null;   // what this page stored, so a browser that refuses storage still resizes until it closes
+let pinDrag = null;   // the drag under way: a redraw or a window resize in the middle of one keeps its width
 function pinStored(){
   let v = pinKept;
   if (v===null){ try{ v=localStorage.getItem(WIDTH_KEY); }catch(e){} }
@@ -130,9 +131,9 @@ function pinStored(){
 }
 const pinMax = () => Math.max(PIN_MIN, Math.min(PIN_MAX, window.innerWidth - SHEET_MIN));
 const pinShown = w => Math.round(Math.max(PIN_MIN, Math.min(pinMax(), w)));
-// Lays out the width (the stored one, or the one a drag is at) and keeps the edge's state.
+// Lays out the width (the one asked for, else a drag's, else the stored one) and keeps the edge's state.
 function sizePin(w){
-  const shown = pinShown(w===undefined ? pinStored() : w);
+  const shown = pinShown(w!==undefined ? w : pinDrag ? pinDrag.now : pinStored());
   document.documentElement.style.setProperty("--pin-w", shown + "px");
   const edge=$("vsplit");
   if (edge){
@@ -154,25 +155,24 @@ function setPin(w){
 }
 function bindPinEdge(){
   const edge=$("vsplit"); if (!edge) return;
-  let drag=null;
   const end = keep => {
-    if (!drag) return;
-    const d=drag; drag=null;
+    if (!pinDrag) return;
+    const d=pinDrag; pinDrag=null;
     edge.classList.remove("dragging"); document.body.classList.remove("vsplitting");
     if (keep && d.now!==d.from) storePin(d.now);
     sizePin(); pinMoved();
   };
   edge.addEventListener("pointerdown", e=>{
-    if (drag || e.button!==0) return;
+    if (pinDrag || e.button!==0) return;
     e.preventDefault();   // no text is selected on the way; it also stops the outside-press that closes a popout
     closePopover(false);
     const from=pinShown(pinStored());
-    drag={ id:e.pointerId, x:e.clientX, from, now:from };
+    pinDrag={ id:e.pointerId, x:e.clientX, from, now:from };
     if (edge.setPointerCapture) edge.setPointerCapture(e.pointerId);
     edge.classList.add("dragging"); document.body.classList.add("vsplitting");
   });
-  edge.addEventListener("pointermove", e=>{ if (drag && e.pointerId===drag.id){ drag.now=sizePin(drag.from + drag.x - e.clientX); toastAboveFoot(); } });
-  edge.addEventListener("pointerup", e=>{ if (drag && e.pointerId===drag.id) end(true); });
+  edge.addEventListener("pointermove", e=>{ if (pinDrag && e.pointerId===pinDrag.id){ pinDrag.now=sizePin(pinDrag.from + pinDrag.x - e.clientX); toastAboveFoot(); } });
+  edge.addEventListener("pointerup", e=>{ if (pinDrag && e.pointerId===pinDrag.id) end(true); });
   edge.addEventListener("pointercancel", ()=>end(false));
   edge.addEventListener("lostpointercapture", ()=>end(false));
   edge.addEventListener("dblclick", ()=>setPin(PIN_MIN));

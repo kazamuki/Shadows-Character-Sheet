@@ -120,3 +120,21 @@ test("EN7 4: a bad stored width is 300", () => {
   assert.equal(width(app), "320px", "the width was lost with storage refusing");
   assert.deepEqual(app.errors, []);
 });
+
+test("EN7 3b: a redraw or a window resize in the middle of a drag keeps the drag's width", () => {
+  const app = open({ width: 1920 });
+  edge(app).setPointerCapture = () => {};   // jsdom has no real pointer to capture
+  const at = (type, x) => edge(app).dispatchEvent(new app.window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x }));
+  at("pointerdown", 1620); at("pointermove", 1464);
+  assert.equal(width(app), "456px");
+  app.window.eval("renderMain()");
+  assert.equal(width(app), "456px", "a redraw snapped the panel back");
+  setWindow(app, 1900);
+  assert.equal(width(app), "456px", "a window resize snapped the panel back");
+  assert.equal(stored(app), null, "stored before the release");
+  at("pointerup", 1464);
+  assert.equal(stored(app), "456");
+  app.window.eval("renderMain()");
+  assert.equal(width(app), "456px");
+  assert.deepEqual(app.errors, []);
+});

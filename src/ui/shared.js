@@ -991,9 +991,18 @@ function placePopover(){
   // EN7: every popout stops 8px from the window's edges and its body scrolls. The old limit is cleared so the natural height
   // can be read, which loses the body's place; it's put back.
   const body=el.querySelector(".pop-body"), scrolled=body ? body.scrollTop : 0;
-  el.style.maxHeight = "";
+  el.style.maxHeight = ""; el.style.minHeight = "";
+  // A filter's text doesn't move the popout: it's measured with every Condition showing, and holds that size while the text hides some.
+  const q=el.querySelector("[data-condq]"), filtering=!!(q && q.value);
+  const hidden=filtering ? [...el.querySelectorAll("[data-condquick][hidden]")] : [], none=filtering ? el.querySelector("[data-condnone]") : null, said=!!none && !none.hidden;
+  hidden.forEach(b=>{ b.hidden=false; }); if (none) none.hidden=true;
   const h=el.offsetHeight||0;
-  const limit = px => { el.style.maxHeight=`${Math.round(Math.max(160, px))}px`; if (body) body.scrollTop=scrolled; };
+  hidden.forEach(b=>{ b.hidden=true; }); if (none) none.hidden=!said;
+  const limit = px => {
+    const max=Math.round(Math.max(160, px));
+    el.style.maxHeight=`${max}px`; if (filtering) el.style.minHeight=`${Math.min(h, max)}px`;
+    if (body) body.scrollTop=scrolled;
+  };
   if (fromStrip){
     // A sticky trigger: the popover is fixed under its pill, so the page scrolling under it can't carry it off (Decision 335).
     const top=Math.round(r.bottom + 6);
@@ -1004,7 +1013,10 @@ function placePopover(){
   }
   if (side){
     el.style.top=`${Math.round(Math.max(8, Math.min(r.top, vh - Math.min(h, vh - 16) - 8)))}px`;
-    el.style.left=`${Math.round(Math.max(8, r.left - w - 10))}px`;
+    // While the panel is a column, a control in its right-hand column opens beside the panel, not over its left one: it measures
+    // from where a left-column row starts (the panel's 18px of padding less the row's 4px of overhang).
+    const dr=vitalsColumn() ? $("vdrawer") : null, from=dr ? Math.min(r.left, dr.getBoundingClientRect().left + dr.clientLeft + 14) : r.left;
+    el.style.left=`${Math.round(Math.max(8, from - w - 10))}px`;
     limit(vh - 16);
     return;
   }
