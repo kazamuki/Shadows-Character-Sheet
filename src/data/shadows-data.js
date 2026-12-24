@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.75",
+    "gamedataVersion": "0.76",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -4590,7 +4590,7 @@ window.SHADOWS_DATA = {
     { "id": "martialArts", "skill": "martial-arts", "name": "Martial Arts" },
     { "id": "handguns", "skill": "handguns", "name": "Handguns" },
     { "id": "smgs", "skill": "smgs", "name": "Submachine Guns" },
-    { "id": "grenades", "skill": "melee", "name": "Grenades", "note": "Every grenade escalates on the throw. Each 10 on the Melee check explodes and moves it one step up its column: 1x for the first, 2x+ for the second and any past it. One throw, one result, for everyone who didn't get clear. Damage and duration stack as it climbs; Conditions replace rather than pile up. BOD doesn't add to a grenade's damage. A grenade's blast is Massive damage." },
+    { "id": "grenades", "skill": "melee", "name": "Grenades", "counted": true, "note": "Every grenade escalates on the throw. Each 10 on the Melee check explodes and moves it one step up its column: 1x for the first, 2x+ for the second and any past it. One throw, one result, for everyone who didn't get clear. Damage and duration stack as it climbs; Conditions replace rather than pile up. BOD doesn't add to a grenade's damage. A grenade's blast is Massive damage." },
     { "id": "urbanRifles", "skill": "rifles", "name": "Urban Combat Rifles" },
     { "id": "shotguns", "skill": "rifles", "name": "Shotguns" },
     { "id": "sniperRifles", "skill": "rifles", "name": "Sniper Rifles" },

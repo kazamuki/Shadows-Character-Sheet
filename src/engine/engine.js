@@ -22,7 +22,7 @@ const Engine = (() => {
   const INTAKE_RE = new RegExp(`^TAG-${INTAKE_BODY}$`);
   const OLD_INTAKE_RE = new RegExp(`^NCR-(${INTAKE_BODY})$`);
   // The character file's shape. A bump needs a migrate() step in the same change.
-  const SCHEMA_VERSION = "0.50";
+  const SCHEMA_VERSION = "0.51";
   const isIntakeId = v => typeof v==="string" && INTAKE_RE.test(v);
   function randomChars(n){
     const c = typeof globalThis!=="undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues==="function" ? globalThis.crypto : null;
@@ -2531,13 +2531,24 @@ const Engine = (() => {
     }
     return mods.marks.concat(mods.applied.filter(a=>a.text).map(a=>({ from:a.from, applies:true, running:true, text:a.text })));
   }
+  // ── A counted weapon (PT29, Decision 387) ──
+  // A weapon whose category is `counted` stores how many you carry as `qty`; absent is one, and 0 is none. A written-in one
+  // with a typed capacity keeps its rounds instead, so it never shows both. null for a weapon that isn't counted.
+  const countedCategory = id => (D().weaponCategories||[]).some(c=>c.id===id && c.counted===true);
+  const wholeCount = v => Math.max(0, Math.floor(_num(v, 0)));   // not finite, text or an object is 0
+  const qtyOf = e => e.qty==null ? 1 : wholeCount(e.qty);
+  function countOf(ch, index, e){
+    if (!countedCategory(weaponCategory(ch, index))) return null;
+    if ((e.custom || !e.id) && String(e.capacity==null ? "" : e.capacity).trim()) return null;
+    return qtyOf(e);
+  }
   function weaponLine(ch, index){
     const e = listOf(ch, "weapons")[index];
     if (!e || typeof e!=="object") return null;
     const notes = typeof e.notes==="string" ? e.notes : "";
     if (e.custom || !e.id){
       const line = Object.assign({ index, custom:true, name:String(e.name||""), notes },
-        customWeaponLine(ch, e), { rounds: roundsOf(e.capacity, e) });
+        customWeaponLine(ch, e), { rounds: roundsOf(e.capacity, e), count: countOf(ch, index, e) });
       line.fireModes = fireModesOf(line.rof);
       loadedAndReloadFrom(ch, line, e);
       applyWeaponBonuses(ch, index, line, []);
@@ -2564,6 +2575,7 @@ const Engine = (() => {
     far.forEach(m=>line.aimed.push({ acc:m.aimedAcc, by:[m.id], when:m.aimedAt,
       instead: (m.notWith||[]).filter(x=>sights.some(g=>g.id===x)) }));
     line.rounds = roundsOf(def.capacity, e);
+    line.count = countOf(ch, index, e);
     line.fireModes = fireModesOf(def.rof);
     loadedAndReloadFrom(ch, line, e);
     applyWeaponBonuses(ch, index, line, Array.isArray(def.features) ? def.features : []);
@@ -2626,6 +2638,18 @@ const Engine = (() => {
     if (n>l.rounds.left) return { ok:false, why:`${fm?fm.name:"That"} spends ${n} round${n===1?"":"s"}, and ${l.rounds.left} ${l.rounds.left===1?"is":"are"} left. Reload.` };
     e.roundsSpent = l.rounds.spent + n;
     return { ok:true, name:l.name, spent:n, mode: fm ? fm.name : null, left: l.rounds.left - n, max: l.rounds.max };
+  }
+  // PT29: throw n of a counted weapon (1 by default; a negative n puts some back). The row stays at zero. Refused with
+  // nothing written for a row that isn't counted or isn't there, a count that isn't a number, and more than you have.
+  function throwWeapon(ch, index, n){
+    const e = weaponEntry(ch, index), l = e && weaponLine(ch, index);
+    if (!l || l.missing) return { ok:false, why:"That weapon isn't on the sheet." };
+    if (l.count==null) return { ok:false, why:`${l.name||"This weapon"} isn't used up.` };
+    const k = n==null ? 1 : Math.trunc(Number(n));
+    if (!Number.isFinite(k) || !k) return { ok:false, why:"Say how many." };
+    if (k>l.count) return { ok:false, why: l.count ? `You have ${l.count}.` : "You have none left." };
+    e.qty = l.count - k;
+    return { ok:true, name:l.name, used:k, left:e.qty };
   }
   // W30: what reloads a catalog weapon. An ammo entry's `reload` names what it
   // fits (Gear's Weapon Type column, as weapon categories or ids) and what one
@@ -3125,6 +3149,17 @@ const Engine = (() => {
       const slot = def.slot || "body";
       if (!list.some((o,i)=>o && typeof o==="object" && o.worn===true && armorPiece(o,i).slot===slot)) e.worn = true;
       list.push(e);
+    } else if (countedCategory(def.category)){
+      // PT29: one you carry gains one, on the first row of its id.
+      const at = list.findIndex(o=>o && typeof o==="object" && !o.custom && o.id===id);
+      if (at>=0){
+        list[at].qty = qtyOf(list[at]) + 1;
+        if (buy) addCredits(ch, -price, `Bought ${def.name}`);
+        return { ok:true, index:at, name:def.name, paid: buy ? price : 0, stacked:true, left:list[at].qty };
+      }
+      list.push({ id, notes:"", mods:[], roundsSpent:0, qty:1 });
+      if (buy) addCredits(ch, -price, `Bought ${def.name}`);
+      return { ok:true, index:list.length-1, name:def.name, paid: buy ? price : 0, stacked:false, left:1 };
     } else list.push({ id, notes:"", mods:[], roundsSpent:0 });
     if (buy) addCredits(ch, -price, `Bought ${def.name}`);
     return { ok:true, index:list.length-1, name:def.name, paid: buy ? price : 0 };
@@ -8956,7 +8991,9 @@ const Engine = (() => {
       }
     }
     if (Array.isArray(c.sessions)){ c.sessions = rows(c.sessions); c.sessions.forEach(s=>{ s.ipEarned = _num(s.ipEarned, 0); }); }
-    if (Array.isArray(c.weapons)) c.weapons.forEach(w=>{ if (isObj(w)) w.roundsSpent = nonNegInt(w.roundsSpent); });
+    if (Array.isArray(c.weapons)) c.weapons.forEach(w=>{ if (!isObj(w)) return;
+      w.roundsSpent = nonNegInt(w.roundsSpent);
+      if (w.qty!=null) w.qty = wholeCount(w.qty); else delete w.qty; });
     if (Array.isArray(c.armor)) c.armor.forEach(a=>{ if (isObj(a)) a.integrityLoss = nonNegInt(a.integrityLoss); });
     if (Array.isArray(c.gear)) c.gear.forEach(g=>{ if (isObj(g) && !g.custom){ g.qty = nonNegInt(g.qty);
       if (g.chargesUsed!=null) g.chargesUsed = nonNegInt(g.chargesUsed);
@@ -9168,6 +9205,9 @@ const Engine = (() => {
     c.weapons.forEach(w => {
       if (!w || typeof w!=="object") return;
       w.roundsSpent = nonNegInt(w.roundsSpent);
+      // Schema 0.51 (PT29, Decision 387): a counted weapon's `qty`. Absent stays absent (the reader supplies the one),
+      // and nothing is added, moved or merged.
+      if (w.qty!=null) w.qty = wholeCount(w.qty); else delete w.qty;
       // Schema 0.29 (Decision 247): a written-in weapon's four picks are kept
       // only when they're real. `type` (the old free text) is left as it is.
       if (w.custom) for (const f of CUSTOM_WEAPON_PICKS){
@@ -12063,7 +12103,7 @@ const Engine = (() => {
       const ch = seatCharacter(t, tag);
       if (!ch) return [];
       const names = [];
-      listOf(ch, "weapons").forEach((_, i)=>{ const l = weaponLine(ch, i); if (l) names.push(l.name); });
+      listOf(ch, "weapons").forEach((_, i)=>{ const l = weaponLine(ch, i); if (l && l.count!==0) names.push(l.name); });   // PT29: at zero they don't have one
       armorState(ch).pieces.forEach(p=>names.push(p.name));
       listOf(ch, "gear").forEach((_, i)=>{ const l = gearLine(ch, i); if (l) names.push(l.name); });
       return names.map(n=>typeof n==="string" ? n.trim() : "").filter(Boolean).map(n=>["Gear", n]);
@@ -14464,7 +14504,7 @@ const Engine = (() => {
     limitedUses, useLimited, putBackUse, passFor,
     naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,
     // Loadout: weapons, gear, armor
-    weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon,
+    weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon, throwWeapon,
     gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, setGearSpellMod, spellModChoices, weaponClass, majorRows, setMajorRow,
     upgradeOptions, addUpgrade, removeUpgrade, armorWear, repairArmor,
     // Magic: the Cascade, Aberrations, the Grimoire, starting spells

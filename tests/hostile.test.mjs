@@ -1164,7 +1164,7 @@ test("Decision 216: powerIpe naming another Bloodline's or a nonexistent power h
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 test("P12b 10: migrate keeps the house rule, a running training and a landed entry's fields, and nothing else", () => {
   const mk = patch => { const c = Engine.newCharacter(); patch(c); return Engine.migrate(JSON.parse(JSON.stringify(c))); };
-  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.50");
+  assert.equal(Engine.newCharacter().meta.schemaVersion, "0.51");
   assert.equal(mk(c => { c.houseRules.training = true; }).houseRules.training, true, "true survives");
   for (const junk of ["yes", 1, "true", {}, [], null])
     assert.equal(mk(c => { c.houseRules.training = junk; }).houseRules.training, false, `houseRules.training ${JSON.stringify(junk)}`);
@@ -1183,7 +1183,7 @@ test("P12b 10: migrate keeps the house rule, a running training and a landed ent
   assert.equal(log({ via: "training", mp: 3 }).mp, 3);
   for (const via of ["x", {}, 7, null, ["training"]]) assert.equal("via" in log({ via }), false, `via ${JSON.stringify(via)}`);
   for (const mp of ["3", -1, {}, 1.5, null, NaN]) assert.equal("mp" in log({ via: "training", mp }), false, `mp ${JSON.stringify(mp)}`);
-  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.50");
+  assert.equal(Engine.migrate({}).meta.schemaVersion, "0.51");
 });
 
 test("a rule's text of markup renders as text on the CP step and a folded Character card (Decision 231)", () => {
@@ -2297,7 +2297,7 @@ test("CH5: migrate keeps rejected, postOp and trauma in range", () => {
   const old = hostileCharacter({ archetype: "professional" }); old.meta.schemaVersion = "0.44"; old.cyberware = [nci, part("CY-PART0001", {})];
   const a = Engine.migrate(JSON.parse(JSON.stringify(old))), b = Engine.migrate(JSON.parse(JSON.stringify(a)));
   same(b, a, "migrating twice changes nothing");
-  assert.equal(a.meta.schemaVersion, "0.50");
+  assert.equal(a.meta.schemaVersion, "0.51");
   assert.equal("trauma" in a.trackers.chrome, false);
   assert.equal(a.cyberware.some(r => "rejected" in r || "postOp" in r), false);
   // Totality on the junk.
@@ -2492,4 +2492,23 @@ test("a hostile Activity Log's The fight and End's form draw every name as text"
   assert.deepEqual(found, [], "a log's text became markup");
   assert.equal(stored(), was, "reading the log changed the character");
   assert.deepEqual(app.errors, []);
+});
+
+test("PT29 6: a hostile count comes out a whole number", () => {
+  const ch = Engine.newCharacter();
+  const cases = [['"-3"', 0], ["{}", 0], ["1e999", 0], ['"x"', 0], ["2.7", 2], ["-1", 0], ["[4]", 0], ['"3"', 3]];
+  ch.weapons = cases.map(() => ({ id: "fg1-thunderclap", notes: "", mods: [], roundsSpent: 0, qty: 7 }))
+    .concat({ id: "fg1-thunderclap", notes: "", mods: [], roundsSpent: 0, qty: null }, { id: "fg1-thunderclap", notes: "" });
+  let n = 0;
+  const file = JSON.stringify(ch).replace(/"qty":7/g, () => `"qty":${cases[n++][0]}`);
+  const m = Engine.migrate(JSON.parse(file));
+  assert.equal(JSON.stringify(m.weapons.slice(0, cases.length).map(w => w.qty)), JSON.stringify(cases.map(c => c[1])));
+  for (const w of m.weapons.slice(cases.length)) assert.equal("qty" in w, false, "an absent count was written");
+  // The same gate holds what an undo restores (the other half of it).
+  const back = Engine.migrate(Engine.newCharacter());
+  back.audit = [{ seq: 1, kind: "loadout", label: "x", patch: [{ type: "array", path: ["weapons"], op: "set",
+    before: [{ id: "fg1-thunderclap", qty: "<i>" }, { id: "fg1-thunderclap", qty: null }] }] }];
+  assert.equal(Engine.undoLastAction(back).ok, true);
+  assert.equal(back.weapons[0].qty, 0);
+  assert.equal("qty" in back.weapons[1], false);
 });

@@ -677,3 +677,13 @@ test("CH4: a seat's Chrome card is disabled, carries TOL as its meta, and a pres
   assert.equal(tableJson(app), before);
   assert.deepEqual(app.errors, []);
 });
+
+test("PT29: a seat's read-only sheet shows a grenade's count with Throw off", () => {
+  const ch = arcanist();
+  Engine.addLoadout(ch, "weapons", "fg1-thunderclap");
+  const app = open([ch]);
+  openSheet(app, AR_TAG);
+  const b = app.$('[data-rosheet] [data-throw]');
+  assert.ok(b, "no Throw on the read-only sheet");
+  assert.equal(b.disabled, true);
+});
