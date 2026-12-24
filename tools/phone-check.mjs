@@ -1241,6 +1241,12 @@ async function encounterFloors(browser, file, rows) {
         bad.push(...await page.evaluate(panelParts));
         await page.evaluate(() => { S.ch.trackers.encounter.round = 10; renderDrawer(); });
         bad.push(...(await page.evaluate(panelParts)).map(x => `at Round 10, ${x}`));
+        // Headless Chromium draws no scrollbar; on Windows one takes 15px of the column. The head still ends at the panel's margin.
+        if (w.column) {
+          const spill = await page.evaluate(() => { const dr = document.querySelector("#vdrawer"), was = dr.style.width; dr.style.width = `${dr.offsetWidth - 15}px`;
+            const edge = dr.querySelector(".encp-body").getBoundingClientRect().right, end = dr.querySelector(".dhead [data-vitals-pin]").getBoundingClientRect().right; dr.style.width = was; return Math.round(end - edge); });
+          if (spill > 0) bad.push(`with a scrollbar, Unpin is ${spill}px past the margin at Round 10`);
+        }
         await page.evaluate(() => { S.ch.trackers.encounter.round = 1; renderDrawer(); document.querySelector("#vdrawer").scrollTop = 0; });
         const m = await page.evaluate(drawerFloors, [w.touch ? 44 : 24, secs.concat("actions", "conditions"), INLINE_TERM]);
         if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
@@ -1267,6 +1273,11 @@ async function encounterFloors(browser, file, rows) {
         await page.click("#vdrawer [data-actcancel]");
         const back = await inView();
         if (!back.ok) bad.push(`Cancel's focus is out of sight (${back.at})`);
+        // Focus going back up the panel to a field stops below the head.
+        const field = await page.evaluate(() => { const dr = document.querySelector("#vdrawer"), f = dr.querySelector("[data-tolamt], [data-trkamt]"); if (!f) return "no field";
+          dr.scrollTop = 0; dr.scrollTop = f.getBoundingClientRect().top - dr.getBoundingClientRect().top; f.focus();
+          const top = f.getBoundingClientRect().top, hd = dr.querySelector(".dhead").getBoundingClientRect().bottom; return dr.scrollTop > 0 && top < hd - 0.5 ? `a field is ${Math.round(hd - top)}px under the head` : ""; });
+        if (field) bad.push(field);
         // Undo, and a refusal, are over the bottom sheet.
         await page.click('#vdrawer [data-trk="sfr|1"], #vdrawer [data-tolgain]');
         await page.waitForSelector("[data-toastundo]");

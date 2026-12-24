@@ -7058,7 +7058,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        and Turn Reset is the bar's only highlighted button, when it's due. The order is vitals, attacks, SFR, Magic or Chrome,
        Conditions, limited uses, Stats; from 640px of panel width, vitals and attacks are the left column. A running part is marked and
        bold. The NCI's block is a fold in the panel, opened by itself when EMS drops or a System Failure starts counting, and closed only
-       by the player. Below 1280px the Undo message sits above the bar.
+       by the player. While the panel is a bottom sheet, the Undo message sits above the bar.
      - **Why:** with an NCI and five parts the panel ran 1,785px in a 900px window, Take a hit started at 1,048px, and Turn Reset
        scrolled away while it was due.
      - **Rejected:**

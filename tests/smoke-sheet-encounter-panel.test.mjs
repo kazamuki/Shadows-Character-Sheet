@@ -625,3 +625,18 @@ test("EN6 8: the Undo message is lifted over the bar as the sheet opens, and onl
   press(column, `${DR} [data-encstart]`);
   assert.equal(lift(column), "", "lifted beside the column");
 });
+
+test("EN6 9: a System Failure counting opens the fold, and another character starts fresh", () => {
+  const counting = started(chromed());
+  assert.equal(Engine.systemFailure(counting, { row: "limb-desync", location: "arm", side: "left" }).ok, true);
+  const run = Engine.chromeRun(counting);
+  assert.ok(run.timers.length > 0 && run.nci.emsLeft === run.nci.ems, "not a System Failure at full EMS");
+  const app = open(counting, "main", WIDE);
+  assert.equal(app.$(FOLD).open, true, "closed while a System Failure counts");
+  press(app, `${FOLD} > summary`);
+  assert.equal(app.$(FOLD).open, false, "a press didn't close it");
+  // The same state on another character: its own first draw, not this one's press.
+  app.window.eval("S.ch = JSON.parse(JSON.stringify(S.ch)); renderMain();");
+  assert.equal(app.$(FOLD).open, true, "the last character's press closed it");
+  assert.deepEqual(app.errors, []);
+});

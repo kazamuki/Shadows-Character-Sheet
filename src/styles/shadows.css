@@ -1315,7 +1315,7 @@ h3.sect{font-weight:400}
 @media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .vdrawer.encounter .cond-chip-body{min-height:44px} .encp-stats summary, .encp-nci summary{line-height:44px} }
 .encp-count .sub{font-size:.78rem; color:var(--dim)}   /* as a popover's own count line reads (.pop-now .sub) */
 .vdrawer .hitpanel{padding:10px 12px}
-.vdrawer.encounter :is(h3, button, summary){scroll-margin:84px 0 136px}   /* clear of the sticky head, and of the bar with the Undo toast above it, when focus scrolls to it */
+.vdrawer.encounter :is(h3, button, summary, input, select){scroll-margin:84px 0 136px}   /* clear of the sticky head, and of the bar with the Undo toast above it, when focus scrolls to it */
 .vdrawer.encounter :is(.dhead, .encp-bar) button{scroll-margin:0}   /* they never scroll */
 body.vitals-pinned .vdrawer.encounter .encp-bar{background:var(--ground)}
 body:has(.vdrawer.encounter.open) .toast{z-index:85}   /* Undo, and a refusal's words, over the bottom sheet (80) */
@@ -1340,6 +1340,10 @@ button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text);
 .modal:has([data-wrapup-seq]) .toast{bottom:84px}   /* over the foot, so the toast never covers Close */
 @media (min-width:1280px){
   body.vitals-pinned .vdrawer.encounter{top:0; left:auto; bottom:0; height:100vh; max-height:none; border-top:0; border-left:1px solid var(--frame); box-shadow:none; transform:none}
+  /* A classic scrollbar takes 15px of the column, and "Round 10", End and Unpin still end at its margin. */
+  body.vitals-pinned .vdrawer.encounter .dhead{gap:4px}
+  body.vitals-pinned .vdrawer.encounter .dhead .btn.sm{padding-left:7px; padding-right:7px}
+  body.vitals-pinned .vdrawer.encounter .dhead .dpin{padding-left:6px; padding-right:6px}
 }
 
 /* Help, a GM table's and the sheet's (Decision 278, K1): the vitals flyout's format, with its own element. Below 1280px a flyout over the
