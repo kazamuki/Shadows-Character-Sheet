@@ -233,6 +233,14 @@ test("TM4: ending a fight stays on its page", async () => {
   assert.deepEqual([...app.errors, ...calm.errors], []);
 });
 
+test("TM4: past eight lines, the rest print with the eighth", async () => {
+  const app = fight(people(11));
+  endEnders(app, false);
+  await frames(app);
+  assert.deepEqual(delays(app.$$(".enc-over li")), [420, 490, 560, 630, 700, 770, 840, 910, 910, 910, 910]);
+  assert.deepEqual(app.errors, []);
+});
+
 test("TM4: ending with no difficulty says no wear line, and an empty fight has the heading alone", async () => {
   const app = enders();
   endEnders(app, false);
