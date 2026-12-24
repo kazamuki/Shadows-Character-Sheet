@@ -7068,7 +7068,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - A wider column: 361 turned it down, because the page would jump at every Start and End.
      - **Replaces:** Decision 361 in part: the panel's order, and where Turn Reset, Take a hit and End sit.
      - **Revisit if:** a playtest finds End pressed by mistake, or the fold hides something a player needed.
-     - **Built:** app 0.116.0, PR #PRNUM, `docs/log/2026.md` (EN6).
+     - **Built:** app 0.116.0, PR #544, `docs/log/2026.md` (EN6).
 
 ## 5. Open Flags
 
