@@ -399,20 +399,25 @@ test("a minus is a minus: a hurt character's Pain reads −, in text and in attr
 });
 
 // W152: the wizard's rail and Vitals pills read a true minus too, not the hyphen the wizard printed before J3.
-test("W152: the wizard's overspent pool is checked for a true minus", () => {
+test("W152: the wizard's overspent pools read with a true minus, in the pills and the rail", () => {
   const ch = Engine.newCharacter();
   ch.identity.name = "Probe";
   ch.identity.archetype = D.archetypes.find(a => !a.writeIn).id;
   ch.creation.powerLevel = D.powerLevels[0].id;
   ch.creation.rolls = { statPoints: 40, skillPoints: 30, credits: 1000 };
   for (const id of Object.keys(ch.stats)) ch.stats[id].base = 8;
-  ch.skills[D.skills[0].id] = { rank: 40, ipe: 0 };   // overspends the Skill pool, so its pill and rail row go negative
+  for (const sk of D.skills.slice(0, 5)) ch.skills[sk.id] = { rank: 40, ipe: 0 };
+  ch.advantages = D.advantages.slice(0, 40).map(a => ({ id: a.id, rank: 1 }));
+  for (const left of [Engine.statPool(ch).total - Engine.statSpent(ch), Engine.skillPool(ch).total - Engine.skillSpent(ch), Engine.cp(ch).left])
+    assert.ok(left < 0, `every pool has to be overspent, and one has ${left} left`);
   const steps = D.creationFlow.steps.map(s => s.id);
   const app = boot({ storage: { "shadows.draft.v1": { ch, step: steps.indexOf("skills"), maxReached: steps.length - 1 } } });
   app.$$("#main button").find(b => /Resume draft/.test(b.textContent))
     .dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
-  const rail = [...app.doc.querySelectorAll(".vstrip .vv, #vitals .vrow")].map(e => e.textContent).join("\n");
-  assert.match(rail, /−\d+/, "the overspent pool doesn't read with a true minus");
+  const texts = sel => [...app.doc.querySelectorAll(sel)].map(e => e.textContent);
+  assert.deepEqual(texts(".vstrip .vpill:not(.toggle) .vv").map(t => /^−\d/.test(t)), [true, true, true], "a pill's overspent pool doesn't read with a true minus");
+  assert.deepEqual(texts("#vitals .vrow").filter(t => /^(Stat Points|Skill Points|Character Pts)/.test(t)).map(t => /−\d/.test(t)), [true, true, true], "a rail row's overspent pool doesn't read with a true minus");
+  const rail = texts(".vstrip .vv, #vitals .vrow").join("\n");
   assert.doesNotMatch(rail, HYPHEN_MINUS, "the overspent pool reads with a hyphen-minus");
   assert.deepEqual(app.errors, []);
 });

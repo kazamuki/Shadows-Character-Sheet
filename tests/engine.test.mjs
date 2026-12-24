@@ -1668,6 +1668,18 @@ test("applyReset re-resolves from its inputs, like applyHit", () => {
   assert.equal(Engine.resolveReset(subject()).hasEffect, false, "nothing ticking, not Dying: nothing to record");
 });
 
+test("a Reset's Death Marks need Dying, and a Condition's recovery line names its place", () => {
+  const down = (...ids) => { const ch = subject({ bod: 10 }); ch.trackers.conditions = ids.map(id => ({ id })); return ch; };
+  const marks = (ch, choices) => { const r = Engine.applyReset(ch, {}, choices); assert.ok(r.ok, r.why); return [r.marks, ...ch.trackers.conditions.map(c => c.marks || 0)]; };
+  assert.deepEqual(marks(down("bleeding"), {}), [0, 0], "bleeding, not Dying");
+  assert.deepEqual(marks(down("dying"), { dyingCheck: "pass" }), [0, 0], "the check passed");
+  assert.deepEqual(marks(down("dying"), { dyingCheck: "fail" }), [1, 1], "the check failed");
+  assert.deepEqual(marks(down("dying", "bleeding"), { dyingCheck: "pass" }), [1, 1, 0], "a tick is a mark, whatever the check");
+  const hurt = subject({ bod: 10 });
+  hurt.trackers.conditions = [{ id: "maimed", location: "left-arm" }, { id: "bleeding" }];
+  assert.deepEqual([...Engine.resolveReset(hurt).recovery.map(x => x.name)], ["Maimed (Left Arm)", "Bleeding"]);
+});
+
 // ── Natural Armor (Decision 104, F25 stub) ────────────────────────────
 // The engine's arrays come from the VM realm (Decision 80), so compare them
 // as JSON rather than with deepEqual.
@@ -17737,6 +17749,8 @@ test("CH3: on from last round and switched off before anything else costs nothin
   const run = Engine.chromeRun(ch);
   same([run.draw, run.capacity, run.over, run.freeOff], [3, 3, 0, true]);
   assert.equal(run.parts.find(p => p.rid === booster).carried, true);
+  assert.equal(run.parts.find(p => p.rid === optic).carried, false, "a part that's off isn't carried");
+  assert.ok(run.parts.every(p => p.rejected === false), "nothing here was rejected");
   ch3.reset(ch);
   assert.equal(ch3.tol(ch), 3);
 });
@@ -19408,9 +19422,8 @@ test("resetHp is the HP a Reset lands on, read without writing", () => {
 });
 
 // ── EN3 (Decisions 366, 367): everything that lasts a number of rounds is one list, counted down by Turn Reset ──
-// The fixture is what `main` (4e19424) saved and said, written by a script before anything here was built: a character with a
-// running Limb DeSync (desync2), the same after one Reset (desync1), an I/O Feedback Loop with Bleeding, and a Sensor Drop with a
-// typed Cascade count.
+// The fixture is two characters as `main` (4e19424) saved them, before the list moved: one with a running Limb DeSync (desync2), and
+// the same after one Reset (desync1). Players have files like these, so it stays: it isn't a recording of what the app says.
 const en3Main = () => JSON.parse(readFileSync(join(ROOT, "tests/en3-main.fixture.json"), "utf8"));
 const en3Old = name => Engine.migrate(en3Main()[name].saved);
 const en3Reset = ch => ch2a.ok(Engine.applyReset(ch, {}, {}));
@@ -19691,28 +19704,67 @@ test("EN3 13: a logged session ends every timer, in or out of an encounter, and 
   }
 });
 
-test("EN3: nothing else moves for chrome's timers", () => {
-  const f = en3Main();
-  const rows = list => list.map(t => [t.from, t.name, t.rounds, t.ends, t.cond, t.condition]);
-  const strip = o => { const c = JSON.parse(JSON.stringify(o)); delete c.timers; delete c.timersEnded; if (c.result) { delete c.result.timers; if (c.result.chrome) delete c.result.chrome.timers; } if (c.chrome) delete c.chrome.timers; return c; };
-  for (const [name, was] of Object.entries(f)) {
-    const load = () => Engine.migrate(JSON.parse(JSON.stringify(was.saved)));
-    const reset = JSON.parse(JSON.stringify(Engine.resolveReset(load(), {})));
-    assert.deepEqual(rows(reset.timers), rows(was.reset.chrome.timers), name);
-    assert.deepEqual(strip(reset), strip(was.reset), `${name}: resolveReset`);
-    const ch = load(), applied = JSON.parse(JSON.stringify(Engine.applyReset(ch, {}, {})));
-    assert.deepEqual(applied.timersEnded, was.applied.chrome.ended, name);
-    assert.deepEqual(strip(applied), strip(was.applied), `${name}: applyReset`);
-    const expect = JSON.parse(JSON.stringify(was.after.trackers));
-    expect.timers = expect.chrome.timers; delete expect.chrome.timers;
-    expect.uses = {};   // new with EN4
-    assert.deepEqual(JSON.parse(JSON.stringify(ch.trackers)), expect, `${name}: the character after`);
-    assert.deepEqual(JSON.parse(JSON.stringify(Engine.chromeRun(load()))), was.run, `${name}: chromeRun`);
-    const logged = JSON.parse(JSON.stringify(Engine.logSession(load(), { title: "t", date: "2026-12-22" })));
-    assert.equal(logged.healed, 0, `${name}: no heal to say`); delete logged.healed;   // new with EN3
-    same(logged.usesCleared, [], name); delete logged.usesCleared;   // new with EN4
-    assert.deepEqual(logged, was.logged, `${name}: logSession`);
-  }
+// Three characters with chrome (Reflex Booster on, Optic Suite, Laz Cannon in the left arm), each with a System Failure running.
+const en3Failing = () => {
+  const desync = en3Old("desync2"), feedback = en3Old("desync2"), drop = en3Old("desync2");
+  const [booster, optic] = ["Reflex Booster", "Optic Suite"].map(n => Engine.chromeRun(drop).parts.find(p => p.name === n).rid);
+  const set = (ch, conditions, timers, chrome) => { ch.trackers.conditions = conditions; ch.trackers.timers = timers; Object.assign(ch.trackers.chrome, chrome); };
+  set(feedback, [{ id: "disoriented" }, { id: "bleeding" }], [{ from: "io-feedback", rounds: 3, cond: true }], { on: [], billed: [] });
+  set(drop, [], [{ from: "sensor-drop", rounds: 2, rids: [optic] }, { from: "cascade-errors", rounds: 3 }], { on: [], billed: [optic] });
+  return { desync, feedback, drop, booster, optic };
+};
+
+test("EN3: a System Failure's timer says what it is, where, which Condition it holds, and whether it can end early", () => {
+  const { desync, feedback, drop } = en3Failing();
+  const all = ch => Engine.timers(ch).map(t => [t.key, t.name, t.rounds, t.conditionIndex, t.cond, t.condition]);
+  same(all(desync), [["failure:limb-desync:arm:left", "Limb DeSync", 2, 0, true, "DeSynced"]]);
+  same(all(feedback), [["failure:io-feedback::", "I/O Feedback Loop", 3, 0, true, "Disoriented"]]);
+  same(all(drop), [["failure:sensor-drop::", "Sensor Drop", 2, null, false, ""], ["failure:cascade-errors::", "Cascade Software Errors", 3, null, false, ""]]);
+  const chrome = ch => Engine.chromeRun(ch).timers.map(t => [t.name, t.rounds, t.where, t.cond, t.early]);
+  same(chrome(desync), [["Limb DeSync", 2, "Arm (left)", true, true]]);
+  same(chrome(feedback), [["I/O Feedback Loop", 3, "", true, false]]);
+  same(chrome(drop), [["Sensor Drop", 2, "Optic Suite", false, false], ["Cascade Software Errors", 3, "", false, false]]);
+});
+
+test("EN3: Turn Reset bills only the chrome that's running, and says which timers end this round", () => {
+  const { desync, drop, booster, optic } = en3Failing();
+  const bill = ch => { const { draw, parts, clears } = Engine.resolveReset(ch, {}).chrome; return [draw, parts.map(p => [p.rid, p.name, p.cost, p.uses]), clears]; };
+  const ends = ch => Engine.resolveReset(ch, {}).timers.map(t => [t.name, t.rounds, t.ends]);
+  same(bill(desync), [3, [[booster, "Reflex Booster", 3, 0]], true]);
+  same(bill(drop), [2, [[optic, "Optic Suite", 2, 0]], true]);   // billed this round, though it's off now
+  same(Engine.chromeRun(desync).parts.map(p => [p.name, p.on, p.uses]), [["Reflex Booster", true, 0], ["Optic Suite", false, 0], ["Laz Cannon", false, 0]]);
+  same(ends(desync), [["Limb DeSync", 1, false]]);
+  same(ends(drop), [["Sensor Drop", 1, false], ["Cascade Software Errors", 2, false]]);
+  en3Reset(desync);
+  same(bill(desync), [3, [[booster, "Reflex Booster", 3, 0]], false]);   // still on, and nothing spent yet to clear
+  same(ends(desync), [["Limb DeSync", 0, true]]);
+  // One timer and nothing else is worth a Reset.
+  const alone = ch2a.pro();
+  en3Rounds(alone, en3Cond(alone, "stunned"), 5);
+  same([Engine.resolveReset(alone, {}).hasEffect, ends(alone)], [true, [["Stunned", 4, false]]]);
+});
+
+test("EN3: a Condition coming off leaves every other Condition's count, and a count running out takes off its own", () => {
+  const ch = ch2a.pro();
+  en3Rounds(ch, en3Cond(ch, "bleeding"), 5);
+  en3Rounds(ch, en3Cond(ch, "stunned"), 1);
+  const counts = () => Engine.conditionState(ch).active.map(a => [a.id, a.rounds]);
+  ch2a.ok(Engine.removeCondition(ch, en3Cond(ch, "prone")));
+  same(counts(), [["bleeding", 5], ["stunned", 1]]);
+  en3Reset(ch);
+  same(counts(), [["bleeding", 4]]);
+});
+
+test("a small hit leaves chrome alone, and a logged session gives LUCK back", () => {
+  const { desync: ch } = en3Failing();
+  const chrome = () => jsonOf([ch.cyberware, ch.trackers.chrome]), before = chrome();
+  ch2a.ok(Engine.applyHit(ch, { damage: 5, damageType: "ballistic", category: "regular" }, {}));
+  assert.deepEqual(chrome(), before, "only Massive Damage marks chrome trauma");
+  assert.equal(Engine.resolveHit(ch, { damage: 500, damageType: "ballistic", category: "regular" }).prompts.atZero.freePassHeld, false, "Nine Lives is offered to someone who doesn't have it");
+  ch.trackers.luck.spent = 2;
+  assert.equal(ch2a.ok(Engine.logSession(ch, {})).downtime.kept, true);
+  assert.equal(ch.trackers.luck.spent, 0);
+  assert.equal(Engine.logSession(ch2a.pro(), {}).downtime.kept, false, "no chrome, so no Downtime was kept");
 });
 
 test("EN3: derived() reads the timer list as often with a factory counting as without, so nothing loops", () => {
@@ -20027,31 +20079,6 @@ test("EN4: passFor answers a check only while a use is left and may be used", ()
   same(Engine.passFor(ch, "sanBreak"), null);
   for (let i = 0; i < 9; i++) ch2a.ok(Engine.useLimited(ch, "nine-lives"));
   same(Engine.passFor(ch, "atZero"), null);
-});
-
-test("EN4: nothing else moves for a character who never uses anything", () => {
-  const f = JSON.parse(readFileSync(join(ROOT, "tests/en4-main.fixture.json"), "utf8"));
-  const hit = { damage: 30, damageType: "ballistic", category: "regular" };
-  // EN5 adds `did`, `wear` and `conditionsEnded` to End's answer; a character with nothing tagged gets none of them.
-  const strip = o => { const c = jsonOf(o); delete c.usesCleared; delete c.uses; delete c.did; delete c.wear; delete c.conditionsEnded; return c; };
-  for (const [name, was] of Object.entries(f)) {
-    const load = () => Engine.migrate(jsonOf(was.saved));
-    const open = () => en4Start(load());
-    const runs = {
-      encEnd: [open, c => Engine.encounterEnd(c, {})],
-      logOpen: [open, c => Engine.logSession(c, { title: "t", date: "2026-12-22" })],
-      logClosed: [load, c => Engine.logSession(c, { title: "t", date: "2026-12-22" })],
-      hit: [open, c => Engine.applyHit(c, hit, { atZero: "pass", shock: "pass", conditions: [] })],
-      reset: [open, c => Engine.applyReset(c, {}, { atZero: "pass", dyingCheck: "pass" })],
-    };
-    for (const [path, [make, fn]] of Object.entries(runs)) {
-      const c = make(), r = jsonOf(fn(c));
-      if (path === "encEnd" || path.startsWith("log")) same(r.usesCleared, [], `${name} ${path}`);
-      assert.deepEqual(strip(r), was[path].r, `${name} ${path}: the answer`);
-      same(c.trackers.uses, {}, `${name} ${path}`);
-      assert.deepEqual(strip(c.trackers), was[path].t, `${name} ${path}: the trackers`);
-    }
-  }
 });
 
 test("EN4: the new exports are total", () => {
@@ -20408,24 +20435,4 @@ test("EN5: the end effects, End and the wrap-up are total over any character and
   const big = en5Gear(en5Wolf(), "quickstitch", 5);
   en5Start(big);
   same(en5End(big, { asked: { quickstitch: 1e9 } }).did.find(d => d.key === "quickstitch").hp, 30);
-});
-
-// Nothing else moves: written from main before EN5's engine changed (tests/en5-main.fixture.json).
-test("EN5: nothing else moves for a character who holds none of the tagged effects", () => {
-  const f = JSON.parse(readFileSync(join(ROOT, "tests/en5-main.fixture.json"), "utf8"));
-  const strip = o => { const c = jsonOf(o); delete c.did; delete c.wear; delete c.conditionsEnded; return c; };
-  const keepAll = c => ({ keep: { powers: Engine.encounterState(c).running.map(r => r.id), chrome: Engine.encounterState(c).chrome.map(p => p.rid) } });
-  const runs = {
-    end: c => Engine.encounterEnd(c, {}),
-    endKept: c => Engine.encounterEnd(c, keepAll(c)),
-    log: c => Engine.logSession(c, { title: "t", date: "2026-12-22" }),
-    reset: c => Engine.applyReset(c, {}, { atZero: "pass", dyingCheck: "pass" }),
-  };
-  assert.ok(Object.keys(f).length >= 15);
-  for (const [name, was] of Object.entries(f)) for (const [path, fn] of Object.entries(runs)) {
-    const c = Engine.migrate(jsonOf(was.saved)), r = strip(fn(c));
-    if (path === "log" || path.startsWith("end")) same((r.did || []), [], `${name} ${path}`);
-    assert.deepEqual(r, was[path].r, `${name} ${path}: the answer`);
-    assert.deepEqual(jsonOf({ t: c.trackers, gear: c.gear, armor: c.armor }), { t: was[path].t, gear: was[path].gear, armor: was[path].armor }, `${name} ${path}: the character`);
-  }
 });

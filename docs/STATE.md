@@ -104,7 +104,7 @@ economics) are in `plans/archive/`.
 **The audit plan is done**, and `npm run phone-check` passes. rev 9's
 `C1`–`C3` are still forward notes.
 
-**A faster verify** (Decisions 321 and 376): the full suite runs once for each push, in CI; what to run locally is in `CLAUDE.md`. `phone-check` takes about 2 minutes. Of `audits/2026-12-23_test-suite-audit.md` §9, only the tidying is left. CI also opens the app from disk in real Chrome on every code change (`npm run browser-check`), and a release opens the app it ships. **Waiting on Ken:** requiring the check `ci-passed` on `main`, in GitHub's settings. The tests need Node 22.22.2 or later (jsdom 31), and start the app a quicker way that `SHADOWS_ORDINARY_BOOT=1` turns off: run the full suite with it before a jsdom update merges.
+**A faster verify** (Decisions 321 and 376): the full suite runs once for each push, in CI; what to run locally is in `CLAUDE.md`. `phone-check` takes about 2 minutes. `audits/2026-12-23_test-suite-audit.md` §9 is done. CI also opens the app from disk in real Chrome on every code change (`npm run browser-check`), and a release opens the app it ships. GitHub won't merge into `main` without the check `ci-passed`: Ken's ruleset, which nobody can bypass while it's Active. The tests need Node 22.22.2 or later (jsdom 31), and start the app a quicker way that `SHADOWS_ORDINARY_BOOT=1` turns off: run the full suite with it before a jsdom update merges.
 
 ---
 
