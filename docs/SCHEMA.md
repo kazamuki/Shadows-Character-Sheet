@@ -4717,6 +4717,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** table schema 0.7, switched off (173); PR #130; log 2026-10-07 (the encounter's end).
     → **Superseded in part by Decision 241** — the fight's line keeps the figures and links its encounter.
     → **Superseded in part by Decision 294** — a cast member no longer starts their next encounter unhurt: their wounds carry.
+    → **Superseded in part by Decision 388** — End on a running fight stays on its page, with a line for each person, instead of going to the list.
 
 194. **Every power a character holds has a rank, and Progression raises it with IP at `0450`'s prices; a new power in play costs the book's flat price.**
      *2026-10-08 · Ken + Claude · Touches: powerRanks, progression.powerIpe, disciplineRanks, ipCost, spendIP, ip.powerIncreaseCost, ip.rankCap, Max Power Rank, Raise a Power, IP journal, addPower, removePower, versionCheck, Disciplines, written power, character schema 0.18, W71, VQ5*
@@ -5643,6 +5644,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.64.0, no data or schema move, PR #309, log 2026-11-06 (U2).
     → **Superseded in part by Decision 337** — Setup holds Quick stats.
     → **Superseded in part by Decision 374** — the Hit panel no longer leads with Apply: it reads fields, what the hit can cause, then the result and Apply.
+    → **Superseded in part by Decision 388** — a clock's line draws its segment boxes beside "4 of 6".
 
 271. **A record opens to read: a dossier with Edit one press away; Notes lists titles that open one at a time; Add sits below what it adds to.**
      *2026-11-06 · Ken + Claude · Touches: read view, dossier, Edit, Done, S.editing, member page, castPageHtml, place page, placePageHtml, faction page, factionPageHtml, session page, sessionPageHtml, threadRowHtml, Current, Make current, readBlockHtml, stat block, summary line, What they want, If pushed, Their line, Key NPCs, factionsKeyFor, member's clocks, Notes tab, noteCardHtml, openNote, S.noteOpen, Delete this note, quick-add, Add, keepPlace, tab focus, placeCardHtml, breadcrumb, placeLines, N lines, roster-list, card grid, sess-list, Sessions order, Slot in a pack, phone-check, Decision 176, Decision 179, Decision 204, Decision 208, Decision 243, Decision 244, Decision 258, Decision 270*
@@ -7152,6 +7154,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 100 in part (adding a counted weapon you carry adds to its row, not a new one). Extends 120 and 121.
      - **Revisit if:** the book sells thrown knives or stars in sets, or a table wants the Fast Action to draw the next grenade tracked.
      - **Built:** app 0.119.0, game data 0.76, character schema 0.51, PR #549, `docs/log/2026.md` (PT29).
+
+388. **A round's end comes into view and prints in, a fight ends on its own page with Encounter over, and the rest of the table's small changes play once.**
+     *2026-12-24 · Ken + Claude · Touches: Reset, encResetHtml, enc-reset-h, scrollRow, toActive, Next, Delay, Finish the round, End the encounter, data-ew-end, S.encOver, encOverHtml, Encounter over, armor wear, turn strip, enc-item, clockLineHtml, clock-pips, data-cline, Tonight strip, paintTonight, exposure, exposureRowHtml, faction type, stance, attention, form-toggle, threads, data-thstatus, seatImport, seat card, tableBeatsFrom, playTableBeats, phone-check, Decisions 193, 270, 271, 318, 319, 368, 371, 379, TM4*
+     - **Decided:** Next, a Delay or removing the last person to act, when it ends a round, brings the Reset's heading under the bar, and its sections print in. A new round brightens the chips in turn, one at a time only. Ending a running fight stays on its page, read-only now, under **Encounter over** and a line for each person, with the wear die's line if one was set, until the GM leaves the page. A clock's line has segment boxes. A clock rising, an exposure count, a faction's toggles, a closed thread and a newer copy of a character each play once, where they changed.
+     - **Why:** the last Next jumped the page and left the Reset's heading out of sight, and the end of a fight dropped the GM on a list (the GM motion plan, §1).
+     - **Rejected:**
+       - The end's lines as a panel over the list: nothing to go back to, and Undo would land somewhere else (TMQ5).
+       - Holding a closed thread in place for its stamp: the GM would wait for it, and rows would shift under a finger.
+       - A read-in for a seat's file: 319 turned it down, and this only counts the card's own numbers.
+     - **Replaces:** 193 in part (where End lands), 270 in part (a clock's line was words alone). Extends 318.
+     - **Revisit if:** GMs want the end's lines kept, or a table's clocks make the lists too busy.
+     - **Built:** app 0.120.0, `docs/log/2026.md` (TM4).
 
 ## 5. Open Flags
 

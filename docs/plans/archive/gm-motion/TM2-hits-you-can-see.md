@@ -10,7 +10,7 @@ Default).
 **Status:** drafted 2026-12-22 by Claude (Opus). **Approved by Ken 2026-12-22** ("Approve and build"), with
 TMQ11–TMQ13 (§4) answered at their defaults.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM2 build** (Sonnet), then a
+**Cadence:** the three-session loop in [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **TM2 build** (Sonnet), then a
 fresh **TM2 review** (Opus).
 **Beside other work:** encounter mode writes the player's sheet; this writes `gm.js`. Both touch `shadows.css`,
 `phone-check.mjs` and the docs, so whichever merges second merges `main` and re-runs `npm run verify`.
@@ -309,7 +309,7 @@ entries; a beat's timing moved a little so it reads better, if §9's totals hold
 
 ## 15. Handing it over
 
-Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/gm-motion/TM2-hits-you-can-see.md`. This order's
+Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/archive/gm-motion/TM2-hits-you-can-see.md`. This order's
 traps:
 
 - **The old run ends after the new trip exists.** `placeStrip` makes the trip in the redraw; `stopBeats()` runs later

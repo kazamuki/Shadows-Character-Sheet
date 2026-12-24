@@ -10,7 +10,7 @@ strip), 371 (hits).
 **Status:** drafted 2026-12-24 by Claude (Opus). **Approved by Ken 2026-12-24** ("Approve, all defaults"), with TMQ18–TMQ21 at their
 defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM4 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **TM4 build** (Sonnet), then a fresh
 **TM4 review** (Opus).
 **Runs beside:** nothing is open. Anything else that writes `gm.js`, `shadows.css` or `phone-check.mjs` waits, or merges `main` again.
 
@@ -310,7 +310,7 @@ press Back first, and keep what they check:
 
 ## 15. Handing it over
 
-Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/gm-motion/TM4-endings.md`. The file is in `archive/` once the
+Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/archive/gm-motion/TM4-endings.md`. The file is in `archive/` once the
 builder has closed the plan, so the reviewer's prompt needs the new path. This order's traps:
 
 - **`data-erow` means two things:** a fight's row and an exposure row. Only the second sits in `[data-erows]`.

@@ -25,6 +25,26 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.120.0
+
+### GM Mode
+
+#### New
+
+- **Ending a fight stays on its page and shows how everyone came out of it, with the armor wear roll to call for.**
+
+#### Improved
+
+- **A clock shows its segments everywhere it's listed.**
+
+#### Look and feel
+
+- **The end of a round, a clock, an exposure count, a faction's stance, a closed thread and a player's newer file each show what just changed.**
+
+#### Fixed
+
+- **The end-of-round list opens in view, and on a phone on its side the person acting no longer hides under the bar.**
+
 ## v0.119.0 — 2026-12-24
 
 ### The Sheet

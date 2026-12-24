@@ -1,7 +1,7 @@
 # Work order HF1: The GM's hit form, top to bottom
 
 **Plan:** none. This is a one-session order that stands on its own (HF for hit form). It isn't in
-[`gm-motion.md`](../gm-motion.md): that plan is about motion, it lists the Hit panel under *Left alone*, and nothing here
+[`gm-motion.md`](gm-motion.md): that plan is about motion, it lists the Hit panel under *Left alone*, and nothing here
 animates. It is built between TM2 and TM3.
 **Source:** Ken, playtesting TM2 on 2026-12-22: "entering in damage, then needing to enter in the type/kind/where/prot,
 THEN having to go back up and hit apply feels wrong. Also the line to summarize the damage + protection pops into

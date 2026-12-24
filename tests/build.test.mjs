@@ -228,7 +228,7 @@ test("every rule that paints a token background leaves readable text on it, in b
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const base = s => s.replace(/:(hover|focus|active|focus-visible)\b/g, "").replace(/:not\([^)]*\)/g, "");
   // Filled shapes that never hold text (checked in the renderers, 2026-09-23).
-  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond", ".enc-mini.down", ".ledger-mark"]);
+  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond", ".enc-mini.down", ".ledger-mark", ".clock-pips i.on"]);
   const hex = /^#[0-9a-f]{6}$/i, bad = [];
   let checked = 0;
   for (const r of rules) {
@@ -733,4 +733,18 @@ test("Q7: an encounter row's name is a link at rest, and only there", () => {
   assert.match(link.body, /text-decoration\s*:\s*underline/, "the name isn't underlined at rest");
   const plain = rules.find(r => r.sel === ".cast-open");
   assert.ok(plain && !/text-decoration/.test(plain.body), "the cast list's, Find's and places' names are the plain ones, unchanged");
+});
+
+// The ui scripts share one global scope (constraint 2), so a second top-level `function` or `var` of a name silently
+// replaces the first: TM4's slideMark took the wizard's, and the step list's marker stopped sliding.
+test("no two src/ui scripts declare the same top-level name", () => {
+  const seen = new Map(), twice = [];
+  for (const f of ["shared.js", "wizard.js", "sheet.js", "gm.js", "app.js"]) {
+    for (const [, name] of readFileSync(join(ROOT, "src/ui", f), "utf8").matchAll(/^(?:async )?(?:function\*? +|var |let |const )([A-Za-z_$][\w$]*)/gm)) {
+      if (seen.has(name)) twice.push(`${name}: ${seen.get(name)} and ${f}`);
+      seen.set(name, f);
+    }
+  }
+  assert.ok(seen.size > 500, `only ${seen.size} names found: has the way they're declared changed?`);
+  assert.deepEqual(twice, []);
 });

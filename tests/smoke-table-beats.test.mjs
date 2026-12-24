@@ -113,7 +113,7 @@ test("I3: a clock's + draws its segment in, and Full stamps, in every twin on th
   line.querySelector("[data-clkplus]").click();
   await wait(60);
   assert.ok(app2.$$("[data-cline]").find(l => /Dex before the full moon/.test(l.textContent)).querySelector("[data-cline-n].beat-stamp"), "the line's Full stamps");
-  assert.equal(app2.$$(".beat-draw").length, 0, "a line has no boxes");
+  assert.equal(app2.$$(".beat-draw").length, 1, "the line's new box prints in");
   assert.deepEqual(app.errors.concat(app2.errors), []);
 });
 

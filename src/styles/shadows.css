@@ -691,12 +691,39 @@ main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to 
 .enc-markn.beat-stamp, .enc-broke.beat-stamp{animation:nightStamp .32s ease-out both}
 .enc-hp, .enc-takenbox{position:relative}
 .beat-float.enc-float{right:auto; left:calc(100% + 4px); top:-3px}
+/* Endings, and the rest of the table (TM4). The Reset stamps its heading and prints what's under it; a new round brings each
+   chip up in turn; Encounter over prints and stamps, then its lines. A delay is set on the element by playTableBeats. */
+@keyframes chipBright{from{opacity:.35} to{opacity:1}}
+@keyframes tickUp{from{transform:translateY(.45em); opacity:.2} to{transform:none; opacity:1}}
+@keyframes tickDown{from{transform:translateY(-.45em); opacity:.2} to{transform:none; opacity:1}}
+@keyframes goldRing{0%{box-shadow:inset 0 0 0 2px var(--gold)} 70%{box-shadow:inset 0 0 0 2px var(--gold)} 100%{box-shadow:inset 0 0 0 2px transparent}}
+@keyframes tgSlide{from{clip-path:inset(var(--tg-from))} to{clip-path:inset(var(--tg-to))}}
+.enc-reset h2.beat-stamp{animation:nightStamp .3s ease-out both}
+.enc-reset > .beat-print{animation:tagPrint .3s cubic-bezier(.16,1,.3,1) both}
+.enc-item.beat-bright{animation:chipBright .22s ease-out both}
+.enc-over h2.beat-print{animation:tagPrint .38s cubic-bezier(.16,1,.3,1) both, nightStamp .38s ease-out both}
+.enc-over li.beat-print{animation:tagPrint .3s cubic-bezier(.16,1,.3,1) both}
+.clock-pips i.beat-draw{animation:tagPrint .25s cubic-bezier(.16,1,.3,1) both}
+.tn-item.beat-gold{animation:goldRing .7s ease-out}
+.tn-n.beat-stamp{display:inline-block; animation:nightStamp .3s ease-out both}
+.clock-count.beat-tick-up{display:inline-block; animation:tickUp .18s ease-out}
+.clock-count.beat-tick-down{display:inline-block; animation:tickDown .18s ease-out}
+.exposure-step.beat-print{animation:tagPrint .35s cubic-bezier(.16,1,.3,1) both, struck .7s ease-out}
+select.beat-stamp{animation:nightStamp .3s ease-out both}
+/* A faction's pressed mark in transit (TM4): it moves under the labels, inside the group. */
+.form-toggle.beat-slidegroup{position:relative}
+.form-toggle.beat-slidegroup button.on{background:var(--panel-2); color:var(--dim)}
+.tg-mark{position:absolute; inset:0; background:var(--toggle-on); color:var(--on-accent); pointer-events:none; clip-path:inset(var(--tg-to)); animation:tgSlide .3s ease-out both}
+.tg-mark span{position:absolute; display:flex; align-items:center; justify-content:center; white-space:nowrap}
 @media (prefers-reduced-motion: reduce){
   .enc-mark.beat-slide, .enc-chip.beat-hurt, .enc-chip.beat-heal, .enc-chip-cond.beat-pop, .enc-health .tag.beat-pain,
   .enc-card.beat-open::after, .enc-item.beat-out,
   .enc-cond.beat-print, .enc-markn.beat-stamp, .enc-broke.beat-stamp,
   .enc-row.beat-edge::before, .enc-row.out.beat-fade, .enc-status .beat-stamp, .enc-down.beat-stamp, .clock-full .beat-stamp, .clock-line-n.beat-stamp,
-  .clock-box.beat-draw, .co-log li.beat-print, .step-title.beat-stamp{animation:none}
+  .clock-box.beat-draw, .co-log li.beat-print, .step-title.beat-stamp,
+  .enc-reset h2.beat-stamp, .enc-reset > .beat-print, .enc-item.beat-bright, .enc-over h2.beat-print, .enc-over li.beat-print,
+  .clock-pips i.beat-draw, .tn-item.beat-gold, .tn-n.beat-stamp, .clock-count.beat-tick-up, .clock-count.beat-tick-down,
+  .exposure-step.beat-print, select.beat-stamp, .tg-mark{animation:none}
 }
 @media (prefers-reduced-motion: reduce){
   .night-line.beat-print, .night-line.beat-print .nl-title, .night-line .beat-stamp, .mp-pip i.beat-draw, .mp-pip.beat-flash,
@@ -2188,6 +2215,8 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-foot{display:none; margin:14px 0 0}
 .enc-foot .btn{min-height:44px}
 .enc-rows{list-style:none; margin:0 0 14px; padding:0; display:grid; gap:10px}
+.enc-over{margin:0 0 14px}
+.enc-over h2{scroll-margin-top:calc(var(--hdr-off) + 72px)}
 .enc-row{background:var(--panel); border:1px solid var(--frame); border-left:4px solid var(--frame); border-radius:6px; padding:10px 14px 12px; min-width:0; scroll-margin-top:calc(var(--hdr-off) + 72px); scroll-margin-bottom:12px}
 .enc-row.active{border-left-color:var(--cyan); background:var(--panel-2)}
 .enc-row.out{opacity:.65}
@@ -2479,6 +2508,10 @@ h2.city-name{font-size:1.15rem}
 .clock-line-t{min-width:0; overflow-wrap:anywhere}
 .clock-line-n{font-family:var(--numeric); font-weight:600}
 .clock-line .clock-btns{flex-wrap:nowrap}
+/* A line's boxes (TM4): on is a filled box, off an empty frame, so shape carries it where color can't. */
+.clock-pips{display:flex; flex-wrap:wrap; gap:3px; margin-top:3px}
+.clock-pips i{display:block; width:12px; height:12px; box-sizing:border-box; border:2px solid var(--dim); border-radius:2px; background:transparent}
+.clock-pips i.on{background:var(--cyan); border-color:var(--cyan)}
 .near-list{margin-bottom:6px}
 .sess-debrief{margin:10px 0 14px}
 .sess-debrief > summary{cursor:pointer; color:var(--text); font-size:.9rem; padding:6px 0}

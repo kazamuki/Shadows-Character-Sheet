@@ -253,7 +253,7 @@ body.table-print [data-tprint], body.table-print [data-smd], body.table-print .c
 body.table-print summary::marker, body.table-print .thread-btns, body.table-print .cast-add,
 body.table-print [data-crew-add], body.table-print .crew-btn:not(.on), body.table-print .crew-mark,
 body.table-print .tag[data-tip][aria-label^="What "], body.table-print .enc-tips, body.table-print .enc-more, body.table-print .enc-acts,
-body.table-print .enc-add, body.table-print .tprint-skip, body.table-print .enc-name-field, body.table-print .field-hint,
+body.table-print .enc-add, body.table-print .enc-over, body.table-print .clock-pips, body.table-print .tprint-skip, body.table-print .enc-name-field, body.table-print .field-hint,
 body.table-print .form-toggle button:not(.on), body.table-print .form-toggle:not(:has(button.on)), body.table-print .field[data-print-empty],
 body.table-print h2.sec-h:has(+ [data-fclocks]:empty){ display:none !important }
 body.table-print .print-only{ display:block }
