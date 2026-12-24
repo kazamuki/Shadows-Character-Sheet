@@ -1,7 +1,7 @@
 # Work order PT29: A grenade gets thrown
 
 **Source:** the 2026-12-07 playtest ("grenades should be one use"), `PT29` in
-[`../audits/2026-12-07_playtest-feedback-audit.md`](../../audits/2026-12-07_playtest-feedback-audit.md). Ken, 2026-12-24: "lets draft PT29 -- and
+[`../../audits/2026-12-07_playtest-feedback-audit.md`](../../audits/2026-12-07_playtest-feedback-audit.md). Ken, 2026-12-24: "lets draft PT29 -- and
 cut a release with it at the end". One session, one PR, then a release (§16).
 **Built on:** Decisions 100 (Add and Buy), 120 (rounds in the magazine), 121 (Use one), 247 (a written-in weapon's type), 248 (a grenade is a
 melee weapon), 362 (one binder for a weapon's buttons).
@@ -9,7 +9,7 @@ melee weapon), 362 (one binder for a weapon's buttons).
 **Status:** drafted 2026-12-24 by Claude (Opus). **Approved by Ken 2026-12-24** ("Approve, all defaults"), so GNQ1 and
 GNQ2 are their defaults (§4). The build starts once this order is merged. **Built 2026-12-24** (Decision 387, app 0.119.0).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on. Runs beside nothing else.
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../../WORK-ORDERS.md): **PT29 build** (Sonnet), then a fresh **PT29 review** (Opus).
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **PT29 build** (Sonnet), then a fresh **PT29 review** (Opus).
 
 **When sections disagree,** Ken's answers in §4 win, then *Done when* in §1.
 
@@ -216,7 +216,7 @@ After each step and before the push, run what `CLAUDE.md` asks. The area run is 
 
 ## 15. Handing it over
 
-The prompts are in [`../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - **Absent is one, zero is zero.** `qty || 1` turns an empty row back into a grenade.
 - **`1e999` in a file is Infinity,** and Infinity saves as `null`, which then reads as one. Catch it at the gate.

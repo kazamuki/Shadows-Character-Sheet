@@ -1074,7 +1074,7 @@ It renders on the Character tab (Decision 158).
   // absent when empty. migrate() keeps only ids that go on this kind of row, each once across the list. Whether the
   // Major is held is the readers' to check, so a stray id counts for nothing.
   // (0.51, Decision 387) `qty`: how many of a `counted` weapon you carry, a whole number from 0. Absent reads as 1,
-  // and only addLoadout and throwWeapon write it. migrate() makes one that's there whole (not finite, text or an
+  // and only addLoadout and throwWeapon write it. migrate() makes one that's there whole (not finite, words or an
   // object is 0) and adds, moves or merges no row.
   weapons: [ { id: "combat-knife", notes: "", mods: [], roundsSpent: 0 },
              { id: "ap7-sentry", notes: "", mods: [], roundsSpent: 0, majors: ["tuned-edge"] },
@@ -7150,7 +7150,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        older sheet's rows (it moves the rows the Activity Log's undo points at).
      - **Replaces:** Decision 100 in part (adding a counted weapon you carry adds to its row, not a new one). Extends 120 and 121.
      - **Revisit if:** the book sells thrown knives or stars in sets, or a table wants the Fast Action to draw the next grenade tracked.
-     - **Built:** app 0.119.0, game data 0.76, character schema 0.51, `docs/log/2026.md` (PT29).
+     - **Built:** app 0.119.0, game data 0.76, character schema 0.51, PR #549, `docs/log/2026.md` (PT29).
 
 ## 5. Open Flags
 
