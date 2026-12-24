@@ -3269,13 +3269,13 @@ function majorsLineHtml(ch, kind, index){
 // W16: the magazine, where a weapon line is drawn (Loadout and Main). One
 // button per rate of fire the weapon has, each spending that mode's rounds
 // (0530), and Reload. A weapon whose capacity doesn't read shows it as text.
-// PT29: a counted weapon shows how many you carry and Throw instead; `more` (Loadout) adds +1.
+// PT29: a counted weapon shows how many you carry and Throw instead, then any capacity typed in words; `more` (Loadout) adds +1.
 function roundsHtml(l, capacityText, more){
   if (l.count!=null){
     const name = esc(l.name||"weapon");
     return `<span class="rounds${l.count===0?" empty":""}">×${l.count}</span>
     <span class="fire"><button class="btn sm" data-throw="${l.index}" ${l.count?"":"disabled"} aria-label="Throw one ${name}">Throw</button>${
-      more ? `<button class="btn sm" data-restock="${l.index}" aria-label="One more ${name}">+1</button>` : ""}</span>`;
+      more ? `<button class="btn sm" data-restock="${l.index}" aria-label="One more ${name}">+1</button>` : ""}</span>${capacityText?`<div class="lo-sub">${esc(capacityText)}</div>`:""}`;
   }
   const r=l.rounds;
   if (!r) return esc(capacityText||"—");
@@ -4567,7 +4567,7 @@ function pCarriedRows(ch){
     if (l.custom){ const w=ch.weapons[l.index];
       return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
                damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""), range:l.range||"", rof:l.rof||"",
-               capacity:[l.count!=null ? `×${l.count}` : w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
+               capacity:[l.count!=null ? `×${l.count}` : "", w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
     return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),

@@ -20560,6 +20560,13 @@ test("PT29 4: a written-in grenade counts, and one with a typed capacity keeps i
   assert.equal(l.count, null);
   assert.equal(l.rounds.max, 6);
   assert.equal(Engine.throwWeapon(ch, 1).ok, false);
+  // Only a capacity that reads as rounds does that: words, "x3" or "0" give no rounds, so the row counts.
+  for (const capacity of ["belt", "one use", "x3", "0"]){
+    ch.weapons[1].capacity = capacity; delete ch.weapons[1].qty;
+    const w = Engine.weaponLine(ch, 1);
+    assert.deepEqual([w.count, w.rounds], [1, null], capacity);
+    assert.equal(Engine.throwWeapon(ch, 1).left, 0, capacity);
+  }
 });
 
 test("PT29 5: a 0.50 file's grenades read one each, in the same rows", () => {

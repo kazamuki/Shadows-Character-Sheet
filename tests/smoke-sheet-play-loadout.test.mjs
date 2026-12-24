@@ -2149,3 +2149,23 @@ test("PT29 10: the printed sheet shows the count", () => {
   assert.match(rows.find(t => t.includes(NAME)), /×3/);
   assert.match(rows.find(t => t.includes("Pipe bomb")), /×0 \(frag\)/);
 });
+
+test("PT29: a grenade with words for a capacity counts, and the words stay on Main, on Loadout and in print", () => {
+  const ch = lockedCharacter(), grenades = D.weaponCategories.find(c => c.counted).id;
+  for (const [name, capacity] of [["Belt bomb", "one use"], ["Dud", "0"]]) {
+    Engine.addCustomLoadout(ch, "weapons");
+    Object.assign(ch.weapons[ch.weapons.length - 1], { name, category: grenades, capacity, ammo: "frag" });
+  }
+  const app = openSheet(ch, "main");
+  const cellOf = i => app.$(`#main [data-throw="${i}"]`).closest("td").textContent;
+  for (const sec of ["main", "loadout"]) {
+    app.click(`[data-sec="${sec}"]`);
+    assert.match(cellOf(0), /×1[^]*one use/, sec);
+    assert.match(cellOf(1), /×1[^]*0/, sec);
+  }
+  app.window.print = () => {};
+  app.click("[data-menu-toggle]"); app.click("[data-print]");
+  const rows = [...app.$$("#printSheet tr")].map(r => r.textContent);
+  assert.match(rows.find(t => t.includes("Belt bomb")), /×1 one use \(frag\)/);
+  assert.match(rows.find(t => t.includes("Dud")), /×1 0 \(frag\)/);
+});

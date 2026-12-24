@@ -1638,7 +1638,7 @@ const grenadeChar = () => {
   ch.identity.name = "Grenade Check";
   for (let i = 0; i < 12; i++) Engine.addLoadout(ch, "weapons", "fg1-thunderclap");
   Engine.addCustomLoadout(ch, "weapons");
-  Object.assign(ch.weapons[1], { name: "Grandmother's Homemade Coffee-Can Nail Bomb, Mark Seven", category: "grenades", qty: 12 });
+  Object.assign(ch.weapons[1], { name: "Grandmother's Homemade Coffee-Can Nail Bomb, Mark Seven", category: "grenades", qty: 12, capacity: "one use, handle with great care" });
   Engine.addCustomLoadout(ch, "weapons");
   Object.assign(ch.weapons[2], { category: "grenades" });
   Engine.addLoadout(ch, "weapons", "ap7-sentry");

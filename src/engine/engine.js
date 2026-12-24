@@ -2533,13 +2533,14 @@ const Engine = (() => {
   }
   // ── A counted weapon (PT29, Decision 387) ──
   // A weapon whose category is `counted` stores how many you carry as `qty`; absent is one, and 0 is none. A written-in one
-  // with a typed capacity keeps its rounds instead, so it never shows both. null for a weapon that isn't counted.
+  // whose typed capacity reads as rounds keeps them instead, so it never shows both; words or "0" give no rounds, so it counts.
+  // null for a weapon that isn't counted.
   const countedCategory = id => (D().weaponCategories||[]).some(c=>c.id===id && c.counted===true);
   const wholeCount = v => Math.max(0, Math.floor(_num(v, 0)));   // not finite, words or an object is 0; "3" is 3, as everywhere _num reads
   const qtyOf = e => e.qty==null ? 1 : wholeCount(e.qty);
   function countOf(ch, index, e){
     if (!countedCategory(weaponCategory(ch, index))) return null;
-    if ((e.custom || !e.id) && String(e.capacity==null ? "" : e.capacity).trim()) return null;
+    if ((e.custom || !e.id) && roundsOf(e.capacity, e)) return null;
     return qtyOf(e);
   }
   function weaponLine(ch, index){

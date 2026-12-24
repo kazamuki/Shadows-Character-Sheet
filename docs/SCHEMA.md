@@ -7141,8 +7141,9 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 387. **A grenade is counted: Throw takes one off its row, and the row stays at zero.**
      *2026-12-24 · Ken + Claude · Touches: weapons[i].qty, weaponCategories.counted, weaponLine.count, throwWeapon, addLoadout, roundsHtml, bindWeaponControls, grenades, Throw, +1, Buy, Add, Main's Weapons, encounter panel Actions, Loadout's Weapons, the print sheet's weapons, character schema 0.51, PT29*
      - **Decided:** A weapon whose category is `counted` stores how many you carry as `qty` (absent is one). Throw takes one off, logged and
-       undoable, wherever the row has buttons. Adding or buying one you carry raises the count. At zero the row stays with Throw off; +1 on
-       Loadout, or a purchase, brings it back. The attack roll stays at the table, and damage is untouched.
+       undoable, wherever the row has buttons. A written-in one whose typed capacity reads as rounds keeps its rounds instead. Adding or
+       buying one you carry raises the count. At zero the row stays with Throw off; +1 on Loadout, or a purchase, brings it back. The
+       attack roll stays at the table, and damage is untouched.
      - **Why:** at the playtest a grenade never ran out, and Remove was the only way to spend one. A gun at 0 rounds keeps its row, so a
        grenade does too, and one you wrote in keeps what you typed.
      - **Rejected:** taking the row off at zero, as Use one does for gear (it would delete a written-in grenade, its notes and a Major on it);
