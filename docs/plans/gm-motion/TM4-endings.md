@@ -7,7 +7,8 @@
 **Built on:** Decisions 193 (the wrap-up), 270 (Tonight, a clock's words), 271 (Threads), 318 (the table's beats), 368 and 379 (the
 strip), 371 (hits).
 
-**Status:** drafted 2026-12-24 by Claude (Opus). **Waiting for Ken:** approval, and TMQ18–TMQ21 (§4).
+**Status:** drafted 2026-12-24 by Claude (Opus). **Approved by Ken 2026-12-24** ("Approve, all defaults"), with TMQ18–TMQ21 at their
+defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM4 build** (Sonnet), then a fresh
 **TM4 review** (Opus).
@@ -87,7 +88,7 @@ If an answer in §4 isn't the default, change the text to match before pasting. 
 
 ## 4. Questions for Ken
 
-Each has a default. One left blank is answered "Default".
+**Answered 2026-12-24, each at its default:** "Approve, all defaults". Nothing here is open.
 
 | # | Question | Default |
 |---|---|---|
