@@ -9785,11 +9785,16 @@ const Engine = (() => {
     return false;
   }
 
+  // What the bar says to do about each pool still unspent at Review.
+  const poolShort = { stats:"Spend your Stat Points", skills:"Spend your Skill Points", cp:"Spend your Character Points",
+    focusBonus:"Spend your Focus Stat points", statBonus:"Spend your Stat Bonus points", basePowers:"Place your Base Powers" };
   function validate(stepId, ch){
     const out = [], pl = powerLevel(ch), a = archetype(ch);
     // Decision 274: T() is an error that asks for something not yet entered (a choice, a roll, a name),
-    // and E() one where something entered is wrong. Both block; only the tone differs.
-    const E=(m)=>out.push({level:"error",msg:m}), T=(m)=>out.push({level:"error",msg:m,todo:true}), W=(m, pool)=>out.push(pool ? {level:"warn",msg:m,pool} : {level:"warn",msg:m});
+    // and E() one where something entered is wrong. Both block; only the tone differs. A to-do also says where on the
+    // page it is (`at`, the wizard's data-todo) and in a few words what to do (`short`, the bar's); `step` names the
+    // step its place is on, when that isn't this one.
+    const E=(m)=>out.push({level:"error",msg:m}), T=(m, at, short, step)=>out.push(step ? {level:"error",msg:m,todo:true,at,short,step} : {level:"error",msg:m,todo:true,at,short}), W=(m, pool)=>out.push(pool ? {level:"warn",msg:m,pool} : {level:"warn",msg:m});
     // The starting cap (Decision 134): the stepper and canBoost refuse to pass
     // it, but changing Subtype after assigning ranks can leave a skill over.
     // The skills step reports a rank over the cap; Character Points reports
@@ -9820,15 +9825,15 @@ const Engine = (() => {
     // Decision 235: a stat past a trait's cap refuses the lock, on the step that can lower it (its base, a Focus or Stat
     // Bonus point, or a boost), so Continue is only held where the player can clear it. The engine never lowers one.
     for (const o of statOverCaps(ch)) if (o.stepId===stepId) E(copyOf("statMaxLock", "{stat} is {value}, over {by}'s max of {max}. Lower it on the {step} step.", o));
-    if (stepId==="power-level"){ if (!pl) T("Choose a Campaign Power Level."); }
-    if (stepId==="concept"){ if (!String((ch.identity||{}).name||"").trim()) T("Your character needs a name."); }
+    if (stepId==="power-level"){ if (!pl) T("Choose a Campaign Power Level.", "power-level", "Choose a Power Level"); }
+    if (stepId==="concept"){ if (!String((ch.identity||{}).name||"").trim()) T("Your character needs a name.", "name", "Name your character"); }
     if (stepId==="stats"){
       // B7: the pools are null until a power level is chosen. validate() must
       // report that, never throw — a corrupt import or an admin edit gets here
       // even though the wizard gates it.
       const p = statPool(ch);
-      if (!p) T("Choose a Campaign Power Level before assigning Stat Points.");
-      else if (p.total==null) T(`Enter your ${p.rollDie} Stat Point roll.`);
+      if (!p) T("Choose a Campaign Power Level before assigning Stat Points.", "power-level", "Choose a Power Level", "power-level");
+      else if (p.total==null) T(`Enter your ${p.rollDie} Stat Point roll.`, "stat-roll", "Enter your Stat Point roll");
       else if (p.range && (p.roll < p.range[0] || p.roll > p.range[1]))
         E(`A ${p.rollDie} roll is ${p.range[0]} to ${p.range[1]}. Enter what you rolled.`);
       else {
@@ -9838,13 +9843,13 @@ const Engine = (() => {
       }
     }
     if (stepId==="archetype"){
-      if (!a) { T("Choose an Archetype."); return out; }
+      if (!a) { T("Choose an Archetype.", "archetype", "Choose an Archetype"); return out; }
       // Decision 153: a write-in archetype needs a name and a classification.
       // Other's own words are the table's business: warned, never blocked (78).
       if (writeInSpec(ch)){
         const w = writeInOf(ch), c = classification(ch);
-        if (!txt(w.name).trim()) T("Name your archetype. What are you?");
-        if (!c) T("Choose a classification for your archetype.");
+        if (!txt(w.name).trim()) T("Name your archetype. What are you?", "writein-name", "Name your archetype");
+        if (!c) T("Choose a classification for your archetype.", "writein-class", "Choose a classification");
         else if (c.writeIn && !txt(w.classificationText).trim()) W(`Say what ${c.name} means for you, in a word or two.`);
         // A named pool is the only thing a pool needs (Decision 313): one with no name warns, and the lock stays open.
         if (mechanicsOn(ch).includes("pools") && poolsOf(ch).some(p=>!p.name.trim())) W("Name your pool, or remove it.");
@@ -9861,15 +9866,18 @@ const Engine = (() => {
       if (a.specialization && (a.specialization.options||[]).length){
         const need = specializationNeed(ch), have = specializationIds(ch).length;
         const label = a.specialization.label || "Specialization";
-        if (a.specialization.required !== false && have < need)
-          T(need>1 ? `Choose ${need} ${label}s (${have}/${need}).` : `Choose ${aOrAn(label)} ${label}.`);
+        if (a.specialization.required !== false && have < need){
+          const more = need-have;
+          T(need>1 ? `Choose ${need} ${label}s (${have}/${need}).` : `Choose ${aOrAn(label)} ${label}.`, "spec",
+            need<=1 ? `Choose your ${label}` : `Choose ${have ? more+" more" : need} ${label}${more===1 && have ? "" : "s"}`);
+        }
         if (have > need)
           E(need>1 ? `Too many ${label}s chosen (${have}/${need}).` : `Choose only one ${label}.`);
       }
       // Decision 342: an Origin is asked for like a specialization, at creation only (a locked character is asked on the sheet).
       const og = a.origin;
       if (isPlainObj(og) && (originOptions(ch)||[]).length && og.required!==false && !originChosen(ch))
-        T(`Choose ${aOrAn(og.label || "Origin")} ${og.label || "Origin"}.`);
+        T(`Choose ${aOrAn(og.label || "Origin")} ${og.label || "Origin"}.`, "origin", `Choose your ${og.label || "Origin"}`);
       // Player-facing: the engine writes copy as well as the UI. Pulled from
       // appCopy so the voice stays a data edit (Decision 71).
       if (a.status==="tbd"){
@@ -9879,7 +9887,7 @@ const Engine = (() => {
       const row = scalingRow(ch);
       if (row && row.focusStatBonusRoll){
         const r = ch.archetypeChoices.rolls.focusStatBonus;
-        if (r==null) T(`Enter your ${row.focusStatBonusRoll} Focus Stat bonus roll.`);
+        if (r==null) T(`Enter your ${row.focusStatBonusRoll} Focus Stat bonus roll.`, "focus-roll", "Enter your Focus Stat roll");
         else {
           const used = Object.values(ch.archetypeChoices.focusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Focus Stat bonus overspent by ${used-r}.`);
@@ -9888,7 +9896,7 @@ const Engine = (() => {
       }
       if (row && row.statBonusRoll){
         const r = ch.archetypeChoices.rolls.statBonus;
-        if (r==null) T(`Enter your ${row.statBonusRoll} Stat Bonus roll.`);
+        if (r==null) T(`Enter your ${row.statBonusRoll} Stat Bonus roll.`, "stat-bonus-roll", "Enter your Stat Bonus roll");
         else {
           const used = Object.values(ch.archetypeChoices.statBonusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Stat Bonus overspent by ${used-r}.`);
@@ -9911,14 +9919,17 @@ const Engine = (() => {
       if (fp){
         const cat = focusedCategoryName(fp.category);
         for (const id of fp.invalid) E(`${(skillById(id)||{name:id}).name} can't be one of your Focused Skill picks. Unchoose it.`);
-        if (fp.have !== fp.need)
-          (fp.have < fp.need ? T : E)(`Choose ${fp.need} ${cat} Skill${fp.need>1?"s":""} for your Focused Skills (${fp.have}/${fp.need}).`);
+        if (fp.have !== fp.need){
+          const m = `Choose ${fp.need} ${cat} Skill${fp.need>1?"s":""} for your Focused Skills (${fp.have}/${fp.need}).`, more = fp.need-fp.have;
+          if (fp.have < fp.need) T(m, "focused", `Choose ${fp.have ? more+" more" : fp.need} Focused Skill${(fp.have ? more : fp.need)===1?"":"s"}`);
+          else E(m);
+        }
       }
       // Base Powers (Decisions 200, 240), once a Bloodline is chosen:
       // short warns (the lock wants them spent), over or out of reach blocks.
       const bps = basePowerState(ch);
       if (bps && specializationIds(ch).length){
-        if (bps.count==null) T("Choose a Campaign Power Level before placing Base Powers.");
+        if (bps.count==null) T("Choose a Campaign Power Level before placing Base Powers.", "power-level", "Choose a Power Level", "power-level");
         else if (bps.left < 0) E(`Base Powers overspent by ${-bps.left}.`);
         else if (bps.left > 0) W(`${bps.left} Base Power${bps.left>1?"s":""} unplaced.`, "basePowers");
         for (const r of bps.rows) if (r.placed > r.cap)
@@ -9932,18 +9943,21 @@ const Engine = (() => {
           const left = c.fields.filter(f=>!f.value.trim()).map(f=>f.name.replace(/^The /, "the "));
           if (left.length) W(`${c.name}: write ${left.length>1 ? left.slice(0, -1).join(", ")+" and "+left[left.length-1] : left[0]} with your GM.`);
         }
-        else if (!c.done) T(`Choose ${c.name}.`);
+        else if (!c.done) T(`Choose ${c.name}.`, "choice|"+c.id, `Choose your ${String(c.name).replace(/^The /, "")}`);
       }
       const row2 = scalingRow(ch);
       if (specializationIds(ch).length && naturalAdvantagePool(a) && row2 && row2.naturalAdvantageRanks!=null){
         const have = ch.archetypeChoices.naturalAdvantages.reduce((s,n)=>s+n.rank,0);
-        if (have !== row2.naturalAdvantageRanks)
-          (have < row2.naturalAdvantageRanks ? T : E)(`Allocate ${row2.naturalAdvantageRanks} Natural Advantage ranks (${have}/${row2.naturalAdvantageRanks}).`);
+        if (have !== row2.naturalAdvantageRanks){
+          const m = `Allocate ${row2.naturalAdvantageRanks} Natural Advantage ranks (${have}/${row2.naturalAdvantageRanks}).`, more = row2.naturalAdvantageRanks-have;
+          if (more>0) T(m, "natural", `Place ${more}${have ? " more" : ""} free rank${more===1?"":"s"}`);
+          else E(m);
+        }
       }
     }
     if (stepId==="skills"){
       const p = skillPool(ch);
-      if (!p) T("Choose a Campaign Power Level before assigning Skill Points.");
+      if (!p) T("Choose a Campaign Power Level before assigning Skill Points.", "power-level", "Choose a Power Level", "power-level");
       else {
         const left = p.total - skillSpent(ch);
         if (left < 0) E(`Skill Points overspent by ${-left}.`);
@@ -9956,13 +9970,13 @@ const Engine = (() => {
         if (!def || !Array.isArray(def.picks)) continue;
         for (const st of picksFor(ch, "skill", id)){
           if (st.complete) continue;
-          T(`Choose ${st.need} ${st.pick.label||"option"}${st.need>1?"s":""} for ${def.name} (${st.filled}/${st.need}).`);
+          T(`Choose ${st.need} ${st.pick.label||"option"}${st.need>1?"s":""} for ${def.name} (${st.filled}/${st.need}).`, "pick|skill|"+id, `Finish ${def.name}`);
         }
       }
     }
     if (stepId==="character-points"){
       const bal = cp(ch);
-      if (!bal) T("Choose a Campaign Power Level before spending Character Points.");
+      if (!bal) T("Choose a Campaign Power Level before spending Character Points.", "power-level", "Choose a Power Level", "power-level");
       else if (bal.left < 0) E(`Character Points overspent by ${-bal.left}.`);
       else if (bal.left > 0) W(`${bal.left} Character Points unspent.`, "cp");
       overCap(true);
@@ -10022,10 +10036,10 @@ const Engine = (() => {
               // table's. A player who has not had the GM conversation yet is
               // warned, never blocked out of locking their character.
               const m = `${def.name} — ${label}${/[.!?]$/.test(label)?"":"."}`;
-              st.gmApproval ? W(m) : T(m);
+              st.gmApproval ? W(m) : T(m, `pick|${kind}|${entry.id}`, `Finish ${def.name}`);
             } else {
               const noun = st.pick.type==="skill" ? "Skill" : "option";
-              T(`Choose ${st.need} ${noun}${st.need>1?"s":""} for ${def.name} (${st.filled}/${st.need}).`);
+              T(`Choose ${st.need} ${noun}${st.need>1?"s":""} for ${def.name} (${st.filled}/${st.need}).`, `pick|${kind}|${entry.id}`, `Finish ${def.name}`);
             }
           }
         }
@@ -10036,16 +10050,16 @@ const Engine = (() => {
       const cr = pl && pl.startingCredits;
       if (cr){
         const rng = diceRange(cr.roll), roll = ch.creation.rolls.credits;
-        if (roll==null) T(`Enter your starting Çredits roll (${cr.roll} × ${cr.multiplier}).`);
+        if (roll==null) T(`Enter your starting Çredits roll (${cr.roll} × ${cr.multiplier}).`, "credits", "Enter your Çredits roll");
         else if (rng && (roll < rng[0] || roll > rng[1])) E(`A ${cr.roll} roll is ${rng[0]} to ${rng[1]}. Enter what you rolled.`);
       }
       // Decision 162: a step only warns of points left, so the player can
       // move freely; the lock needs them spent while any can still buy.
       for (const s of ["power-level","concept","stats","archetype","skills","character-points"])
         for (const i of validate(s,ch)){
-          if (!i.pool) out.push(i);
-          else if (spendable(ch, i.pool)) T(`${i.msg.replace(/\.$/, "")}. Spend them before you lock.`);
-          else W(`${i.msg.replace(/\.$/, "")}, and nothing left they can buy.`);
+          if (!i.pool) out.push(Object.assign({}, i, { step: i.step || s }));
+          else if (spendable(ch, i.pool)) T(`${i.msg.replace(/\.$/, "")}. Spend them before you lock.`, "pool|"+i.pool, poolShort[i.pool] || "Spend your points", s);
+          else out.push({level:"warn", msg:`${i.msg.replace(/\.$/, "")}, and nothing left they can buy.`, step:s});
         }
       // At lock, a written-in archetype is the GM's call (Decision 153). Copy
       // from appCopy, so the voice stays a data edit (Decision 71).

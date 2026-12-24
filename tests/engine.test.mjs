@@ -20436,3 +20436,48 @@ test("EN5: the end effects, End and the wrap-up are total over any character and
   en5Start(big);
   same(en5End(big, { asked: { quickstitch: 1e9 } }).did.find(d => d.key === "quickstitch").hp, 30);
 });
+
+// ── WZ2 (Decision 381): a to-do says where it is and what to do ──
+const wz2Chars = () => {
+  const out = [Engine.newCharacter()];
+  const base = () => { const ch = Engine.newCharacter(); ch.creation.powerLevel = D.powerLevels[2].id; return ch; };
+  out.push(base());
+  const rolled = base(); rolled.creation.statMethod = "rolled"; out.push(rolled);
+  for (const a of D.archetypes.filter(x => !x.retired)) {
+    const ch = base(); ch.identity.archetype = a.id; out.push(ch);
+    for (const o of ((a.specialization || {}).options || [])) {
+      const c = base(); c.identity.archetype = a.id; c.archetypeChoices.specialization = [o.id]; out.push(c);
+    }
+  }
+  return out;
+};
+const WZ2_STEPS = ["power-level", "concept", "stats", "archetype", "history", "skills", "character-points", "review"];
+
+test("WZ2: every to-do has a place and a few words, nothing else does, and Review's repeats name their step", () => {
+  let todos = 0;
+  for (const ch of wz2Chars()) {
+    for (const s of WZ2_STEPS) {
+      for (const i of Engine.validate(s, Engine.migrate(ch))) {
+        if (i.todo) {
+          todos++;
+          assert.ok(typeof i.at === "string" && i.at && typeof i.short === "string" && i.short, `${s}: ${i.msg}`);
+          assert.ok(i.short.length <= 32, `too long for a phone's bar: ${i.short}`);
+        } else assert.ok(!("at" in i) && !("short" in i), `${s}: ${i.msg}`);
+        if (s === "review" && !["credits"].includes(i.at) && i.todo) assert.ok(WZ2_STEPS.includes(i.step), `Review lost the step of: ${i.msg}`);
+      }
+    }
+  }
+  assert.ok(todos > 50, `only ${todos} to-dos seen`);
+});
+
+test("WZ2: the words of a specialization, the Focused Skills and the free ranks count down", () => {
+  const ch = Engine.newCharacter(); ch.creation.powerLevel = "heroic"; ch.identity.archetype = "arcanist";
+  const short = at => (Engine.validate("archetype", ch).find(i => i.at === at) || {}).short;
+  assert.equal(short("spec"), "Choose 2 Aberrations");
+  ch.archetypeChoices.specialization = [D.archetypes.find(a => a.id === "arcanist").specialization.options[0].id];
+  assert.equal(short("spec"), "Choose 1 more Aberration");
+  const pro = Engine.newCharacter(); pro.creation.powerLevel = "heroic"; pro.identity.archetype = "professional";
+  pro.archetypeChoices.specialization = [D.archetypes.find(a => a.id === "professional").specialization.options[0].id];
+  const said = Engine.validate("archetype", pro).filter(i => i.todo).map(i => i.short);
+  assert.ok(said.some(s => /^Place \d+ free ranks?$/.test(s)), said.join(" | "));
+});

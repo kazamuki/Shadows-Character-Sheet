@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, onArchetypeStep, onStep, openSheet, activeChar, search, arcanistOnCP, draft, card, sheetHome, draftOn, wizCss, GM_ON, seedTable, type, tableHome, lockedVampire, named, newCharacterApp, typed, statsDraft, sName, later } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, onArchetypeStep, onStep, openSheet, activeChar, search, arcanistOnCP, draft, card, sheetHome, draftOn, wizCss, GM_ON, seedTable, type, tableHome, lockedVampire, named, newCharacterApp, typed, statsDraft, sName, later, barName, importFile } from "./smokekit.mjs";
 
 test("app boots clean and lands on Home", () => {
   const app = boot();
@@ -720,8 +720,7 @@ test("the wizard's nav sticks to the screen's bottom, counts what blocks Continu
   assert.ok(count() > 0, "a nameless Custom archetype has nothing to fix");
   assert.equal(app.$('[data-nav="1"]').disabled, true);
   assert.ok(why(), "Continue is disabled and the bar doesn't say why");
-  assert.match(why().textContent, new RegExp(`^${count()} left to do$`));
-  assert.equal(why().getAttribute("href"), "#wiz-issues");
+  assert.match(barName(app), new RegExp(`^.+\\. ${count()} left to do$`), "the bar doesn't name the next thing and count the rest");
   assert.ok(above(), "the issues aren't just above the nav");
 
   const before = count(), el = app.$('[data-wi="name"]');
@@ -729,7 +728,8 @@ test("the wizard's nav sticks to the screen's bottom, counts what blocks Continu
   assert.equal(count(), before - 1, "naming the archetype didn't clear its error");
   assert.ok(above(), "a redraw in place put the issues below the nav, or twice");
   assert.equal(app.$$(".wiznav-why").length, 1, "a redraw in place doubled the count");
-  assert.match(why().textContent, new RegExp(`^${count()} left to do$`), "the count didn't follow the redraw");
+  assert.equal(count(), 1);
+  assert.equal(barName(app), "Choose a classification", "the bar didn't follow the redraw");
 });
 
 // ── The wizard on a small screen (Decision 161, W44) ────────────────────
@@ -1487,7 +1487,7 @@ test("AE5: the starting-spells line says the Origin's part", () => {
 
 // ── WZ1: you land where you went ─────────────────────────────────────────
 
-const wzAt = id => D.creationFlow.steps.findIndex(s => s.id === id);
+const wzAt = id => id === "review" ? D.creationFlow.steps.length : D.creationFlow.steps.findIndex(s => s.id === id);
 // A draft part-way through, opened on `step`, with every step reachable.
 const midDraft = step => {
   const ch = Engine.newCharacter();
@@ -1527,7 +1527,7 @@ test("WZ1: a press on the step you're on leaves the page and the keyboard where 
   assert.equal(app.doc.activeElement, plus());
 });
 
-test("WZ1: where the ledger is one sideways line, the step you're on is put in view, and a redraw leaves the line alone", () => {
+test("WZ1: where the ledger is one sideways line, the step you're on is put in view, and a redraw leaves the line alone", async () => {
   const app = midDraft(0), W = 375, STEP = 110, line = app.$("#ledger");
   let x = 0;   // jsdom has no layout: a 375px line of 110px steps, scrolled by its own scrollLeft
   Object.defineProperty(line, "scrollLeft", { configurable: true, get: () => x, set: v => { x = Math.max(0, v); } });
@@ -1538,10 +1538,246 @@ test("WZ1: where the ledger is one sideways line, the step you're on is put in v
   };
   const seen = () => { const r = app.$("#ledger .step-row.active").getBoundingClientRect(); return r.left >= 0 && r.right <= W; };
   app.$(`#ledger [data-goto="${wzAt("skills")}"]`).click();
+  await new Promise(r => app.window.setTimeout(r, 450));   // WZ2: after a move the line slides there
   assert.ok(seen(), `Skills is off the line (scrolled ${x})`);
   x = 0;       // the player scrolls back to look at an earlier step, then raises a skill
   app.$('#main [data-step^="skill|"][data-step$="|1"]:not([disabled])').click();
   assert.equal(x, 0, "a redraw on the same step moved the line");
   app.$('#main [data-nav="-1"]').click();
+  await new Promise(r => app.window.setTimeout(r, 450));
   assert.ok(seen(), "Back left the line behind");
+});
+
+// ── WZ2: step to step (Decisions 380 and 381) ─────────────────────────────
+
+const wzAll = (app, sel) => app.$$(sel).length;
+// Which of the page's pieces glide, and which way ("28px" forward, "-28px" back).
+const wzGlide = app => [...app.$("#main").children].filter(c => c.classList.contains("wiz-in")).map(c => c.style.getPropertyValue("--wiz-dx"));
+const wzStill = app => { assert.equal(wzAll(app, ".wiz-in"), 0, "something glided"); };
+const wzStillBeats = app => { for (const c of ["wiz-in", "beat-slide", "beat-stamp", "beat-words", "beat-pulse", "beat-review"]) assert.equal(wzAll(app, "." + c), 0, `.${c} played`); };
+const wzType = (app, sel, v) => { app.$(sel).focus(); type(app, sel, v); };
+// Martial Arts' styles are optional, so no skill asks for a choice today: this makes its styles required, as new data could.
+const wzStyleDue = app => { app.window.SHADOWS_DATA.skills.find(x => x.id === "martial-arts").picks[0].optional = false; };
+const wzCalm = app => { app.window.matchMedia = q => ({ matches: /reduced-motion/.test(q), media: q, addEventListener() {}, addListener() {}, removeEventListener() {} }); };
+
+test("WZ2: each way to change step glides the new page the way you went, and never the bar", () => {
+  const ways = [
+    ["a ledger step back", "skills", "-28px", app => app.$(`#ledger .step-row[data-goto="${wzAt("stats")}"]`).click()],
+    ["a ledger step forward", "stats", "28px", app => app.$(`#ledger .step-row[data-goto="${wzAt("skills")}"]`).click()],
+    ["the callout", "skills", "-28px", app => app.$("#ledger .ledger-callout").click()],
+    ["Continue", "history", "28px", app => app.$('#main [data-nav="1"]').click()],
+    ["Back", "skills", "-28px", app => app.$('#main [data-nav="-1"]').click()],
+    ["Enter", "stats", "28px", app => { const f = typed(app, "stat|BOD"); f.focus(); q11Enter(app, f); }],
+  ];
+  for (const [name, from, dx, go] of ways) {
+    const app = midDraft(wzAt(from));
+    wzStill(app);
+    go(app);
+    const kids = [...app.$("#main").children], bar = app.$("#main .wiznav");
+    assert.ok(kids.length > 2, `${name}: nothing on the page`);
+    for (const k of kids) {
+      if (k === bar) { assert.equal(k.classList.contains("wiz-in"), false, `${name}: the bar moved`); continue; }
+      assert.ok(k.classList.contains("wiz-in"), `${name}: ${k.tagName}.${k.className} didn't glide`);
+      assert.equal(k.style.getPropertyValue("--wiz-dx"), dx, `${name}: glided the wrong way`);
+    }
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("WZ2: a stat press, a typed name, a typed roll, Resume, Import and a press on the current step glide nothing", async () => {
+  let app = midDraft(wzAt("stats"));
+  wzStill(app);
+  app.click('#main [data-step="stat|BOD|1"]'); wzStillBeats(app);
+  app.click(`#ledger .step-row[data-goto="${wzAt("stats")}"]`); wzStillBeats(app);
+  app = midDraft(wzAt("concept"));
+  wzType(app, '[data-id="name"]', "Ada"); wzStillBeats(app);
+  app = midDraft(wzAt("review"));
+  wzType(app, '[data-roll="credits"]', "7"); wzStillBeats(app);
+  const ch = Engine.newCharacter(); ch.creation.powerLevel = "heroic";
+  app = boot({ storage: {} });
+  await importFile(app, ch);
+  wzStillBeats(app);
+  // A step picked on the way out and left unplayed can't play on the next character.
+  app = midDraft(wzAt("skills"));
+  app.click('#main [data-nav="-1"]');
+  app.click("[data-home]");
+  app.$$("#main button").find(b => /Resume draft/.test(b.textContent)).click();
+  wzStillBeats(app);
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ2: a move slides the marker and stamps a new mark; the redraw after it plays nothing", () => {
+  const app = midDraft(wzAt("concept"));
+  assert.equal(wzAll(app, "#ledger .ledger-mark"), 1, "no marker on the active row");
+  assert.equal(wzAll(app, "#ledger .beat-slide"), 0, "the marker slid on opening");
+  app.click('#main [data-nav="1"]');
+  assert.equal(wzAll(app, "#ledger .ledger-mark.beat-slide"), 1, "the marker didn't slide");
+  assert.equal(wzAll(app, "#ledger .step-row.active .ledger-mark"), 1);
+  const stamped = app.$$("#ledger .n.beat-stamp").map(n => n.parentElement.dataset.goto);
+  assert.deepEqual(stamped, [String(wzAt("concept"))], "the step just left didn't stamp");
+  app.click('#main [data-step="stat|BOD|1"]');
+  assert.equal(wzAll(app, "#ledger .beat-slide") + wzAll(app, "#ledger .beat-stamp"), 0, "a redraw replayed the list");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ2: a press that changes the bar's words prints them, typing the same change doesn't, and Continue pulses once", () => {
+  const custom = D.archetypes.find(a => a.writeIn).id;
+  const press = onArchetypeStep(custom);
+  wzType(press, '[data-wi="name"]', "Changeling");
+  assert.equal(barName(press), "Choose a classification");
+  assert.equal(wzAll(press, ".beat-words"), 0, "typing printed the bar");
+  press.doc.activeElement.blur(); press.click('[data-wicls]');   // a real press takes the keyboard out of the field
+  assert.equal(barName(press), undefined, "nothing is left");
+  assert.equal(wzAll(press, '[data-nav="1"].beat-pulse'), 1, "Continue didn't pulse");
+  press.doc.activeElement.blur(); press.click('[data-wicls]');   // a real press takes the keyboard out of the field
+  assert.equal(wzAll(press, ".beat-pulse"), 0, "a redraw pulsed again");
+  // A press that leaves something else to do prints the new words.
+  const two = onArchetypeStep(custom);
+  two.click('[data-wicls]');
+  assert.equal(barName(two), "Name your archetype");
+  assert.equal(wzAll(two, ".wiznav-next.beat-words"), 1, "the new words didn't print");
+  wzType(two, '[data-wi="name"]', "Changeling");
+  assert.equal(wzAll(two, ".beat-words"), 0);
+  assert.equal(wzAll(two, ".beat-pulse"), 0, "typing pulsed Continue");
+  assert.deepEqual([press.errors, two.errors], [[], []]);
+});
+
+test("WZ2: the bar names the first thing in the page's order, not the list's", () => {
+  const app = onStep("arcanist", "heroic", "archetype", ch => { ch.archetypeChoices.rolls = { focusStatBonus: 3 }; });
+  const list = app.Engine.validate("archetype", app.window.eval("S.ch")).filter(i => i.todo).map(i => i.at);
+  assert.ok(list.indexOf("spec") < list.indexOf("origin"), "the engine no longer lists the Aberrations first, so this test proves nothing");
+  assert.equal(barName(app).split(".")[0].trim(), "Choose your Origin");
+  assert.equal(app.$(".wiznav-next").dataset.nextAt, "origin");
+});
+
+test("WZ2: every to-do, for every archetype, specialization, classification and trait with a choice, has one place on its step", () => {
+  const app = midDraft(0);
+  wzStyleDue(app);
+  const blank = () => { const ch = Engine.newCharacter(); ch.creation.powerLevel = "heroic"; return ch; };
+  let seen = 0;
+  const check = (ch, stepId) => {
+    app.window.eval(`S.ch = Engine.migrate(${JSON.stringify(ch)}); S.step = ${wzAt(stepId)}; S.maxReached = 9; update();`);
+    for (const t of app.Engine.validate(stepId, app.window.eval("S.ch")).filter(i => i.todo)) {
+      if (t.step) continue;   // its place is on another step, checked there
+      seen++;
+      assert.equal(app.$$(`#main [data-todo="${t.at}"]`).length, 1, `${ch.identity.archetype || "no archetype"} ${stepId}: ${t.msg} (${t.at})`);
+    }
+    assert.deepEqual(app.errors, []);
+  };
+  const steps = ["power-level", "concept", "stats", "archetype", "skills", "character-points", "review"];
+  for (const s of steps) check(blank(), s);
+  const none = Engine.newCharacter();
+  for (const s of ["power-level", "concept", "archetype"]) check(none, s);
+  const rolled = blank(); rolled.creation.statMethod = "rolled";
+  check(rolled, "stats");
+  for (const a of D.archetypes.filter(x => !x.retired)) {
+    const bare = blank(); bare.identity.archetype = a.id;
+    check(bare, "archetype"); check(bare, "review");
+    for (const o of ((a.specialization || {}).options || [])) {
+      const ch = blank(); ch.identity.archetype = a.id; ch.archetypeChoices.specialization = [o.id];
+      check(ch, "archetype"); check(ch, "skills"); check(ch, "character-points");
+    }
+    for (const c of (Engine.writeInOptions(bare) || {}).classifications || []) {
+      const ch = blank(); ch.identity.archetype = a.id; ch.archetypeChoices.writeIn.classification = c.id;
+      check(ch, "archetype");
+    }
+  }
+  for (const [list, kind, key] of [[D.advantages, "advantages"], [D.disadvantages, "disadvantages"]]) {
+    for (const d of list.filter(x => x.picks)) {
+      const ch = blank(); ch.identity.archetype = "arcanist"; ch[kind] = [{ id: d.id, rank: 1, notes: "" }];
+      check(ch, "character-points");
+    }
+  }
+  for (const s of D.skills.filter(x => x.picks)) {
+    const ch = blank(); ch.skills = { [s.id]: { rank: 5, ipe: 0 } };
+    check(ch, "skills");
+  }
+  assert.ok(seen > 30, `only ${seen} to-dos checked: the cases have stopped reaching them`);
+});
+
+test("WZ2: a tap on the name goes to the place and its control, and typing plays nothing on the way", () => {
+  const app = onArchetypeStep(D.archetypes.find(a => a.writeIn).id);
+  app.click(".wiznav-next");
+  assert.equal(app.doc.activeElement, app.$('[data-wi="name"]'));
+  const cps = onStep("arcanist", "heroic", "archetype", ch => { ch.archetypeChoices.rolls = { focusStatBonus: 3 }; });
+  cps.click(".wiznav-next");
+  assert.ok(cps.doc.activeElement.matches("[data-origin]"), `focus went to ${cps.doc.activeElement.outerHTML.slice(0, 80)}`);
+  assert.deepEqual([app.errors, cps.errors], [[], []]);
+});
+
+test("WZ2: at Review a tap goes to the step the thing is on, and to its place", () => {
+  const app = onStep("professional", "heroic", "review", ch => { ch.creation.rolls.credits = 7; for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; });
+  const next = app.$(".wiznav-next");
+  assert.ok(next, "Review names nothing");
+  assert.ok(next.dataset.nextStep, "a to-do from an earlier step carries no step");
+  assert.equal(next.querySelector(".next-arrow").textContent, "←");
+  const at = next.dataset.nextAt, step = next.dataset.nextStep;
+  app.click(".wiznav-next");
+  assert.equal(app.window.eval("S.step"), wzAt(step));
+  assert.ok(app.$(`#main [data-todo="${at}"]`), "the place isn't on the step");
+  assert.ok(app.$("#main").contains(app.doc.activeElement));
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ2: a tap clears a Skills filter that hides the place", () => {
+  const app = onStep("arcanist", "heroic", "skills", ch => { ch.skills = { "martial-arts": { rank: 1, ipe: 0 } }; });
+  wzStyleDue(app);
+  app.window.eval("S.skillFilter = 'zzz'; update();");
+  assert.ok(app.$('#main [data-todo^="pick|skill|"]').closest("[hidden]"), "the filter didn't hide the picks");
+  app.click(".wiznav-next");
+  const el = app.$('#main [data-todo^="pick|skill|"]');
+  assert.equal(el.closest("[hidden]"), null, "the filter still hides it");
+  assert.equal(app.window.eval("S.skillFilter"), "");
+  assert.ok(el.contains(app.doc.activeElement), "the keyboard isn't on its control");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ2: Review prints from Continue and Enter, and not from the step list or a change made on it", () => {
+  const go = [
+    ["Continue", app => app.$('#main [data-nav="1"]').click()],
+    ["Enter", app => app.$('#main [data-nav="1"]').click()],
+  ];
+  const cp = () => midDraft(wzAt("character-points"));
+  for (const [name, press] of go) {
+    const app = cp(); press(app);
+    const block = app.$("#main .review-block");
+    assert.ok(block.classList.contains("beat-review"), `${name}: Review didn't print`);
+    assert.equal(block.classList.contains("wiz-in"), false, `${name}: the block glided as well`);
+    assert.ok([...app.$("#main").children].some(c => c.classList.contains("wiz-in")), `${name}: the rest of the page didn't glide`);
+    const delays = [...block.querySelectorAll(".kv > .k")].map(e => e.style.animationDelay);
+    assert.deepEqual(delays.slice(0, 3), ["0.42s", "0.49s", "0.56s"]);
+    assert.equal(delays.length, 8);
+    wzType(app, '[data-roll="credits"]', "7");
+    assert.equal(wzAll(app, ".beat-review"), 0, `${name}: a change on Review printed it again`);
+  }
+  const app = midDraft(wzAt("history"));
+  app.click(`#ledger .step-row[data-goto="${wzAt("review")}"]`);
+  assert.equal(wzAll(app, ".beat-review"), 0, "the step list printed Review");
+  assert.ok(app.$("#main .review-block").classList.contains("wiz-in"), "the block didn't glide from the list");
+});
+
+test("WZ2: under reduced motion nothing beats, every word is there, and the strip is in place at once", () => {
+  const app = midDraft(wzAt("character-points"));
+  const line = app.$("#ledger"); let x = 0;
+  Object.defineProperty(line, "scrollLeft", { configurable: true, get: () => x, set: v => { x = Math.max(0, v); } });
+  app.window.Element.prototype.getBoundingClientRect = function () {
+    const left = this !== line && this.matches("#ledger .step-row") ? Number(this.dataset.goto) * 110 - x : 0;
+    const width = this === line ? 375 : 110;
+    return { left, right: left + width, width, top: 0, bottom: 44, height: 44, x: left, y: 0 };
+  };
+  wzCalm(app);
+  app.click('#main [data-nav="1"]');
+  wzStillBeats(app);
+  assert.equal(x, wzAt("review") * 110 - (375 - 110) / 2, "the strip waited");
+  assert.ok(app.$(".wiznav-next"), "the bar stopped naming the next thing");
+  app.click('#main [data-nav="-1"]');
+  wzStillBeats(app);
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ2: what the beats remember is never saved", () => {
+  const app = midDraft(wzAt("stats"));
+  app.click('#main [data-nav="1"]');
+  const raw = [...Array(app.window.localStorage.length)].map((_, i) => app.window.localStorage.getItem(app.window.localStorage.key(i))).join("");
+  assert.doesNotMatch(raw, /wizMove|wizWas|wizDraw|"states"/);
 });

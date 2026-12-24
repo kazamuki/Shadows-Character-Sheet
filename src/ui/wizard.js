@@ -5,22 +5,164 @@
 // ── Ledger ───────────────────────────────────────────────────────────
 // WZ1: every move between steps, Continue, Back, Enter and the ledger alike, lands on the new step's title: the page at its top and the
 // keyboard and a screen reader on the heading. The render drops focus on purpose (sameView), so it is set after it.
-function goStep(i){
-  S.step = Math.max(0, Math.min(STEPS.length-1, i));
+// `cont` is Continue's press (Enter's too), which Review prints from (Decision 380).
+function goStep(i, cont){
+  const to = Math.max(0, Math.min(STEPS.length-1, i));
+  if (to!==S.step) wizMove = { from:S.step, to, cont:!!cont };
+  S.step = to;
   S.maxReached = Math.max(S.maxReached, S.step);
   scrollPageTop(); update();
   const t=document.querySelector("#main h1.step-title");
   if (t){ t.tabIndex=-1; t.focus({ preventScroll:true }); }
 }
+// ── Step to step (Decision 380) ─────────────────────────────────────────
+// What the beats remember, in the module and never saved. wizMove is the move goStep made, taken once by the next draw.
+// wizWas is what the last draw showed: the character, the step, each row's mark, the bar's words and whether Continue
+// was held. wizDraw is what this draw found, for the step list, which is drawn after the page.
+let wizMove=null, wizWas=null, wizDraw=null, wizTyped=false;
+function wizForget(){ wizMove=wizWas=wizDraw=null; }
+// A redraw that starts with the keyboard in a text field, or that commits a typed number, is typing: nothing plays.
+const wizTyping = main => {
+  const f=document.activeElement;
+  return wizTyped || !!(f && main.contains(f) && f.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'));
+};
+// Before the page is swapped: the move to play, or whether a press made this redraw.
+function wizBegin(main){
+  const was = wizWas && wizWas.ch===S.ch ? wizWas : null;
+  const move = was && wizMove && wizMove.to===S.step ? wizMove : null;
+  wizMove = null;
+  return { was, move, press: !move && !!was && was.step===S.step && !wizTyping(main) };
+}
+// What the bar shows, for the next draw to compare with.
+function wizBar(main){
+  const why=main.querySelector(".wiznav-why"), cont=main.querySelector('[data-nav="1"]');
+  return { why, cont, words: why ? why.dataset.words || why.textContent : "", held: !!cont && cont.disabled };
+}
+// After the swap, never in the HTML a renderer returns: the classes that play (a redraw drops them with the nodes).
+function wizPlay(main, d){
+  const bar=wizBar(main);
+  wizWas = { ch:S.ch, step:S.step, words:bar.words, held:bar.held, states: d.was ? d.was.states : null };
+  wizDraw = d;
+  paintArrow();
+  if (calm()) return;
+  if (d.move){
+    const dx = d.move.to>d.move.from ? "28px" : "-28px";
+    const prints = d.move.cont && STEPS[S.step].id==="review";
+    for (const el of main.children){
+      if (el.classList.contains("wiznav")) continue;   // the bar stays still
+      if (prints && el.classList.contains("review-block")){ printReview(el); continue; }
+      el.style.setProperty("--wiz-dx", dx); el.classList.add("wiz-in");
+    }
+  } else if (d.press){
+    if (bar.why && bar.words && bar.words!==d.was.words) bar.why.classList.add("beat-words");
+    if (bar.cont && d.was.held && !bar.held) bar.cont.classList.add("beat-pulse");
+  }
+}
+// The name and barcode first, then each line of the block, 70ms apart.
+function printReview(block){
+  block.classList.add("beat-review");
+  block.querySelectorAll(".kv > span").forEach((el, i)=>{ el.style.animationDelay = (.42 + Math.floor(i/2)*.07).toFixed(2)+"s"; });
+}
+
+// ── The bar names what's next (Decision 381) ──
+// The first to-do whose place is on the page, in the page's order; with none there, the first that names another step.
+function nextTodo(issues){
+  const main=$("main"), todos=issues.filter(i=>i.todo && typeof i.at==="string" && typeof i.short==="string");
+  let best=null, bestEl=null;
+  for (const i of todos){
+    const el = main && main.querySelector(attrSel("data-todo", i.at));
+    if (el && (!bestEl || bestEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)){ best=i; bestEl=el; }
+  }
+  return best || todos.find(i=>i.step) || null;
+}
+// Once the page is in, "N left to do" becomes the name of the next thing: it is the page that says which comes first.
+function paintNext(main){
+  const why=main.querySelector(".wiznav-why"), st=STEPS[S.step]; if (!why || !st) return;
+  const errs=Engine.validate(st.id, S.ch).filter(i=>i.level==="error");
+  if (!errs.length || !errs.every(i=>i.todo)) return;
+  const t=nextTodo(errs); if (!t) return;
+  const n=errs.length;
+  why.outerHTML = `<button type="button" class="wiznav-why wiznav-next" data-next-at="${esc(t.at)}" data-next-step="${esc(t.step||"")}" data-words="${esc(t.short+"|"+n)}"><span class="next-name">${esc(t.short)}</span>&nbsp;<span class="next-arrow" aria-hidden="true">↓</span>${
+    n>1 ? `<span class="next-count" aria-hidden="true"> · ${esc(copy("leftCount").replace("{n}", n))}</span><span class="sr-only">. ${esc(copy("leftToDo").replace("{n}", n))}</span>` : ""}</button>`;
+}
+// How far down the screen what's pinned at the top reaches: the header, the phone's line of points and a sticky jump bar.
+function pinnedFoot(){
+  let foot=0;
+  const pin = el => {
+    if (!el) return;
+    const cs=getComputedStyle(el);
+    if (cs.position==="sticky" || cs.position==="fixed") foot=Math.max(foot, (parseFloat(cs.top)||0) + el.offsetHeight);
+  };
+  pin(document.querySelector("header.top"));
+  const rail=document.querySelector("aside.vitals"), line=rail && rail.querySelector(".vstrip");
+  if (line && getComputedStyle(line).display!=="none") pin(rail);
+  pin(document.querySelector("#main .jumpbar.sticky"));
+  return foot;
+}
+// The arrow follows the page's scroll: ↓, ↑ when the place is above the screen, ← for an earlier step.
+function paintArrow(){
+  if (S.screen!=="wizard") return;
+  const b=document.querySelector("#main .wiznav-next"); if (!b) return;
+  const i=STEPS.findIndex(s=>s.id===b.dataset.nextStep);
+  let arrow="↓";
+  if (i>=0 && i<S.step) arrow="←";
+  else {
+    const el=$("main").querySelector(attrSel("data-todo", b.dataset.nextAt));
+    if (el && el.getClientRects().length && el.getBoundingClientRect().bottom <= pinnedFoot()) arrow="↑";
+  }
+  const a=b.querySelector(".next-arrow"); if (a && a.textContent!==arrow) a.textContent=arrow;
+}
+document.addEventListener("scroll", paintArrow, { capture:true, passive:true });
+window.addEventListener("resize", paintArrow);
+// A press on the name: its place just under everything pinned, the keyboard on its control. From Review it goes to the step first.
+function goToTodo(at, step){
+  const i=STEPS.findIndex(s=>s.id===step);
+  if (i>=0 && i!==S.step) goStep(i);
+  const main=$("main"), find=()=>main.querySelector(attrSel("data-todo", at));
+  let el=find(); if (!el) return;   // not marked there: the step's title, which goStep has focused
+  if (el.closest("[hidden]")){ S.skillFilter=""; S.cpFilter=""; S.cpHeld=false; update(); el=find(); if (!el) return; }
+  for (const c of main.querySelectorAll("input, select, textarea, button")){
+    if (c!==el && !el.contains(c) && !(el.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    if (c.disabled || c.tabIndex<0 || c.matches("[data-fold]") || c.closest(".wiznav, [hidden]")) continue;
+    c.focus({ preventScroll:true });
+    if (document.activeElement===c) break;   // a field CSS hides (a phone's skill number) can't take it
+  }
+  pageScrollTo(el.getBoundingClientRect().top + pageScrollTop() - pinnedFoot() - 8, calm());
+}
+
 // WZ1: up to 1060px the ledger is one line that scrolls sideways. The step you're on is put mid-line when it changes, and only then:
-// a redraw on the same step leaves the line where the player scrolled it.
-let ledgerStep = null;
-function showActiveStep(el){
-  if (ledgerStep===S.step) return;
-  ledgerStep = S.step;
+// a redraw on the same step leaves the line where the player scrolled it. After a move it slides there, timed by the app
+// (the browser's own smooth scroll began late); a finger, wheel or pointer on the line ends it.
+let ledgerStep = null, ledgerSlide = null;
+function showActiveStep(el, slide){
+  if (ledgerStep===S.step){ if (ledgerSlide){ el.scrollLeft=ledgerSlide.to; ledgerSlide=null; } return; }
+  ledgerStep = S.step; ledgerSlide = null;
   const a=el.querySelector(".step-row.active"); if (!a) return;
-  const n=el.getBoundingClientRect(), r=a.getBoundingClientRect();
-  el.scrollLeft += r.left - n.left - (n.width - r.width)/2;
+  const n=el.getBoundingClientRect(), r=a.getBoundingClientRect(), from=el.scrollLeft||0;
+  let to = from + r.left - n.left - (n.width - r.width)/2;
+  const max = el.scrollWidth - el.clientWidth; if (max>0) to = Math.max(0, Math.min(to, max));
+  if (!slide || to===from || typeof requestAnimationFrame!=="function"){ el.scrollLeft = to; return; }
+  if (!el.dataset.slides){
+    el.dataset.slides="1";
+    ["pointerdown","wheel","touchstart"].forEach(ev=>el.addEventListener(ev, ()=>{ ledgerSlide=null; }, { passive:true }));
+  }
+  const mine = ledgerSlide = { to }; let t0=null;
+  const step = now => {
+    if (ledgerSlide!==mine) return;
+    if (t0===null) t0=now;
+    const k=Math.min(1, (now-t0)/320);
+    el.scrollLeft = from+(to-from)*(1-Math.pow(1-k, 3));
+    if (k<1) requestAnimationFrame(step); else ledgerSlide=null;
+  };
+  requestAnimationFrame(step);
+}
+// The marker starts on the row it last sat on and slides: down the list, or along the line.
+function slideMark(rows, from){
+  const a=rows[S.step], b=rows[from], mark=a && a.querySelector(".ledger-mark"); if (!mark || !b) return;
+  const set=(k, v)=>mark.style.setProperty(k, v);
+  set("--mk-dx", (b.offsetLeft-a.offsetLeft)+"px"); set("--mk-dy", (b.offsetTop-a.offsetTop)+"px");
+  set("--mk-sx", String(a.offsetWidth ? b.offsetWidth/a.offsetWidth : 1)); set("--mk-sy", String(a.offsetHeight ? b.offsetHeight/a.offsetHeight : 1));
+  mark.classList.add("beat-slide");
 }
 // A passed step with open warnings (e.g. unspent Skill Points) used
 // to render the same ✓ as one with nothing left to fix. "done" now means no
@@ -28,10 +170,12 @@ function showActiveStep(el){
 // "attn" state, and the callout jumps back to the first one.
 function renderLedger(){
   const el = $("ledger");
-  if (S.screen!=="wizard") ledgerStep = null;
+  const d = wizDraw; wizDraw = null;   // taken once: a redraw of the list alone plays nothing
+  if (S.screen!=="wizard"){ ledgerStep = null; ledgerSlide = null; wizForget(); }
   if (S.screen==="sheet"){ el.innerHTML=""; return; }   // nav moved to the top tab bar
   if (S.screen!=="wizard"){ el.innerHTML=""; return; }
   let firstAttn = -1, attnCount = 0;
+  const states = [];
   const rows = STEPS.map((st,i)=>{
     let state = "";
     if (i < S.step){
@@ -39,16 +183,24 @@ function renderLedger(){
       state = flagged ? "attn" : "done";
       if (flagged){ attnCount++; if (firstAttn<0) firstAttn=i; }
     }
+    states.push(state);
     const icon = state==="attn" ? "!" : state==="done" ? "✓" : st.n;
     const cls = ["step-row", i===S.step?"active":"", state].join(" ");
     const dis = i>S.maxReached ? "disabled":"";
-    return `<button class="${cls}" data-goto="${i}" ${dis}><span class="n">${icon}</span>${esc(st.short)}</button>`;
+    const mark = i===S.step ? `<i class="ledger-mark" aria-hidden="true"></i>` : "";
+    return `<button class="${cls}" data-goto="${i}" ${dis}><span class="n">${icon}</span>${esc(st.short)}${mark}</button>`;
   }).join("");
   const callout = attnCount ? `<button class="ledger-callout" data-goto="${firstAttn}">
     ⚠ ${attnCount} step${attnCount>1?"s":""} could still use a second look</button>` : "";
   el.innerHTML = `<h2>Intake Ledger</h2>` + rows + callout;
   el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>goStep(Number(b.dataset.goto)));
-  showActiveStep(el);
+  const plays = !!d && !calm(), list = el.querySelectorAll(".step-row");
+  if (plays && d.move) slideMark(list, d.move.from);
+  // A ✓ or ! that is new, by a move or a press, stamps.
+  if (plays && (d.move || d.press) && d.was && d.was.states)
+    states.forEach((st, i)=>{ if (st && st!==d.was.states[i]) list[i].querySelector(".n").classList.add("beat-stamp"); });
+  if (wizWas) wizWas.states = states;
+  showActiveStep(el, plays && !!d.move);
 }
 
 // ── Vitals rail ──────────────────────────────────────────────────────
@@ -182,10 +334,12 @@ const statNameOf = id => (D.stats.find(s=>s.id===id)||{}).name || id;
 function picksHtml(kind, id){
   const states = Engine.picksFor(S.ch, kind, id);
   if (!states.length) return "";
+  let marked = false;   // the bar's place for this entry's to-do: its first block
+  const at = () => marked ? "" : (marked=true, ` data-todo="pick|${esc(kind)}|${esc(id)}"`);
   return states.map(st=>{
     const p = st.pick, key = `${kind}|${id}|${p.id}`;
     if (p.type==="text"){
-      return `<div class="picks"><label class="field"><span>${esc(p.label||"Detail")}</span>
+      return `<div class="picks"${at()}><label class="field"><span>${esc(p.label||"Detail")}</span>
         <input type="text" data-sel="${esc(key)}|0" value="${esc(st.chosen)}"
           placeholder="${esc(p.gmApproval?"Settle this with your GM":"")}"></label>
         ${p.note?`<p class="step-note">${esc(p.note)}</p>`:""}</div>`;
@@ -198,7 +352,7 @@ function picksHtml(kind, id){
         st.options.map(o=>`<option value="${esc(o.id)}" ${o.id===cur?"selected":""}>${esc(o.name)}${o.description?" — "+esc(o.description):""}</option>`).join("") +
         `</select>`;
     }).join("");
-    return `<div class="picks"><div class="picks-label">${esc(p.label||"Choose")}${st.need>1?` — ${st.filled}/${st.need}`:""}${p.optional?" (optional)":""}</div>
+    return `<div class="picks"${at()}><div class="picks-label">${esc(p.label||"Choose")}${st.need>1?` — ${st.filled}/${st.need}`:""}${p.optional?" (optional)":""}</div>
       ${slots}${p.note?`<p class="step-note">${esc(p.note)}</p>`:""}</div>`;
   }).join("");
 }
@@ -269,7 +423,7 @@ function stepHeader(st){
 function renderPowerLevel(){
   const ch=S.ch, rolled = ch.creation.statMethod==="rolled";
   let h = "";
-  h += `<div class="cards two">` + D.powerLevels.map(p=>`
+  h += `<div class="cards two" data-todo="power-level">` + D.powerLevels.map(p=>`
     <button class="card ${ch.creation.powerLevel===p.id?"selected":""}" data-pl="${p.id}" aria-pressed="${ch.creation.powerLevel===p.id}">
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.description||"")}</p>
@@ -298,7 +452,7 @@ function statMethodHtml(ch){
 function renderConcept(){
   const id=S.ch.identity;
   return `<div class="grid-2">
-    <label class="field"><span>Name</span><input type="text" data-id="name" value="${esc(id.name)}"></label>
+    <label class="field"><span>Name</span><input type="text" data-id="name" data-todo="name" value="${esc(id.name)}"></label>
     <label class="field"><span>Age</span><input type="number" data-id="age" min="0" value="${id.age==null?"":id.age}"></label>
     <label class="field"><span>Build</span><input type="text" data-id="build" value="${esc(id.build)}"></label>
     <label class="field"><span>Hair</span><input type="text" data-id="hair" value="${esc(id.hair)}"></label>
@@ -314,11 +468,11 @@ function renderStats(){
   const note = S.statNote; S.statNote = null;               // one render, then gone
   let h = `<div class="roll-entry">${rolled ? `
     <span class="die">${pool.base}+${pool.rollDie}</span>
-    <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
+    <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" data-todo="stat-roll" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
     <span class="pool">Pool <b>${pool.total==null?"—":pool.total}</b> · Remaining <b>${pool.total==null?"—":left}</b></span>
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
     <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
-  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}<div class="alloc">`;
+  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}<div class="alloc" data-todo="pool|stats">`;
   for (const s of D.stats){
     const v = ch.stats[s.id].base, m = Engine.statMod(Engine.statValue(ch,s.id));
     const atCap = Engine.statAtCap(ch, s.id), capText = Engine.statMaxText(ch, s.id);
@@ -369,7 +523,7 @@ function specReqHtml(ch, o){
 function renderArchetype(){
   const ch=S.ch, ac=ch.archetypeChoices, sel=Engine.archetype(ch);
   // Decision 277: a retired archetype has no card, unless it's this character's own.
-  let h = `<div class="cards two">` + D.archetypes.filter(a=>!a.retired || a.id===ch.identity.archetype).map(a=>{
+  let h = `<div class="cards two" data-todo="archetype">` + D.archetypes.filter(a=>!a.retired || a.id===ch.identity.archetype).map(a=>{
     const card = `
     <button class="card ${ch.identity.archetype===a.id?"selected":""}" data-arch="${a.id}" aria-pressed="${ch.identity.archetype===a.id}">
       ${showsStatus(a)?`<span class="badge ${a.status}">${esc(statusLabel(a.status))}</span>`:""}
@@ -407,7 +561,7 @@ function renderArchetype(){
   const origins = Engine.originOptions(ch);
   if (origins && origins.length){
     const chosen = Engine.originChosen(ch), cid = chosen && !chosen.missing ? chosen.id : null;
-    h += `<div class="sect origin-sect">${esc(sel.origin.label||"Origin")}</div>`;
+    h += `<div class="sect origin-sect" data-todo="origin">${esc(sel.origin.label||"Origin")}</div>`;
     if (sel.origin.intro) h += `<p class="step-note">${esc(sel.origin.intro)}</p>`;
     h += origins.map(o=>{
       const seld = o.id===cid;
@@ -423,7 +577,7 @@ function renderArchetype(){
   if (sel.specialization && (sel.specialization.options||[]).length){
     const need = Engine.specializationNeed(ch);
     const picked = Engine.specializationIds(ch);
-    h += `<div class="sect">${esc(sel.specialization.label)}${need>1?` — choose ${need}`:""}</div>`;
+    h += `<div class="sect" data-todo="spec">${esc(sel.specialization.label)}${need>1?` — choose ${need}`:""}</div>`;
     if (sel.specialization.intro) h += `<p class="step-note">${esc(sel.specialization.intro)}</p>`;
     if (need>1) h += `<p class="step-note"><em>${picked.length}/${need} chosen.</em></p>`;
     // Decision 276: once the set is complete, what wasn't chosen folds to a line each (S.specAll opens it again).
@@ -461,13 +615,13 @@ function renderArchetype(){
   // row's own keys say which, so no archetype is named here.
   if (row && row.focusStatBonusRoll){
     const focus = sel.campaignPowerScaling.focusStats||[];
-    h += `<div class="sect">Focus Stat Bonus</div>
+    h += `<div class="sect" data-todo="focus-roll">Focus Stat Bonus</div>
       <div class="roll-entry"><span class="die">${esc(row.focusStatBonusRoll)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="focusStatBonus" value="${ac.rolls.focusStatBonus==null?"":ac.rolls.focusStatBonus}" aria-label="focus stat bonus roll">
       <span class="pool">Allocate among ${esc(focus.join(" · "))} — these points can push a stat past ${Engine.humanMax()}.</span></div>`;
     const total = ac.rolls.focusStatBonus||0;
     const used = Object.values(ac.focusAllocation).reduce((s,v)=>s+v,0);
-    h += `<div class="alloc">` + focus.map(sid=>{
+    h += `<div class="alloc" data-todo="pool|focusBonus">` + focus.map(sid=>{
       const v = ac.focusAllocation[sid]||0;
       return `<div class="alloc-row"><div class="name">${esc(sid)} <small>current ${Engine.statValue(ch,sid)}</small>${capLine(Engine.statMaxText(ch,sid))}</div>
         ${stepper(v,"focus|"+sid, v>0, used<total && !Engine.statAtCap(ch,sid,true), statNameOf(sid))}<span class="mod"></span></div>`;
@@ -488,13 +642,13 @@ function renderArchetype(){
   if (starts.length) h += `<p class="step-note">${esc(copy("applyFromText"))} ${esc(starts.join(" "))}</p>`;
 
   if (row && row.statBonusRoll){
-    h += `<div class="sect">Stat Bonus</div>
+    h += `<div class="sect" data-todo="stat-bonus-roll">Stat Bonus</div>
       <div class="roll-entry"><span class="die">${esc(row.statBonusRoll)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="statBonus" value="${ac.rolls.statBonus==null?"":ac.rolls.statBonus}" aria-label="stat bonus roll">
       <span class="pool">Allocate to any Stats (cap ${Engine.humanMax()}).</span></div>`;
     const total = ac.rolls.statBonus||0;
     const used = Object.values(ac.statBonusAllocation).reduce((s,v)=>s+v,0);
-    h += `<div class="alloc">` + D.stats.map(s=>{
+    h += `<div class="alloc" data-todo="pool|statBonus">` + D.stats.map(s=>{
       const v = ac.statBonusAllocation[s.id]||0;
       return `<div class="alloc-row"><div class="name">${s.id} <small>current ${Engine.statValue(ch,s.id)}</small>${capLine(Engine.statMaxText(ch,s.id))}</div>
         ${stepper(v,"wwbonus|"+s.id, v>0, used<total && Engine.statValue(ch,s.id)<Engine.statMax(ch,s.id).max, s.name)}<span class="mod"></span></div>`;
@@ -506,14 +660,14 @@ function renderArchetype(){
   if (Engine.specializationIds(ch).length){
     const fp = Engine.focusedPicks(ch);
     if (fp && fp.need){
-      h += `<div class="sect">Focused Skills — choose ${fp.need} ${esc(Engine.focusedCategoryName(fp.category))} Skill${fp.need>1?"s":""}</div>`;
+      h += `<div class="sect" data-todo="focused">Focused Skills — choose ${fp.need} ${esc(Engine.focusedCategoryName(fp.category))} Skill${fp.need>1?"s":""}</div>`;
       h += focusedPickHtml(ch, "data-fskill");
     }
     const nat = Engine.naturalAdvantagePool(sel);
     const rowP = Engine.scalingRow(ch);
     if (nat && rowP && rowP.naturalAdvantageRanks!=null){
       const have = ac.naturalAdvantages.reduce((s,n)=>s+n.rank,0);
-      h += `<div class="sect">Natural Advantages — allocate ${rowP.naturalAdvantageRanks} ranks (free)</div>
+      h += `<div class="sect" data-todo="natural">Natural Advantages — allocate ${rowP.naturalAdvantageRanks} ranks (free)</div>
         <p class="step-note">${esc(nat.description)} <em>${have}/${rowP.naturalAdvantageRanks} allocated.</em></p>`;
       // Decision 280: once every rank is allocated, what has none folds to a line each (S.natAll opens it again).
       const natDone = have>=rowP.naturalAdvantageRanks, natFold = natDone && !S.natAll;
@@ -548,7 +702,7 @@ function renderArchetype(){
 // weapons (the Ancient Weapon), or fields the player writes with the GM (the Code), with the book's examples.
 function optionChoicesHtml(ch){
   return Engine.optionChoices(ch).map(c=>{
-    let h = `<div class="sect">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
+    let h = `<div class="sect" data-todo="choice|${esc(c.id)}">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
     const pickBtn = (id, on, name) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-label="${on?"Chosen: ":"Choose "}${esc(name)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
     if (c.type==="weapon"){
       h += (c.options||[]).filter(o=>o && o.id).map(o=>{ const on = c.value===o.id;
@@ -572,7 +726,7 @@ function basePowersHtml(ch, sel, creating = true){
   const st = Engine.basePowerState(ch);
   if (!st || !Engine.specializationIds(ch).length) return "";
   const spec = Engine.specializationChosen(ch), noun = (sel.specialization && sel.specialization.label) || "specialization";
-  let h = `<div class="sect">Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
+  let h = `<div class="sect" data-todo="pool|basePowers">Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
     <p class="step-note">Your Innate powers are yours at rank 1. Each Base Power takes one of your ${esc(noun)}'s powers at rank 1. ${st.cap==null||!creating?"":st.cap>1?`On the Character Points step, CP raises any of your powers up to rank ${st.cap}, or learns a new one. `:`On the Character Points step, ${Engine.powerRankCost()} CP learns a new power at rank 1. None goes higher at this Power Level. `}<em>${st.spent}/${st.count==null?"—":st.count} placed.</em></p>`;
   const defs = sel.powers||[];
   const innate = Engine.archetypePowers(ch).filter(p=>!p.origin);
@@ -603,12 +757,12 @@ function writeInHtml(ch, wi){
   let h = `<div class="sect">Your archetype</div>
     <p class="step-note">${esc(copy("writeInIntro"))}</p>
     <label class="field"><span>What are you?</span>
-      <input type="text" data-wi="name" value="${esc(w.name)}" placeholder="Changeling, ghoul, something worse" maxlength="80"></label>
+      <input type="text" data-wi="name" data-todo="writein-name" value="${esc(w.name)}" placeholder="Changeling, ghoul, something worse" maxlength="80"></label>
     <label class="field"><span>Description (optional)</span>
       <textarea data-wi="description" rows="2" placeholder="A sentence or two the table will read.">${esc(w.description||"")}</textarea></label>`;
   h += `<div class="sect">Classification</div>
     <p class="step-note">${esc(copy("writeInClassification"))}</p>
-    <div class="cards three">` + wi.classifications.map(c=>`
+    <div class="cards three" data-todo="writein-class">` + wi.classifications.map(c=>`
     <button class="card ${cls&&cls.id===c.id?"selected":""}" data-wicls="${esc(c.id)}" aria-pressed="${!!cls&&cls.id===c.id}">
       <h3>${esc(c.name)}</h3><p>${esc(c.description||"")}</p></button>`).join("") + `</div>`;
   if (cls && cls.writeIn) h += `<label class="field"><span>${esc(cls.name)}: in your words</span>
@@ -674,7 +828,7 @@ function renderSkills(){
   h += "@@BAR@@BAR";
   const cats = [["combat","Combat"],["utility","Utility"],["general","General"]], secs = sectionList("sk");
   for (const [cid,cname] of cats){
-    h += secs.sect(cname) + `<div class="alloc skills" data-filterable>`;
+    h += secs.sect(cname) + `<div class="alloc skills" data-filterable${cid===cats[0][0] ? ` data-todo="pool|skills"` : ""}>`;
     for (const s of D.skills.filter(x=>x.category===cid)){
       const rank = ch.skills[s.id]?ch.skills[s.id].rank:0;
       const line = Engine.skillLine(ch, s.id), cap = Engine.skillRankCap(ch, s.id);
@@ -741,7 +895,7 @@ function renderCP(){
   const advList = gated ? D.advantages.filter(ad=>Engine.canBuyAdvantage(ch, ad)).concat(D.advantages.filter(ad=>!Engine.canBuyAdvantage(ch, ad) && heldAdv(ad))) : D.advantages;
   const openCount = gated ? D.advantages.filter(ad=>Engine.canBuyAdvantage(ch, ad)).length : D.advantages.length;
   const heldClosed = gated ? advList.length-openCount : 0;
-  h += `<div class="group" data-filterable data-cp-list="advantages">${gated?`<p class="cp-count">${openCount} open to ${esc(cls.name)}s${heldClosed?` · ${heldClosed} held that aren't`:""}</p>`:""}` +
+  h += `<div class="group" data-filterable data-cp-list="advantages" data-todo="pool|cp">${gated?`<p class="cp-count">${openCount} open to ${esc(cls.name)}s${heldClosed?` · ${heldClosed} held that aren't`:""}</p>`:""}` +
     cpFoldRow("advantages", advList.length, advList.some(heldAdv) || D.advantages.some(ad=>ch.advantages.some(x=>x.id===ad.id && x.rank>0))) +
     advList.map(ad=>{
       const cur = (ch.advantages.find(x=>x.id===ad.id && x.source!=="natural")||{rank:0}).rank;
@@ -920,7 +1074,7 @@ function renderReview(){
   const issues = Engine.validate("review",ch);
   const blocked = issues.some(i=>i.level==="error");
   let h = `<div class="roll-entry"><span class="die">Çredits: ${esc(pl.startingCredits.roll)} × ${pl.startingCredits.multiplier}</span>
-    <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="credits" value="${ch.creation.rolls.credits==null?"":ch.creation.rolls.credits}" aria-label="credits roll">
+    <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="credits" data-todo="credits" value="${ch.creation.rolls.credits==null?"":ch.creation.rolls.credits}" aria-label="credits roll">
     <span class="pool">${startingCreditsLine(ch)}</span></div>`;
   h += `<div class="review-block"><h2>${esc(charName(ch, "Unnamed"))}</h2>${intakeHtml(ch)}<div class="kv">
     <span class="k">Archetype</span><span class="v">${a?esc(Engine.archetypeContent(ch).name):"—"}${Engine.archetypeLine(ch)?" · "+esc(Engine.archetypeLine(ch)):""}${showsStatus(a)?" · "+esc(statusLabel(a.status)):""}</span>
@@ -1113,7 +1267,7 @@ const RENDER = { "power-level":renderPowerLevel, "concept":renderConcept, "stats
 function bindMain(){
   const main=$("main"), ch=S.ch;
   // navigation
-  main.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>goStep(S.step+Number(b.dataset.nav)));
+  main.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>goStep(S.step+Number(b.dataset.nav), b.dataset.nav==="1"));
   main.querySelectorAll("[data-importdismiss]").forEach(b=>b.onclick=()=>{ S.importIssues=[]; update(); });
   // selections
   main.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{ ch.creation.powerLevel=b.dataset.pl; update(); });
@@ -1326,6 +1480,8 @@ function bindMain(){
   } : null;
   // Decision 333: delegated, so it still works after refreshNav has redrawn the issue list in place.
   main.onclick = S.screen==="wizard" ? e => {
+    const next = e.target && e.target.closest && e.target.closest("[data-next-at]");
+    if (next){ goToTodo(next.dataset.nextAt, next.dataset.nextStep); return; }
     const b = e.target && e.target.closest && e.target.closest("[data-raise-reqs]");
     if (!b) return;
     const r = Engine.raiseStatsToRequirements(ch);
@@ -1539,6 +1695,8 @@ function refreshNav(){
   nav.insertAdjacentHTML("beforebegin", wizIssuesHtml(issues));
   const why=nav.querySelector(".wiznav-why"); if(why) why.remove();
   nav.insertAdjacentHTML("beforeend", wizWhyHtml(issues));
+  paintNext($("main")); paintArrow();
+  if (wizWas){ const bar=wizBar($("main")); wizWas.words=bar.words; wizWas.held=bar.held; }   // typed, so the next press compares with this
 }
 
 function applyStep(key, delta){
@@ -1665,7 +1823,8 @@ function typedCommit(f){
   if (!/^-?\d+$/.test(text)){ f.value=f.defaultValue; return false; }   // not a whole number: no change, no message
   const target=Number(text);
   if (target===Number(f.defaultValue)){ f.value=f.defaultValue; return false; }
-  stepTo(key, target);
+  wizTyped=true;
+  try { stepTo(key, target); } finally { wizTyped=false; }
   const g=$("main") && $("main").querySelector(attrSel("data-val", key));
   if (g) g.value=g.defaultValue;   // a value the buttons can't reach stops short, and the field shows where it stopped
   announceField(key);

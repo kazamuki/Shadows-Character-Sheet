@@ -25,6 +25,18 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.115.0
+
+### Character Creation
+
+#### Improved
+
+- **The bar at the bottom names what to do next.** Tap it to go there.
+
+#### Look and feel
+
+- **Each step glides in the way you went.** The step list follows you, and Review prints your character line by line.
+
 ## v0.114.0 — 2026-12-23
 
 Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip.

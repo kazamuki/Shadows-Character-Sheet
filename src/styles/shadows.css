@@ -145,7 +145,9 @@ nav.ledger{border-right:1px solid var(--frame); padding:20px 0 28px; background:
 .step-row.done .n{color:var(--green)}
 .step-row.attn{color:var(--text)}
 .step-row.attn .n{color:var(--gold)}
-.step-row.active{color:var(--text); border-left-color:var(--cyan); background:rgba(27,187,196,.07)}
+.step-row.active{position:relative; color:var(--text); background:rgba(27,187,196,.07)}
+/* The marker is its own piece of the active row, so it can slide (Decision 380): down the list, or along the line on a narrow screen. */
+.ledger-mark{position:absolute; left:-2px; top:0; bottom:0; width:2px; background:var(--cyan); pointer-events:none; transform-origin:left top}
 .step-row.active .n{color:var(--cyan)}
 .step-row:disabled{cursor:default; opacity:.55}
 .step-row:not(:disabled):hover{background:rgba(32,63,123,.25)}
@@ -373,6 +375,14 @@ table.ref td.num{font-family:var(--mono); color:var(--cyan)}
   padding-bottom:calc(12px + var(--ftr-live, 0px))}   /* clear of the fixed footer, measured in boot */
 .wiznav-why{font-size:.82rem; color:var(--magenta-text)}
 #wiz-issues{scroll-margin-top:calc(var(--hdr-off) + 12px)}
+/* Decision 381: the bar names the next thing. It shares the buttons' row on up to two lines; Review's three buttons give it its own. */
+.wiznav-next{flex:1 1 0; min-width:6rem; background:none; border:0; padding:0; text-align:left; line-height:1.25;
+  text-decoration:underline; text-underline-offset:2px}
+.wiznav:has([data-lock]) .wiznav-next{flex-basis:100%}
+.next-count{display:none}
+@media (min-width:640px){ .next-count{display:inline} }
+/* 44px to tap, 38px to the layout: the margin keeps the bar as tall as it is with no words. */
+@media (max-width:1060px){ .wiznav-next{min-height:44px; margin-block:-3px} }
 .btn{border-radius:4px; padding:10px 22px; font-size:.9rem; font-weight:600; border:1px solid var(--frame);
   background:var(--panel-2); color:var(--text)}
 .btn:hover{border-color:var(--violet-hi)}
@@ -602,6 +612,23 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .pick.beat-row{animation:rowDrop .3s ease-out}
 .jrow.beat-settle{animation:rowSettle .9s ease-out}
 [data-lock].beat-ring{animation:ringOut .7s ease-out 3}
+/* Step to step (Decision 380): the new page glides in the way you went, the bar holding still; the list's marker slides and a new ✓ or !
+   stamps; the bar's words print when a press changes them, Continue pulses once when the last thing goes, and Review prints line by
+   line. The classes are set after the swap (wizPlay), so a redraw drops them. Fill is backwards only: at rest nothing is transformed. */
+@keyframes wizIn{from{opacity:0; transform:translateX(var(--wiz-dx, 28px))} to{opacity:1; transform:none}}
+@keyframes ledgerSlide{from{transform:translate(var(--mk-dx, 0px), var(--mk-dy, 0px)) scale(var(--mk-sx, 1), var(--mk-sy, 1))} to{transform:none}}
+.wiz-in{animation:wizIn .22s ease-out backwards}
+main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to the 28px that starts past the edge, and the bar moves with it */
+.ledger-mark.beat-slide{animation:ledgerSlide .3s ease-out}
+.step-row .n.beat-stamp{animation:nightStamp .32s ease-out}
+.wiznav-why.beat-words{animation:tagPrint .28s cubic-bezier(.16,1,.3,1)}
+.btn.beat-pulse{animation:ringOut .42s ease-out}
+.review-block.beat-review h2, .review-block.beat-review .intake{animation:tagPrint .42s cubic-bezier(.16,1,.3,1) both}
+.review-block.beat-review .kv > span{animation:tagPrint .3s cubic-bezier(.16,1,.3,1) both}
+@media (prefers-reduced-motion: reduce){
+  .wiz-in, .ledger-mark.beat-slide, .step-row .n.beat-stamp, .wiznav-why.beat-words, .btn.beat-pulse,
+  .review-block.beat-review h2, .review-block.beat-review .intake, .review-block.beat-review .kv > span{animation:none}
+}
 /* The table moves once (Decision 318, I3). The turn's edge draws top to bottom over the row's own cyan border, which sits back
    to the frame colour for the beat, so the draw shows; a stamp is nightStamp; a clock's segment prints in; a row going out fades. */
 @keyframes edgeDraw{from{transform:scaleY(0)} to{transform:scaleY(1)}}
@@ -1536,7 +1563,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app:not(.sheet-mode) nav.ledger{display:flex; overflow-x:auto; border-right:0; border-bottom:1px solid var(--frame); padding:6px 8px}
   .ledger h2{display:none}
   .step-row{white-space:nowrap; border-left:0; border-bottom:2px solid transparent; padding:8px 12px}
-  .step-row.active{border-bottom-color:var(--cyan)}
+  .ledger-mark{left:0; right:0; top:auto; bottom:-2px; width:auto; height:2px}
   main{--main-top:20px; padding:var(--main-top) 16px 70px}
   .grid-2,.grid-3{grid-template-columns:1fr}
 }
