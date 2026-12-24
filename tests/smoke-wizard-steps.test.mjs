@@ -1781,3 +1781,12 @@ test("WZ2: what the beats remember is never saved", () => {
   const raw = [...Array(app.window.localStorage.length)].map((_, i) => app.window.localStorage.getItem(app.window.localStorage.key(i))).join("");
   assert.doesNotMatch(raw, /wizMove|wizWas|wizDraw|"states"/);
 });
+
+test("WZ2: the Base Powers to-do's place is the list that takes them, not the heading above the Innate powers", () => {
+  const app = midDraft(0);
+  const ch = Engine.newCharacter(); ch.creation.powerLevel = "heroic"; ch.identity.archetype = "vampire";
+  ch.archetypeChoices.specialization = [D.archetypes.find(a => a.id === "vampire").specialization.options[0].id];
+  app.window.eval(`S.ch = Engine.migrate(${JSON.stringify(ch)}); S.step = ${wzAt("archetype")}; S.maxReached = 9; update();`);
+  const mark = app.$('#main [data-todo="pool|basePowers"]');
+  assert.ok(mark.nextElementSibling.querySelector('[data-step^="bp|"]'), "the first thing after the mark takes no Base Power");
+});

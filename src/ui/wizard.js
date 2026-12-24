@@ -726,7 +726,10 @@ function basePowersHtml(ch, sel, creating = true){
   const st = Engine.basePowerState(ch);
   if (!st || !Engine.specializationIds(ch).length) return "";
   const spec = Engine.specializationChosen(ch), noun = (sel.specialization && sel.specialization.label) || "specialization";
-  let h = `<div class="sect" data-todo="pool|basePowers">Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
+  // The to-do's place is the first list that takes a Base Power: the Innate ones above it have no control, and on a phone
+  // a tap that stopped at this heading left the first stepper off the screen.
+  const marked = st.rows.some(r=>spec.some(o=>o.id===r.origin)), at = ' data-todo="pool|basePowers"';
+  let h = `<div class="sect"${marked?"":at}>Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
     <p class="step-note">Your Innate powers are yours at rank 1. Each Base Power takes one of your ${esc(noun)}'s powers at rank 1. ${st.cap==null||!creating?"":st.cap>1?`On the Character Points step, CP raises any of your powers up to rank ${st.cap}, or learns a new one. `:`On the Character Points step, ${Engine.powerRankCost()} CP learns a new power at rank 1. None goes higher at this Power Level. `}<em>${st.spent}/${st.count==null?"—":st.count} placed.</em></p>`;
   const defs = sel.powers||[];
   const innate = Engine.archetypePowers(ch).filter(p=>!p.origin);
@@ -743,7 +746,7 @@ function basePowersHtml(ch, sel, creating = true){
       <div class="controls">${stepper(r.placed, "bp|"+esc(r.id), r.placed>0, up, "Base Powers in "+r.name)}${why?`<span class="mod" title="${esc(why)}">⛔</span>`:""}</div></div>
       ${p.flagged?flagHtml(p):""}
       <div class="desc">${esc(p.effect||"")}${p.perRank&&r.ranked?"\nPer rank: "+esc(p.perRank):""}</div></div>`; };
-  for (const [title, rows] of groups) if (rows.length) h += `<h3 class="sub-sect">${esc(title)}</h3>` + rows.map(row).join("");
+  groups.filter(([, rows])=>rows.length).forEach(([title, rows], i)=>{ h += `<h3 class="sub-sect"${i?"":at}>${esc(title)}</h3>` + rows.map(row).join(""); });
   if (st.stray.length) h += st.stray.map(r=>`<div class="pick"><div class="head"><h2>${esc(r.name)}</h2>
     <span class="cost">not one of your powers</span><div class="controls">${stepper(r.placed, "bp|"+esc(r.id), true, false, "Base Powers in "+r.name)}</div></div></div>`).join("");
   return h;
