@@ -618,7 +618,8 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 @keyframes wizIn{from{opacity:0; transform:translateX(var(--wiz-dx, 28px))} to{opacity:1; transform:none}}
 @keyframes ledgerSlide{from{transform:translate(var(--mk-dx, 0px), var(--mk-dy, 0px)) scale(var(--mk-sx, 1), var(--mk-sy, 1))} to{transform:none}}
 .wiz-in{animation:wizIn .22s ease-out backwards}
-main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to the 28px that starts past the edge, and the bar moves with it */
+main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to the 28px that starts past the edge, and the bar moves with it.
+   The class outlives the glide, so the clip lasts until the next redraw: nothing on a step reaches past main's edge */
 .ledger-mark.beat-slide{animation:ledgerSlide .3s ease-out}
 .step-row .n.beat-stamp{animation:nightStamp .32s ease-out}
 .wiznav-why.beat-words{animation:tagPrint .28s cubic-bezier(.16,1,.3,1)}

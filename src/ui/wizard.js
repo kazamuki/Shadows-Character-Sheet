@@ -54,7 +54,9 @@ function wizPlay(main, d){
       el.style.setProperty("--wiz-dx", dx); el.classList.add("wiz-in");
     }
   } else if (d.press){
-    if (bar.why && bar.words && bar.words!==d.was.words) bar.why.classList.add("beat-words");
+    // The count is hidden below 640px, so there a count that moved on its own changed no words.
+    const wide = !window.matchMedia || window.matchMedia("(min-width:640px)").matches, seen = w => wide ? w : w.split("|")[0];
+    if (bar.why && bar.words && seen(bar.words)!==seen(d.was.words)) bar.why.classList.add("beat-words");
     if (bar.cont && d.was.held && !bar.held) bar.cont.classList.add("beat-pulse");
   }
 }

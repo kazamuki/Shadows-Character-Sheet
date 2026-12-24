@@ -1642,6 +1642,16 @@ test("WZ2: a press that changes the bar's words prints them, typing the same cha
   assert.deepEqual([press.errors, two.errors], [[], []]);
 });
 
+test("WZ2: on a phone, where the count is hidden, a press that only moves the count prints nothing", () => {
+  const app = onArchetypeStep(D.archetypes.find(a => a.writeIn).id);
+  app.window.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, addListener() {}, removeEventListener() {} });
+  assert.match(barName(app), /^Name your archetype.*2 left to do$/);
+  app.click("[data-wicls]");
+  assert.equal(barName(app), "Name your archetype");
+  assert.equal(wzAll(app, ".beat-words"), 0, "the same words printed again");
+  assert.deepEqual(app.errors, []);
+});
+
 test("WZ2: the bar names the first thing in the page's order, not the list's", () => {
   const app = onStep("arcanist", "heroic", "archetype", ch => { ch.archetypeChoices.rolls = { focusStatBonus: 3 }; });
   const list = app.Engine.validate("archetype", app.window.eval("S.ch")).filter(i => i.todo).map(i => i.at);
@@ -1735,7 +1745,7 @@ test("WZ2: a tap clears a Skills filter that hides the place", () => {
 test("WZ2: Review prints from Continue and Enter, and not from the step list or a change made on it", () => {
   const go = [
     ["Continue", app => app.$('#main [data-nav="1"]').click()],
-    ["Enter", app => app.$('#main [data-nav="1"]').click()],
+    ["Enter", app => { const f = app.$("#main [data-val]"); f.focus(); q11Enter(app, f); }],
   ];
   const cp = () => midDraft(wzAt("character-points"));
   for (const [name, press] of go) {
