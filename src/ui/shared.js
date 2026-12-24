@@ -602,7 +602,7 @@ function stopBeats(){
   document.querySelectorAll(".beat-float, .beat-tail, .beat-burst").forEach(el=>el.remove());
 }
 const beatKeyed = (root, attr, key) => root ? [...root.querySelectorAll(`[${attr}]`)].find(e=>e.getAttribute(attr)===key) : null;
-const beatText = (key, n) => key==="cred" || key==="ip" ? numText(Math.round(n)) : String(Math.round(n));
+const beatText = (key, n) => key==="cred" || key==="ip" || key.startsWith("wz:") ? numText(Math.round(n)) : String(Math.round(n));
 
 // The post-render pass. Reads beatsNow, clears it, returns nothing. A no-op when there is none, or under reduced motion.
 function playBeats(){
@@ -625,7 +625,9 @@ function playBeats(){
   const pop=document.getElementById("vpop"), main=document.getElementById("main");
   Object.keys(b.counts).forEach(k=>{
     const c=b.counts[k], d=c.to-c.from;
-    const host=(pop && !pop.hidden && beatKeyed(pop, "data-float", k)) || beatKeyed(main, "data-float", k);
+    // WZ3: the wizard's entries may be quiet (count, no float), and its beat names the readout itself (host).
+    if (c.quiet) return;
+    const host=b.host ? b.host(k) : (pop && !pop.hidden && beatKeyed(pop, "data-float", k)) || beatKeyed(main, "data-float", k);
     if (!host) return;
     const f=document.createElement("span");
     f.className=`beat-float k-${k.split(":")[0]} ${d<0?"dn":"up"}`; f.setAttribute("aria-hidden","true");
@@ -1469,12 +1471,14 @@ function applyPickFilter(root, q, { held=false, fold=null }={}){
 let lastVitals = {};
 // `pop`, when given, makes the row a button that opens that vital's popover
 // (the pinned vitals panel, Decision 160).
-function vrow(k,v,cls="",ico="",pop=""){
-  const changed = lastVitals[k]!==undefined && lastVitals[k]!==String(v);
+// `wiz`, from the wizard's rail: no glow that stays (its numbers light by its own beats), and what a beat finds the value by.
+function vrow(k,v,cls="",ico="",pop="",wiz=null){
+  const changed = !wiz && lastVitals[k]!==undefined && lastVitals[k]!==String(v);
   lastVitals[k]=String(v);
   const svg = ico && iconSvg(ico);
   const key = svg ? `<span class="k withico"><span class="ico">${svg}</span>${k}</span>` : `<span class="k">${k}</span>`;
-  const inner = `${key}<span class="v ${cls} ${changed?"pulse":""}">${v}</span>`;
+  const marks = (wiz && wiz.vit ? ` data-vit="${esc(wiz.vit)}"` : "") + (wiz && wiz.float ? ` data-float="${esc(wiz.float)}"` : "");
+  const inner = `${key}<span class="v ${cls} ${changed?"pulse":""}"${marks}>${v}</span>`;
   return pop ? `<button type="button" class="vrow act" data-vpop="${pop}" aria-haspopup="dialog" aria-expanded="false">${inner}</button>`
     : `<div class="vrow">${inner}</div>`;
 }

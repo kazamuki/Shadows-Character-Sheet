@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.116.0
+## [Unreleased] — app 0.117.0
 
 ### The Sheet
 
@@ -43,10 +43,16 @@ own in the footer.
 #### Improved
 
 - **The bar at the bottom names what to do next.** Tap it to go there.
+- **Spend a point and its row tells you what else went up,** such as +5 HP.
 
 #### Look and feel
 
 - **Each step glides in the way you went.** The step list follows you, and Review prints your character line by line.
+- **Your picks flash and your points count down as you spend them.**
+
+#### Fixed
+
+- **Choosing your last specialization option no longer jumps the page away from it.** An overspent pool shows the same minus sign everywhere.
 
 ## v0.114.0 — 2026-12-23
 

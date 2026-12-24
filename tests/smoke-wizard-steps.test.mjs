@@ -1880,3 +1880,286 @@ test("WZ2: from Review, a tap to a folded list with no filter on still glides th
   assert.equal(wzAll(app, ".beat-slide"), 1, "the marker didn't slide");
   assert.deepEqual(app.errors, []);
 });
+
+// ── WZ3: picks and points (Decisions 383 and 384) ─────────────────────────
+// Every stat at 4 on a Heroic Professional, on `step`.
+const wz3At = (step = "stats", mutate = () => {}) => onStep("professional", "heroic", step, ch => {
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = 4;
+  mutate(ch);
+});
+const wz3Plus = (app, key, d = 1) => app.click(`#main [data-step="${key}|${d}"]`);
+const wz3Said = app => app.$$("#main .wz-print").map(p => p.textContent);
+const wz3Ch = app => app.window.eval("S.ch");
+const wz3Floats = app => app.$$(".beat-float");
+const wz3Beats = app => app.$$(".beat-take, .beat-tick, .beat-lit, .wz-print, .beat-float, .wz-wait").length;
+
+test("WZ3: a row prints what else a point bought, and Vitals lights the same numbers", () => {
+  const app = wz3At();
+  wz3Plus(app, "stat|BOD");
+  assert.deepEqual(wz3Said(app), ["+5 HP"]);
+  assert.deepEqual(app.$$("#vitals .beat-lit").map(v => v.dataset.vit), ["BOD", "Health"]);
+  wz3Plus(app, "stat|BOD");
+  wz3Plus(app, "stat|BOD");
+  assert.deepEqual(wz3Said(app), ["+1 TOL · +1 WILL · +5 HP"]);
+  wz3Plus(app, "stat|BOD", -1);
+  assert.deepEqual(wz3Said(app), ["−1 TOL · −1 WILL · −5 HP"]);
+  assert.equal(wz3Ch(app).stats.BOD.base, 6);
+  const int = wz3At(); wz3Plus(int, "stat|INT");
+  assert.deepEqual(wz3Said(int), ["+1 Skill Point"]);
+  const tech = wz3At(); wz3Plus(tech, "stat|TECH");
+  assert.deepEqual(wz3Said(tech), [], "nothing else changed, so nothing prints");
+  assert.ok(tech.$('#main [data-val="stat|TECH"].beat-tick'), "the number still ticks");
+  assert.deepEqual([app.errors, int.errors, tech.errors], [[], [], []]);
+});
+
+test("WZ3: the words are Vitals' own: Hard to Kill, Berserker, and a trait no code knows", () => {
+  const tough = wz3At("character-points", ch => { ch.stats.BOD.base = 7; });
+  assert.equal(tough.Engine.health(wz3Ch(tough)).levels, 7, "the case needs 7 Health Levels");
+  wz3Plus(tough, "adv|hard-to-kill");
+  assert.deepEqual(wz3Said(tough), ["+7 HP"]);
+  const mad = wz3At("character-points");
+  wz3Plus(mad, "disadv|berserker");
+  assert.deepEqual(wz3Said(mad), ["−15% SAN"]);
+  // No list in code: give a trait an HP effect it doesn't have, and its row prints it.
+  const made = wz3At("character-points");
+  made.window.SHADOWS_DATA.disadvantages.find(d => d.id === "berserker").grants = [{ type: "hpPerLevel", perRank: 1 }];
+  wz3Plus(made, "disadv|berserker");
+  const levels = made.Engine.health(wz3Ch(made)).levels;
+  assert.deepEqual(wz3Said(made), [`+${levels} HP`]);
+  assert.deepEqual([tough.errors, mad.errors, made.errors], [[], [], []]);
+});
+
+test("WZ3: each pool's number is right in the HTML at once, everywhere it's drawn, and floats only when spent", () => {
+  const app = wz3At();
+  wz3Plus(app, "stat|INT");
+  const ch = wz3Ch(app), left = app.Engine.statPool(ch).total - app.Engine.statSpent(ch);
+  const all = sel => app.$$(sel).map(e => e.textContent);
+  const stats = all('[data-count="wz:stats"]');
+  assert.equal(stats.length, 3, "the step's line, the phone's line and Vitals");
+  assert.deepEqual([...new Set(stats)], [String(left)]);
+  const skills = app.Engine.skillPool(ch).total - app.Engine.skillSpent(ch);
+  assert.deepEqual([...new Set(all('[data-count="wz:skills"]'))], [String(skills)]);
+  // One float, off the first place there is: the step's line. Skills' size alone moved, so it floats nothing.
+  assert.equal(wz3Floats(app).length, 1);
+  assert.ok(wz3Floats(app)[0].closest("#main .roll-entry"), "not off the step's line");
+  assert.equal(wz3Floats(app)[0].textContent, "−1");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ3: an overspent pool reads with a true minus, on the step, the jump bar, the phone's line and Vitals", () => {
+  const app = wz3At("character-points", ch => { ch.advantages = [{ id: "hard-to-kill", rank: 4, notes: "" }]; ch.trackers.luck.bonus = 8; });
+  const left = app.Engine.cp(wz3Ch(app)).left;
+  assert.ok(left < -1, `the case needs an overspent pool, has ${left}`);
+  for (const press of [() => {}, () => wz3Plus(app, "luck|x", -1)]) {
+    press();
+    const n = app.Engine.cp(wz3Ch(app)).left;
+    assert.ok(n < 0);
+    const got = app.$$('[data-count="wz:cp"]').map(e => e.textContent);
+    assert.equal(got.length, 4);
+    assert.deepEqual([...new Set(got)], ["−" + -n]);
+  }
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ3: a chip and a strip's rank play once, with the whole amount", () => {
+  for (const [name, go] of [["a chip", app => app.click('#main [data-qset="skill|handguns|4"]')],
+    ["a strip", app => { app.click('#main [data-ranks="skill|handguns"]'); app.click('#main [data-rankset="skill|handguns|4"]'); }]]) {
+    const app = wz3At("skills");
+    const pool = () => app.Engine.skillPool(wz3Ch(app)).total - app.Engine.skillSpent(wz3Ch(app));
+    const before = pool();
+    go(app);
+    assert.equal(wz3Ch(app).skills.handguns.rank, 4, name);
+    const nums = app.$$('[data-count="wz:skills"]');
+    assert.ok(nums.length >= 3);
+    assert.deepEqual([...new Set(nums.map(e => e.getAttribute("data-from")))], [String(before)], `${name}: the count didn't start from the first number`);
+    assert.deepEqual([...new Set(nums.map(e => e.textContent))], [String(pool())]);
+    assert.ok(app.$('#main [data-val="skill|handguns"].beat-tick'), `${name}: the row didn't tick`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("WZ3: Set all to 4 ticks each stat it raised, floats once and prints nothing; Raise to meet the minimums lights Vitals", () => {
+  const low = wz3At("stats", ch => { ch.stats.BOD.base = 1; ch.stats.REF.base = 1; });
+  low.click("#main [data-stat-floor]");
+  assert.deepEqual(low.$$("#main .val.beat-tick").map(e => e.dataset.val).sort(), ["stat|BOD", "stat|REF"]);
+  assert.equal(wz3Floats(low).length, 1);
+  assert.deepEqual(wz3Said(low), []);
+  assert.ok(low.$('#vitals .beat-lit[data-vit="Health"]'));
+  const prof = D.archetypes.find(a => a.id === "professional").specialization.options.find(o => o.requires && o.requires.stats);
+  const need = wz3At("archetype", ch => { ch.archetypeChoices.specialization = [prof.id]; });
+  need.click("#main [data-raise-reqs]");
+  assert.equal(wz3Floats(need).length, 1);
+  assert.ok(need.$$("#vitals .beat-lit").length > 0);
+  assert.deepEqual([low.errors, need.errors], [[], []]);
+});
+
+test("WZ3: a new pick flashes; a second rank, a redraw, letting go, Resume, a step change and the first draw don't", () => {
+  const app = wz3At("character-points");
+  assert.equal(wz3Beats(app), 0, "Resume played");
+  wz3Plus(app, "adv|hard-to-kill");
+  assert.deepEqual(app.$$("#main .beat-take h2").map(h => h.textContent), ["Hard to Kill"]);
+  wz3Plus(app, "adv|hard-to-kill");
+  assert.equal(app.$$("#main .beat-take").length, 0, "a second rank flashed");
+  app.window.eval("update()");
+  assert.equal(wz3Beats(app), 0, "a redraw played");
+  wz3Plus(app, "adv|hard-to-kill", -1); wz3Plus(app, "adv|hard-to-kill", -1);
+  assert.equal(app.$$("#main .beat-take").length, 0, "letting go flashed");
+  app.click('#main [data-nav="-1"]');
+  assert.equal(wz3Beats(app), 0, "a step change played");
+  const pl = wz3At("power-level", ch => { ch.creation.powerLevel = null; });
+  pl.click('#main [data-pl="heroic"]');
+  assert.equal(pl.$$("#main .card.beat-take").length, 1, "the Power Level didn't flash");
+  assert.equal(wz3Floats(pl).length, 0, "the first Power Level floated");
+  assert.equal(pl.$('[data-count="wz:cp"]').getAttribute("data-from"), "0", "the first Power Level counts up from 0");
+  assert.deepEqual([app.errors, pl.errors], [[], []]);
+});
+
+test("WZ3: on Skills nothing floats, flashes or prints", () => {
+  const app = wz3At("skills");
+  wz3Plus(app, "skill|handguns"); wz3Plus(app, "skill|handguns");
+  assert.equal(app.$$(".beat-float, .beat-take, .wz-print, .beat-lit").length, 0);
+  assert.ok(app.$('#main [data-val="skill|handguns"].beat-tick'));
+  assert.ok(app.$('[data-count="wz:skills"]').hasAttribute("data-from"), "the pool didn't count");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ3: a typed number plays nothing by Enter, by leaving the field or by another button, whose own press plays its part", async () => {
+  const quiet = (app, why) => { assert.equal(wz3Beats(app), 0, `${why} played`); assert.equal(app.$$("[data-from]").length, 0, `${why} counted`); };
+  const statLeft = app => app.Engine.statPool(wz3Ch(app)).total - app.Engine.statSpent(wz3Ch(app));
+  let app = wz3At(), f = typed(app, "stat|BOD"); f.focus(); f.value = "7"; q11Enter(app, f);
+  assert.equal(wz3Ch(app).stats.BOD.base, 7);
+  quiet(app, "Enter");
+  app = wz3At(); f = typed(app, "stat|BOD"); f.focus(); f.value = "7"; f.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  f.blur(); await later(app);
+  assert.equal(wz3Ch(app).stats.BOD.base, 7);
+  quiet(app, "leaving the field");
+  app = wz3At(); f = typed(app, "stat|BOD"); f.focus(); f.value = "6";
+  app.click('#main [data-step="stat|BOD|1"]');
+  assert.equal(wz3Ch(app).stats.BOD.base, 7);
+  assert.deepEqual(wz3Said(app), ["+1 TOL · +1 WILL · +5 HP"], "the press played only its own part, 6 to 7");
+  assert.equal(app.$('[data-count="wz:stats"]').getAttribute("data-from"), String(statLeft(app) + 2), "the pool counts from what was typed, 6, to 7 at 2 points");
+  app = wz3At("skills"); f = typed(app, "skill|handguns"); f.focus(); f.value = "2";
+  app.click('#main [data-qset="skill|handguns|4"]');
+  assert.equal(wz3Ch(app).skills.handguns.rank, 4);
+  const after = app.Engine.skillPool(wz3Ch(app)).total - app.Engine.skillSpent(wz3Ch(app));
+  assert.equal(app.$('[data-count="wz:skills"]').getAttribute("data-from"), String(after + 2), "the chip counts from what was typed");
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ3: a roll and an arrow key play nothing", () => {
+  const roll = wz3At("review");
+  wzType(roll, '[data-roll="credits"]', "7");
+  assert.equal(wz3Beats(roll), 0, "a roll played");
+  const app = wz3At(), f = typed(app, "stat|BOD"); f.focus();
+  f.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+  assert.equal(wz3Ch(app).stats.BOD.base, 5);
+  assert.equal(wz3Beats(app), 0, "an arrow key played");
+  assert.deepEqual([roll.errors, app.errors], [[], []]);
+});
+
+// jsdom has no layout: a control's top is whatever `top` says it is now.
+const wz3Lay = (app, top) => {
+  const calls = [];
+  app.window.scrollBy = (x, y) => calls.push(y);
+  app.window.Element.prototype.getBoundingClientRect = function () {
+    const t = top(this); return { top: t, bottom: t + 10, left: 0, right: 10, width: 10, height: 10, x: 0, y: t };
+  };
+  return calls;
+};
+
+test("WZ3: what you tap stays put, with reduced motion too; a press that redraws nothing can't move the page later", () => {
+  for (const reduced of [false, true]) {
+    const app = wz3At();
+    if (reduced) wzCalm(app);
+    let moved = false;
+    const calls = wz3Lay(app, el => el.matches('[data-step="stat|BOD|1"]') && moved ? 118 : 100);
+    const plus = app.$('#main [data-step="stat|BOD|1"]');
+    app.doc.addEventListener("click", () => { moved = true; }, true);
+    plus.click();
+    assert.deepEqual(calls, [18], `the + didn't stay put (reduced ${reduced})`);
+    assert.equal(wz3Beats(app) > 0, !reduced);
+    assert.deepEqual(app.errors, []);
+  }
+  // A click that redraws nothing is dropped when it ends: a later redraw moves nothing.
+  {
+    const app = wz3At("character-points");
+    let moved = false;
+    const calls = wz3Lay(app, el => el.matches("[data-heldonly]") && moved ? 140 : 100);
+    app.click("#main [data-heldonly]");
+    moved = true;
+    app.window.eval("update()");
+    assert.deepEqual(calls, [], "an old tap moved the page");
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("WZ3: a tap that folds its list holds the tapped card", () => {
+  const app = wz3At("archetype", ch => { ch.identity.archetype = "arcanist"; ch.archetypeChoices.specialization = []; });
+  const need = app.Engine.specializationNeed(wz3Ch(app));
+  const ids = D.archetypes.find(a => a.id === "arcanist").specialization.options.map(o => o.id);
+  for (const id of ids.slice(-need, -1)) app.click(`#main [data-spec="${id}"]`);
+  const last = ids.at(-1);
+  let moved = false;
+  const calls = wz3Lay(app, el => el.matches(`[data-spec="${last}"]`) && moved ? -400 : 300);
+  const b = app.$(`#main [data-spec="${last}"]`);
+  app.doc.addEventListener("click", () => { moved = true; }, true);
+  b.click();
+  assert.ok(app.$("#main .pick.folded"), "the list didn't fold");
+  assert.deepEqual(calls, [-700]);
+  assert.deepEqual(app.errors, []);
+});
+
+// A watcher that says nothing until it's told to.
+const wz3Watcher = app => {
+  const made = [];
+  app.window.IntersectionObserver = class { constructor(cb, o) { this.cb = cb; this.o = o; this.seen = []; this.on = true; made.push(this); }
+    observe(el) { this.seen.push(el); } unobserve(el) { this.seen = this.seen.filter(x => x !== el); } disconnect() { this.on = false; }
+    reach(els) { this.cb(els.map(target => ({ target, isIntersecting: true })), this); } };
+  return made;
+};
+
+test("WZ3: an Archetype's headings print and its cards rise as they're reached, once; a redraw ends the rest", () => {
+  const app = wz3At("archetype", ch => { ch.identity.archetype = null; });
+  const made = wz3Watcher(app);
+  app.click('#main [data-arch="arcanist"]');
+  assert.equal(made.length, 1);
+  const w = made[0], waiting = () => app.$$("#main .wz-wait");
+  assert.ok(waiting().length > 4, "nothing waits");
+  assert.equal(app.$('#main [data-todo="archetype"] .wz-wait'), null, "the Archetype cards themselves waited");
+  const head = app.$("#main .sect"), pick = app.$("#main .pick");
+  w.reach([head, pick]);
+  assert.ok(head.classList.contains("wz-head") && !head.classList.contains("wz-wait"));
+  assert.ok(pick.classList.contains("wz-rise"));
+  assert.equal(pick.style.animationDelay, "60ms");
+  app.click(`#main [data-spec="${D.archetypes.find(a => a.id === "arcanist").specialization.options[0].id}"]`);
+  assert.equal(w.on, false, "the watcher outlived its page");
+  assert.equal(made.length, 1, "the same Archetype played again");
+  assert.equal(waiting().length, 0);
+  const calm = wz3At("archetype", ch => { ch.identity.archetype = null; });
+  wzCalm(calm); const none = wz3Watcher(calm);
+  calm.click('#main [data-arch="arcanist"]');
+  assert.equal(none.length + calm.$$(".wz-wait").length, 0);
+  assert.deepEqual([app.errors, calm.errors], [[], []]);
+});
+
+test("WZ3: under reduced motion no beat's class, float or print is set, and every number is right", () => {
+  const app = wz3At("character-points");
+  wzCalm(app);
+  wz3Plus(app, "disadv|berserker");
+  assert.equal(wz3Beats(app), 0);
+  assert.equal(app.$$("[data-from]").length, 0);
+  assert.equal(app.$('[data-count="wz:cp"]').textContent, String(app.Engine.cp(wz3Ch(app)).left));
+  assert.deepEqual(app.errors, []);
+});
+
+test("WZ3: none of what the beats remember is saved, and reading Vitals never throws on a hostile draft", () => {
+  const app = wz3At();
+  wz3Plus(app, "stat|BOD");
+  const saved = JSON.stringify(draft(app));
+  for (const k of ["wizKey", "wizTap", "\"vit\"", "\"taken\"", "wz:"]) assert.ok(!saved.includes(k), `${k} was saved`);
+  const bad = [null, {}, { creation: { powerLevel: "heroic" } }, { creation: { powerLevel: "nope" }, stats: "x" },
+    app.Engine.migrate({ creation: { powerLevel: "heroic" }, stats: { BOD: { base: "1e999" } }, advantages: [{ id: 5 }], skills: 7 })];
+  const reads = app.window.eval("vitalReads");
+  for (const ch of bad) assert.doesNotThrow(() => reads(ch));
+  assert.equal(reads(app.Engine.newCharacter()), null, "nothing before a Power Level");
+});

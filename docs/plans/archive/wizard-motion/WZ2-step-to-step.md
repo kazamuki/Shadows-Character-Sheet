@@ -9,7 +9,7 @@ Continue).
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all
 defaults"), so WZQ8 and WZQ9 are their defaults (§4).
 **Branch:** cut from `origin/main` **after TM3 merges.** PR to `main`. Ships on.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ2 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **WZ2 build** (Sonnet), then a fresh
 **WZ2 review** (Opus).
 **Beside TM3 and the release:** TM3 shares `shadows.css`, `phone-check.mjs`, the changelog, the next minor version and the next
 decision number. The release after TM3 doesn't wait for this order.
@@ -283,7 +283,7 @@ Paste the bar's words for every Archetype into the PR as they render.
 
 ## 15. Handing it over
 
-The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - `innerHTML` is replaced on every press, so set a beat's class after the swap, and never in the HTML a renderer returns.
 - `renderLedger` runs after `renderMain` in the same `update()`. Don't clear the move until both have read it.

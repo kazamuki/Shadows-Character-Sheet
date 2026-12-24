@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.116.0",
+    "version": "0.117.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -24,11 +24,17 @@ window.SHADOWS_CHANGELOG = [
         "title": "Character Creation",
         "items": [
           "**The bar at the bottom names what to do next.** Tap it to go there.",
-          "**Each step glides in the way you went.** The step list follows you, and Review prints your character line by line."
+          "**Spend a point and its row tells you what else went up,** such as +5 HP.",
+          "**Each step glides in the way you went.** The step list follows you, and Review prints your character line by line.",
+          "**Your picks flash and your points count down as you spend them.**",
+          "**Choosing your last specialization option no longer jumps the page away from it.** An overspent pool shows the same minus sign everywhere."
         ],
         "types": [
           "improved",
-          "look"
+          "improved",
+          "look",
+          "look",
+          "fixed"
         ]
       }
     ]

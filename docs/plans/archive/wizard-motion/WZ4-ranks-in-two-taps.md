@@ -9,7 +9,7 @@ WZQ1–WZQ4 above all).
 so WZQ7 is its default: yes (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
 **Built** as Decision 378, app 0.113.0.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ4 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **WZ4 build** (Sonnet), then a fresh
 **WZ4 review** (Opus).
 **Beside TM3:** they share no code but `shadows.css` and `phone-check.mjs`. Both take the next minor version and the next
 decision number, and both edit the changelog. Build one, merge it, then build the other, in either order.
@@ -235,7 +235,7 @@ opening one strip below another leaves the tapped number within 1px.
 
 ## 15. Handing it over
 
-The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - Hide with CSS `display:none`, not by leaving the field out: `stepTo` reads it.
 - Clear `S.rankOpen` before `stepTo`, or the strip redraws at every rank.
