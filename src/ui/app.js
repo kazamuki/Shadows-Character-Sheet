@@ -176,6 +176,7 @@ function syncVitals(){
   dr.setAttribute("aria-hidden", shown?"false":"true");
   dr.toggleAttribute("inert", !shown);
   if (sc) sc.classList.toggle("open", !!S.vitalsOpen);
+  toastAboveFoot();   // Decision 382: the panel's bar may have just opened under the Undo message
 }
 function openVitals(){
   if (S.sheetHelpOpen && !helpPinRoom()) closeHelp();   // one flyout at a time (K1): Help's own setter does the closing
@@ -244,6 +245,8 @@ function renderDrawer(skipStrip){
       bindVitalControls(dr); bindWeaponControls(dr);
       dr.querySelectorAll("[data-popcast]").forEach(b=>b.onclick=()=>openCast({ pick:null, menu:true, returnTo:"#vdrawer [data-popcast]" }));
       dr.querySelectorAll("[data-encstats]").forEach(d=>d.ontoggle=()=>{ S.encStatsOpen=d.open; });
+      // Decision 382: the fold's choice is read from the press, never `ontoggle`, which the fold opening itself fires too.
+      dr.querySelectorAll("[data-encncihead]").forEach(s=>s.onclick=()=>{ if (S.encNci) S.encNci.open = !s.parentElement.open; });
     }
     dr.querySelectorAll("[data-vitals-close]").forEach(b=>b.onclick=closeVitals);
     dr.querySelectorAll("[data-vitals-pin]").forEach(b=>b.onclick=()=>setVitalsPinned(!vitalsPinned()));

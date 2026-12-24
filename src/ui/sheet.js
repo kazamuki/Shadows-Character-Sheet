@@ -548,33 +548,50 @@ function vitalsPanelHtml(ch){
   h += `</div>`;
   return h + statRowsHtml(ch);
 }
+// Decision 382: the NCI's block folds in the panel. It opens by itself when EMS drops or a System Failure starts counting, and only the
+// player closes it. Browser state, never saved: whose it is, whether it's open, and whether it was needed at the last draw.
+function encNciOpen(ch, run){
+  const needed = run.nci.emsLeft < run.nci.ems || run.timers.length > 0;
+  let f = S.encNci;
+  if (!f || f.owner!==ch) f = S.encNci = { owner:ch, open:needed, needed };
+  else if (needed && !f.needed) f.open = true;
+  f.needed = needed;
+  return f.open;
+}
+function encNciHtml(ch, run){
+  const n = run.nci;
+  if (!n) return "";
+  return `<details class="encp-nci" data-encnci${encNciOpen(ch, run)?" open":""}><summary data-encncihead>Pulses and hacks · EMS ${n.emsLeft} / ${n.ems}</summary>${chromeNciHtml(run)}</details>`;
+}
 // Decision 361: the panel while an encounter is open. A section shows only when it applies, and each heading takes focus.
+// Decision 382: End in the sticky head, Turn Reset and Take a hit in a bar at the foot, attacks before resources, two columns when wide.
 function encounterPanelHtml(ch){
   const e=Engine.encounterState(ch), sec=(id, title, body)=>`<section class="encp-sec" data-encsec="${id}"><h3 tabindex="-1">${title}</h3>${body}</section>`;
-  let h = `<div data-encpanel><div class="dhead"><h2 tabindex="-1" data-enchead>Round ${e.round}</h2>${pinButtonsHtml("Close panel")}</div>`;
-  h += `<div class="encp-head"><button type="button" class="btn sm${e.resetDue?" primary":""}" data-actopen="reset">Turn Reset</button>${
-    e.round===1 && e.initiative ? `<p class="sub" data-encinit>Order of Engagement: ${esc(e.initiative.name)} ${esc(checkText({ checkBonus:e.initiative.total, kickers:e.initiative.kickers }, " "))}</p>` : ""}</div>`;
+  let h = `<div data-encpanel><div class="dhead"><h2 tabindex="-1" data-enchead>Round ${e.round}</h2><button type="button" class="btn sm encp-end" data-actopen="encend">End encounter</button>${pinButtonsHtml("Close panel")}</div>`;
   if (S.act && S.act.where==="panel" && S.act.owner===ch) h += actPanelHtml(ch);
-  h += `<div class="vgroup">` + vitalRowsHtml(ch, false) + `</div>`;
+  const kitId=((D.recoveryRules||{}).nanomed||{}).gear, kit=kitId && Engine.carriedGear(ch, kitId);
+  const first = (e.round===1 && e.initiative ? `<p class="sub encp-init" data-encinit>Order of Engagement: ${esc(e.initiative.name)} ${esc(checkText({ checkBonus:e.initiative.total, kickers:e.initiative.kickers }, " "))}</p>` : "")
+    + `<div class="vgroup">` + vitalRowsHtml(ch, false) + `</div>`
+    + sec("actions", "Actions", (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch));
+  let rest = "";
   const sf=Engine.sfr(ch), sp=sfrPanel(ch), t=Engine.tolLeft(ch), run=Engine.chromeRun(ch);
   if (sf && sf.value!=null && sp){
     const left=Math.max(0, sf.value-(ch.trackers.sfr.spent||0)), turn=Engine.panelTracker(ch, sp).turn, line=sfrRoundText(turn);
-    h += sec("sfr", "SFR", `<p class="encp-count"><span class="big ${turn && (turn.at||turn.past) ? "bad" : ""}">${left} / ${sf.value}</span>${sf.rou!=null?`<span class="sub">RoU ${sf.rou}</span>`:""}</p>
+    rest += sec("sfr", "SFR", `<p class="encp-count"><span class="big ${turn && (turn.at||turn.past) ? "bad" : ""}">${left} / ${sf.value}</span>${sf.rou!=null?`<span class="sub">RoU ${sf.rou}</span>`:""}</p>
       <div class="trk-row">${trkControlHtml(sp.id, sp.title, sp.counts==="down")}</div>${line ? `<p class="sub sfr-round" data-sfrround>${esc(line)}</p>` : ""}${
       sfrRunsHtml(ch)}${Engine.surgeable(ch).map(x=>surgeHtml(ch, x.id)).join("")}`);
   }
-  if (t && !run.show) h += sec("magic", "Magic", tolPanelHtml(ch));
-  if (run.show) h += sec("chrome", "Chrome", `<p class="encp-count"><span class="big ${run.over?"bad":""}">Draw ${run.draw} / ${run.capacity}</span>${run.over?`<span class="sub">${run.over} Exhaustion at Turn Reset</span>`:""}</p>`
-    + chromeStateHtml(run) + chromeBarHtml(run) + (t ? tolPanelHtml(ch) : "")
-    + `<div class="pop-runs" data-popchrome>${run.parts.map(p=>chromePartHtml(run, p)).join("")}</div>` + chromeTimersHtml(run) + chromeNciHtml(run));
-  const kitId=((D.recoveryRules||{}).nanomed||{}).gear, kit=kitId && Engine.carriedGear(ch, kitId);
-  h += sec("actions", "Actions", `<button type="button" class="btn sm primary" data-hitopen="1">Take a hit</button>`
-    + (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch));
-  h += sec("conditions", "Conditions and timers", conditionsHtml(ch) + timerStartsHtml(ch));
+  if (t && !run.show) rest += sec("magic", "Magic", tolPanelHtml(ch));
+  if (run.show) rest += sec("chrome", "Chrome", `<p class="encp-count"><span class="big ${run.over?"bad":""}">Draw ${run.draw} / ${run.capacity}</span>${run.over?`<span class="sub">${run.over} Exhaustion at Turn Reset</span>`:""}</p>`
+    + chromeStateHtml(run) + chromeBarHtml(run)
+    + `<div class="pop-runs" data-popchrome>${run.parts.map(p=>chromePartHtml(run, p)).join("")}</div>` + chromeTimersHtml(run)
+    + (t ? `<div class="encp-tol">${tolPanelHtml(ch)}</div>` : "") + encNciHtml(ch, run));
+  rest += sec("conditions", "Conditions and timers", conditionsHtml(ch) + timerStartsHtml(ch));
   const uses = Engine.limitedUses(ch);
-  if (uses.length) h += sec("uses", "Limited uses", usesRowsHtml(uses));
-  h += `<div class="encp-end"><button type="button" class="btn sm" data-actopen="encend">End encounter</button></div>`;
-  return h + `<details class="encp-stats" data-encstats${S.encStatsOpen?" open":""}><summary>Stats</summary>${statRowsHtml(ch)}</details></div>`;
+  if (uses.length) rest += sec("uses", "Limited uses", usesRowsHtml(uses));
+  h += `<div class="encp-body"><div class="encp-cols"><div class="encp-col">${first}</div><div class="encp-col">${rest}</div></div></div>`;
+  h += `<details class="encp-stats" data-encstats${S.encStatsOpen?" open":""}><summary>Stats</summary>${statRowsHtml(ch)}</details>`;
+  return h + `<div class="encp-bar"><button type="button" class="btn sm${e.resetDue?" primary":""}" data-actopen="reset">Turn Reset</button><button type="button" class="btn sm" data-hitopen="1">Take a hit</button></div></div>`;
 }
 // The character's attacks, one compact row each, with Fire and Reload where Main has them: natural, archetype and chrome weapons
 // as Main lists them, then the weapons carried.
@@ -2297,11 +2314,11 @@ function chromePartHtml(run, p){
     : off ? ` disabled title="${esc(`${p.name} is offline: ${p.offline.why}, ${roundsText(p.offline.rounds)}.`)}"` : "";
   const offLine = (p.offline ? `<br><span data-chromeoffline>${esc(offlineText(p.offline))}</span>` : "") + (p.rejected ? `<br><span data-chromerejected>${esc(REJECTED_TEXT)}</span>` : "");
   if (p.draws==="use"){
-    return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}${offLine}</span>
+    return `<div class="run-row chrome-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a use"}${p.uses ? ` · ${chromeUsedText(p.uses)}` : ""}${offLine}</span>
       <button type="button" class="btn sm" data-chromeuse="${esc(p.rid)}" aria-label="Use ${esc(p.name)}"${dis}>Use</button></div>`;
   }
   const word = p.on ? "off" : "on";
-  return `<div class="run-row" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a round"}${p.carried ? `<br>On from last round. Switching it off now costs nothing.` : ""}${offLine}</span>
+  return `<div class="run-row chrome-row${p.on ? " on" : ""}" data-chromepart="${esc(p.rid)}"><span class="sub">${esc(p.name)} · ${p.cost} ${p.integrating>0 ? "while integrating" : "a round"}${p.carried ? `<br>On from last round. Switching it off now costs nothing.` : ""}${offLine}</span>
     <button type="button" class="btn sm" data-chromesw="${esc(p.rid)}|${word}" aria-label="Switch ${word} ${esc(p.name)}"${dis}>Switch ${word}</button></div>`;
 }
 // The NCI's block in Chrome's popover (Decision 353): EMS left, a pulse and EMS +1, half strength while it integrates, the Firewall's check named

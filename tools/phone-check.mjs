@@ -850,9 +850,50 @@ async function phoneFloors(browser, file, rows) {
     await c.close();
   }
 }
+// EN6 (Decision 382): what stays put in the encounter panel, measured with the panel scrolled to its middle: the head (Round n and
+// End) at its top and the bar (Turn Reset and Take a hit) at its foot, the head one row, each chrome part's switch beside its
+// words, and two columns from 640px of panel width, one below.
+function panelParts(){
+  const dr = document.querySelector("#vdrawer"), box = dr.getBoundingClientRect(), r = e => e.getBoundingClientRect(), bad = [];
+  dr.scrollTop = (dr.scrollHeight - dr.clientHeight) / 2;
+  const head = r(dr.querySelector(".dhead")), bar = r(dr.querySelector(".encp-bar"));
+  if (head.top < box.top - 1 || head.top > box.top + 2) bad.push(`the head isn't at the panel's top (${Math.round(head.top)}, panel ${Math.round(box.top)})`);
+  if (Math.abs(bar.bottom - Math.min(box.bottom, innerHeight)) > 1) bad.push(`the bar isn't at the panel's foot (${Math.round(bar.bottom)}, panel ${Math.round(box.bottom)})`);
+  const items = [...dr.querySelector(".dhead").children].map(r).filter(x => x.height > 0);
+  if (Math.max(...items.map(x => x.top)) >= Math.min(...items.map(x => x.bottom))) bad.push(`the head wraps (${Math.round(head.height)}px)`);
+  for (const b of dr.querySelectorAll('.dhead [data-actopen="encend"], .encp-bar button')) {
+    const x = r(b), hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
+    if (hit !== b) bad.push(`${b.textContent} is covered by ${hit ? `${hit.tagName}.${hit.className}` : "nothing"}`);
+  }
+  for (const row of dr.querySelectorAll(".chrome-row")) {
+    const words = r(row.querySelector(".sub")), btn = r(row.querySelector("button"));
+    if (btn.left < words.right - 1 || btn.top >= words.bottom || Math.abs(btn.right - r(row).right) > 1) bad.push(`a switch isn't at the right of its part: ${row.textContent.trim().slice(0, 40)}`);
+  }
+  const cols = [...dr.querySelectorAll(".encp-col")].map(r), two = cols[1].left >= cols[0].right - 1;
+  if (two !== (dr.clientWidth >= 640)) bad.push(`${two ? "two columns" : "one column"} in a panel ${dr.clientWidth}px wide`);
+  return bad;
+}
 // EN2 (Decision 361): the encounter panel, with its switch on. From 1280px pinned it is the column; below that a bottom sheet, the
 // screen under 640px. Neither the page nor the panel scrolls sideways, its controls are a finger's size, and the header with the strip's
 // Round pill stays inside its budget. jsdom has no CSS, so the panel's geometry is held here.
+// EN6 (Decision 382): the character that showed the panel's height: wounded, an NCI, five parts (one with a long name), three
+// Conditions and a limited use.
+function heavyChrome(Engine){
+  const ch = lockedCharacter("professional");
+  ch.stats.INT.base = 8; ch.stats.BOD.base = 8; ch.stats.COOL.base = 8;
+  if (!Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok) throw new Error("phone-check's full chrome character has no NCI");
+  for (const [name, location, energy, draws] of [["Reflex Booster", "torso", 1, "sustained"], ["Subdermal Cooling Weave, Third Generation", "torso", 1, "sustained"],
+    ["Thermal Optics", "head", 1, "sustained"], ["Stunner", "torso", 2, "use"], ["EM-Shield", "torso", 1, "use"]]) {
+    const r = Engine.installCyberware(ch, { category: "implant", name, location, energy, draws });
+    if (!r.ok) throw new Error(`phone-check's full chrome character: ${r.why}`);
+    ch.cyberware.find(x => x.rid === r.rid).integrating = 0;
+  }
+  ch.advantages.push({ id: "untouchable", rank: 1 });
+  ch.trackers.damage = 9;
+  for (const id of ["bleeding", "stunned", "blinded"]) if (!Engine.addCondition(ch, { id }).ok) throw new Error(`phone-check couldn't add ${id}`);
+  if (Engine.chromeRun(ch).parts.length !== 5 || !Engine.limitedUses(ch).length) throw new Error("phone-check's full chrome character isn't full");
+  return ch;
+}
 function encounterChars(){
   const { Engine } = loadEngine();
   // Chrome and SFR at once: supernaturals take no chrome, so it's a Custom character with a player-set pool.
@@ -867,7 +908,7 @@ function encounterChars(){
   const caster = lockedCharacter();
   caster.archetypeChoices.disciplines = { evocation: 2 };
   caster.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
-  return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]]]));
+  return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]], ["a full chrome panel", heavyChrome(Engine), ["chrome", "uses"]]]));
 }
 // EN3 (Decisions 366, 367): the panel with a chip open, two effects counting and a die to roll, and End's form with three
 // timers listed. Targets, text size and sideways overflow, at the same sizes as EN2's.
@@ -1174,7 +1215,8 @@ function drawerFloors([floor, secs, inlineSrc]){
             missing: secs.filter(id => !dr.querySelector(`[data-encsec="${id}"]`)) };
 }
 async function encounterFloors(browser, file, rows) {
-  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "tablet, portrait", width: 768, height: 1024 },
+  const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "1300, pinned, tall", width: 1300, height: 1600, column: true },
+    { name: "tablet, portrait", width: 768, height: 1024 }, { name: "640 wide", width: 640, height: 900 }, { name: "639 wide", width: 639, height: 900 },
     { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
   for (const [who, ch, secs] of encounterChars()) {
     for (const w of sizes) {
@@ -1191,6 +1233,15 @@ async function encounterFloors(browser, file, rows) {
       try {
         await page.click("[data-encstart]");
         await page.waitForSelector("#vdrawer [data-encpanel]");
+        // Straight after Start, once the sheet has slid up: the Undo message is clear of the bar.
+        await page.waitForTimeout(350);
+        const over = await page.evaluate(() => { const t = document.querySelector("#undotoast").getBoundingClientRect(), b = document.querySelector("#vdrawer .encp-bar").getBoundingClientRect();
+          return t.height > 0 && t.bottom > b.top + 0.5 && t.top < b.bottom && t.right > b.left && t.left < b.right; });
+        if (over) bad.push("the Undo message is on the bar straight after Start");
+        bad.push(...await page.evaluate(panelParts));
+        await page.evaluate(() => { S.ch.trackers.encounter.round = 10; renderDrawer(); });
+        bad.push(...(await page.evaluate(panelParts)).map(x => `at Round 10, ${x}`));
+        await page.evaluate(() => { S.ch.trackers.encounter.round = 1; renderDrawer(); document.querySelector("#vdrawer").scrollTop = 0; });
         const m = await page.evaluate(drawerFloors, [w.touch ? 44 : 24, secs.concat("actions", "conditions"), INLINE_TERM]);
         if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
         if (m.panel > 0) bad.push(`the panel scrolls sideways by ${m.panel}px`);
@@ -1202,10 +1253,13 @@ async function encounterFloors(browser, file, rows) {
         else if (w.width < 640) { if (m.box.y !== 0 || m.box.w < w.width || m.box.h < w.height - 1) bad.push(`not the whole screen: ${JSON.stringify(m.box)}`); }
         else if (m.box.w < w.width - 20 || m.box.h > w.height * 0.7 + 1 || m.box.y + m.box.h < w.height - 1) bad.push(`not a bottom sheet of 70% at most: ${JSON.stringify(m.box)}`);
         info = `panel ${m.box.w}x${m.box.h}`;
-        // A form opens where it can be seen, under the sticky head, and Cancel comes back to a button that can be too. jsdom can't scroll.
+        // A form opens where it can be seen, between the sticky head and the bar, and Cancel comes back to a button that can be too
+        // (in the head or the bar, it only has to be on screen). jsdom can't scroll.
         const inView = () => page.evaluate(() => { const dr = document.querySelector("#vdrawer"), a = document.activeElement;
-          const b = dr.getBoundingClientRect(), hd = dr.querySelector(".dhead").getBoundingClientRect(), r = a.getBoundingClientRect();
-          return { ok: dr.contains(a) && r.top >= hd.bottom - 0.5 && r.bottom <= Math.min(b.bottom, innerHeight) + 0.5, at: `${a.tagName} ${Math.round(r.top)}-${Math.round(r.bottom)}, head ends ${Math.round(hd.bottom)}` }; });
+          const b = dr.getBoundingClientRect(), hd = dr.querySelector(".dhead").getBoundingClientRect(), bar = dr.querySelector(".encp-bar").getBoundingClientRect(), r = a.getBoundingClientRect();
+          const fixed = !!a.closest(".dhead, .encp-bar"), end = Math.min(b.bottom, innerHeight);
+          return { ok: dr.contains(a) && (fixed ? r.top >= b.top - 0.5 && r.bottom <= end + 0.5 : r.top >= hd.bottom - 0.5 && r.bottom <= Math.min(bar.top, end) + 0.5),
+            at: `${a.tagName} ${Math.round(r.top)}-${Math.round(r.bottom)}, head ends ${Math.round(hd.bottom)}, bar starts ${Math.round(bar.top)}` }; });
         await page.evaluate(() => { const dr = document.querySelector("#vdrawer"); dr.scrollTop = dr.scrollHeight; });
         await page.click('#vdrawer [data-actopen="encend"]');
         const opened = await inView();

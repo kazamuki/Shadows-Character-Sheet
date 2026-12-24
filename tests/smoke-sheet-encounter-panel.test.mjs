@@ -404,3 +404,224 @@ test("EN2 15: a control in the panel returns focus in the panel", () => {
   assert.ok(inPanel(app), "adding a Condition dropped focus");
   assert.deepEqual(app.errors.concat(chrome.errors), []);
 });
+
+// ── EN6 (Decision 382): the panel, in reach ──────────────────────────
+// Where the elements are: the head (which doesn't scroll), the bar (pinned to the foot) and the body between. Whether they're on
+// screen is phone-check's.
+const BAR = `${DR} .encp-bar`;
+const HEAD = `${DR} .dhead`;
+const FOLD = `${DR} [data-encnci]`;
+const summary = app => app.$(`${FOLD} > summary`);
+const secs = app => app.$$(`${DR} [data-encsec]`).map(s => s.dataset.encsec);
+const before = (app, a, b) => !!(app.$(a).compareDocumentPosition(app.$(b)) & app.window.Node.DOCUMENT_POSITION_FOLLOWING);
+const modalEsc = app => app.$("#modal").dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+/** chromed() plus a part that is used rather than switched. */
+function chromedUse() {
+  const ch = chromed();
+  const b = Engine.installCyberware(ch, { category: "implant", name: "Zapper", location: "torso", energy: 2, draws: "use" });
+  assert.equal(b.ok, true, b.why);
+  ch.cyberware.find(r => r.rid === b.rid).integrating = 0;
+  return ch;
+}
+/** Chrome and SFR at once: supernaturals take no chrome, so a Custom character with a player-set pool. */
+function wired() {
+  const ch = chromed();
+  ch.identity.archetype = "custom";
+  ch.archetypeChoices.writeIn = Object.assign({}, ch.archetypeChoices.writeIn, { name: "Wired Seer", mechanics: ["sfr"] });
+  ch.trackers.panel.sfr = { max: 9 };
+  return ch;
+}
+const ridOf = (ch, name) => ch.cyberware.find(r => r.name === name).rid;
+
+test("EN6 1: Round, End, Turn Reset and Take a hit sit in the parts that don't scroll", () => {
+  for (const width of [WIDE, NARROW]) {
+    const app = open(started(chromed()), "main", width);
+    assert.ok(app.$(`${HEAD} [data-enchead]`), "no Round in the head");
+    assert.ok(app.$(`${HEAD} [data-actopen="encend"]`), "End isn't in the head");
+    assert.ok(app.$(`${BAR} [data-actopen="reset"]`), "Turn Reset isn't in the bar");
+    assert.ok(app.$(`${BAR} [data-hitopen]`), "Take a hit isn't in the bar");
+    for (const sel of ["[data-hitopen]", '[data-actopen="reset"]', '[data-actopen="encend"]'])
+      assert.equal(app.$$(`${DR} ${sel}`).length, 1, `not exactly one ${sel}`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("EN6 2: attacks come before resources, and Conditions after", () => {
+  for (const [who, ch, order] of [
+    ["chrome", chromed(), ["actions", "chrome", "conditions"]],
+    ["chrome and SFR", wired(), ["actions", "sfr", "chrome", "conditions"]],
+    ["a caster", caster(), ["actions", "magic", "conditions"]],
+  ]) {
+    const app = open(started(ch), "main", WIDE);
+    assert.deepEqual(secs(app).filter(s => s !== "uses"), order, who);
+    assert.ok(before(app, `${DR} [data-vpop="hp"]`, `${DR} [data-encsec="actions"]`), `${who}: the vitals come first`);
+    assert.ok(before(app, `${DR} [data-encsec="conditions"]`, `${DR} [data-encstats]`), `${who}: Stats last`);
+    assert.deepEqual(app.errors, []);
+  }
+  // Chrome's own order: the parts, what's counting, TOL, the fold.
+  const ch = chromed();
+  ch.trackers.timers.push({ effect: "nanomed-kit", rounds: 3, of: 3, every: 1 });
+  const app = open(started(ch), "main", WIDE);
+  const chrome = `${DR} [data-encsec="chrome"]`;
+  assert.ok(before(app, `${chrome} [data-popchrome]`, `${chrome} [data-toltrk-now]`), "TOL after the parts");
+  assert.ok(before(app, `${chrome} [data-toltrk-now]`, `${chrome} [data-encnci]`), "the fold after TOL");
+});
+
+test("EN6 3: only a due Turn Reset is highlighted in the bar", () => {
+  const app = open(started(chromed()), "main", WIDE);
+  const reset = () => app.$(`${BAR} [data-actopen="reset"]`);
+  const hit = () => app.$(`${BAR} [data-hitopen]`);
+  const lit = b => b.classList.contains("primary");
+  assert.equal(lit(reset()), false, "due before anything is logged");
+  assert.equal(lit(hit()), false, "Take a hit is highlighted");
+  press(app, `${DR} [data-chromesw$="|on"]`);
+  assert.equal(lit(reset()), true, "not due with a part switched on");
+  assert.equal(lit(hit()), false, "Take a hit is highlighted");
+  press(app, `${BAR} [data-actopen="reset"]`);
+  press(app, `${DR} [data-actapply]`);
+  assert.equal(lit(reset()), false, "still due after the Reset");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN6 4: a running part is marked, in the panel and in the popover", () => {
+  const ch = started(chromedUse());
+  const booster = ridOf(ch, "Reflex Booster"), zapper = ridOf(ch, "Zapper");
+  for (const root of [DR, "#vpop"]) {
+    const app = open(twin(ch), "main", WIDE);
+    if (root === "#vpop") app.window.eval('openVitalPopover("chrome")');
+    const row = rid => app.$(`${root} [data-chromepart="${rid}"]`);
+    const marked = rid => row(rid).classList.contains("on");
+    assert.equal(marked(booster), false, `${root}: an idle part is marked`);
+    press(app, `${root} [data-chromesw="${booster}|on"]`);
+    assert.equal(marked(booster), true, `${root}: a running part isn't marked`);
+    press(app, `${root} [data-chromeuse="${zapper}"]`);
+    assert.equal(marked(zapper), false, `${root}: a used part is marked`);
+    press(app, `${root} [data-chromesw="${booster}|off"]`);
+    assert.equal(marked(booster), false, `${root}: switched off, still marked`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("EN6 5: the fold opens when it's needed, and only the player closes it", () => {
+  const app = open(started(chromed()), "main", WIDE);
+  const isOpen = () => app.$(FOLD).open;
+  assert.equal(isOpen(), false, "open at full EMS");
+  assert.match(flat(summary(app)), /^Pulses and hacks · EMS (\d+) \/ \1$/);
+  press(app, `${FOLD} > summary`);
+  assert.equal(isOpen(), true, "the player couldn't open it");
+  press(app, `${FOLD} [data-empulse]`);
+  assert.equal(isOpen(), true, "closed after a pulse");
+  press(app, `${FOLD} [data-emsplus]`);
+  assert.equal(isOpen(), true, "EMS +1 back to full closed it");
+  press(app, `${FOLD} > summary`);
+  assert.equal(isOpen(), false, "a press didn't close it");
+  press(app, `${DR} [data-chromesw$="|on"]`);
+  assert.equal(isOpen(), false, "a redraw opened it again");
+  // The next pulse, from the popover (the panel's own button is inside the closed fold), opens it.
+  app.window.eval('openVitalPopover("chrome")');
+  app.click("#vpop [data-empulse]");
+  assert.equal(isOpen(), true, "the next pulse didn't open it");
+  // Closed by the player while it's still needed, a redraw leaves it closed.
+  press(app, `${FOLD} > summary`);
+  press(app, `${DR} [data-chromesw$="|off"]`);
+  assert.equal(isOpen(), false, "a redraw while needed opened it again");
+  assert.deepEqual(app.errors, []);
+
+  // Needed at the first draw: open.
+  const hurt = started(chromed());
+  assert.equal(Engine.emPulse(hurt).ok, true);
+  assert.equal(open(hurt, "main", WIDE).$(FOLD).open, true, "closed though EMS is down at the first draw");
+  // A System Failure counting keeps it open too.
+  const counting = started(chromed());
+  counting.trackers.timers.push({ effect: "nanomed-kit", rounds: 3, of: 3, every: 1 });
+  assert.ok(Engine.chromeRun(counting).timers.length === 0, "a heal isn't a System Failure");
+  assert.equal(open(counting, "main", WIDE).$(FOLD).open, false, "another timer opened it");
+});
+
+test("EN6 6: focus comes back to the bar and the head", () => {
+  for (const width of [WIDE, NARROW]) {
+    const app = open(started(chromedUse()), "main", width);
+    if (width === NARROW) press(app, `${STRIP} [data-encround]`);
+    const bar = sel => app.$(`${BAR} ${sel}`);
+    const head = () => app.$(`${HEAD} [data-actopen="encend"]`);
+    const form = kind => app.$(`${DR} [data-actpanel="${kind}"] h3`);
+    const why = s => `at ${width}: ${s}`;
+
+    press(app, `${BAR} [data-actopen="reset"]`);
+    assert.equal(focused(app), form("reset"), why("Turn Reset opens its form"));
+    press(app, `${DR} [data-actcancel]`);
+    assert.equal(focused(app), bar('[data-actopen="reset"]'), why("Cancel on Turn Reset"));
+    press(app, `${BAR} [data-actopen="reset"]`);
+    press(app, `${DR} [data-actapply]`);
+    assert.equal(focused(app), bar('[data-actopen="reset"]'), why("Apply on Turn Reset"));
+
+    press(app, `${HEAD} [data-actopen="encend"]`);
+    assert.equal(focused(app), form("encend"), why("End opens its form"));
+    press(app, `${DR} [data-actcancel]`);
+    assert.equal(focused(app), head(), why("Cancel on End"));
+
+    press(app, `${BAR} [data-hitopen]`);
+    assert.ok(app.$("#modal").open, why("no dialog"));
+    modalEsc(app);
+    assert.equal(focused(app), bar("[data-hitopen]"), why("closing Take a hit"));
+    press(app, `${BAR} [data-hitopen]`);
+    const dmg = app.$('#modal [data-hit="damage"]');
+    dmg.value = "3";
+    dmg.dispatchEvent(new app.window.Event("input", { bubbles: true }));
+    app.click("#modal [data-hitapply]");
+    assert.equal(focused(app), bar("[data-hitopen]"), why("applying a hit"));
+
+    const rid = ridOf(activeChar(app), "Reflex Booster");
+    press(app, `${DR} [data-chromesw="${rid}|on"]`);
+    assert.equal(focused(app), app.$(`${DR} [data-chromesw="${rid}|off"]`), why("a part's switch"));
+
+    press(app, `${FOLD} > summary`);
+    press(app, `${FOLD} [data-empulse]`);
+    assert.ok(app.$(FOLD).open, why("a pulse"));
+    press(app, `${FOLD} [data-emsplus]`);
+    assert.ok(app.$(FOLD).open, why("EMS +1"));
+
+    press(app, `${FOLD} [data-sysfailopen]`);
+    assert.equal(focused(app), form("sysfail"), why("System Failure opens its form"));
+    press(app, `${DR} [data-actcancel]`);
+    assert.equal(focused(app), app.$(`${FOLD} [data-sysfailopen]`), why("Cancel on System Failure"));
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("EN6 7: System Failure opened from the popover, then cancelled, with the fold closed", () => {
+  for (const width of [WIDE, NARROW]) {
+    const app = open(started(chromed()), "main", width);
+    app.window.eval('openVitalPopover("chrome")');
+    app.click("#vpop [data-sysfailopen]");
+    assert.ok(app.$(`${DR} [data-actpanel="sysfail"]`), "no System Failure form in the panel");
+    assert.equal(app.$(FOLD).open, false, "the fold is open");
+    press(app, `${DR} [data-actcancel]`);
+    assert.equal(focused(app), app.$(`${DR} [data-encsec="chrome"] h3`), `at ${width}: focus isn't on Chrome's heading`);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("EN6 8: the Undo message is lifted over the bar as the sheet opens, and only over a bottom sheet", () => {
+  // jsdom has no layout: the bar is given a height. Read straight after the press, before the frame that re-places the toast on any click.
+  const tall = app => Object.defineProperty(app.window.HTMLElement.prototype, "offsetHeight", { configurable: true, get() { return this.classList.contains("encp-bar") ? 61 : 0; } });
+  const lift = app => app.$("#undotoast").style.bottom;
+  const app = open(upyr(), "main", NARROW);
+  tall(app);
+  press(app, `${STRIP} [data-encstart]`);
+  assert.equal(lift(app), "69px", "on the bar straight after Start");
+  app.click(`${DR} [data-vitals-close]`);
+  assert.equal(lift(app), "", "still lifted with the sheet closed");
+  press(app, `${STRIP} [data-encround]`);
+  assert.equal(lift(app), "69px", "not lifted when the sheet reopens");
+  // Unpinned at a wide window it's a bottom sheet too; pinned, the column never sits under the message.
+  const unpinned = open(upyr(), "main", WIDE, { ...ENC_ON, "shadows.ui.vitalsPinned": "unpinned" });
+  tall(unpinned);
+  press(unpinned, `${STRIP} [data-encstart]`);
+  assert.equal(lift(unpinned), "69px", "unpinned at a wide window");
+  const column = open(upyr(), "main", WIDE);
+  tall(column);
+  press(column, `${DR} [data-encstart]`);
+  assert.equal(lift(column), "", "lifted beside the column");
+});

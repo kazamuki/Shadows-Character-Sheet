@@ -1266,8 +1266,35 @@ h3.sect{font-weight:400}
 .vdrawer.encounter.open{transform:translateY(0)}
 @media (max-width:639px){ .vdrawer.encounter{top:0; height:100vh; height:100dvh; max-height:none; border-top:0} }
 .vdrawer.encounter .dhead h2{font-size:1rem; color:var(--text); margin-right:auto}
-.encp-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px}
-.encp-head p{margin:0}
+/* Decision 382: the panel is a column at least as tall as the drawer, so the bar sits at the foot of a short one too. The head's round,
+   End, Unpin and Close share one row at 300px. */
+.vdrawer.encounter{display:flex; flex-direction:column; padding-bottom:0}
+.vdrawer.encounter [data-encpanel]{flex:1 0 auto; display:flex; flex-direction:column}
+.vdrawer.encounter .dhead{gap:6px}
+.vdrawer.encounter .dhead h2{letter-spacing:.08em; white-space:nowrap}
+.vdrawer.encounter .dhead .btn.sm{white-space:nowrap; padding-left:8px; padding-right:8px}
+.vdrawer.encounter .dhead :is(.dpin, .dclose){margin-left:0}
+.encp-init{margin:0 0 12px}
+.encp-bar{position:sticky; bottom:0; z-index:2; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:auto -18px 0;
+  padding:8px 18px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border-top:1px solid var(--frame)}
+.vdrawer.encounter .encp-bar .btn.sm{min-height:44px}
+/* Two columns from 640px of panel: 604px of content, the panel's 36px of padding taken off. The container is the body's, not the drawer's,
+   so nothing fixed or anchored in the drawer is measured against it. */
+.encp-body{container-type:inline-size}
+@container (min-width:604px){
+  .encp-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start}
+  .encp-col + .encp-col > .encp-sec:first-child{margin-top:0; padding-top:0; border-top:0}
+}
+/* Chrome's parts: a running one has a cyan edge and bold words, in the popover too. In the panel the switch holds the right edge. */
+.chrome-row{border-left:3px solid transparent; padding-left:6px}
+.chrome-row.on{border-left-color:var(--cyan)}
+.chrome-row.on .sub{font-weight:700; color:var(--text)}
+.vdrawer.encounter .chrome-row{flex-wrap:nowrap; justify-content:space-between}
+.vdrawer.encounter .chrome-row > .sub{flex:1 1 0; min-width:0; overflow-wrap:anywhere}
+.vdrawer.encounter .chrome-row > .btn{flex:none}
+.encp-tol{margin-top:14px}
+.encp-nci{margin-top:10px}
+.encp-nci summary{cursor:pointer; font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); line-height:26px}
 .encp-sec{margin:14px 0 0; padding-top:10px; border-top:1px solid var(--frame)}
 .encp-sec h3{font-family:var(--mono); font-size:.72rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin:0 0 8px}
 .encp-sec h3:focus-visible, .vdrawer [data-enchead]:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
@@ -1279,17 +1306,18 @@ h3.sect{font-weight:400}
 .encp-atk-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px}
 .encp-atk-head b{flex:1 1 8rem; min-width:0; overflow-wrap:anywhere}
 .encp-atk-foot{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px}
-.encp-end{margin:14px 0 10px}
+.encp-stats{margin:14px 0}
 .encp-stats summary{cursor:pointer; font-family:var(--mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); line-height:26px}
 /* A finger's size for what the panel draws (WCAG 2.5.8), and no text under 11px. */
 .vdrawer.encounter .btn.sm{min-height:26px}
 .vdrawer.encounter small{font-size:max(11px, .8em)}
 .vdrawer.encounter .cond-chip-body{min-height:24px}
-@media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .vdrawer.encounter .cond-chip-body{min-height:44px} .encp-stats summary{line-height:44px} }
+@media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .vdrawer.encounter .cond-chip-body{min-height:44px} .encp-stats summary, .encp-nci summary{line-height:44px} }
 .encp-count .sub{font-size:.78rem; color:var(--dim)}   /* as a popover's own count line reads (.pop-now .sub) */
 .vdrawer .hitpanel{padding:10px 12px}
-.vdrawer.encounter :is(h3, button){scroll-margin:64px 0 112px}   /* clear of the sticky head, and of the Undo toast over the bottom sheet, when focus scrolls to it */
-.vdrawer.encounter [data-encsec="actions"] > .btn + .btn{margin-left:8px}
+.vdrawer.encounter :is(h3, button, summary){scroll-margin:84px 0 136px}   /* clear of the sticky head, and of the bar with the Undo toast above it, when focus scrolls to it */
+.vdrawer.encounter :is(.dhead, .encp-bar) button{scroll-margin:0}   /* they never scroll */
+body.vitals-pinned .vdrawer.encounter .encp-bar{background:var(--ground)}
 body:has(.vdrawer.encounter.open) .toast{z-index:85}   /* Undo, and a refusal's words, over the bottom sheet (80) */
 .vdrawer .enc-start{margin-left:auto}
 .vdrawer .enc-start + .dpin{margin-left:8px}
