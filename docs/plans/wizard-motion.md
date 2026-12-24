@@ -103,7 +103,7 @@ the keyboard from covering half the screen for a one-digit number.
 |---|---|---|---|
 | **WZ1** | **You land where you went** (✅ built, PR #509) | *Fix.* A press in the step list goes to the top; the phone strip shows your step; focus goes to the new step's heading. No motion | — |
 | **WZ2** | [**Step to step**](wizard-motion/WZ2-step-to-step.md) (✅ built, Decisions 380 and 381, app 0.115.0) | The glide, the marker, the stamps, the bar naming what's next, Continue's pulse, and Review printing in | WZ1 |
-| **WZ3** | **Picks and points** | Power Level, Archetype and its choices, the pools on Stats, Skills and Character Points, what a point bought, and Vitals | WZ2 |
+| **WZ3** | [**Picks and points**](wizard-motion/WZ3-picks-and-points.md) (order approved 2026-12-23) | Power Level, Archetype and its choices, the pools on Stats, Skills and Character Points, what a point bought, and Vitals | WZ2 |
 | **WZ4** | [**Ranks in two taps**](wizard-motion/WZ4-ranks-in-two-taps.md) (✅ built, Decision 378, app 0.113.0) | §4's strip on Skills | WZ1 |
 
 **WZ1 needed no work order:** three named faults, no choice in them. **WZ4 stands alone:** it can be
