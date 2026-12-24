@@ -408,6 +408,7 @@ The same instrument, read across the table instead of down one character. Every 
   - **A row that's out** fades to 65%.
   - **HP** is the row's one big number: Oxanium 1.3rem, 600, tabular, green, magenta (read) when down. Under it sits the sheet's Health Level track in miniature (`hl-mini`: 8px segments, 2px radius, magenta wash for damage, dashed and hatched where Massive damage took a level). It's read-only.
   - **Hit and Heal** are the row's pair of buttons. Everything else is under More, grouped Play, Setup and Remove, with Mono Caps group labels; Remove is set apart by a rule.
+- **The sheet's encounter panel** keeps Round and End encounter in its sticky head, and Turn Reset and Take a hit in a bar pinned to its foot: the one highlighted button there is a due Turn Reset. A running chrome part has a 3px cyan edge and bold words, so it reads without colour. From 640px of panel it is two columns, the reading order unchanged.
 - **The encounter's Hit panel** opens inside the row and reads top to bottom: the fields, what the hit can cause and its check, then a foot with the live result, Cancel and Apply, pinned to the bottom of the screen while the form runs past it. Room is kept for the check, the result and a seat's PROT roll, so typing moves nothing. A check nobody has answered is a button in the foot. Kind and Armor-piercing are form toggles, and Kind stays one row.
 
 **The dossier (Decision 271):** a record opens to read. It is a member, a place, a faction or a session; a thread or a note reads the same way in place.

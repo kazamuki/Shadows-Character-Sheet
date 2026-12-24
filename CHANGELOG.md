@@ -25,7 +25,18 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.115.0
+## [Unreleased] — app 0.116.0
+
+### The Sheet
+
+#### Improved
+
+- **Turn Reset, Take a hit and End encounter stay on screen in a fight.** Your attacks come right after your vitals.
+- **Chrome takes less room in the encounter panel.** Running parts stand out, and pulses and hacks fold away until you need them.
+
+#### Look and feel
+
+- **On a tablet, the encounter panel uses two columns.**
 
 ### Character Creation
 

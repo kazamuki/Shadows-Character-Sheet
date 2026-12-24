@@ -1,6 +1,6 @@
 # Work order EN6: The panel, in reach
 
-**Follows:** the encounter-mode plan, closed 2026-12-22 ([`archive/encounter-mode.md`](archive/encounter-mode.md)), whose panel EN2
+**Follows:** the encounter-mode plan, closed 2026-12-22 ([`encounter-mode.md`](encounter-mode.md)), whose panel EN2
 built. One session, one PR.
 **Source:** Ken, 2026-12-23: the panel "can get tall if you have cybernetics", and options "like round reset or end encounter" should
 always be visible. Then Impeccable's layout assessment, whose five changes Ken asked to have drafted.
@@ -9,10 +9,11 @@ the NCI's block), 160 and 307 (Pin, the sticky head), 374 (a form's pinned foot,
 
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all defaults"), so ENQ60–ENQ62 are
 their defaults (§4). The build waits for his word.
+**Built** 2026-12-23: app 0.116.0, Decision 382.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on: encounter mode is already launched (375).
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **EN6 build** (Sonnet), then a fresh **EN6 review** (Opus).
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **EN6 build** (Sonnet), then a fresh **EN6 review** (Opus).
 
-**Beside WZ3** (`wizard-motion/`, its order merged the same day): both touch `shadows.css`, `phone-check.mjs`, the changelog, the next minor
+**Beside WZ3** (`../wizard-motion/`, its order merged the same day): both touch `shadows.css`, `phone-check.mjs`, the changelog, the next minor
 version and the next decision number. Build one, merge it, then the other.
 
 **When sections disagree,** Ken's answers in §4 win, then *Done when* in §1.
@@ -250,7 +251,7 @@ After each step and before the push, run what `CLAUDE.md` asks. The area run is 
 
 ## 15. Handing it over
 
-The prompts are in [`../WORK-ORDERS.md`](../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - **`startEncounter` shows the Undo message before the sheet opens.** Unless `syncVitals` places it again, it sits on the bar until the
   next change.

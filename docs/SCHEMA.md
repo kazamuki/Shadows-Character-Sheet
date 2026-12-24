@@ -6746,6 +6746,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        in part (Main's TOL and Chrome cards open the panel in an encounter); 359 in part (the Trackers block, ENQ33, goes).
      - **Revisit if:** a playtest finds the duplicated controls cluttered (W205), or the 300px column too narrow for attacks.
      - **Built:** app unchanged, behind `FEATURES.encounter`; PR #500, `docs/log/2026.md` (encounter-mode EN2).
+     → **Superseded in part by Decision 382**: the panel's order, and where Turn Reset, Take a hit and End sit.
 
 362. **A control does the same thing wherever it's drawn: the act panels, the popovers' controls and the weapons bind to the root they're in, and focus comes back there.**
      *2026-12-21 · Ken + Claude · Touches: bindActControls, bindVitalControls, bindWeaponControls, S.act.where, actPanelHtml, data-popreset, Turn Reset, End encounter, System Failure check, popEl, homeOf, takeFocus, ENQ9*
@@ -7050,6 +7051,24 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 274 in part: the bar names a to-do instead of only counting them.
      - **Revisit if:** a step gets a to-do with no place on a page.
      - **Built:** app 0.115.0, WZ2, log 2026-12-23 (step to step).
+
+382. **The encounter panel keeps its round and its two every-round buttons on screen, and reads attacks before resources.**
+     *2026-12-23 · Ken + Claude · Touches: encounterPanelHtml, #vdrawer, dhead, encp-bar, Turn Reset, Take a hit, End encounter, Undo toast, toastAboveFoot, syncVitals, chromePartHtml, chromeNciHtml, EMS, Firewall, System Failure check, TOL, bottom sheet, phone-check, W128*
+     - **Decided:** End encounter sits in the panel's sticky head beside Round n. Turn Reset and Take a hit are a bar pinned to its foot,
+       and Turn Reset is the bar's only highlighted button, when it's due. The order is vitals, attacks, SFR, Magic or Chrome,
+       Conditions, limited uses, Stats; from 640px of panel width, vitals and attacks are the left column. A running part is marked and
+       bold. The NCI's block is a fold in the panel, opened by itself when EMS drops or a System Failure starts counting, and closed only
+       by the player. While the panel is a bottom sheet, the Undo message sits above the bar.
+     - **Why:** with an NCI and five parts the panel ran 1,785px in a 900px window, Take a hit started at 1,048px, and Turn Reset
+       scrolled away while it was due.
+     - **Rejected:**
+       - All three buttons in the bar: they don't fit 264px, and End, pressed once a fight, would sit beside a button pressed every round.
+       - Folding the whole Chrome section: its switches are pressed most rounds.
+       - Tabs inside the panel: a fight needs vitals and attacks together.
+       - A wider column: 361 turned it down, because the page would jump at every Start and End.
+     - **Replaces:** Decision 361 in part: the panel's order, and where Turn Reset, Take a hit and End sit.
+     - **Revisit if:** a playtest finds End pressed by mistake, or the fold hides something a player needed.
+     - **Built:** app 0.116.0, PR #544, `docs/log/2026.md` (EN6).
 
 ## 5. Open Flags
 
