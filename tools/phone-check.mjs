@@ -2526,6 +2526,31 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
       return [...new Set(bad)];
     }));
 
+    // Review's bar has three buttons. The words share their row when they fit, and are never taller than the plain count
+    // that stood there before (a "N left to do" span), with the longest wording any Review to-do can give.
+    row("wizard: Review's bar is no taller with its longest words than with a plain count", await page.evaluate(() => {
+      const bad = [], nav = () => document.querySelector("#main .wiznav"), names = new Set();
+      for (const x of [...D.advantages, ...D.disadvantages, ...D.skills]) if (x.picks) names.add(`Finish ${x.name}`);
+      for (const a of D.archetypes.filter(x => !x.retired)) {
+        for (const spec of [null, ...((a.specialization || {}).options || []).map(o => o.id)]) {
+          S.ch.identity.archetype = a.id; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+          if (spec) S.ch.archetypeChoices.specialization = [spec];
+          for (const rolls of [{}, { focusStatBonus: 3 }]) {
+            S.ch.archetypeChoices.rolls = { ...rolls };
+            for (const i of Engine.validate("review", S.ch)) if (i.todo) names.add(i.short);
+          }
+        }
+      }
+      S.step = STEPS.length - 1; update();
+      const btn = nav().querySelector(".wiznav-next"); if (!btn) return ["Review names nothing"];
+      const plain = document.createElement("span"); plain.className = "wiznav-why"; plain.textContent = "9 left to do";
+      btn.replaceWith(plain); const before = nav().offsetHeight; plain.replaceWith(btn);
+      const el = btn.querySelector(".next-name"), longest = [...names].sort((a, b) => b.length - a.length).slice(0, 8);
+      if (names.size < 10) bad.push(`only ${names.size} names tried`);
+      for (const t of longest) { el.textContent = t; if (nav().offsetHeight > before) bad.push(`"${t}": ${nav().offsetHeight}px, ${before}px with a plain count`); }
+      return bad;
+    }));
+
     row("wizard: the bar holds still while a step glides", await page.evaluate(async () => {
       const bad = [], frame = () => new Promise(r => requestAnimationFrame(r));
       S.ch.identity.archetype = "arcanist"; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;

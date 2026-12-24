@@ -375,10 +375,10 @@ table.ref td.num{font-family:var(--mono); color:var(--cyan)}
   padding-bottom:calc(12px + var(--ftr-live, 0px))}   /* clear of the fixed footer, measured in boot */
 .wiznav-why{font-size:.82rem; color:var(--magenta-text)}
 #wiz-issues{scroll-margin-top:calc(var(--hdr-off) + 12px)}
-/* Decision 381: the bar names the next thing. It shares the buttons' row on up to two lines; Review's three buttons give it its own. */
+/* Decision 381: the bar names the next thing. It shares the buttons' row on up to two lines; at Review they drop under its three buttons only when they don't fit. */
 .wiznav-next{flex:1 1 0; min-width:6rem; background:none; border:0; padding:0; text-align:left; line-height:1.25;
   text-decoration:underline; text-underline-offset:2px}
-.wiznav:has([data-lock]) .wiznav-next{flex-basis:100%}
+.wiznav:has([data-lock]) .wiznav-next{flex:1 1 6rem}
 .next-count{display:none}
 @media (min-width:640px){ .next-count{display:inline} }
 /* 44px to tap, 38px to the layout: the margin keeps the bar as tall as it is with no words. */
