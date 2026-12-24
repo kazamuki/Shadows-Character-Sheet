@@ -187,7 +187,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT26` | Take a hit hides the stat its check needs, and loses what was typed when closed | **closed** | Q10 |
 | `PT27` | The catalog popups are too narrow; at 768px Buy is clipped | **closed** | Q10 |
 | `PT28` | Nothing says what opens: catalog rows, Main's tiles, spell cards, the TOL pill | **closed** | Q10 |
-| `PT29` | A grenade is never used up | open, after (first proposal) | Rule or shape |
+| `PT29` | A grenade is never used up | open, order approved (questions `GNQ`_n_) | `plans/grenades.md` |
 | `PT30` | A panel for casting, shaped like Take a hit | **closed** | AE3 · D340 |
 | `PT31` | Delete an encounter is six screens down, and the plan opens in a running fight | **closed** | Q12 |
 | `PT32` | A Codex copy's source tag opens a stale entry after quick stats (Q8's review) | open, after | Fix |
