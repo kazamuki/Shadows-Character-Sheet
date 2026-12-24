@@ -5089,7 +5089,7 @@ function bindEncounters(main){
   // Where the screen ends for something that must be seen: the toast's top while it shows (read mid-slide, so 8px more), else the edge.
   const floorNow = () => { const toast=document.getElementById("undotoast"), top=toast && !toast.hidden ? toast.getBoundingClientRect().top : 0;
     return top>0 ? top-16 : window.innerHeight; };
-  // The Reset after the last Next or a Delay (TM4): the field focused without scrolling, the heading just under the bar, and
+  // The Reset after the last Next, a Delay or a removal that ends the round (TM4): the field focused without scrolling, the heading just under the bar, and
   // then on until a damage field is clear of the toast and the edge. It has the focus, so it wins.
   const toReset = () => {
     const main=$("main"), field=main.querySelector("[data-esrc]"), el=field || main.querySelector("[data-efinish]");
@@ -5312,7 +5312,10 @@ function bindEncounters(main){
     "data-erm": b => { const id=b.dataset.erm, e=encOpenNow(), at=e.rows.findIndex(x=>x.id===id), r=e.rows[at];
       askFirst({ title:`Remove ${r.name.trim() || "this row"}?`, text:"Their damage and Conditions in this encounter go with them.", yes:"Remove", then(){
         const ids=Engine.encounterView(S.table, eid(), packsMemo).rows.map(x=>x.row.id), pos=ids.indexOf(id), after=ids[pos+1] || ids[pos-1];
+        const turn=encOpenNow().turn;
         change(()=>Engine.removeParticipant(S.table, eid(), id));
+        // Taking out the last one to act ends the round, so the Reset comes into view as it does for Next (TM4).
+        const now=encOpenNow(); if (now.status==="running" && typeof turn==="string" && now.turn===null){ toReset(); return; }
         const el=after && rowEl(after); if (el) el.focus(); else focus("[data-enc-seat]:not([disabled])") || focus("[data-enc-player]"); } }); },
     "data-ekeep": b => { const [row, i, what]=b.dataset.ekeep.split("|"); encResetNow().keep[`${row}|${i}`]= what==="keep"; redraw(); focus(attrSel("data-ekeep", b.dataset.ekeep)); },
     "data-efinish": () => { const st=encResetNow(), keep=Object.keys(st.keep).filter(k=>st.keep[k]).map(k=>{ const [row, i]=k.split("|"); return [row, +i]; });

@@ -108,6 +108,30 @@ test("TM4: a Delay by the last person opens the Reset under the bar too", async 
   assert.deepEqual(app.errors, []);
 });
 
+test("TM4: removing the last person to act brings the Reset into view", async () => {
+  const app = fight(people(3));
+  const { scrolls } = sized(app);
+  const remove = id => { app.click(`[data-erm="${id}"]`); app.click("#modal [data-askyes]"); };
+  const actor = () => ev(app, "S.table.encounters[0].turn");
+  // Mid-round, a removal keeps its focus where it was: on the next row.
+  app.click("[data-enext]");
+  const [first, second, third] = ["PA", "PB", "PC"].map(n => rowId(app, n));
+  assert.equal(actor(), second);
+  remove(first);
+  assert.equal(app.$("#enc-reset-h"), null);
+  assert.equal(app.doc.activeElement.getAttribute("data-erow"), second);
+  assert.equal(scrolls.filter(x => x.el.id === "enc-reset-h").length, 0);
+  app.click("[data-enext]");
+  assert.equal(actor(), third);
+  remove(third);
+  assert.ok(app.$("#enc-reset-h"), "the round ended");
+  assert.equal(app.doc.activeElement, app.$("[data-efinish]"), "the focus is on Finish the round");
+  const to = scrolls.filter(x => x.el.id === "enc-reset-h");
+  assert.equal(to.length, 1, "the heading is brought up once");
+  assert.equal(to[0].block, "start");
+  assert.deepEqual(app.errors, []);
+});
+
 test("TM4: a damage field the toast would hide is brought clear of it", async () => {
   const app = fight(people(2), { setup: `Engine.participantAddCondition(S.table, e, ids[1], { id: "burning", source: "Flamer" });` });
   const { scrolledBy } = sized(app, { "[data-esrc]": { top: 860, bottom: 900 }, "#undotoast": { top: 500, bottom: 560 } });
