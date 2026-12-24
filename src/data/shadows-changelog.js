@@ -3,7 +3,7 @@
 window.SHADOWS_CHANGELOG = [
   {
     "version": "0.114.0",
-    "date": null,
+    "date": "2026-12-23",
     "intro": [
       "Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip."
     ],
