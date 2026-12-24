@@ -1663,14 +1663,20 @@ test("WZ2: the bar names the first thing in the page's order, not the list's", (
 test("WZ2: every to-do, for every archetype, specialization, classification and trait with a choice, has one place on its step", () => {
   const app = midDraft(0);
   wzStyleDue(app);
+  // No archetype has a Stat Bonus roll today: this gives the Professional one, as new data could.
+  app.window.SHADOWS_DATA.archetypes.find(a => a.id === "professional").campaignPowerScaling.byPowerLevel.heroic.statBonusRoll = "1d4";
   const blank = () => { const ch = Engine.newCharacter(); ch.creation.powerLevel = "heroic"; return ch; };
   let seen = 0;
+  const pools = new Set();
   const check = (ch, stepId) => {
-    app.window.eval(`S.ch = Engine.migrate(${JSON.stringify(ch)}); S.step = ${wzAt(stepId)}; S.maxReached = 9; update();`);
+    const open = step => app.window.eval(`S.ch = Engine.migrate(${JSON.stringify(ch)}); S.step = ${wzAt(step)}; S.maxReached = 9; update();`);
+    open(stepId);
+    // A to-do that names another step (Review's) has its place there: an unspent pool is a to-do only at Review.
     for (const t of app.Engine.validate(stepId, app.window.eval("S.ch")).filter(i => i.todo)) {
-      if (t.step) continue;   // its place is on another step, checked there
       seen++;
-      assert.equal(app.$$(`#main [data-todo="${t.at}"]`).length, 1, `${ch.identity.archetype || "no archetype"} ${stepId}: ${t.msg} (${t.at})`);
+      if (t.at.startsWith("pool|")) pools.add(t.at.slice(5));
+      open(t.step || stepId);
+      assert.equal(app.$$(`#main [data-todo="${t.at}"]`).length, 1, `${ch.identity.archetype || "no archetype"} ${t.step || stepId}: ${t.msg} (${t.at})`);
     }
     assert.deepEqual(app.errors, []);
   };
@@ -1683,6 +1689,12 @@ test("WZ2: every to-do, for every archetype, specialization, classification and 
   for (const a of D.archetypes.filter(x => !x.retired)) {
     const bare = blank(); bare.identity.archetype = a.id;
     check(bare, "archetype"); check(bare, "review");
+    // With the bonus rolls entered the bonus pools exist, and Review asks for them to be spent.
+    for (const o of ((a.specialization || {}).options || [{}])) {
+      const ch = blank(); ch.identity.archetype = a.id; ch.archetypeChoices.rolls = { focusStatBonus: 3, statBonus: 3 };
+      if (o.id) ch.archetypeChoices.specialization = [o.id];
+      check(ch, "review");
+    }
     for (const o of ((a.specialization || {}).options || [])) {
       const ch = blank(); ch.identity.archetype = a.id; ch.archetypeChoices.specialization = [o.id];
       check(ch, "archetype"); check(ch, "skills"); check(ch, "character-points");
@@ -1703,6 +1715,7 @@ test("WZ2: every to-do, for every archetype, specialization, classification and 
     check(ch, "skills");
   }
   assert.ok(seen > 30, `only ${seen} to-dos checked: the cases have stopped reaching them`);
+  assert.deepEqual([...pools].sort(), ["basePowers", "cp", "focusBonus", "skills", "statBonus", "stats"], "a pool's place was never looked for");
 });
 
 test("WZ2: a tap on the name goes to the place and its control, and typing plays nothing on the way", () => {
@@ -1824,4 +1837,36 @@ test("WZ2: a tap after one of two picks goes to one not yet chosen, and after on
   const el = ranked.doc.activeElement;
   assert.ok(el.matches(`[data-val^="natadv|"], [data-step^="natadv|"]`) && el.textContent.trim() !== "−", `focus went to ${el.outerHTML.slice(0, 120)}`);
   assert.deepEqual([one.errors, ranked.errors], [[], []]);
+});
+
+test("WZ2: from Review, a tap clears a filter that leaves a pool's list with nothing showing", () => {
+  for (const [step, at, set] of [["skills", "pool|skills", "S.skillFilter = 'zzz'"], ["character-points", "pool|cp", "S.cpFilter = 'zzz'"], ["character-points", "pool|cp", "S.cpHeld = true"]]) {
+    const app = onStep("professional", "heroic", "review");
+    app.window.eval(`${set}; goToTodo(${JSON.stringify(at)}, ${JSON.stringify(step)});`);
+    assert.equal(app.window.eval("S.step"), wzAt(step), set);
+    const el = app.$(`#main [data-todo="${at}"]`);
+    assert.equal(app.window.eval("S.skillFilter + S.cpFilter + !!S.cpHeld"), "false", `${set}: the filter is still on`);
+    // Character Points' lists fold to "Show all" with nothing held, so it's that button the keyboard lands on.
+    if (at === "pool|skills") assert.ok([...el.querySelectorAll(".alloc-row")].some(r => !r.hidden), `${set}: nothing is showing`);
+    assert.ok(el.contains(app.doc.activeElement), `${set}: the keyboard is on ${app.doc.activeElement.outerHTML.slice(0, 80)}`);
+    assert.deepEqual(app.errors, [], set);
+  }
+});
+
+test("WZ2: a number typed in a stepper and committed by leaving the field plays nothing, though it frees Continue", async () => {
+  // One point over the pool: each press redraws, so a beat survives only from the last, which here is the only one.
+  const at = v => onStep("professional", "heroic", "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; ch.stats.BOD.base = v; });
+  let most = 60;
+  while (most > D.statRules.base && at(most).$('#main [data-nav="1"]').disabled) most--;
+  const app = at(most + 1);
+  const held = () => app.$('#main [data-nav="1"]').disabled;
+  assert.ok(held(), "nothing is overspent");
+  const f = app.$("#main [data-val$='BOD']");
+  wzType(app, `#main [data-val="${f.dataset.val}"]`, String(most));
+  f.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  f.blur();   // the field is left before the commit, which waits a tick
+  await later(app);
+  assert.ok(!held(), "the typed number didn't commit");
+  wzStillBeats(app);
+  assert.deepEqual(app.errors, []);
 });
