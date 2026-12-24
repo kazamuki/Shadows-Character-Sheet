@@ -7087,7 +7087,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 380 in part: its hook now carries picks and points too. Decision 316 in part: `playBeats` serves the
        wizard as well.
      - **Revisit if:** a press starts to change more than Vitals can name in two lines on a phone.
-     - **Built:** app 0.117.0, PR (this one), `docs/log/2026.md` (WZ3).
+     - **Built:** app 0.117.0, PR #545, `docs/log/2026.md` (WZ3).
 
 384. **What you tap in the wizard stays where you tapped it, even when its list folds.**
      *2026-12-23 · Ken + Claude · Touches: renderArchetype, data-spec, data-spec-all, data-nat-all, S.specAll, S.natAll, keepPlace, pageScrollBy, WZ3, Decision 276, Decision 280*
@@ -7099,7 +7099,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        itself); scrolling on to the next choice (it pulls a player away; the bar names it).
      - **Replaces:** nothing. 276 and 280 keep their folds; 378 already does this for a skill's number.
      - **Revisit if:** a press ever needs to take the player somewhere else on the step.
-     - **Built:** app 0.117.0, PR (this one), `docs/log/2026.md` (WZ3).
+     - **Built:** app 0.117.0, PR #545, `docs/log/2026.md` (WZ3).
 
 ## 5. Open Flags
 
