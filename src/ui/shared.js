@@ -948,6 +948,10 @@ function closeModal(){
 // focus back to the trigger (openModal's rule, copied rather than shared,
 // since a popover isn't a dialog the page waits on).
 let popState=null;
+// EN7: what made the last press, so a popout opened by touch doesn't raise the on-screen keyboard over itself.
+let lastPointer="";
+document.addEventListener("pointerdown", e=>{ lastPointer=e.pointerType||""; }, true);
+document.addEventListener("keydown", ()=>{ lastPointer=""; }, true);
 function popEl(){
   let el=document.getElementById("vpop");
   if (!el){
@@ -962,8 +966,11 @@ function popEl(){
       if (el.contains(t) || (t.closest && t.closest("[data-vpop], #undotoast, dialog.modal"))) return;
       closePopover(false);
     });
-    window.addEventListener("resize", ()=>{ if (popState) placePopover(); });
-    document.addEventListener("scroll", ()=>{ if (popState) placePopover(); }, true);   // K4: the page's box scrolls, not the window, from 1280px
+    window.addEventListener("resize", ()=>{ if (popState){ popState.up=undefined; placePopover(); } });
+    // K4: the page's box scrolls, not the window, from 1280px. A popout's own scroll moves nothing (EN7).
+    document.addEventListener("scroll", e=>{ if (popState && !(e.target && e.target.nodeType===1 && el.contains(e.target))) placePopover(); }, true);
+    // A fold opening makes the popout taller with no redraw, so it's placed again (EN7). `toggle` doesn't bubble.
+    el.addEventListener("toggle", ()=>{ if (popState) placePopover(); }, true);
   }
   return el;
 }
@@ -981,24 +988,37 @@ function placePopover(){
   const side = popState.scope==="#vdrawer", fromStrip = popState.scope==="#hdrstrip";
   el.classList.toggle("from-rail", side);
   el.classList.toggle("from-strip", fromStrip);
+  // EN7: every popout stops 8px from the window's edges and its body scrolls. The old limit is cleared so the natural height
+  // can be read, which loses the body's place; it's put back.
+  const body=el.querySelector(".pop-body"), scrolled=body ? body.scrollTop : 0;
   el.style.maxHeight = "";
+  const h=el.offsetHeight||0;
+  const limit = px => { el.style.maxHeight=`${Math.round(Math.max(160, px))}px`; if (body) body.scrollTop=scrolled; };
   if (fromStrip){
     // A sticky trigger: the popover is fixed under its pill, so the page scrolling under it can't carry it off (Decision 335).
     const top=Math.round(r.bottom + 6);
     el.style.top=`${top}px`;
     el.style.left=`${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px`;
-    el.style.maxHeight=`${Math.max(160, vh - top - 8)}px`;
+    limit(vh - top - 8);
     return;
   }
   if (side){
-    const h=el.offsetHeight||0;
-    el.style.top=`${Math.round(Math.max(8, Math.min(r.top, vh - h - 8)))}px`;
+    el.style.top=`${Math.round(Math.max(8, Math.min(r.top, vh - Math.min(h, vh - 16) - 8)))}px`;
     el.style.left=`${Math.round(Math.max(8, r.left - w - 10))}px`;
+    limit(vh - 16);
     return;
   }
-  const sc=windowScroll();
-  el.style.top=`${Math.round(r.bottom + sc.y + 6)}px`;
+  // Below its button, or above it when it doesn't fit below and there's more room there. The side is chosen once, so a
+  // popout doesn't jump from one to the other while the page scrolls.
+  // The sticky header lies over the page's popouts, so the room above ends at its foot.
+  const hdr=document.querySelector("header.top"), under=hdr ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0;
+  const below = vh - r.bottom - 14, above = r.top - under - 14;
+  if (popState.up===undefined) popState.up = h > below && above > below;
+  const room = Math.min(popState.up ? above : below, vh - 16), sc=windowScroll();
+  const top = popState.up ? r.top - 6 - Math.min(h, Math.max(160, room)) : r.bottom + 6;
+  el.style.top=`${Math.round(top + sc.y)}px`;
   el.style.left=`${Math.round(Math.max(8, Math.min(r.left + sc.x, sc.x + vw - w - 8)))}px`;
+  limit(room);
 }
 function drawPopover(){
   const el=popEl(), st=popState, p=st.render();
@@ -1009,22 +1029,31 @@ function drawPopover(){
   if (st.bind) st.bind(el.querySelector(".pop-body"));
   const t=popTrigger(st.key, st.scope); if (t) t.setAttribute("aria-expanded","true");
 }
-function openPopover({ key, render, bind, scope="#main" }){
+// `onClose` runs whenever it closes; `toTitle` lands a press on the title instead of the first control.
+function openPopover({ key, render, bind, scope="#main", onClose, toTitle }){
   if (popState && popState.key===key && popState.scope===scope){ closePopover(true); return; }   // the trigger toggles
   if (popState) closePopover(false);
-  popState={ key, render, bind, scope };
+  popState={ key, render, bind, scope, onClose };
   const el=popEl(); el.hidden=false;
-  drawPopover(); placePopover();
-  const first=el.querySelector(".pop-body button:not([disabled]), .pop-body input");
-  if (first) first.focus();
+  drawPopover(); if (!popState) return;   // nothing to show: it closed again
+  placePopover();
+  if (toTitle && takeFocus(el.querySelector("#vpop-title"), true)) return;
+  // EN7: never an underlined word, which would light up and open its tip; a control a shut fold hides can't take focus.
+  const first=[...el.querySelectorAll(".pop-body button:not([data-tip]), .pop-body input")].find(n=>!n.disabled && !n.closest("details:not([open])"));
+  (first || el.querySelector("[data-popclose]")).focus();
 }
 // After a render: same trigger, fresh numbers, focus where it was.
 function refreshPopover(){
   if (!popState) return;
   if (!popTrigger(popState.key, popState.scope)){ closePopover(false); return; }
   // A press the popover greys out (LUCK Regain at 4/4) stays in the popover.
-  const st=popState;
-  keepPlace(popEl(), ()=>{ drawPopover(); placePopover(); }, ["#vpop-title", ()=>popTrigger(st.key, st.scope)]);
+  const st=popState, el=popEl(), body=el.querySelector(".pop-body"), scrolled=body ? body.scrollTop : 0;
+  // EN7: the filter's cursor, and the body's place, come through a redraw.
+  const f=document.activeElement, cursor = f && el.contains(f) && f.selectionStart!=null ? [f.selectionStart, f.selectionEnd] : null;
+  keepPlace(el, ()=>{ drawPopover(); const b=el.querySelector(".pop-body"); if (b) b.scrollTop=scrolled; placePopover(); },
+    ["#vpop-title", ()=>popTrigger(st.key, st.scope)]);
+  const now=document.activeElement;
+  if (cursor && now && el.contains(now) && now.selectionStart!=null) now.setSelectionRange(cursor[0], cursor[1]);
 }
 function closePopover(returnFocus){
   const st=popState; if (!st) return;
@@ -1032,6 +1061,7 @@ function closePopover(returnFocus){
   const el=popEl(); el.hidden=true; el.innerHTML="";
   const t=popTrigger(st.key, st.scope);
   if (t){ t.setAttribute("aria-expanded","false"); if (returnFocus) t.focus(); }
+  if (st.onClose) st.onClose();
 }
 
 // ── Tips (Decision 139) ───────────────────────────────────────────────

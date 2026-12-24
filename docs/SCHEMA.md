@@ -3129,6 +3129,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
       before they only had a hover tooltip.
     App **0.16.0**, shared with Decision 106. (Ken + Claude, 2026-09-23)
      → **Superseded in part by Decision 283**: the palette is on Main only.
+    → **Superseded in part by Decision 386** — W14's palette is a popout on Main and in the encounter panel, and stays folded in place only in Pain & Conditions.
 
 108. **(The Grimoire reads the book — magic plan Session 1, schema 0.9,
     data + engine + app)** **A Grimoire row is a book spell or your own, and
@@ -4245,7 +4246,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 35 in part (a pinned panel brings back a right-hand column on the locked sheet); Decision 37 in part (the flyout can be pinned); Decision 119 in part (the panel's vitals open popovers too, to the left).
      - **Revisit if:** a narrower screen wants the pin, or the panel's stats and derived rows prove to be what's used least and want trimming.
      - **Built:** app 0.35.0; `smoke.test.mjs`, mutation-tested; `npm run phone-check` passes. Log 2026-10-01.
-    → **Superseded in part by Decisions 307 and 335** — a pinned column narrows the page's scroll box (from 1280px `#app`) instead of padding the window's page, so the page's scrollbar sits beside the page (307); pinned unless unpinned, and a strip in the header wherever the panel isn't a column (335).
+    → **Superseded in part by Decisions 307, 335 and 385** — the pinned column is no longer a fixed 300px, its edge sets it up to 720px (385); a pinned column narrows the page's scroll box (from 1280px `#app`) instead of padding the window's page, so the page's scrollbar sits beside the page (307); pinned unless unpinned, and a strip in the header wherever the panel isn't a column (335).
 
 161. **Below 1060px the wizard's rail is one sticky line of the points left, the full rail is a tap away in the flyout, and each step has one title.**
      *2026-10-01 · Ken + Claude · Touches: vitals rail, aside.vitals, vstrip, Vitals pill, vdrawer, wizardRailHtml, step strip, ledger, step title, stepHeader, creationFlow.steps.short, jump bar, jumpTo, wiznav, Back, Continue, footer, Home glyph, W44*
@@ -7071,6 +7072,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 361 in part: the panel's order, and where Turn Reset, Take a hit and End sit.
      - **Revisit if:** a playtest finds End pressed by mistake, or the fold hides something a player needed.
      - **Built:** app 0.116.0, PR #544, `docs/log/2026.md` (EN6).
+    → **Superseded in part by Decision 385** — two columns start at 505px of panel, not 640px. *Clarification (Ken, 2026-12-23, on PR #544;
+    not a change):* the NCI's fold opens by itself the first time EMS drops, and stays closed once the player closes it.
 
 383. **In the wizard a pick takes hold and a point says what it bought, through the one hook step changes use.**
      *2026-12-23 · Ken + Claude · Touches: wizBegin, wizPlay, wizWas, wizAction, vitalReads, applyStep, stepTo, playBeats, beatsNow, data-count, data-float, vrow, wizardRailHtml, wizardStripHtml, Set all to 4, Raise to meet the minimums, rank strip, quick-set chips, renderPowerLevel, renderArchetype, renderStats, renderSkills, renderCP, prefers-reduced-motion, WZ3*
@@ -7100,6 +7103,35 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. 276 and 280 keep their folds; 378 already does this for a skill's number.
      - **Revisit if:** a press ever needs to take the player somewhere else on the step.
      - **Built:** app 0.117.0, PR #545, `docs/log/2026.md` (WZ3).
+
+385. **The pinned panel is as wide as the player sets it, and the encounter panel uses two columns from 505px.**
+     *2026-12-24 · Ken + Claude · Touches: #vdrawer, vsplit, --pin-w, Pin, vitals-pinned, vitalsColumn, syncVitals, shadows.ui.vitalsWidth, encp-cols, encounter panel, vitals panel, #app, footer, toast, W128*
+     - **Decided:** From 1280px the pinned panel's left edge drags, or takes the arrow keys, from 300px up to 720px, always leaving the sheet
+       840px of the window. A double-click puts it back to 300px. The width is this browser's, and is the same in and out of an encounter.
+       A window too narrow for it shows the panel narrower and forgets nothing. The encounter panel is two columns from 505px of panel.
+     - **Why:** Ken: at 300px it's very thin, and with room its sections can sit side by side. At 520px a full chrome panel is 1,180px tall,
+       not 1,516px.
+     - **Rejected:**
+       - A panel that widens only in an encounter: 361 turned it down, because the page jumps at every Start and End.
+       - Preset sizes on a button: a fourth button doesn't fit the head at 300px, and a drag sets any size.
+       - The width in the character file: it's how this screen is laid out, like the pin (160).
+     - **Replaces:** Decision 160 in part (the panel's fixed 300px); Decision 382 in part (two columns from 640px).
+     - **Revisit if:** players don't find the edge, or a plain vitals panel looks empty when it's wide.
+     - **Built:** app 0.118.0, PR EN7, `docs/log/2026.md` (EN7).
+
+386. **Add a Condition opens a popout with a filter, on Main and in the encounter panel.**
+     *2026-12-24 · Ken + Claude · Touches: conditionListHtml, conditionFoldHtml, conditionsHtml, data-condpalette, data-condquick, data-condq, S.condPalette, S.condPick, S.condQ, Pain & Conditions popover, openPopover, placePopover, vpop, Main tab, encounter panel, W14*
+     - **Decided:** The list opens beside the panel, or by its button on Main. Typing filters it by name or effect, and Enter adds the only
+       match. A Condition that needs a body part asks in the same popout. Adding one closes it. In Pain & Conditions the list opens in
+       place as before, with the filter. Every popout stops at the window's edge and scrolls.
+     - **Why:** Ken: the list pushed the panel 740px taller, while the page beside it was free.
+     - **Rejected:**
+       - A second popout over Pain & Conditions: one popout is open at a time, and there the list moves nothing else.
+       - A dialog: it stops the page for a one-press job.
+       - Leaving it open after an add: the chip that appears moves the button, and the popout with it.
+     - **Replaces:** Decision 107 in part (W14's list folded into the page: it's a popout, and stays folded only in Pain & Conditions).
+     - **Revisit if:** players often add several Conditions in a row.
+     - **Built:** app 0.118.0, PR EN7, `docs/log/2026.md` (EN7).
 
 ## 5. Open Flags
 

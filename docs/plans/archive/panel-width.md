@@ -1,6 +1,6 @@
 # Work order EN7: A panel as wide as you want
 
-**Follows:** EN6 ([`archive/encounter-panel.md`](archive/encounter-panel.md), Decision 382). One session, one PR.
+**Follows:** EN6 ([`encounter-panel.md`](encounter-panel.md), Decision 382). One session, one PR.
 **Source:** Ken, 2026-12-23, after EN6: "the sidebar should be resizable - at least in encounter mode", with "some elements side-by-side if
 it had enough room"; adding a Condition "drops down a huge list", so use "a pop out to select a condition (with maybe a filter)"; and an
 underlined word in a popout "always shows as if I was hovering it".
@@ -10,7 +10,7 @@ Condition list), 139 (tips).
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all defaults"), so ENQ63–ENQ66 are
 their defaults (§4). The build waits for his word.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
-**Cadence:** the three-session loop in [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **EN7 build** (Sonnet), then a fresh **EN7 review** (Opus).
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **EN7 build** (Sonnet), then a fresh **EN7 review** (Opus).
 
 **Beside WZ3** ([`wizard-motion/WZ3-picks-and-points.md`](wizard-motion/WZ3-picks-and-points.md)): both touch `shadows.css`, `shared.js`,
 `phone-check.mjs`, the changelog, the next minor version and the next decision number. Build one, merge it, then the other.
@@ -285,7 +285,7 @@ After each step and before the push, run what `CLAUDE.md` asks. The area run is 
 
 ## 15. Handing it over
 
-The prompts are in [`../WORK-ORDERS.md`](../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - **The page's scrollbar touches the panel's left side.** An edge that overlaps it steals the scrollbar's drag.
 - **`renderDrawer` replaces the drawer's contents,** so an edge drawn inside it dies mid-drag.

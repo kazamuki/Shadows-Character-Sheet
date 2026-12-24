@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.117.0";
+const APP_VERSION = "0.118.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -118,6 +118,72 @@ const vitalsShown = () => !!S.vitalsOpen || (S.screen==="sheet" && !!S.ch && vit
 // so the bar and the tests can read it.
 const vitalsColumn = () => S.screen==="sheet" && !!S.ch && vitalsPinned() && pinRoom() && !(helpPinRoom() && helpShown());
 const stripShown = () => S.screen==="sheet" && !!S.ch && !vitalsColumn();
+// Decision 385 (EN7): the pinned column's width is this browser's, 300 to 720px, and the sheet always keeps 840px of the window.
+// A window too narrow for it shows the panel narrower and forgets nothing: only a drag, a key or a double-click stores.
+const WIDTH_KEY = "shadows.ui.vitalsWidth", PIN_MIN = 300, PIN_MAX = 720, SHEET_MIN = 840, PIN_STEP = 20;
+let pinKept = null;   // what this page stored, so a browser that refuses storage still resizes until it closes
+function pinStored(){
+  let v = pinKept;
+  if (v===null){ try{ v=localStorage.getItem(WIDTH_KEY); }catch(e){} }
+  const n = /^\d+$/.test(v) ? Number(v) : NaN;
+  return n>=PIN_MIN && n<=PIN_MAX ? n : PIN_MIN;
+}
+const pinMax = () => Math.max(PIN_MIN, Math.min(PIN_MAX, window.innerWidth - SHEET_MIN));
+const pinShown = w => Math.round(Math.max(PIN_MIN, Math.min(pinMax(), w)));
+// Lays out the width (the stored one, or the one a drag is at) and keeps the edge's state.
+function sizePin(w){
+  const shown = pinShown(w===undefined ? pinStored() : w);
+  document.documentElement.style.setProperty("--pin-w", shown + "px");
+  const edge=$("vsplit");
+  if (edge){
+    edge.hidden = !vitalsColumn();
+    edge.setAttribute("aria-valuemin", PIN_MIN); edge.setAttribute("aria-valuemax", pinMax()); edge.setAttribute("aria-valuenow", shown);
+  }
+  return shown;
+}
+// What a moved width moves with it, besides what the CSS does.
+function pinMoved(){
+  if (popState) placePopover();
+  toastAboveFoot();
+  document.querySelectorAll("#main .scroll-row").forEach(tabRowFades);
+}
+function storePin(w){ pinKept=String(w); try{ localStorage.setItem(WIDTH_KEY, pinKept); }catch(e){} }
+function setPin(w){
+  if (pinShown(w)!==pinShown(pinStored())) storePin(pinShown(w));
+  sizePin(); pinMoved();
+}
+function bindPinEdge(){
+  const edge=$("vsplit"); if (!edge) return;
+  let drag=null;
+  const end = keep => {
+    if (!drag) return;
+    const d=drag; drag=null;
+    edge.classList.remove("dragging"); document.body.classList.remove("vsplitting");
+    if (keep && d.now!==d.from) storePin(d.now);
+    sizePin(); pinMoved();
+  };
+  edge.addEventListener("pointerdown", e=>{
+    if (drag || e.button!==0) return;
+    e.preventDefault();   // no text is selected on the way; it also stops the outside-press that closes a popout
+    closePopover(false);
+    const from=pinShown(pinStored());
+    drag={ id:e.pointerId, x:e.clientX, from, now:from };
+    if (edge.setPointerCapture) edge.setPointerCapture(e.pointerId);
+    edge.classList.add("dragging"); document.body.classList.add("vsplitting");
+  });
+  edge.addEventListener("pointermove", e=>{ if (drag && e.pointerId===drag.id){ drag.now=sizePin(drag.from + drag.x - e.clientX); toastAboveFoot(); } });
+  edge.addEventListener("pointerup", e=>{ if (drag && e.pointerId===drag.id) end(true); });
+  edge.addEventListener("pointercancel", ()=>end(false));
+  edge.addEventListener("lostpointercapture", ()=>end(false));
+  edge.addEventListener("dblclick", ()=>setPin(PIN_MIN));
+  edge.addEventListener("keydown", e=>{
+    const now=pinShown(pinStored());
+    const to = { ArrowLeft:now+PIN_STEP, ArrowRight:now-PIN_STEP, Home:PIN_MIN, End:pinMax() }[e.key];
+    if (to===undefined) return;
+    e.preventDefault(); setPin(to);
+  });
+  window.addEventListener("resize", ()=>sizePin());
+}
 // The strip is a row of header.top (the header is sticky, and everything that sticks under it reads its height), made when it
 // shows and gone when it doesn't. Drawn after the tab's body, so a hit's flash and count reach it (Decision 316).
 // The bar keeps only what the strip doesn't show, so it is drawn again wherever the strip comes or goes without a render of the
@@ -134,6 +200,7 @@ function redrawBar(){
   }, ["#topnav .tab.active"]);
 }
 function renderStrip(inRender){
+  sizePin();   // EN7: wherever the panel comes or goes, its edge does too
   const hdr=document.querySelector("header.top"); if (!hdr) return;
   let el=$("hdrstrip");
   const flips = !!el !== stripShown();
@@ -511,6 +578,7 @@ function boot(){
     if (mq.addEventListener) mq.addEventListener("change", re); else if (mq.addListener) mq.addListener(re); }
   renderFooter();
   wireThemeToggle();
+  bindPinEdge();
   // The sticky header is two rows on the sheet and one elsewhere, so a
   // sticky jump bar (W22) reads its real height rather than --header-h.
   const hdr=document.querySelector("header.top"), nav=$("topnav");

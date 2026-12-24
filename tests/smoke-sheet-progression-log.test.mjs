@@ -391,6 +391,7 @@ test("E6 5: Progression's spend row carries its hook, and Minor choice's row doe
   });
   test("E7 6f: a Condition's Add keeps primary once a body part is picked", () => {
     const app = openSheet(lockedCharacter(), "main");
+    app.click('#main [data-vpop="condadd"]');
     app.click('[data-condquick="injured"]');
     const add = app.$("[data-condadd]");
     assert.ok(add, "Injured drew no Add");

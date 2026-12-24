@@ -354,6 +354,8 @@ Engineered at rest, lit on touch.
 - **Style:** filled with the ground (sunk), 1px Deep Circuit line, 4px radius, 9px × 11px. Numbers and dates in mono. The label above is a Mono Caps label.
 - **Focus:** a 2px Static Cyan outline, offset 1px.
 - **Error:** the field stays; the issue list below it speaks in magenta (errors) or gold (warnings).
+- **The panel's edge (EN7):** a 14px strip inside the pinned column's left side, clear of the page's scrollbar; a 3px Static Cyan line on hover, focus and drag, with the left-right cursor.
+- **The Condition picker (EN7):** a popout headed "Add a Condition": the filter, the body-part question when there is one, then the chips. Like every popout it stops 8px from the window's edges and scrolls under a still title.
 
 ### Touch targets
 Nothing you can press is under 24px. On a touchscreen (`pointer: coarse`) it's 44px. A small control on its own (the round `?`, the close ✕, the theme toggle) keeps its look and grows an invisible `::after` hit area. A control in a row (buttons, chips, tabs, steppers, tags, step rows) grows for real, so two hit areas never overlap. Fields are 16px on a touchscreen, so iOS doesn't zoom the page when one takes focus. `npm run phone-check` measures all of it in a real browser.

@@ -1125,6 +1125,15 @@ tr.lo-modrow td{border-top:0; padding-top:0}
 .cond-add > summary::before{content:"+ "}
 .cond-add[open] > summary::before{content:"− "}
 .cond-chips.palette{margin:8px 0 6px}
+/* Decision 386 (EN7): on Main and in the panel the list is a popout, and this opens it. */
+.cond-add-btn{display:block; min-height:24px; background:none; border:0; padding:4px 0; margin-bottom:14px; line-height:inherit; text-align:left; cursor:pointer; font-family:var(--mono);
+  font-size:.72rem; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--violet-text)}
+.cond-add-btn::before{content:"+ "}
+.cond-add-btn:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.cond-q{width:100%; box-sizing:border-box; margin-top:8px; min-height:36px}
+.pop-body > .cond-q{margin-top:0}
+.cond-chip[hidden]{display:none}
+.cond-nomatch{margin:8px 0 0}
 .cond-chip.add{cursor:pointer; border-color:var(--frame); color:var(--text); font:inherit; font-size:.8rem; padding:4px 9px}
 .cond-chip.add b{color:var(--text)}
 .cond-chip.add:hover:not(:disabled), .cond-chip.add.on{border-color:var(--magenta)}
@@ -1215,9 +1224,13 @@ h3.sect{font-weight:400}
 .vpill.act:focus-visible, .cond.act:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 .popover{position:absolute; z-index:40; width:min(380px, calc(100vw - 16px)); box-sizing:border-box;
   background:var(--panel); color:var(--text); border:1px solid var(--frame); border-top:3px solid var(--cyan);
-  border-radius:6px; box-shadow:0 10px 36px rgba(5,10,22,.55); padding:10px 14px 14px; animation:modalIn .12s ease-out}
+  border-radius:6px; box-shadow:0 10px 36px rgba(5,10,22,.55); padding:10px 14px 14px; animation:modalIn .12s ease-out;
+  display:flex; flex-direction:column}
 .popover[hidden]{display:none}
-.pop-head{display:flex; align-items:center; gap:10px}
+/* EN7: a popout stops at the window's edge (placePopover sets the limit): the title stays and the body scrolls. The negative margins give
+   the body the popout's own padding, so a focus ring isn't clipped and nothing moves when it fits. */
+.pop-body{min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:-4px -14px -14px; padding:4px 14px 14px}
+.pop-head{display:flex; flex:none; align-items:center; gap:10px; position:relative; z-index:1; background:var(--panel)}
 .pop-head h3{flex:1; margin:0; font-family:var(--mono); font-size:.7rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); overflow-wrap:anywhere}
 .pop-now{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin:2px 0 10px}
 .pop-now .big{font-family:var(--mono); font-size:1.35rem}
@@ -1258,7 +1271,7 @@ h3.sect{font-weight:400}
   text-align:left; cursor:pointer; padding:5px 4px; margin:0 -4px; width:calc(100% + 8px); border-radius:3px}
 .vrow.act:hover, .vrow.act[aria-expanded="true"]{background:var(--panel-2)}
 .vrow.act:focus-visible{outline:2px solid var(--cyan); outline-offset:-2px}
-.popover.from-strip{position:fixed; z-index:85; overflow-y:auto}
+.popover.from-strip{position:fixed; z-index:85}
 .popover.from-rail{position:fixed; z-index:85; border-top:1px solid var(--frame); border-right:3px solid var(--cyan)}
 /* Pinned (Decision 160): from 1280px the panel is a column beside the sheet,
    the header and page make room for it, and the bar's pills go, since the
@@ -1283,7 +1296,15 @@ h3.sect{font-weight:400}
   body.vitals-pinned .vbar{display:none}
   body.vitals-pinned .footer{right:calc(var(--pin-w) + var(--sbw, 0px))}
   body.vitals-pinned .toast{left:calc((100vw - var(--pin-w)) / 2)}
+  /* EN7: the edge to drag, inside the column's own padding so it never lies over the page's scrollbar. Shown by sizePin (app.js). */
+  .vsplit:not([hidden]){display:block; position:fixed; top:0; bottom:0; right:calc(var(--pin-w) - 14px); width:14px; z-index:31;
+    cursor:ew-resize; touch-action:none; outline:none}
+  .vsplit::before{content:""; position:absolute; top:0; bottom:0; left:0; width:3px}
+  .vsplit:hover::before, .vsplit:focus-visible::before, .vsplit.dragging::before{background:var(--cyan)}
+  .vsplit:focus-visible{outline:3px solid transparent; outline-offset:-3px}   /* forced colours draw this, where the line's ground goes */
+  body.vsplitting{cursor:ew-resize; user-select:none; -webkit-user-select:none}
 }
+.vsplit{display:none}
 
 /* The encounter panel (Decision 361): the drawer while an encounter is open. Below 1280px, or unpinned, it rises from the bottom as
    a sheet over the page; under 640px wide it is the screen. From 1280px pinned it is the column, set again below. */
@@ -1304,10 +1325,10 @@ h3.sect{font-weight:400}
 .encp-bar{position:sticky; bottom:0; z-index:2; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:auto -18px 0;
   padding:8px 18px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border-top:1px solid var(--frame)}
 .vdrawer.encounter .encp-bar .btn.sm{min-height:44px}
-/* Two columns from 640px of panel: 604px of content, the panel's 36px of padding taken off. The container is the body's, not the drawer's,
+/* Two columns from 505px of panel (Decision 385): 468px of content, the panel's 36px of padding and 1px border taken off. The container is the body's, not the drawer's,
    so nothing fixed or anchored in the drawer is measured against it. */
 .encp-body{container-type:inline-size}
-@container (min-width:604px){
+@container (min-width:468px){
   .encp-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:24px; align-items:start}
   .encp-col + .encp-col > .encp-sec:first-child{margin-top:0; padding-top:0; border-top:0}
 }
@@ -1913,7 +1934,7 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
 @media (pointer:coarse){
   .skill-q::after, .deriv-q::after, .wn-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,
   .theme-toggle::after, .kebab::after, .hdr-btn::after{width:max(100%, 44px); height:max(100%, 44px)}
-  .btn, .pick .toggle, .jump, .cond-chip, .tab, .hdr-menu button, .form-toggle button, .step-row, .vrow.act{min-height:44px}
+  .btn, .pick .toggle, .jump, .cond-chip, .cond-add-btn, .cond-q, .tab, .hdr-menu button, .form-toggle button, .step-row, .vrow.act{min-height:44px}
   .btn, .jump{min-width:44px}
   .vpill.toggle{min-height:44px}
   button.x{min-width:44px; min-height:44px}
@@ -2546,7 +2567,7 @@ h2.city-name{font-size:1.15rem}
 /* No hover at all: the sheet's hover rules don't skip :disabled, and overriding them one by one loses the fill. */
 .ro-sheet button:disabled, .ro-sheet select:disabled, .ro-sheet input:disabled{cursor:default; pointer-events:none}
 /* U4: only the controls that act look disabled. The readers the sheet draws as buttons (the vitals tiles and pills, Progression's toggles) stay at full strength: they carry the numbers the copy exists to show. */
-.ro-sheet :is(.btn, .cond-chip.add, select, input):disabled{opacity:.55; border-style:dashed}
+.ro-sheet :is(.btn, .cond-chip.add, .cond-add-btn, select, input):disabled{opacity:.55; border-style:dashed}
 /* A read-only field keeps its edge (still --frame, so the same contrast) and takes a different fill and a dashed line: it reads as shown, not as typed. */
 .ro-sheet input[readonly], .ro-sheet textarea[readonly]{background:var(--panel-2); border-style:dashed; cursor:default}
 

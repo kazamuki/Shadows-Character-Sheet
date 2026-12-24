@@ -168,24 +168,34 @@ const painWhyLine = pain => [painExtra(pain) ? `${signed(painExtra(pain))} Lv fr
 const painChip = pain => pain.level
   ? ` <span class="chip pain">Pain Lv ${pain.level} · ${signed(pain.skillPenalty)} skill</span>` : "";
 
-// ── Conditions (Decision 95) — one renderer, Main's and the Pain & Conditions
-// popover's: chips that open their text (Decision 283). Everything shown
+// ── Conditions (Decision 95) — one renderer, Main's, the panel's and the Pain &
+// Conditions popover's: chips that open their text (Decision 283). Everything shown
 // comes from Engine.conditionState() and the catalog; nothing is decided here.
 // W14: adding is one click on a chip from the catalog. A body-part Condition
 // asks where first (S.condPick), and one you already have is greyed out.
-// S.condPalette keeps the palette open across the re-render a click causes.
-function conditionAddHtml(st){
+// Decision 386 (EN7): on Main and in the panel the list is a popout, opened by a
+// button; in Pain & Conditions it stays folded in place (S.condPalette keeps it
+// open across the re-render a click causes). Both have the filter (S.condQ).
+function condStateFor(ch){
+  if (S.condFor!==ch){ S.condFor=ch; S.condPick=null; S.condQ=""; }
+}
+const condMatches = (c, q) => { const t=String(q||"").trim().toLowerCase(); return !t || `${c.name}\n${c.effect||""}`.toLowerCase().includes(t); };
+const conditionButtonHtml = () => `<button type="button" class="cond-add-btn" data-vpop="condadd" aria-haspopup="dialog" aria-expanded="false">Add a Condition</button>`;
+function conditionListHtml(st){
   const has = new Set(st.active.filter(a=>a.def && !a.def.location).map(a=>a.id));
   const pick = S.condPick && Engine.conditionById(S.condPick);
-  const chips = D.conditions.map(c=>`<button class="cond-chip add${c.helpless?" bad":""}${pick&&pick.id===c.id?" on":""}" data-condquick="${esc(c.id)}"
-      ${has.has(c.id)?"disabled":""} title="${esc(c.effect||"")}"><b>${esc(c.name)}</b>${c.short?` <small>${esc(c.short)}</small>`:""}</button>`).join("");
+  const chips = D.conditions.map(c=>`<button type="button" class="cond-chip add${c.helpless?" bad":""}${pick&&pick.id===c.id?" on":""}" data-condquick="${esc(c.id)}"
+      ${has.has(c.id)?"disabled":""}${condMatches(c, S.condQ)?"":" hidden"} title="${esc(c.effect||"")}"><b>${esc(c.name)}</b>${c.short?` <small>${esc(c.short)}</small>`:""}</button>`).join("");
   const where = pick && pick.location ? `<div class="cond-where"><span>${esc(pick.name)}: where?</span>
       <select data-condadd-loc aria-label="Body part"><option value="">Body part…</option>${
         D.bodyLocations.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
       <button class="btn sm primary" data-condadd="${esc(pick.id)}">Add</button>
       <button class="btn sm" data-condpickcancel>Cancel</button></div>` : "";
-  return `<details class="cond-add" data-condpalette ${S.condPalette||pick?"open":""}><summary data-condaddhead>Add a Condition</summary>
-    <div class="cond-chips palette">${chips}</div>${where}</details>`;
+  return `<input type="search" class="cond-q" data-condq placeholder="Filter Conditions" aria-label="Filter Conditions" autocomplete="off" value="${esc(S.condQ||"")}">${where}
+    <div class="cond-chips palette">${chips}</div><p class="step-note cond-nomatch" data-condnone role="status"${D.conditions.some(c=>condMatches(c, S.condQ))?" hidden":""}>No Condition matches.</p>`;
+}
+function conditionFoldHtml(st){
+  return `<details class="cond-add" data-condpalette ${S.condPalette||S.condPick?"open":""}><summary data-condaddhead>Add a Condition</summary>${conditionListHtml(st)}</details>`;
 }
 // A chip opens its effect and recovery in place (S.condInfo = index), then the
 // Condition's note, and for one with a roll penalty the rule for how penalties
@@ -292,10 +302,11 @@ function conditionCounterHtml(c){
   return `<div class="cond-counter${c.full?" full":""}"><span class="k">${esc(c.label)}</span>${pips}
     <span class="v">${c.marks} / ${c.max}</span>${c.full&&c.atMax?`<span class="at-max">${esc(c.atMax)}</span>`:""}</div>`;
 }
-function conditionsHtml(ch){
+function conditionsHtml(ch, { fold }={}){
   const st = Engine.conditionState(ch), R = D.conditionRules||{};
   let h = "";
   followCondInfo(ch);
+  condStateFor(ch);
   if (st.isHelpless)
     h += `<div class="cond-alert" role="status"><b>${esc(st.helpless.join(" · "))}</b> — ${esc(R.helpless||"")}</div>`;
   for (const c of st.counters) h += conditionCounterHtml(c);
@@ -305,7 +316,7 @@ function conditionsHtml(ch){
       <button class="cond-chip-body" data-condinfo="${a.index}" aria-expanded="${S.condInfo===a.index}" title="${esc(a.def?a.def.effect:"")}"><b>${esc(a.label)}</b>${a.def?` <small>${esc(a.def.short)}</small>`:""}${a.rounds && timersShown()?` <small class="cond-left">${esc(roundsText(a.rounds))}</small>`:""}</button>
       <button class="x" data-condrm="${a.index}" aria-label="Clear ${esc(a.label)}" title="Clear">✕</button></span>`).join("") + `</div>` + conditionInfoHtml(st);
   }
-  return h + timerRowsHtml(ch) + conditionAddHtml(st);
+  return h + timerRowsHtml(ch) + (fold ? conditionFoldHtml(st) : conditionButtonHtml());
 }
 // What a Condition does to the numbers on this tab, in one line. Flat penalties
 // are already in the totals; attack/defense and conditional ones are not.
@@ -2380,7 +2391,8 @@ function vitalPopover(ch, key){
        <button class="btn sm" data-popgo="trackers">Recovery on Trackers</button></div>` };
   if (key==="pain" || key==="cond") return { title:"Pain & Conditions",
     html: now(pain.down?"DOWN":pain.level?`Pain Lv ${pain.level}`:"No Pain", pain.level||pain.down?"bad":"",
-      pain.level?esc(painPenaltyLine(pain,false)):"no penalties") + holdingNoteHtml(ch) + conditionsHtml(ch) };
+      pain.level?esc(painPenaltyLine(pain,false)):"no penalties") + holdingNoteHtml(ch) + conditionsHtml(ch, { fold:true }) };
+  if (key==="condadd"){ condStateFor(ch); return { title:"Add a Condition", html: conditionListHtml(Engine.conditionState(ch)) }; }
   if (key==="san"){ const san=Engine.sanState(ch);
     return { title:"Sanity", html: now(`${countHtml("san", san.current)} / ${san.max}%`, san.band?"bad":"san", "", "san") + sanBandHtml(ch, san) +
       `<div class="trk-row">${sanControlsHtml(ch)}</div>` }; }
@@ -5868,23 +5880,55 @@ function bindVitalControls(root){
     return (d?d.name:String(e&&e.id))+(l?` (${l.name})`:""); };
   // W14: a palette chip adds in one click (the undo toast makes that safe);
   // a body-part Condition asks where first, through the same Add.
-  const addCond = (id, location) => {
+  // Decision 386: adding from the picker closes it, and focus goes back to its button, which the new chip has moved.
+  const addCond = (id, location, from) => {
     const r=Engine.addCondition(clone(ch), {id, location});     // validate without mutating
     if (!r.ok){ notice(r.why); return; }
-    S.condPick=null;
+    S.condPick=null; S.condQ="";
+    const scope = from.closest("#vpop") && popState && popState.key==="condadd" ? popState.scope : null;
     commit("condition", `Condition: ${condLabel({id, location})}`, ()=>{ Engine.addCondition(ch, {id, location}); });
+    if (scope){ closePopover(false); const t=popTrigger("condadd", scope); if (takeFocus(t)) showInPanel(t); }
   };
-  root.querySelectorAll("[data-condpalette]").forEach(d=>d.ontoggle=()=>{ S.condPalette=d.open; });
+  root.querySelectorAll("[data-condpalette]").forEach(d=>d.ontoggle=()=>{
+    S.condPalette=d.open;
+    if (!d.open && (S.condPick || S.condQ)){ S.condPick=null; S.condQ=""; renderMain(); }
+  });
+  // The filter hides chips; it redraws nothing.
+  root.querySelectorAll("[data-condq]").forEach(q=>{
+    const list=q.parentElement;
+    q.oninput=()=>{
+      S.condQ=q.value;
+      let any=false;
+      list.querySelectorAll("[data-condquick]").forEach(b=>{ const c=Engine.conditionById(b.dataset.condquick), m=!!c && condMatches(c, q.value); b.hidden=!m; any=any||m; });
+      const none=list.querySelector("[data-condnone]"); if (none) none.hidden=any;
+      if (q.closest("#vpop")) placePopover();
+    };
+    q.onkeydown=e=>{
+      if (e.key!=="Enter") return;
+      e.preventDefault();
+      const left=[...list.querySelectorAll("[data-condquick]")].filter(b=>!b.hidden && !b.disabled);
+      if (left.length===1) left[0].click();
+    };
+  });
   root.querySelectorAll("[data-condquick]").forEach(b=>b.onclick=()=>{
     const def=Engine.conditionById(b.dataset.condquick); if (!def) return;
-    if (def.location){ S.condPick=def.id; renderMain(); return; }
-    addCond(def.id);
+    if (def.location){
+      const home=homeOf(b); S.condPick=def.id; renderMain();
+      const sel=home && home.querySelector("[data-condadd-loc]");
+      if (sel && takeFocus(sel) && sel.scrollIntoView) sel.scrollIntoView({ block:"nearest" });
+      return;
+    }
+    addCond(def.id, undefined, b);
   });
-  root.querySelectorAll("[data-condpickcancel]").forEach(b=>b.onclick=()=>{ S.condPick=null; renderMain(); });
+  root.querySelectorAll("[data-condpickcancel]").forEach(b=>b.onclick=()=>{
+    const home=homeOf(b), id=S.condPick; S.condPick=null; S.condQ=""; renderMain();
+    const chip=home && home.querySelector(attrSel("data-condquick", id));
+    if (chip && takeFocus(chip) && chip.scrollIntoView) chip.scrollIntoView({ block:"nearest" });
+  });
   root.querySelectorAll("[data-condadd]").forEach(b=>b.onclick=()=>{
     const location=(b.parentNode.querySelector("[data-condadd-loc]")||{}).value;
     if (!location){ notice("Pick the body part."); return; }
-    addCond(b.dataset.condadd, location);
+    addCond(b.dataset.condadd, location, b);
   });
   root.querySelectorAll("[data-condinfo]").forEach(b=>b.onclick=()=>{
     const i=Number(b.dataset.condinfo); S.condInfo = S.condInfo===i ? null : i; S.condOf = { ch, entry:ch.trackers.conditions[i] }; renderMain();
@@ -5896,7 +5940,7 @@ function bindVitalControls(root){
     const host = homeOf(b);
     commit("condition", `Cleared: ${condLabel(e)}`, ()=>{ Engine.removeCondition(ch, i); });
     // The ✕ pressed is gone with its chip: keyboard focus goes to the next chip, or to the palette when none is left.
-    const next = host && (host.querySelector("[data-condinfo]") || host.querySelector("[data-condpalette] > summary"));
+    const next = host && (host.querySelector("[data-condinfo]") || host.querySelector('[data-condpalette] > summary, [data-vpop="condadd"]'));
     if (next) next.focus();
   });
   root.querySelectorAll("[data-condmarks]").forEach(b=>b.onclick=()=>{
@@ -5963,7 +6007,7 @@ function bindVitalControls(root){
     // Its Start, else the next End, else the section's heading (on Main, Add a Condition).
     const ends = home.querySelectorAll("[data-timerend]");
     const next = home.querySelector(`${attrSel("data-timerstart", id)}:not(:disabled)`) || home.querySelector(`${attrSel("data-useit", id)}:not(:disabled)`) || ends[at] || ends[at-1]
-      || home.querySelector('[data-encsec="conditions"] h3') || home.querySelector("[data-condpalette] > summary");
+      || home.querySelector('[data-encsec="conditions"] h3') || home.querySelector('[data-condpalette] > summary, [data-vpop="condadd"]');
     if (next && takeFocus(next, next.tagName==="H3")) showInPanel(next);
   });
   root.querySelectorAll("[data-condnote]").forEach(inp=>inp.onchange=()=>{
@@ -6164,7 +6208,10 @@ function bindVital(b, scope, card=false){
 // Trackers' own controls, bound by the same binder; Take a hit closes the
 // popover and opens the hit modal, whose focus comes back to the vital.
 function openVitalPopover(key, scope="#main"){
-  openPopover({ key, scope, render: ()=>S.ch ? vitalPopover(S.ch, key) : null, bind: body=>{
+  openPopover({ key, scope, render: ()=>S.ch ? vitalPopover(S.ch, key) : null,
+    onClose: ()=>{ S.condPick=null; S.condQ=""; },
+    toTitle: key==="condadd" && lastPointer==="touch",
+    bind: body=>{
     bindVitalControls(body);
     body.querySelectorAll("[data-pophit]").forEach(b=>b.onclick=()=>{
       closePopover(true); openHitModal(`${scope} [data-vpop="${key}"]`);

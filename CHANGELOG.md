@@ -25,18 +25,28 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.117.0
+## [Unreleased] — app 0.118.0
 
 ### The Sheet
 
+#### New
+
+- **Drag the pinned panel's edge to make it wider.** With enough room, an encounter's sections sit side by side.
+
 #### Improved
 
+- **Add a Condition opens beside the panel, with a filter.** Nothing moves when it opens.
 - **Turn Reset, Take a hit and End encounter stay on screen in a fight.** Your attacks come right after your vitals.
 - **Chrome takes less room in the encounter panel.** Running parts stand out, and pulses and hacks fold away until you need them.
 
 #### Look and feel
 
 - **On a tablet, the encounter panel uses two columns.**
+
+#### Fixed
+
+- **A tall popout no longer runs off the bottom of the window.** It scrolls.
+- **An underlined word in a popout lights up only when you point at it or reach it with the keyboard.**
 
 ### Character Creation
 

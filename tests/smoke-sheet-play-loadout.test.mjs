@@ -751,10 +751,11 @@ test("Decision 283: Conditions are on Main, and an opened chip takes its note", 
   const penalty = D.conditions.find(c => typeof c.rollPenalty === "number" && !c.location && !c.helpless);
   const app = openSheet(lockedCharacter(), "trackers");
   assert.equal(app.$("#main .cond-card"), null, "Trackers still draws Condition cards");
-  assert.equal(app.$("#main [data-condpalette]"), null, "Trackers still has the Condition palette");
+  assert.equal(app.$('#main [data-condpalette], #main [data-vpop="condadd"]'), null, "Trackers still has the Condition palette");
   assert.ok(![...app.$$("#main .sect")].some(s => /^Conditions/.test(s.textContent)), "Trackers still has a Conditions heading");
   app.click('[data-sec="main"]');
-  app.click(`#main [data-condquick="${noPenalty.id}"]`);
+  app.click('#main [data-vpop="condadd"]');
+  app.click(`#vpop [data-condquick="${noPenalty.id}"]`);
   app.click('#main [data-condinfo="0"]');
   const note = app.$('#main [data-condnote="0"]');
   assert.ok(note, "an opened chip has no note field");
@@ -765,7 +766,8 @@ test("Decision 283: Conditions are on Main, and an opened chip takes its note", 
   assert.ok(!app.$("#main .cond-info").textContent.includes(D.conditionRules.penaltyStacking.text), "the stacking rule shows on a Condition with no roll penalty");
   app.click("[data-toastundo]");
   assert.equal(activeChar(app).trackers.conditions[0].note || "", "", "one Undo didn't take the note back");
-  app.click(`#main [data-condquick="${penalty.id}"]`);
+  app.click('#main [data-vpop="condadd"]');
+  app.click(`#vpop [data-condquick="${penalty.id}"]`);
   app.click('#main [data-condinfo="1"]');
   assert.ok(app.$("#main .cond-info").textContent.includes(D.conditionRules.penaltyStacking.text), "a penalised Condition's chip lacks the stacking rule");
   assert.deepEqual(app.errors, []);
@@ -817,7 +819,7 @@ test("Decision 282: a spell held from Character is let go from Main", () => {
 
 test("Decision 283: Clear in the popover keeps focus inside the popover", () => {
   const app = openSheet(lockedCharacter(), "main");
-  app.click('#main [data-condquick="stunned"]'); app.click('#main [data-condquick="prone"]');
+  for (const id of ["stunned", "prone"]) { app.click('#main [data-vpop="condadd"]'); app.click(`#vpop [data-condquick="${id}"]`); }
   app.click('#main [data-vpop="pain"]');
   app.click('#vpop [data-condinfo="0"]');
   app.click('#vpop [data-condrm="0"]');
@@ -840,14 +842,14 @@ test("Decision 283: a Condition the game data no longer has still opens, and sho
 
 test("Decision 283: Clear on an open chip hands focus to the next chip, then to the palette", () => {
   const app = openSheet(lockedCharacter(), "main");
-  app.click('#main [data-condquick="stunned"]'); app.click('#main [data-condquick="prone"]');
+  for (const id of ["stunned", "prone"]) { app.click('#main [data-vpop="condadd"]'); app.click(`#vpop [data-condquick="${id}"]`); }
   app.click('#main [data-condinfo="0"]');
   app.click('#main [data-condrm="0"]');
   assert.equal(activeChar(app).trackers.conditions.length, 1);
   assert.equal(focused(app), app.$("#main [data-condinfo]"), "focus fell to the page when the pressed ✕ went");
   app.click('#main [data-condrm="0"]');
   assert.equal(activeChar(app).trackers.conditions.length, 0);
-  assert.equal(focused(app), app.$("#main [data-condpalette] > summary"), "focus didn't reach the palette with no chip left");
+  assert.equal(focused(app), app.$('#main [data-vpop="condadd"]'), "focus didn't reach Add a Condition with no chip left");
   assert.deepEqual(app.errors, []);
 });
 

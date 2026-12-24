@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast, boundFixture } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, later, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast, boundFixture } from "./smokekit.mjs";
 
 // ── Adversarial review of PR #7 — the UI half ─────────────────────────
 
@@ -180,7 +180,12 @@ test("raising a free advantage's rank does not wipe the picks already made", () 
 
 // W14: one click on a palette chip; a body-part Condition then asks where.
 
+// Decision 386: the list is a popout. A refused add leaves it open, so it's opened only when it isn't.
+function openConditions(app) {
+  if (!app.$("#vpop:not([hidden]) [data-condq]")) app.click('#main [data-vpop="condadd"]');
+}
 function addCondition(app, id, location) {
+  openConditions(app);
   app.click(`[data-condquick="${id}"]`);
   if (location) { app.$("[data-condadd-loc]").value = location; app.click("[data-condadd]"); }
 }
@@ -207,6 +212,7 @@ test("a Condition added on Main raises Pain, reads in full on its chip, and undo
 
 test("a body-part Condition shows the picker, and the same part twice is refused", () => {
   const app = openSheet(lockedCharacter(), "main");
+  openConditions(app);
   assert.equal(app.$("[data-condadd-loc]"), null, "the body-part picker shows before it's needed");
   app.click('[data-condquick="injured"]');
   assert.ok(app.$("[data-condadd-loc]"), "Injured did not ask for a body part");
@@ -624,8 +630,10 @@ test("TOL Spent past TOL opens the Cascade panel: the GM's instruction, then the
 
 test("a palette chip adds its Condition in one click, greys out once held, and Main's chip opens its details", () => {
   const app = openSheet(lockedCharacter(), "main");
+  openConditions(app);
   app.click('[data-condquick="prone"]');
   assert.deepEqual(activeConditions(app).map(c => c.id), ["prone"]);
+  openConditions(app);
   assert.equal(app.$('[data-condquick="prone"]').disabled, true, "a held Condition is still offered");
   assert.equal(app.$('[data-condquick="injured"]').disabled, false, "a body-part Condition should stay open for another part");
   assert.equal(app.$(".cond-info"), null, "details showed before the chip was clicked");
@@ -677,19 +685,20 @@ test("picker: a click anywhere on a row picks it, a held row is dimmed and says 
 // is on the pressed control's twin, or, where the press greyed or hid it, on
 // something nearby that changes nothing: never <body>, never the neighbour.
 
-test("W47: Trackers keeps the keyboard on the button pressed, and a chip that greys out hands it to its palette", () => {
+test("W47: Trackers keeps the keyboard on the button pressed, and a chip that closes the picker hands it to its button", () => {
   const app = openSheet(lockedCharacter(), "trackers");
   press(app, '#main [data-dmg="1"]'); press(app, '#main [data-dmg="1"]');
   assert.equal(activeChar(app).trackers.damage, 2, "the second Enter did nothing");
   assert.equal(focused(app), app.$('#main [data-dmg="1"]'), "focus didn't stay on Hurt 1");
 
   app.click('[data-sec="main"]');       // Decision 283: the palette is on Main
-  app.window.eval("S.condPalette=true; update();");
-  press(app, '#main [data-condquick="stunned"]');
+  press(app, '#main [data-vpop="condadd"]');
+  press(app, '#vpop [data-condquick="stunned"]');
   assert.deepEqual(activeChar(app).trackers.conditions.map(c => c.id), ["stunned"]);
-  assert.ok(app.$('#main [data-condquick="stunned"]').disabled, "the chip should grey out once it's on");
-  assert.equal(focused(app), app.$("#main details.cond-add"), "focus didn't land on the palette");
-  assert.ok(!focused(app).matches("button"), "a greyed chip handed Enter to a control");
+  assert.equal(focused(app), app.$('#main [data-vpop="condadd"]'), "focus didn't land on the button");
+  press(app, '#main [data-vpop="condadd"]');
+  assert.ok(app.$('#vpop [data-condquick="stunned"]').disabled, "the chip should grey out once it's on");
+  press(app, '#main [data-vpop="condadd"]');
 
   // A tap focuses nothing (Safari), and the rule leaves it that way.
   focused(app).blur();
@@ -2697,4 +2706,173 @@ test("AE6: past WILL is a note, never a block", () => {
   row.click("[data-rowuse]");
   assert.equal(activeChar(row).panelData.grimoire[0][ae6Cols()[3]], String(Engine.improvisedSuggestion(activeChar(row), { glyphs: ["Fire"], damage: "double", reach: "wide" }).th));
   assert.deepEqual([...app.errors, ...row.errors], []);
+});
+
+// ── EN7 (Decision 386): Add a Condition opens a popout ───────────────
+const ADD = "Add a Condition";
+const addBtn = (app, scope = "#main") => app.$(`${scope} [data-vpop="condadd"]`);
+const picker = app => app.$("#vpop:not([hidden])");
+const chips = app => app.$$("#vpop [data-condquick]");
+const shownChips = app => chips(app).filter(b => !b.hidden).map(b => b.dataset.condquick);
+const openPick = (app, scope = "#main") => press(app, `${scope} [data-vpop="condadd"]`);
+const filterTo = (app, text) => type(app, "#vpop [data-condq]", text);
+const enter = app => app.$("#vpop [data-condq]").dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+const escKey = app => app.window.document.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+const fighting = () => {
+  const ch = lockedCharacter();
+  const was = JSON.parse(JSON.stringify(ch));
+  assert.equal(Engine.encounterStart(ch).ok, true);
+  Engine.recordAction(ch, "encounter", "Started an encounter", was);
+  return ch;
+};
+
+test("EN7 5: Add a Condition opens the picker, and nothing else is redrawn taller", () => {
+  for (const [ch, scope, extra] of [[lockedCharacter(), "#main", {}], [fighting(), "#vdrawer", { width: 1300 }]]) {
+    const app = openSheet(ch, "main", extra);
+    const btn = addBtn(app, scope);
+    assert.ok(btn, `no button in ${scope}`);
+    assert.equal(btn.textContent.trim(), ADD);
+    assert.equal(app.$$("[data-condquick]").length, 0, "the list is in the page before the button is pressed");
+    openPick(app, scope);
+    assert.ok(picker(app), "no picker");
+    assert.equal(app.$("#vpop-title").textContent, ADD);
+    assert.equal(chips(app).length, D.conditions.length);
+    assert.equal(app.$$("[data-condquick]").filter(b => !b.closest("#vpop")).length, 0, "a list outside the picker");
+    assert.equal(app.$("#vpop details"), null, "the picker folds its list");
+    assert.equal(btn.isConnected, true, "opening redrew the page");
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+test("EN7 6: the filter", () => {
+  const app = openSheet(lockedCharacter(), "main");
+  openPick(app);
+  filterTo(app, "BL");
+  assert.deepEqual(shownChips(app), ["bleeding", "blinded"]);
+  filterTo(app, "helpless");
+  assert.ok(shownChips(app).includes("stunned"), "no match by effect");
+  assert.ok(app.$("#vpop [data-condnone]").hidden, "No Condition matches. with chips showing");
+  filterTo(app, "zzz");
+  assert.deepEqual(shownChips(app), []);
+  assert.equal(app.$("#vpop [data-condnone]").hidden, false);
+  assert.equal(app.$("#vpop [data-condnone]").textContent, "No Condition matches.");
+  filterTo(app, "bl"); enter(app);
+  assert.equal(activeConditions(app).length, 0, "Enter with two matches added one");
+  filterTo(app, "bleed"); enter(app);
+  assert.deepEqual(activeConditions(app).map(c => c.id), ["bleeding"]);
+  assert.equal(picker(app), null, "the picker stayed open after an add");
+  openPick(app);
+  assert.equal(app.$("#vpop [data-condq]").value, "", "the filter wasn't cleared");
+  filterTo(app, "bleed"); enter(app);
+  assert.equal(activeConditions(app).length, 1, "Enter added one already held");
+  assert.ok(picker(app), "Enter with only a held match closed the picker");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN7 6b: the filter keeps its text and cursor through a redraw", () => {
+  const app = openSheet(lockedCharacter(), "main");
+  openPick(app);
+  const box = () => app.$("#vpop [data-condq]");
+  filterTo(app, "in");
+  box().focus(); box().setSelectionRange(1, 1);
+  app.window.eval("update()");
+  assert.equal(box().value, "in");
+  assert.equal(focused(app), box(), "a redraw lost the focus");
+  assert.equal(box().selectionStart, 1, "a redraw lost the cursor");
+  const match = [...D.conditions].filter(c => `${c.name}\n${c.effect || ""}`.toLowerCase().includes("in")).map(c => c.id);
+  assert.equal(shownChips(app).join(), match.join(), "a redraw showed every chip again");
+  assert.ok(match.length && match.length < D.conditions.length);
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN7 7: a body part is asked in the picker", () => {
+  const app = openSheet(lockedCharacter(), "main");
+  openPick(app);
+  press(app, '#vpop [data-condquick="injured"]');
+  assert.ok(app.$("#vpop [data-condadd-loc]"), "Injured didn't ask in the picker");
+  assert.equal(focused(app), app.$("#vpop [data-condadd-loc]"), "focus isn't on the body-part list");
+  const q = app.$("#vpop [data-condq]"), sel = app.$("#vpop [data-condadd-loc]");
+  assert.ok(q.compareDocumentPosition(sel) & app.window.Node.DOCUMENT_POSITION_FOLLOWING, "the question isn't under the filter");
+  assert.ok(sel.compareDocumentPosition(app.$("#vpop [data-condquick]")) & app.window.Node.DOCUMENT_POSITION_FOLLOWING, "the question is under the chips");
+  press(app, "#vpop [data-condpickcancel]");
+  assert.equal(app.$("#vpop [data-condadd-loc]"), null, "Cancel left the question");
+  assert.equal(focused(app), app.$('#vpop [data-condquick="injured"]'), "focus didn't go back to the chip");
+  press(app, '#vpop [data-condquick="injured"]');
+  app.$("#vpop [data-condadd-loc]").value = "left-arm";
+  press(app, "#vpop [data-condadd]");
+  assert.deepEqual(activeConditions(app).map(c => [c.id, c.location]), [["injured", "left-arm"]]);
+  assert.equal(picker(app), null);
+  assert.equal(focused(app), addBtn(app));
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN7 8: focus", async () => {
+  const app = openSheet(lockedCharacter(), "main");
+  openPick(app);
+  assert.equal(focused(app), app.$("#vpop [data-condq]"), "a mouse or keyboard press should land on the filter");
+  openPick(app);
+  assert.equal(picker(app), null, "a second press didn't close it");
+  assert.equal(focused(app), addBtn(app));
+  openPick(app); press(app, "#vpop [data-popclose]");
+  assert.equal(focused(app), addBtn(app), "✕");
+  openPick(app); escKey(app);
+  assert.equal(picker(app), null);
+  assert.equal(focused(app), addBtn(app), "Esc");
+  // By touch, its title, so the on-screen keyboard doesn't cover the list.
+  const down = new app.window.Event("pointerdown", { bubbles: true });
+  Object.defineProperty(down, "pointerType", { value: "touch" });
+  addBtn(app).dispatchEvent(down);
+  openPick(app);
+  assert.equal(focused(app), app.$("#vpop-title"), "touch should land on the title");
+  escKey(app);
+  openPick(app);
+  press(app, '#vpop [data-condquick="prone"]');
+  assert.equal(picker(app), null, "a chip didn't close the picker");
+  assert.equal(focused(app), addBtn(app), "focus after an add");
+  assert.match(app.$("#undotoast").textContent, /Condition: Prone/);
+  // In Pain & Conditions the list stays open, as today.
+  press(app, '#main [data-vpop="pain"]');
+  app.click("#vpop [data-condpalette] > summary");
+  await later(app);   // a fold's toggle event comes a tick later
+  press(app, '#vpop [data-condquick="stunned"]');
+  assert.ok(app.$("#vpop:not([hidden])") && app.$("#vpop [data-condpalette]").open, "Pain & Conditions closed or folded");
+  assert.ok(app.$("#vpop").contains(focused(app)), "focus left the popout");
+  assert.ok(app.$("#vpop [data-condq]"), "Pain & Conditions' list has no filter");
+  assert.deepEqual(app.errors, []);
+});
+
+test("EN7 9: a popout never opens on an underlined word", () => {
+  const banded = c => { assert.equal(Engine.setSanLost(c, 60).ok, true); return c; };
+  const tipUp = app => !!app.$("#tip") && !app.$("#tip").hidden;
+  for (const [ch, section, scope, extra] of [
+    [banded(lockedCharacter()), "main", "#main", {}],
+    [banded(lockedCharacter()), "skills", "header.top [data-vstrip]", { width: 900 }],
+    [banded(fighting()), "skills", "#vdrawer", { width: 1300 }],
+  ]) {
+    const app = openSheet(ch, section, extra);
+    press(app, `${scope} [data-vpop="san"]`);
+    assert.ok(app.$("#vpop .term"), `the SAN popout drew no underlined word from ${scope}`);
+    assert.ok(!focused(app).matches("[data-tip]"), `focus is on an underlined word from ${scope}`);
+    assert.ok(app.$("#vpop").contains(focused(app)), `focus isn't in the popout from ${scope}`);
+    assert.equal(tipUp(app), false, `a tip opened from ${scope}`);
+    assert.deepEqual(app.errors, []);
+  }
+  const keys = ["hp", "pain", "cond", "san", "luck", "sfr", "chrome", "tol", "cred", "crank"];
+  const upyr = lockedCharacter();
+  upyr.identity.archetype = "vampire"; upyr.creation.powerLevel = "heroic"; upyr.archetypeChoices.specialization = ["upyr"];
+  upyr.archetypeChoices.basePowers = { "iron-hide": 3, "vitality-surge": 2 };
+  const chromed = lockedCharacter();
+  chromed.identity.archetype = "professional"; chromed.stats.BOD.base = 8;
+  assert.equal(Engine.installCyberware(chromed, { category: "nci", class: "class-ii" }).ok, true);
+  for (const ch of [upyr, chromed, castFixture(["firebolt"], 3), lockedCharacter()]) {
+    const app = openSheet(banded(ch), "main");
+    for (const k of keys) {
+      app.window.eval(`openVitalPopover(${JSON.stringify(k)})`);
+      const a = focused(app);
+      assert.ok(!(a && a.matches && a.matches("[data-tip]")), `${k}: focus is on an underlined word`);
+      assert.equal(tipUp(app), false, `${k}: a tip opened`);
+      app.window.eval("closePopover(false)");
+    }
+    assert.deepEqual(app.errors, []);
+  }
 });
