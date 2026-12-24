@@ -346,7 +346,7 @@ function modKey(){
 // changes nothing, never the control beside it (W42: Heal 1 handed Enter to
 // Hurt 1). Focus outside `root`, on <body> after a tap, or put somewhere on
 // purpose by `draw` is left alone.
-const PLACES = ".trk, .alloc-row, .pick, details, tr, .sect";
+const PLACES = ".trk, .alloc-row, .pick, details, tr, .sect, .encp-counted";
 const attrSel = (name, v) => `[${name}="${String(v).replace(/["\\]/g, "\\$&")}"]`;
 function dataKey(el){
   const a=[...el.attributes].filter(x=>x.name.startsWith("data-"));

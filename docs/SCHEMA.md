@@ -501,6 +501,7 @@ window.SHADOWS_DATA = {
   ],
   // (0.9, Decision 100) The catalog's own section headings, in the book's
   // order: what the Loadout picker groups by. Every weapon's `category` is one.
+  // (0.76, Decision 387) `counted: true`: each weapon of the category is used up one at a time; see `weapons[i].qty`.
   weaponCategories: [ { id: "smgs", name: "Submachine Guns" } ],  // 14 entries
   weaponTagGlossary: [ { id: "AP", description: "..." } ],       // 29 entries
   weaponFeatureGlossary: [ { id: "Scope", description: "..." } ], // 6 entries
@@ -1072,6 +1073,9 @@ It renders on the Character tab (Decision 158).
   // (0.32, Decision 263) Either kind of row may carry `majors`: ids of General Majors (the data's `row`) placed on it,
   // absent when empty. migrate() keeps only ids that go on this kind of row, each once across the list. Whether the
   // Major is held is the readers' to check, so a stray id counts for nothing.
+  // (0.51, Decision 387) `qty`: how many of a `counted` weapon you carry, a whole number from 0. Absent reads as 1,
+  // and only addLoadout and throwWeapon write it. migrate() makes one that's there whole (not finite, words or an
+  // object is 0) and adds, moves or merges no row.
   weapons: [ { id: "combat-knife", notes: "", mods: [], roundsSpent: 0 },
              { id: "ap7-sentry", notes: "", mods: [], roundsSpent: 0, majors: ["tuned-edge"] },
              { id: "ads-lp9-viper", notes: "", mods: [], roundsSpent: 3, loaded: "silver-rounds" },
@@ -2897,7 +2901,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
       while 055 says Focused Healing is required (plan CQ13). The app's
       Focused Healing clears it either way.
     (Ken + Claude, 2026-09-22)
-    → **Superseded in part by Decisions 104, 105, 219, 220 and 247** — a custom weapon's type, damage type, range, ACC and damage now compute (247); the deferred Natural Armor and Nanomed Kit are built; Resistance is no longer one repeatable upgrade but three typed ones, each installed once (219); Dying at a Reset is the check plus a mark per ticking source, and F24 is closed (220).
+    → **Superseded in part by Decisions 104, 105, 219, 220, 247 and 387** — adding a counted weapon you carry adds to its row (387); a custom weapon's type, damage type, range, ACC and damage now compute (247); the deferred Natural Armor and Nanomed Kit are built; Resistance is no longer one repeatable upgrade but three typed ones, each installed once (219); Dying at a Reset is the check plus a mark per ticking source, and F24 is closed (220).
 101. **(Docs)** **The batch board leaves `STATE.md` for `docs/log/shipped.md`,
     and unscheduled ideas get `docs/WISHLIST.md`.** Decision 74 put the board
     in STATE. By 2026-09-22 it was twenty-odd rows of merged history, and STATE
@@ -7133,6 +7137,21 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 107 in part (W14's list folded into the page: it's a popout, and stays folded only in Pain & Conditions).
      - **Revisit if:** players often add several Conditions in a row.
      - **Built:** app 0.118.0, PR #547, `docs/log/2026.md` (EN7).
+
+387. **A grenade is counted: Throw takes one off its row, and the row stays at zero.**
+     *2026-12-24 · Ken + Claude · Touches: weapons[i].qty, weaponCategories.counted, weaponLine.count, throwWeapon, addLoadout, roundsHtml, bindWeaponControls, grenades, Throw, +1, Buy, Add, Main's Weapons, encounter panel Actions, Loadout's Weapons, the print sheet's weapons, character schema 0.51, PT29*
+     - **Decided:** A weapon whose category is `counted` stores how many you carry as `qty` (absent is one). Throw takes one off, logged and
+       undoable, wherever the row has buttons. A written-in one whose typed capacity reads as rounds keeps its rounds instead. Adding or
+       buying one you carry raises the count. At zero the row stays with Throw off; +1 on Loadout, or a purchase, brings it back. The
+       attack roll stays at the table, and damage is untouched.
+     - **Why:** at the playtest a grenade never ran out, and Remove was the only way to spend one. A gun at 0 rounds keeps its row, so a
+       grenade does too, and one you wrote in keeps what you typed.
+     - **Rejected:** taking the row off at zero, as Use one does for gear (it would delete a written-in grenade, its notes and a Major on it);
+       moving grenades to gear (they'd lose their attack line); a capacity with Reload (you buy grenades, not a magazine of them); merging an
+       older sheet's rows (it moves the rows the Activity Log's undo points at).
+     - **Replaces:** Decision 100 in part (adding a counted weapon you carry adds to its row, not a new one). Extends 120 and 121.
+     - **Revisit if:** the book sells thrown knives or stars in sets, or a table wants the Fast Action to draw the next grenade tracked.
+     - **Built:** app 0.119.0, game data 0.76, character schema 0.51, PR #549, `docs/log/2026.md` (PT29).
 
 ## 5. Open Flags
 

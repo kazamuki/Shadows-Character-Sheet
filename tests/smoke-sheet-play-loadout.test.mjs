@@ -2037,3 +2037,135 @@ test("CH2a: a Mod outside a Frame renders under the heading Not in a Frame", () 
   assert.deepEqual(heads, ["Not in a Frame"]);
   assert.deepEqual(app.errors, []);
 });
+
+// ── PT29: a grenade gets thrown ─────────────────────────────────────────
+
+const FG = "fg1-thunderclap", NAME = 'FG-1 "Thunderclap"';
+function thrower(n = 3, { gun = false } = {}) {
+  const ch = lockedCharacter();
+  for (let i = 0; i < n; i++) Engine.addLoadout(ch, "weapons", FG);
+  if (gun) Engine.addLoadout(ch, "weapons", "ap7-sentry");
+  return ch;
+}
+// The three places a grenade is drawn: Main, Loadout, and the encounter panel (1300px, where the column is the panel).
+const PLACE = [
+  { where: "Main", section: "main", root: "#main" },
+  { where: "Loadout", section: "loadout", root: "#main" },
+  { where: "the panel", section: "main", root: "#vdrawer", panel: true },
+];
+function at(p, ch) {
+  const app = openSheet(ch, p.section, p.panel ? { width: 1300, storage: { "shadows.feature.encounter": "on" } } : {});
+  if (p.panel) press(app, "#vdrawer [data-encstart]");
+  return app;
+}
+const lastLabel = app => activeChar(app).audit.slice(-1)[0].label;
+
+test("PT29 7: Throw on Main, in the encounter panel and on Loadout takes one, logs one line and undoes in one tap", () => {
+  for (const p of PLACE) {
+    const app = at(p, thrower());
+    const btn = `${p.root} [data-throw="0"]`;
+    assert.ok(app.$(btn), `no Throw on ${p.where}`);
+    assert.equal(app.$(btn).textContent, "Throw");
+    assert.equal(app.$(btn).getAttribute("aria-label"), `Throw one ${NAME}`, p.where);
+    assert.match(app.$(btn).closest("tr, .encp-atk").textContent, /×3/, p.where);
+    assert.equal(!!app.$(`${p.root} [data-restock]`), p.where === "Loadout", `+1 on ${p.where}`);
+    const n = activeChar(app).audit.length;
+    press(app, btn);
+    assert.equal(activeChar(app).weapons[0].qty, 2, p.where);
+    assert.equal(activeChar(app).audit.length, n + 1, p.where);
+    assert.equal(lastLabel(app), `Threw ${NAME} (2 left)`);
+    assert.equal(focused(app), app.$(btn), `focus left Throw on ${p.where}`);
+    app.click("[data-toastundo]");
+    assert.equal(activeChar(app).weapons[0].qty, 3, p.where);
+    assert.deepEqual(app.errors, [], p.where);
+  }
+  const app = openSheet(thrower(2), "loadout");
+  press(app, '#main [data-restock="0"]');
+  assert.equal(activeChar(app).weapons[0].qty, 3);
+  assert.equal(lastLabel(app), `${NAME} +1 (3)`);
+  assert.equal(app.$('#main [data-restock="0"]').getAttribute("aria-label"), `One more ${NAME}`);
+  assert.equal(focused(app), app.$('#main [data-restock="0"]'));
+});
+
+test("PT29 8: the last throw leaves the row at ×0 with focus on it", () => {
+  for (const p of PLACE) {
+    const ch = thrower(1);
+    Engine.addLoadout(ch, "weapons", "sg2-shockwave");     // a second grenade, so "its own row" means something
+    Engine.addLoadout(ch, "weapons", "sg2-shockwave");
+    Engine.throwWeapon(ch, 1);
+    const app = at(p, ch);
+    press(app, `${p.root} [data-throw="1"]`);
+    assert.equal(activeChar(app).weapons[1].qty, 0, p.where);
+    const b = app.$(`${p.root} [data-throw="1"]`);
+    assert.ok(b && b.disabled, `Throw is still on at ×0 on ${p.where}`);
+    const row = b.closest("tr, .encp-atk");
+    assert.match(row.textContent, /×0/, p.where);
+    assert.ok(row.querySelector(".rounds.empty"), `${p.where}: the count isn't marked empty`);
+    assert.equal(focused(app), row, `focus on ${p.where}: ${focused(app).outerHTML.slice(0, 80)}`);
+    assert.equal(activeChar(app).weapons.length, 2);
+    if (p.where === "Loadout") {
+      press(app, '#main [data-restock="1"]');
+      assert.equal(app.$('#main [data-throw="1"]').disabled, false);
+    }
+  }
+});
+
+test("PT29: a gun's last round in the panel leaves focus where it did before", () => {
+  const ch = thrower(1, { gun: true });
+  const gun = Engine.weaponLine(ch, 1);
+  ch.weapons[1].roundsSpent = gun.rounds.max - 1;
+  const app = at(PLACE[2], ch);
+  press(app, '#vdrawer [data-fire="1|S"]');
+  assert.ok(app.$('#vdrawer [data-fire="1|S"]').disabled);
+  assert.ok(!focused(app).matches(".encp-atk"), "Fire's focus moved to its row");
+  assert.equal(focused(app).textContent, "Actions");
+});
+
+test("PT29 9: Buy on one you carry says how many, and one Undo takes back the grenade and the Çredits", () => {
+  const ch = lockedCharacter();
+  ch.trackers.credits.current = 1000;
+  const app = openSheet(ch, "loadout");
+  app.click('[data-lobrowse="weapons"]');
+  press(app, `#modal [data-catadd="${FG}"]`);
+  assert.equal(lastLabel(app), `Added ${NAME}`);
+  press(app, `#modal [data-catadd="${FG}"]`);
+  assert.equal(lastLabel(app), `Added ${NAME} (2 carried)`);
+  press(app, `#modal [data-catbuy="${FG}"]`);
+  assert.equal(lastLabel(app), `Bought ${NAME} (3 carried, −400${Engine.creditSymbol()})`);
+  assert.equal(activeChar(app).trackers.credits.current, 600);
+  app.click("[data-toastundo]");
+  assert.equal(activeChar(app).weapons[0].qty, 2);
+  assert.equal(activeChar(app).trackers.credits.current, 1000);
+});
+
+test("PT29 10: the printed sheet shows the count", () => {
+  const ch = thrower(3);
+  Engine.addCustomLoadout(ch, "weapons");
+  Object.assign(ch.weapons[1], { name: "Pipe bomb", category: D.weaponCategories.find(c => c.counted).id, ammo: "frag", qty: 0 });
+  const app = openSheet(ch, "main");
+  app.window.print = () => {};
+  app.click("[data-menu-toggle]"); app.click("[data-print]");
+  const rows = [...app.$$("#printSheet tr")].map(r => r.textContent);
+  assert.match(rows.find(t => t.includes(NAME)), /×3/);
+  assert.match(rows.find(t => t.includes("Pipe bomb")), /×0 \(frag\)/);
+});
+
+test("PT29: a grenade with words for a capacity counts, and the words stay on Main, on Loadout and in print", () => {
+  const ch = lockedCharacter(), grenades = D.weaponCategories.find(c => c.counted).id;
+  for (const [name, capacity] of [["Belt bomb", "one use"], ["Dud", "0"]]) {
+    Engine.addCustomLoadout(ch, "weapons");
+    Object.assign(ch.weapons[ch.weapons.length - 1], { name, category: grenades, capacity, ammo: "frag" });
+  }
+  const app = openSheet(ch, "main");
+  const cellOf = i => app.$(`#main [data-throw="${i}"]`).closest("td").textContent;
+  for (const sec of ["main", "loadout"]) {
+    app.click(`[data-sec="${sec}"]`);
+    assert.match(cellOf(0), /×1[^]*one use/, sec);
+    assert.match(cellOf(1), /×1[^]*0/, sec);
+  }
+  app.window.print = () => {};
+  app.click("[data-menu-toggle]"); app.click("[data-print]");
+  const rows = [...app.$$("#printSheet tr")].map(r => r.textContent);
+  assert.match(rows.find(t => t.includes("Belt bomb")), /×1 one use \(frag\)/);
+  assert.match(rows.find(t => t.includes("Dud")), /×1 0 \(frag\)/);
+});

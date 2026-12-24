@@ -607,13 +607,14 @@ function encounterPanelHtml(ch){
 // The character's attacks, one compact row each, with Fire and Reload where Main has them: natural, archetype and chrome weapons
 // as Main lists them, then the weapons carried.
 function panelAttacksHtml(ch){
-  const row=(name, attack, dmg, tail, off)=>`<div class="encp-atk${off?" off":""}"><div class="encp-atk-head"><b>${name}</b><span class="num">Attack ${attack}</span><span class="num">Dmg ${dmg}</span></div>${tail?`<div class="encp-atk-foot">${tail}</div>`:""}</div>`;
+  // PT29: a counted row is a place focus can stay (keepPlace), for when the last throw turns Throw off.
+  const row=(name, attack, dmg, tail, off, counted)=>`<div class="encp-atk${off?" off":""}${counted?" encp-counted":""}"><div class="encp-atk-head"><b>${name}</b><span class="num">Attack ${attack}</span><span class="num">Dmg ${dmg}</span></div>${tail?`<div class="encp-atk-foot">${tail}</div>`:""}</div>`;
   const dmgOf = w => w.damage!=null?w.damage:esc(w.damageFormula||"—");
   const made = Engine.naturalAttacks(ch).lines.concat(Engine.archetypeWeapons(ch).filter(w=>!w.kind), Engine.chromeAttacks(ch).filter(w=>!w.kind))
     .map(w=>row(esc(w.name), w.attack==null?"—":attackText(w.attack), dmgOf(w), w.off?esc(w.offText):"", !!w.off));
   const carried = (ch.weapons||[]).map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{
     const w=ch.weapons[l.index];
-    return row(esc((l.custom ? w.name : l.name)||"—"), attackWithKicker(l), dmgOf(l), l.rounds ? `<div class="lo-rounds">${roundsHtml(l, "")}</div>` : "");
+    return row(esc((l.custom ? w.name : l.name)||"—"), attackWithKicker(l), dmgOf(l), l.rounds || l.count!=null ? `<div class="lo-rounds">${roundsHtml(l, "")}</div>` : "", false, l.count!=null);
   });
   return made.concat(carried).join("");
 }
@@ -3268,7 +3269,14 @@ function majorsLineHtml(ch, kind, index){
 // W16: the magazine, where a weapon line is drawn (Loadout and Main). One
 // button per rate of fire the weapon has, each spending that mode's rounds
 // (0530), and Reload. A weapon whose capacity doesn't read shows it as text.
-function roundsHtml(l, capacityText){
+// PT29: a counted weapon shows how many you carry and Throw instead, then any capacity typed in words; `more` (Loadout) adds +1.
+function roundsHtml(l, capacityText, more){
+  if (l.count!=null){
+    const name = esc(l.name||"weapon");
+    return `<span class="rounds${l.count===0?" empty":""}">×${l.count}</span>
+    <span class="fire"><button class="btn sm" data-throw="${l.index}" ${l.count?"":"disabled"} aria-label="Throw one ${name}">Throw</button>${
+      more ? `<button class="btn sm" data-restock="${l.index}" aria-label="One more ${name}">+1</button>` : ""}</span>${capacityText?`<div class="lo-sub">${esc(capacityText)}</div>`:""}`;
+  }
   const r=l.rounds;
   if (!r) return esc(capacityText||"—");
   const modes = l.fireModes && l.fireModes.length ? l.fireModes : [{ id:"", name:"Fire", rounds:1 }];
@@ -3343,7 +3351,7 @@ function weaponOpenRowHtml(ch, l){
     opts.map(o=>`<option value="${esc(o.id)}" ${o.id===cur?"selected":""}>${esc(o.name)}</option>`).join("")}</select></label>`;
   const bands = ((D.weaponRules||{}).rangeBands||[]).map(b=>({ id:b, name:b }));
   return `<tbody data-weaponrow="${i}"><tr>` + WEAPON_COLS.map(c=>`<td><input type="text" data-cell="weapons|${i}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
-    `<td class="num lo-rounds">${roundsHtml(l, "")}</td><td class="rm lo-btns">${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove">✕</button></td></tr>` +
+    `<td class="num lo-rounds">${roundsHtml(l, "", true)}</td><td class="rm lo-btns">${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove">✕</button></td></tr>` +
     `<tr class="lo-picks"><td colspan="${WEAPON_COLS.length+2}"><div class="hitrow">` +
     pick("category", "Type", D.weaponCategories||[], l.category) +
     pick("damageType", "Damage type", (D.damageTypes||[]).filter(t=>!t.magical), r.damageType) +
@@ -3376,7 +3384,7 @@ function weaponRowsHtml(ch){
           <td class="num">${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}${aimedHtml(l)}</td>
           <td class="num">${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="lo-sub">${esc(l.damageFormula)}</div>`:""}${
             l.damageBonus?`<div class="lo-sub">+${l.damageBonus} from mods</div>`:""}${bonusLinesHtml(l, "damage")}</td>
-          <td>${esc(range||"—")}${l.defense?`<div class="lo-sub">${esc(defenseText(l))}</div>`:""}${l.escalation?`<div class="lo-sub">${esc(escalationText(l))}</div>`:""}</td><td class="num">${esc(l.rof||"—")}</td><td class="num lo-rounds">${roundsHtml(l, l.capacity)}</td>
+          <td>${esc(range||"—")}${l.defense?`<div class="lo-sub">${esc(defenseText(l))}</div>`:""}${l.escalation?`<div class="lo-sub">${esc(escalationText(l))}</div>`:""}</td><td class="num">${esc(l.rof||"—")}</td><td class="num lo-rounds">${roundsHtml(l, l.capacity, true)}</td>
           <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="notes"></td>
           <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove">✕</button></td></tr>${
           mods?`<tr class="lo-modrow"><td colspan="8">${mods}</td></tr>`:""}`;
@@ -3386,7 +3394,7 @@ function weaponRowsHtml(ch){
           <td class="num">${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}</td>
           <td class="num">${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="lo-sub">${esc(l.damageFormula)}</div>`:""}${bonusLinesHtml(l, "damage")}</td>
           <td>${esc(l.range||"—")}</td><td class="num">${esc(l.rof||"—")}</td>
-          <td class="num lo-rounds">${roundsHtml(l, t("capacity"))}${t("ammo")?`<div class="lo-sub">${esc(t("ammo"))}</div>`:""}</td>
+          <td class="num lo-rounds">${roundsHtml(l, t("capacity"), true)}${t("ammo")?`<div class="lo-sub">${esc(t("ammo"))}</div>`:""}</td>
           <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="${esc(l.name)} notes"></td>
           <td class="rm lo-btns">${loEditHtml("weapons", l.index, l.name)}<button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>${
           majorsLineHtml(ch, "weapons", l.index) ? `<tr class="lo-modrow"><td colspan="8">${majorsLineHtml(ch, "weapons", l.index)}</td></tr>` : ""}`; }).join("") + `</tbody></table></div>`;
@@ -4559,10 +4567,10 @@ function pCarriedRows(ch){
     if (l.custom){ const w=ch.weapons[l.index];
       return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
                damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""), range:l.range||"", rof:l.rof||"",
-               capacity:[w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
+               capacity:[l.count!=null ? `×${l.count}` : "", w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
     return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
-             range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.capacity||"",
+             range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),
              features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional), notes:l.notes };
   });
 }
@@ -4820,7 +4828,8 @@ function openCatalog(kind){
         const pre = Engine.addLoadout(clone(ch), kind, id, { buy });
         if (!pre.ok){ notice(pre.why); return; }
         const n = pre.added>1 ? ` ×${pre.added}` : "";
-        commit("loadout", buy ? `Bought ${pre.name}${n} (−${pre.paid}${Engine.creditSymbol()})` : `Added ${pre.name}${n}`, ()=>{ Engine.addLoadout(ch, kind, id, { buy }); });
+        const carried = pre.stacked && pre.left!=null ? `${pre.left} carried` : "";   // PT29: a grenade joined its row
+        commit("loadout", buy ? `Bought ${pre.name}${n} (${carried?carried+", ":""}−${pre.paid}${Engine.creditSymbol()})` : `Added ${pre.name}${n}${carried?` (${carried})`:""}`, ()=>{ Engine.addLoadout(ch, kind, id, { buy }); });
         refresh();
       };
     } });
@@ -6303,6 +6312,13 @@ const loName = (kind, i) => kind==="weapons" ? ((Engine.weaponLine(S.ch,i)||{}).
                                              : ((Engine.armorState(S.ch).pieces.find(p=>p.index===i)||{}).name||"armor");
 function bindWeaponControls(root){
   const ch=S.ch; if (!ch) return;
+  // PT29: Throw takes one off a counted row, +1 puts one back.
+  for (const [attr, n] of [["throw", 1], ["restock", -1]]) root.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset[attr]), pre=Engine.throwWeapon(clone(ch), i, n);
+    if (!pre.ok){ notice(pre.why); return; }
+    const name=pre.name||"weapon";
+    commit("loadout", n>0 ? `Threw ${name} (${pre.left} left)` : `${name} +1 (${pre.left})`, ()=>{ Engine.throwWeapon(ch, i, n); });
+  });
   root.querySelectorAll("[data-fire]").forEach(b=>b.onclick=()=>{
     const [i,mode]=b.dataset.fire.split("|"), idx=Number(i);
     const pre=Engine.fireWeapon(clone(ch), idx, mode);

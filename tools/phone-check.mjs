@@ -1630,6 +1630,67 @@ async function weaponFloors(browser, file, rows) {
     await c.close();
   }
 }
+// PT29 (Decision 387): a grenade's count and Throw share the rounds column on Main, on Loadout and in the encounter panel.
+// A long written-in name and ×12, beside a gun whose Fire button Throw has to match on touch.
+const grenadeChar = () => {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("arcanist", 0);
+  ch.identity.name = "Grenade Check";
+  for (let i = 0; i < 12; i++) Engine.addLoadout(ch, "weapons", "fg1-thunderclap");
+  Engine.addCustomLoadout(ch, "weapons");
+  Object.assign(ch.weapons[1], { name: "Grandmother's Homemade Coffee-Can Nail Bomb, Mark Seven", category: "grenades", qty: 12, capacity: "one use, handle with great care" });
+  Engine.addCustomLoadout(ch, "weapons");
+  Object.assign(ch.weapons[2], { category: "grenades" });
+  Engine.addLoadout(ch, "weapons", "ap7-sentry");
+  if (Engine.weaponLine(ch, 0).count !== 12 || Engine.weaponLine(ch, 1).count !== 12) throw new Error("phone-check's grenade character doesn't count");
+  return JSON.parse(JSON.stringify(ch));
+};
+async function grenadeFloors(browser, file, rows) {
+  const ch = grenadeChar();
+  for (const w of [{ name: "phone, narrow", width: 375, height: 812 }, { name: "phone, narrow touch", width: 375, height: 812, touch: true }, ...WIDTHS]) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+    const page = await c.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    const bad = [], sizes = [];
+    const measure = (root) => page.evaluate(sel => {
+      const box = document.querySelector(sel), de = document.documentElement;
+      const throws = [...box.querySelectorAll("[data-throw]")].map(b => {
+        const r = document.createRange(); r.selectNodeContents(b);
+        const tops = new Set([...r.getClientRects()].map(q => Math.round(q.top)));
+        const rect = b.getBoundingClientRect();
+        return { lines: tops.size, h: Math.round(rect.height), spills: rect.right > b.closest("td, .encp-atk").getBoundingClientRect().right + 1 };
+      });
+      const fire = box.querySelector("[data-fire]");
+      return { throws, fire: fire ? Math.round(fire.getBoundingClientRect().height) : 0, page: de.scrollWidth - de.clientWidth, box: box.scrollWidth - box.clientWidth };
+    }, root);
+    const check = async (where, root) => {
+      const m = await measure(root);
+      if (m.throws.length < 3) bad.push(`${where}: ${m.throws.length} Throw buttons, 3 held`);
+      for (const t of m.throws) {
+        if (t.lines !== 1) bad.push(`${where}: Throw on ${t.lines} lines`);
+        if (t.spills) bad.push(`${where}: a Throw runs past the edge`);
+        if (w.touch && m.fire && t.h < m.fire) bad.push(`${where}: Throw ${t.h}px tall, Fire ${m.fire}px`);
+      }
+      if (m.page > 0 || m.box > 0) bad.push(`${where}: ${Math.max(m.page, m.box)}px of sideways scroll`);
+      sizes.push(`${where} ${m.throws[0] ? m.throws[0].h : 0}/${m.fire}`);
+    };
+    await check("Main", "#main");
+    await page.click('#topnav [data-sec="loadout"]');
+    await check("Loadout", "#main");
+    await page.click('#topnav [data-sec="main"]');
+    await page.click("[data-encstart]");
+    await page.waitForSelector("#vdrawer [data-encpanel]");
+    await check("panel", "#vdrawer");
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: w.name, screen: "PT29: a grenade's count and Throw", layout: bad.length ? bad.join("; ") : `ok (Throw/Fire px: ${sizes.join(", ")})`, ok: !bad.length });
+    await c.close();
+  }
+}
 const seed = JSON.stringify({ ch: lockedCharacter("arcanist", 0, ["long-lived"], true), section: "main" });
 // A Major unlocks at 10 Milestone Points; the Professional's list has the longest prerequisites.
 const majorSeed = JSON.stringify({ ch: lockedCharacter("professional", 10), section: "main" });
@@ -3226,6 +3287,7 @@ const PASSES = [
   { name: "wizardPicks", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardPicks(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
+  { name: "grenadeFloors", secs: 4, run: o => grenadeFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },
   { name: "panelWidthFloors", secs: 12, run: o => panelWidthFloors(browser, file, o.rows) },

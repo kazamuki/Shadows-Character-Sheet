@@ -1,7 +1,7 @@
 # State of the build
 
-**Updated:** 2026-12-23
-**Versions:** app `0.118.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Updated:** 2026-12-24
+**Versions:** app `0.119.0` · game data `0.76` · character schema `0.51` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -92,7 +92,7 @@ is the authority on a flag's full text.
 | **What's new** — `plans/archive/whats-new.md` | ✅ **WN1 built** (Decision 377, app 0.112.0): a release sorted by area, a colored chip for each kind of change, the unreleased list cut to about half. A new changelog line goes under its area and type | Nobody |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
-| **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07) and `plans/archive/open-playtest.md` (closed 2026-12-09), from `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. The feedback audit's three Fix sessions are merged: the sheet's (Q10: PT26–PT28, #453), the wizard's (Q11: PT22, PT24, PT35, with PT23's flag F57, #455) and GM mode's (Q12: PT31, #457), for app 0.91.3. **Next:** 📋 PT29, grenades you throw (`plans/grenades.md`, approved), then a release; after it, the held Fix items by surface (PT36 and PT37 among them) | Nobody for PT29 · Deighton and Scott: **F57**, what Mend Flesh's "1d SP" restores, with Ken's proposal |
+| **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07) and `plans/archive/open-playtest.md` (closed 2026-12-09), from `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. The feedback audit's three Fix sessions are merged (app 0.91.3). PT29, grenades you throw, is built (`plans/archive/grenades.md`, app 0.119.0); **next:** a release, then the held Fix items (PT36 and PT37 among them) | Deighton and Scott: **F57**, what Mend Flesh's "1d SP" restores, with Ken's proposal |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
 economics) are in `plans/archive/`.

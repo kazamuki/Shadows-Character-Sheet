@@ -25,12 +25,13 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.118.0
+## [Unreleased] — app 0.119.0
 
 ### The Sheet
 
 #### New
 
+- **Throw a grenade and it's gone.** Each one shows how many you carry, and buying another adds to the count.
 - **Drag the pinned panel's edge to make it wider.** With enough room, an encounter's sections sit side by side.
 
 #### Improved
