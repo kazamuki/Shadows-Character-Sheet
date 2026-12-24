@@ -2128,6 +2128,21 @@ test("WZ3: a tapped checkbox stays put, by the box or by its label, and its note
   }
 });
 
+// Chromium fires a typed box's change inside the +'s click, as the redraw takes the box away. jsdom doesn't, so it's sent.
+test("WZ3: another field's change during a press doesn't drop the note", () => {
+  const app = wz3At();
+  let moved = false;
+  const calls = wz3Lay(app, el => el.matches('[data-step="stat|BOD|1"]') && moved ? 118 : 100);
+  const plus = app.$('#main [data-step="stat|BOD|1"]');
+  app.doc.addEventListener("click", () => {
+    moved = true;
+    typed(app, "stat|INT").dispatchEvent(new app.window.Event("change", { bubbles: true }));
+  }, true);
+  plus.click();
+  assert.deepEqual(calls, [18], "the + didn't stay put");
+  assert.deepEqual(app.errors, []);
+});
+
 test("WZ3: a tap that folds its list holds the tapped card", () => {
   const app = wz3At("archetype", ch => { ch.identity.archetype = "arcanist"; ch.archetypeChoices.specialization = []; });
   const need = app.Engine.specializationNeed(wz3Ch(app));

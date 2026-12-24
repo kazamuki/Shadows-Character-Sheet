@@ -2792,6 +2792,25 @@ async function wizardPicks(browser, file, rows, sizes = STEP_WIDTHS) {
       row("wizard: a tapped checkbox stays where it was, by the box or its label", bad);
     }
 
+    // A + pressed while a number waits in its box, typed and tapped for real: the box's change fires inside the tap.
+    if (w.width <= 375) {
+      const bad = [], plus = '#main [data-step="stat|BOD|1"]';
+      await page.evaluate(() => __wz.open("stats", ch => { ch.stats.BOD.base = 5; }));
+      await page.tap('#main [data-val="stat|BOD"]');
+      await page.keyboard.press("Control+A");
+      await page.keyboard.type("6");
+      await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: "center" }), plus);
+      const at = () => page.evaluate(sel => Math.round(document.querySelector(sel).getBoundingClientRect().top), plus);
+      const was = await at();
+      await page.tap(plus);
+      const moved = await at() - was;
+      const got = await page.evaluate(() => ({ bod: S.ch.stats.BOD.base, print: (__wz.print() || {}).text || "nothing" }));
+      if (got.bod !== 7) bad.push(`BOD is ${got.bod}, not 7`);
+      if (Math.abs(moved) > 1) bad.push(`moved ${moved}px`);
+      if (got.print !== "+1 TOL · +1 WILL · +5 HP") bad.push(`printed ${got.print}`);
+      row("wizard: a + pressed while a number waits in its box stays put and prints its own part", bad);
+    }
+
     console.log(`wizard prints @${w.name}: ${[...said].sort().join(" | ")}`);
     if (errors.length) row("wizard: picks and points, errors", errors);
     await c.close();

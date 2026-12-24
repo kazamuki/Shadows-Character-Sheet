@@ -30,15 +30,18 @@ const wizTyping = main => {
   return !!(!wizTap && f && main.contains(f) && f.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'));
 };
 // What was tapped, where it was, until the press ends: a press that redraws nothing can't move the page later. A button's
-// press is its click. A checkbox's is its change, which comes after its click has ended, by the box or by its label.
+// press is its click. A checkbox's is its change, which comes after its click has ended, by the box or by its label. No other
+// field's change touches the note: Chromium fires one inside a + 's click, as the redraw takes a typed box away.
 const wizNote = (e, sel) => {
   const c = S.screen==="wizard" && e.target && e.target.closest && e.target.closest(sel);
   const key = c ? dataKey(c) : null;
   wizTap = key ? { key, top: c.getBoundingClientRect().top } : null;
 };
 document.addEventListener("click", e => wizNote(e, "#main button"), true);
-document.addEventListener("change", e => wizNote(e, '#main input[type="checkbox"]'), true);
-for (const type of ["click", "change"]) document.addEventListener(type, () => { wizTap=null; });
+document.addEventListener("click", () => { wizTap=null; });
+const wizBox = e => !!e.target && e.target.type==="checkbox";
+document.addEventListener("change", e => { if (wizBox(e)) wizNote(e, "#main input"); }, true);
+document.addEventListener("change", e => { if (wizBox(e)) wizTap=null; });
 // After the draw, filters and folds: the page goes as far as the tapped control moved, at once. Gone or hidden, it stays put.
 function wizHold(main){
   const el = wizTap && main.querySelector(wizTap.key);
