@@ -853,7 +853,7 @@ async function phoneFloors(browser, file, rows) {
 }
 // EN6 (Decision 382): what stays put in the encounter panel, measured with the panel scrolled to its middle: the head (Round n and
 // End) at its top and the bar (Turn Reset and Take a hit) at its foot, the head one row, each chrome part's switch beside its
-// words, and two columns from 640px of panel width, one below.
+// words, and two columns from 505px of panel width, one below.
 function panelParts(){
   const dr = document.querySelector("#vdrawer"), box = dr.getBoundingClientRect(), r = e => e.getBoundingClientRect(), bad = [];
   dr.scrollTop = (dr.scrollHeight - dr.clientHeight) / 2;
@@ -871,7 +871,7 @@ function panelParts(){
     if (btn.left < words.right - 1 || btn.top >= words.bottom || Math.abs(btn.right - r(row).right) > 1) bad.push(`a switch isn't at the right of its part: ${row.textContent.trim().slice(0, 40)}`);
   }
   const cols = [...dr.querySelectorAll(".encp-col")].map(r), two = cols[1].left >= cols[0].right - 1;
-  if (two !== (dr.clientWidth >= 640)) bad.push(`${two ? "two columns" : "one column"} in a panel ${dr.clientWidth}px wide`);
+  if (two !== (dr.clientWidth >= 504)) bad.push(`${two ? "two columns" : "one column"} in a panel ${dr.clientWidth}px wide`);
   return bad;
 }
 // EN2 (Decision 361): the encounter panel, with its switch on. From 1280px pinned it is the column; below that a bottom sheet, the
@@ -1217,7 +1217,7 @@ function drawerFloors([floor, secs, inlineSrc]){
 }
 async function encounterFloors(browser, file, rows) {
   const sizes = [{ name: "1300, pinned", width: 1300, height: 900, column: true }, { name: "1300, pinned, tall", width: 1300, height: 1600, column: true },
-    { name: "tablet, portrait", width: 768, height: 1024 }, { name: "640 wide", width: 640, height: 900 }, { name: "639 wide", width: 639, height: 900 },
+    { name: "tablet, portrait", width: 768, height: 1024 }, { name: "505 wide", width: 505, height: 900 }, { name: "503 wide", width: 503, height: 900 },
     { name: "phone", width: 390, height: 844 }, { name: "phone, touch", width: 390, height: 844, touch: true }, { name: "small phone", width: 375, height: 812 }];
   for (const [who, ch, secs] of encounterChars()) {
     for (const w of sizes) {
@@ -1313,6 +1313,143 @@ async function encounterFloors(browser, file, rows) {
       } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
       if (errors.length) bad.push(errors.join("; "));
       rows.push({ width: w.name, screen: `EN2: the encounter panel, ${who}`, layout: bad.length ? bad.join("; ") : `ok (${info})`, ok: !bad.length });
+      await c.close();
+    }
+  }
+}
+
+// EN7 (Decisions 385, 386): the pinned panel at its widest, with 15px taken for each scrollbar Windows would draw (the page's and
+// the panel's): no tab spills sideways, the encounter panel is two columns from 1366px, and the edge is inside the column. Then
+// the popouts on short windows: the picker, Pain & Conditions with its list open and SAN stop inside the window and scroll to their
+// last chip, and Add a Condition is a finger's size on touch.
+async function panelWidthFloors(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const chars = encounterChars().map(([, ch]) => ch).filter((ch, i) => i !== 1);
+  const banded = JSON.parse(JSON.stringify(chars[chars.length - 1]));
+  Engine.setSanLost(banded, 60);
+  const TABS = ["main", "skills", "character", "trackers", "progression", "loadout", "notes"];
+  const boot = async (w, ch, stored) => {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(([s, v]) => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); if (v) localStorage.setItem("shadows.ui.vitalsWidth", v); } catch (e) {} },
+      [JSON.stringify({ ch, section: "main" }), stored || ""]);
+    const page = await c.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    return { c, page, errors };
+  };
+  for (const width of [1280, 1366, 1440, 1920]) {
+    const widest = Math.min(720, width - 840);
+    for (const [n, ch] of chars.entries()) {
+      const { c, page, errors } = await boot({ width, height: 900 }, ch, "720");
+      const bad = [];
+      try {
+        const at = await page.evaluate(() => { const dr = document.querySelector("#vdrawer").getBoundingClientRect(), e = document.querySelector("#vsplit").getBoundingClientRect();
+          return { panel: Math.round(dr.width), inside: e.left >= dr.left - 0.5 && e.width <= 18 }; });
+        if (at.panel !== widest) bad.push(`the panel is ${at.panel}px, not ${widest}`);
+        if (!at.inside) bad.push("the edge isn't inside the column");
+        await page.addStyleTag({ content: "@media (min-width:1280px){ body.vitals-pinned .app{margin-right:calc(var(--pin-w) + 15px)} body.vitals-pinned .vdrawer, body.vitals-pinned .vdrawer.encounter{padding-right:33px} }" });
+        const spills = () => page.evaluate(() => { const app = document.querySelector("#app"), main = document.querySelector("#main"), right = main.getBoundingClientRect().right;
+          const past = [...main.querySelectorAll("*")].filter(el => !el.closest(".scroll-row, [hidden]") && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > right + 0.5).map(el => el.className || el.tagName);
+          return { app: app.scrollWidth - app.clientWidth, past: [...new Set(past)].slice(0, 4) }; });
+        for (const tab of TABS) {
+          await page.click(`#topnav [data-sec="${tab}"]`);
+          const s = await spills();
+          if (s.app > 0 || s.past.length) bad.push(`${tab} spills ${s.app}px (${s.past.join(", ")})`);
+        }
+        await page.click('#topnav [data-sec="main"]');
+        await page.click("[data-encstart]");
+        await page.waitForSelector("#vdrawer [data-encpanel]");
+        const two = await page.evaluate(() => { const [a, b] = [...document.querySelectorAll("#vdrawer .encp-col")].map(e => e.getBoundingClientRect()); return b.left >= a.right - 1; });
+        if (two !== width >= 1366) bad.push(`${two ? "two columns" : "one column"} at ${width}px`);
+        for (const tab of TABS) {
+          await page.click(`#topnav [data-sec="${tab}"]`);
+          const s = await spills();
+          if (s.app > 0 || s.past.length) bad.push(`in the encounter, ${tab} spills ${s.app}px (${s.past.join(", ")})`);
+        }
+      } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+      if (errors.length) bad.push(errors.join("; "));
+      rows.push({ width: `${width}`, screen: `EN7: the widest panel, character ${n + 1}`, layout: bad.length ? bad.join("; ") : `ok (${widest}px)`, ok: !bad.length });
+      await c.close();
+    }
+  }
+  // The picker opens beside the panel, at two columns no further over it than a left-column row's popout; and typing in the
+  // filter, or a redraw with text in it, leaves the filter's box where it was, tall window and short, on Main and in the panel.
+  for (const v of [{ width: 1440, height: 900, pin: "550" }, { width: 1440, height: 900, pin: "300" }, { width: 1440, height: 600, pin: "550" },
+    { width: 1280, height: 600, pin: "300" }]) {
+    const wide = v.pin === "550";
+    const { c, page, errors } = await boot(v, banded, v.pin);
+    const bad = [];
+    try {
+      const at = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }, sel);
+      const still = async from => {
+        const was = await at("#vpop [data-condq]"), box = await at("#vpop"), moved = [];
+        for (const k of ["b", "l", "e"]) {
+          await page.keyboard.type(k);
+          const now = await at("#vpop [data-condq]");
+          if (Math.abs(now.top - was.top) > 0.5) moved.push(`${k} ${Math.round(was.top)} to ${Math.round(now.top)}`);
+        }
+        await page.evaluate(() => renderMain());
+        const now = await at("#vpop [data-condq]"), after = await at("#vpop");
+        if (Math.abs(now.top - was.top) > 0.5) moved.push(`a redraw, ${Math.round(was.top)} to ${Math.round(now.top)}`);
+        if (Math.abs(after.bottom - box.bottom) > 0.5) moved.push(`the popout's foot, ${Math.round(box.bottom)} to ${Math.round(after.bottom)}`);
+        if (moved.length) bad.push(`${from}: the filter moved (${moved.join("; ")})`);
+        await page.click("#vpop [data-popclose]");
+      };
+      await page.click('#main [data-vpop="condadd"]');
+      await still("Main");
+      await page.click("[data-encstart]");
+      await page.waitForSelector("#vdrawer [data-encpanel]");
+      await page.click('#vdrawer [data-vpop="san"]');
+      const row = await at('#vdrawer [data-vpop="san"]'), left = await at("#vpop");
+      if (Math.abs(left.right - (row.left - 10)) > 1) bad.push(`a left-column row's popout ends at ${Math.round(left.right)}, its row starts at ${Math.round(row.left)}`);
+      await page.click("#vpop [data-popclose]");
+      await page.click('#vdrawer [data-vpop="condadd"]');
+      const btn = await at('#vdrawer [data-vpop="condadd"]'), picker = await at("#vpop"), panel = await at("#vdrawer");
+      if (wide !== btn.left >= panel.left + 200) bad.push(`the panel is ${wide ? "one column" : "two columns"}`);
+      if (picker.right > left.right + 0.5) bad.push(`the picker ends at ${Math.round(picker.right)}, past a left-column row's popout (${Math.round(left.right)})`);
+      await still("the panel");
+    } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+    if (errors.length) bad.push(errors.join("; "));
+    rows.push({ width: `${v.width}x${v.height}`, screen: `EN7: the picker beside ${wide ? "two columns" : "one column"}, and the filter held still`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    await c.close();
+  }
+  for (const w of [{ name: "1280x600", width: 1280, height: 600 }, { name: "1440x900", width: 1440, height: 900 }, { name: "phone, touch", width: 390, height: 844, touch: true }]) {
+    for (const [screen, sel, open] of [["Add a Condition", '#main [data-vpop="condadd"]', null], ["Pain & Conditions, its list open", '#main [data-vpop="pain"]', "#vpop [data-condpalette] > summary"],
+      ["SAN", '#main [data-vpop="san"]', null]]) {
+      const { c, page, errors } = await boot(w, banded);
+      const bad = [];
+      try {
+        if (w.touch && sel.includes("condadd")) {
+          const h = await page.evaluate(s => document.querySelector(s).offsetHeight, sel);
+          if (h < 44) bad.push(`Add a Condition is ${h}px tall`);
+        }
+        await page.click(sel);
+        await page.waitForSelector("#vpop:not([hidden])");
+        if (open) { await page.click(open); await page.waitForTimeout(100); }
+        const inside = () => page.evaluate(() => { const r = document.querySelector("#vpop").getBoundingClientRect();
+          return r.top >= 7.5 && r.left >= 7.5 && r.bottom <= innerHeight - 7.5 && r.right <= innerWidth - 7.5 ? "" : `${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth}x${innerHeight}`; });
+        const out = await inside();
+        if (out) bad.push(`outside the window: ${out}`);
+        // Cut off and under 320px: neither side of its button had room, so it should have taken the window over its card.
+        const cut = await page.evaluate(() => { const p = document.querySelector("#vpop"), b = p.querySelector(".pop-body"), h = p.getBoundingClientRect().height;
+          return b.scrollHeight > b.clientHeight + 1 && h < 319 ? Math.round(h) : 0; });
+        if (cut) bad.push(`cut to ${cut}px`);
+        const last = await page.evaluate(() => { const chips = document.querySelectorAll("#vpop [data-condquick], #vpop .pop-body button"), el = chips[chips.length - 1];
+          el.scrollIntoView({ block: "nearest" });
+          const r = el.getBoundingClientRect(), body = document.querySelector("#vpop .pop-body").getBoundingClientRect(), x = document.querySelector("#vpop [data-popclose]");
+          const xr = x.getBoundingClientRect(), hit = document.elementFromPoint(xr.left + xr.width / 2, xr.top + xr.height / 2);
+          return { seen: r.top >= body.top - 0.5 && r.bottom <= body.bottom + 0.5 && r.bottom <= innerHeight, close: hit === x }; });
+        if (!last.seen) bad.push("the last button can't be scrolled to");
+        if (!last.close) bad.push("the ✕ is covered or out of view after scrolling");
+        const after = await inside();
+        if (after) bad.push(`scrolled, outside the window: ${after}`);
+      } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
+      if (errors.length) bad.push(errors.join("; "));
+      rows.push({ width: w.name, screen: `EN7: ${screen}`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
       await c.close();
     }
   }
@@ -3091,6 +3228,7 @@ const PASSES = [
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },
+  { name: "panelWidthFloors", secs: 12, run: o => panelWidthFloors(browser, file, o.rows) },
   { name: "encounterTimerFloors", secs: 2, run: o => encounterTimerFloors(browser, file, o.rows) },
   { name: "encounterUseFloors", secs: 2, run: o => encounterUseFloors(browser, file, o.rows) },
   { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },

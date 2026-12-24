@@ -295,11 +295,11 @@ test("EN3 23: Rounds left saves at once and redraws after the press that left it
   again.focus(); again.value = "2"; again.blur(); fire(again, "change"); next.focus();
   await new Promise(r => app.window.setTimeout(r, 5));
   assert.equal(focused(app), app.$(`${DR} [data-condrm="0"]`), "focus was dropped");
-  // The next stop after the box is the Add a Condition summary, not the details around it.
+  // The next stop after the box is the Add a Condition button.
   const box3 = app.$(`${DR} [data-condrounds="0"]`);
-  box3.focus(); box3.value = "4"; box3.blur(); fire(box3, "change"); app.$(`${DR} .cond-add summary`).focus();
+  box3.focus(); box3.value = "4"; box3.blur(); fire(box3, "change"); app.$(`${DR} [data-vpop="condadd"]`).focus();
   await new Promise(r => app.window.setTimeout(r, 5));
-  assert.equal(focused(app), app.$(`${DR} .cond-add summary`), "focus left the summary");
+  assert.equal(focused(app), app.$(`${DR} [data-vpop="condadd"]`), "focus left the button");
   assert.deepEqual(app.errors, []);
 });
 

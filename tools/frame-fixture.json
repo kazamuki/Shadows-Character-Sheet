@@ -65,7 +65,7 @@
    "7 section.main-conditions 16,861.3,358,94.5",
    "8 div.main-grid 16,969.8,358,1370.7"
   ],
-  "deep": "371 boxes, 1f21402e"
+  "deep": "309 boxes, c8d05106"
  },
  "sheet: skills @390": {
   "header": [
@@ -924,7 +924,7 @@
    "7 section.main-conditions 16,651.8,736,94.5",
    "8 div.main-grid 16,760.2,736,1063.8"
   ],
-  "deep": "383 boxes, 49e8633e"
+  "deep": "321 boxes, 6e012027"
  },
  "sheet: skills @768": {
   "header": [
@@ -1783,7 +1783,7 @@
    "7 section.main-conditions 30,591,1240,94.5",
    "8 div.main-grid 30,699.5,1240,581.7"
   ],
-  "deep": "385 boxes, 25a2dcc3"
+  "deep": "323 boxes, 10b3d26"
  },
  "sheet: skills @1300": {
   "header": [
@@ -2069,7 +2069,7 @@
    "7 section.main-conditions 30,614.2,940,94.5",
    "8 div.main-grid 30,722.7,940,650.1"
   ],
-  "deep": "383 boxes, ddd14cf"
+  "deep": "321 boxes, c84a06a8"
  },
  "sheet: skills @1300 pinned": {
   "header": [
@@ -2928,7 +2928,7 @@
    "7 section.main-conditions 30,591,1920,94.5",
    "8 div.main-grid 30,699.5,1920,548"
   ],
-  "deep": "385 boxes, e3e9f58a"
+  "deep": "323 boxes, d87d4f1c"
  },
  "sheet: skills @1980": {
   "header": [
@@ -3214,7 +3214,7 @@
    "7 section.main-conditions 30,502,1620,94.5",
    "8 div.main-grid 30,610.5,1620,548"
   ],
-  "deep": "383 boxes, 70220ca8"
+  "deep": "321 boxes, ab166ca0"
  },
  "sheet: skills @1980 pinned": {
   "header": [

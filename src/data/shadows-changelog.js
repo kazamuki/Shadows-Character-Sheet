@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.117.0",
+    "version": "0.118.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -10,14 +10,22 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "The Sheet",
         "items": [
+          "**Drag the pinned panel's edge to make it wider.** With enough room, an encounter's sections sit side by side.",
+          "**Add a Condition opens beside the panel, with a filter.** Nothing moves when it opens.",
           "**Turn Reset, Take a hit and End encounter stay on screen in a fight.** Your attacks come right after your vitals.",
           "**Chrome takes less room in the encounter panel.** Running parts stand out, and pulses and hacks fold away until you need them.",
-          "**On a tablet, the encounter panel uses two columns.**"
+          "**On a tablet, the encounter panel uses two columns.**",
+          "**A tall popout no longer runs off the bottom of the window.** It scrolls.",
+          "**An underlined word in a popout lights up only when you point at it or reach it with the keyboard.**"
         ],
         "types": [
+          "new",
           "improved",
           "improved",
-          "look"
+          "improved",
+          "look",
+          "fixed",
+          "fixed"
         ]
       },
       {

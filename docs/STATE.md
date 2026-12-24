@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-23
-**Versions:** app `0.117.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.118.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -82,7 +82,7 @@ is the authority on a flag's full text.
 | **Milestones** — F12, F32 | ✅ built: any Minor repeats, each with its chooser | Ken: **F32** (Arcanist Majors; until then **Add one** is the stand-in) and **F12** |
 | **Advantages/Disadvantages fine print** | 🔶 mostly settled · two `excludes` pairs (235, 296) | Deighton. The CRB names no other pair, so none is invented |
 | **Cybernetics** | ✅ built, plan closed 2026-12-21 (`plans/archive/cybernetics.md`; CH1–CH7, app 0.100.0–0.107.0, Decisions 346–358 and 363–365). The Cyborg stays retired (277); saved ones stay as they are (W61) | Deighton: **F61** (the two worksheet tabs disagree), **F62** (team-filled parts), **F63** (no Skill for ranged chrome). Ken's CRB pass: `crb-catch-up.md` › 0470 |
-| **Encounter mode** — `plans/archive/encounter-mode.md` · W128 | ✅ launched (Decision 375, app 0.111.0, data 0.75); plan closed (EN0–EN5). ✅ **EN6 built** (Decision 382, app 0.116.0): Turn Reset, Take a hit and End always on screen. 📋 **EN7's order is approved** (`plans/panel-width.md`): a panel you can widen, and a Condition picker | Ken: say when to build EN7. Deighton: what charging does and Extended cast (W207, W203) |
+| **Encounter mode** — `plans/archive/encounter-mode.md` · W128 | ✅ launched (Decision 375, app 0.111.0, data 0.75); plan closed (EN0–EN5). ✅ **EN6 built** (Decision 382, app 0.116.0): Turn Reset, Take a hit and End always on screen. ✅ **EN7 built** (Decisions 385 and 386, app 0.118.0): a panel you can widen, a Condition picker with a filter, and popouts that stay in the window | Deighton: what charging does and Extended cast (W207, W203) |
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
 | **Arcanist / Magic** — `plans/magic-glow-up.md` | 🔶 built · 📋 **the glow-up approved** (AE1–AE8): formalizing, a spell's numbers with modifiers and floors, the cast panel (PT30), custom casting gear, the Origins, an improvised builder, the CRB revision as data | AE1 (formalizing), AE2 (a spell's numbers), AE3 (the cast panel), AE4 (custom casting gear), AE5 (the Origins), AE5b (Cosmic Intervention's TOL spend), AE6 (the improvised builder) and AE8 (making a Talisman or an Artifact from the cast panel) are built. Ken and the team: try AE6's potency table (**F60**). Deighton + Bill: the revision checklist's Part 1, which AE7 waits on. Deighton: **F60** (is the improvised potency table right), **F43** (the held spell's check), **F58** (what a Cosmic Intervention past zero sets off), **F59** (whether Book's free hour counts inside the rank's cap) |
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |

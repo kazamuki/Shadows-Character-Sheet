@@ -400,7 +400,8 @@ test("EN2 15: a control in the panel returns focus in the panel", () => {
   press(app, `${DR} [data-runtoggle="iron-hide|stop"]`);
   assert.ok(inPanel(app), "Stop dropped focus");
   assert.equal(focused(app), app.$(`${DR} [data-runtoggle="iron-hide|start"]`));
-  press(app, `${DR} [data-condquick="bleeding"]`);
+  press(app, `${DR} [data-vpop="condadd"]`);
+  press(app, `#vpop [data-condquick="bleeding"]`);
   assert.ok(inPanel(app), "adding a Condition dropped focus");
   assert.deepEqual(app.errors.concat(chrome.errors), []);
 });
