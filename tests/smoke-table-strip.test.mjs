@@ -176,7 +176,7 @@ test("TM1: initials tell duplicates apart", () => {
   assert.deepEqual(items(app).map(nameIn).sort(), want.slice().sort());
 });
 
-test("TM1: planned, wrapping up, ended and waves have no strip", () => {
+test("TM1: planned, wrapping up and ended have no strip", () => {
   const app = fight(["Wren", "Dex"], "", { start: false });
   const bar = () => app.$(".enc-bar").innerHTML.replace(/\s*\n\s*/g, "");
   const none = what => { assert.equal(app.$(".enc-strip"), null, what); assert.equal(app.$(".enc-foot"), null, what); assert.ok(!app.$(".enc-bar").classList.contains("has-strip"), what); };
@@ -184,12 +184,6 @@ test("TM1: planned, wrapping up, ended and waves have no strip", () => {
   assert.equal(bar(), '<button class="btn sm" data-enc-back="">Back to encounters</button><b class="enc-status">Planned</b><button class="btn primary" data-enc-start="">Start</button><button class="btn" data-enc-end="">End</button>');
   app.click("[data-enc-start]");
   assert.ok(app.$(".enc-strip"), "a running fight has one");
-  app.click('[data-eby="wave"]');
-  none("waves");
-  assert.match(bar(), /^<button class="btn sm" data-enc-back="">Back to encounters<\/button><b class="enc-status">Round <span data-eround="">1<\/span>/);
-  assert.match(bar(), /<button class="btn" data-enc-end="">End the encounter<\/button>$/);
-  app.click('[data-eby="person"]');
-  assert.ok(app.$(".enc-strip"), "and back again");
   app.click(".enc-bar [data-enc-end]");
   none("wrapping up");
   assert.match(bar(), /<b class="enc-status">Round <span data-eround="">1<\/span> · <span data-eactor="">/);

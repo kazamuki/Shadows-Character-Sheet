@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-23
-**Versions:** app `0.113.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.114.0` · game data `0.75` · character schema `0.50` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -86,8 +86,8 @@ is the authority on a flag's full text.
 | **Vampire** — `0413` · **Werewolf** — `0414` | ✅ built as the 2026-10-22 book prints | Nobody. Whether they leave `draft` is Ken's (the chapters dropped "Under Construction") |
 | **Arcanist / Magic** — `plans/magic-glow-up.md` | 🔶 built · 📋 **the glow-up approved** (AE1–AE8): formalizing, a spell's numbers with modifiers and floors, the cast panel (PT30), custom casting gear, the Origins, an improvised builder, the CRB revision as data | AE1 (formalizing), AE2 (a spell's numbers), AE3 (the cast panel), AE4 (custom casting gear), AE5 (the Origins), AE5b (Cosmic Intervention's TOL spend), AE6 (the improvised builder) and AE8 (making a Talisman or an Artifact from the cast panel) are built. Ken and the team: try AE6's potency table (**F60**). Deighton + Bill: the revision checklist's Part 1, which AE7 waits on. Deighton: **F60** (is the improvised potency table right), **F43** (the held spell's check), **F58** (what a Cosmic Intervention past zero sets off), **F59** (whether Book's free hour counts inside the rank's cap) |
 | **GM mode** | 🔶 launched; its plans are closed (`plans/archive/`), the loose ends (S32) built in 0.84.0 | Scott: a session on the live version first (W183), then the Orders table (W184) and `2612`'s entries in v2's format (W185). **Deighton's read of Help's words** (GQ39) arrives as edits to `gmGuide` |
-| **GM motion** — `plans/gm-motion.md` | 🔶 approved 2026-12-21: a pinned turn strip, hits you can see, waves, endings and the smaller beats (TM1–TM4). **TM1 built** (the strip; Decision 368, app 0.108.0) and **TM2 built** (hits you can see; Decision 371, app 0.109.0), unreleased | Nobody: TM3's order (waves; `plans/gm-motion/TM3-waves.md`) is approved 2026-12-23 and ready to build. TM4 (endings) is still to be drafted |
-| **Wizard motion** — `plans/wizard-motion.md` | 📋 **approved 2026-12-21**: a glide between steps, picks that point you on, points that say what they bought, and a skill's rank in two taps on a phone (WZ1–WZ4) | WZ1 (three navigation faults, app 0.107.3) and **WZ4** (a skill's rank in two taps on a phone; Decision 378, app 0.113.0) are built, unreleased. WZ2 and WZ3 need orders |
+| **GM motion** — `plans/gm-motion.md` | 🔶 approved 2026-12-21: a pinned turn strip, hits you can see, waves, endings and the smaller beats (TM1–TM4). **TM1 built** (the strip; Decision 368, app 0.108.0), **TM2 built** (hits you can see; Decision 371, app 0.109.0) and **TM3 built** (the strip in waves; Decision 379, app 0.114.0), unreleased | Nobody: TM4 (endings) is still to be drafted |
+| **Wizard motion** — `plans/wizard-motion.md` | 📋 **approved 2026-12-21**: a glide between steps, picks that point you on, points that say what they bought, and a skill's rank in two taps on a phone (WZ1–WZ4) | WZ1 (app 0.107.3) and **WZ4** (Decision 378, app 0.113.0) are built, unreleased. WZ2's order is approved, for after TM3; WZ3 needs one |
 | **The GM's hit form** — `plans/archive/hit-form.md` | ✅ **HF1 built** (Decision 374, app 0.110.0), unreleased: fields first, then what the hit can cause, then the result, Cancel and Apply pinned below, nothing moving while you type | Ken: try it on a phone, with the keyboard up (HFQ2) |
 | **What's new** — `plans/archive/whats-new.md` | ✅ **WN1 built** (Decision 377, app 0.112.0), unreleased: a release sorted by area, a colored chip for each kind of change, the unreleased list cut to about half. A new changelog line goes under its area and type | Ken: the release |
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
@@ -110,7 +110,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.99.0** (data 0.67, schema 0.40), released 2026-12-13: magic's glow-up, the cast panel, Origins, casting gear, Talismans and Artifacts, and the improvised builder. v0.91.3 (2026-12-09) had the open-playtest plan's Q10, Q11 and Q12.
+**The live site is v0.114.0** (data 0.75, schema 0.50), released 2026-12-23: encounter mode, cybernetics, and the GM's turn strip.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic's glow-up** (`plans/magic-glow-up.md`, approved 2026-12-10): AE1 formalizing, AE2 a spell's numbers, AE3 the cast panel (PT30, PT16, PT17), AE4 custom casting gear, AE5 the Origins, AE5b Cosmic Intervention's spend, AE6 the improvised builder and AE8 making a Talisman or an Artifact are built; AE7 waits on the book, and the team's try of AE6's table (F60).

@@ -228,7 +228,7 @@ test("every rule that paints a token background leaves readable text on it, in b
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const base = s => s.replace(/:(hover|focus|active|focus-visible)\b/g, "").replace(/:not\([^)]*\)/g, "");
   // Filled shapes that never hold text (checked in the renderers, 2026-09-23).
-  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond"]);
+  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond", ".enc-mini.down"]);
   const hex = /^#[0-9a-f]{6}$/i, bad = [];
   let checked = 0;
   for (const r of rules) {

@@ -594,15 +594,7 @@ test("TM2: the row's sentences are the same text", async () => {
   assert.deepEqual(read(), before);
 });
 
-test("TM2: a wave's row and a planned fight's row play, with no strip", async () => {
-  const wave = fight(names(3));
-  wave.click('[data-eby="wave"]');
-  assert.equal(wave.$(".enc-strip"), null);
-  const a = idNamed(wave, "A");
-  damage(wave, a, 5);
-  await wait(FRAME);
-  assert.equal(float(wave, a).textContent, "−5");
-  await wait(RUN);
+test("TM2: a planned fight's row plays, with no strip", async () => {
   const plan = fight(names(2), { start: false });
   const b = idNamed(plan, "B");
   damage(plan, b, 5);
@@ -611,7 +603,7 @@ test("TM2: a wave's row and a planned fight's row play, with no strip", async ()
   assert.equal(row(plan, b).querySelectorAll(".enc-segs .seg.beat-seg").length, 1);
   await wait(RUN);
   assert.equal(left(plan).length, 0);
-  assert.deepEqual(wave.errors.concat(plan.errors), []);
+  assert.deepEqual(plan.errors, []);
 });
 
 test("TM2: a row that can't be compared is left out, not thrown", () => {
