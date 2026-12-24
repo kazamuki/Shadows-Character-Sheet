@@ -110,7 +110,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.114.0** (data 0.75, schema 0.50), released 2026-12-23: encounter mode, cybernetics, and the GM's turn strip.
+**The live site is v0.119.0** (data 0.76, schema 0.51), released 2026-12-24: a resizable encounter panel, grenades that are spent when thrown, and a livelier creator.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic's glow-up** (`plans/magic-glow-up.md`, approved 2026-12-10): AE1 formalizing, AE2 a spell's numbers, AE3 the cast panel (PT30, PT16, PT17), AE4 custom casting gear, AE5 the Origins, AE5b Cosmic Intervention's spend, AE6 the improvised builder and AE8 making a Talisman or an Artifact are built; AE7 waits on the book, and the team's try of AE6's table (F60).
