@@ -2776,6 +2776,22 @@ async function wizardPicks(browser, file, rows, sizes = STEP_WIDTHS) {
       return [...new Set(bad)].slice(0, 12);
     }));
 
+    // A checkbox redraws on its change, which comes after its click: tapped on the box, then on its label.
+    if (w.width <= 375) {
+      const bad = [];
+      for (const [by, sel] of [["box", "#main [data-stat-rolled]"], ["label", "#main label:has([data-stat-rolled]) span"]]) {
+        await page.evaluate(() => __wz.open("power-level"));
+        const at = () => page.evaluate(() => Math.round(document.querySelector("#main [data-stat-rolled]").getBoundingClientRect().top));
+        await page.evaluate(() => document.querySelector("#main [data-stat-rolled]").scrollIntoView({ block: "center" }));
+        const was = await at();
+        await page.tap(sel);
+        const moved = await at() - was;
+        if (!await page.evaluate(() => S.ch.creation.statMethod === "rolled")) bad.push(`by its ${by}: didn't tick`);
+        if (Math.abs(moved) > 1) bad.push(`by its ${by}: moved ${moved}px`);
+      }
+      row("wizard: a tapped checkbox stays where it was, by the box or its label", bad);
+    }
+
     console.log(`wizard prints @${w.name}: ${[...said].sort().join(" | ")}`);
     if (errors.length) row("wizard: picks and points, errors", errors);
     await c.close();

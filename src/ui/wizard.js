@@ -29,13 +29,16 @@ const wizTyping = main => {
   const f=document.activeElement;
   return !!(!wizTap && f && main.contains(f) && f.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'));
 };
-// What was tapped, where it was, until its click ends: a press that redraws nothing can't move the page later.
-document.addEventListener("click", e => {
-  const c = S.screen==="wizard" && e.target && e.target.closest && e.target.closest("#main button");
+// What was tapped, where it was, until the press ends: a press that redraws nothing can't move the page later. A button's
+// press is its click. A checkbox's is its change, which comes after its click has ended, by the box or by its label.
+const wizNote = (e, sel) => {
+  const c = S.screen==="wizard" && e.target && e.target.closest && e.target.closest(sel);
   const key = c ? dataKey(c) : null;
   wizTap = key ? { key, top: c.getBoundingClientRect().top } : null;
-}, true);
-document.addEventListener("click", () => { wizTap=null; });
+};
+document.addEventListener("click", e => wizNote(e, "#main button"), true);
+document.addEventListener("change", e => wizNote(e, '#main input[type="checkbox"]'), true);
+for (const type of ["click", "change"]) document.addEventListener(type, () => { wizTap=null; });
 // After the draw, filters and folds: the page goes as far as the tapped control moved, at once. Gone or hidden, it stays put.
 function wizHold(main){
   const el = wizTap && main.querySelector(wizTap.key);

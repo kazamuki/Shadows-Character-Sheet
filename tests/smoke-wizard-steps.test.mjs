@@ -2112,6 +2112,22 @@ test("WZ3: what you tap stays put, with reduced motion too; a press that redraws
   }
 });
 
+test("WZ3: a tapped checkbox stays put, by the box or by its label, and its note ends with its change", () => {
+  for (const by of ["box", "label"]) {
+    const app = wz3At("power-level");
+    let moved = false;
+    const calls = wz3Lay(app, el => el.matches("[data-stat-rolled]") && moved ? 163 : 100);
+    const box = () => app.$("#main [data-stat-rolled]");
+    app.doc.addEventListener("change", () => { moved = true; }, true);
+    (by === "box" ? box() : box().closest("label")).click();
+    assert.equal(wz3Ch(app).creation.statMethod, "rolled", `the ${by} didn't tick it`);
+    assert.deepEqual(calls, [63], `the box didn't stay put (by its ${by})`);
+    app.window.eval("update()");
+    assert.deepEqual(calls, [63], "an old tap moved the page");
+    assert.deepEqual(app.errors, []);
+  }
+});
+
 test("WZ3: a tap that folds its list holds the tapped card", () => {
   const app = wz3At("archetype", ch => { ch.identity.archetype = "arcanist"; ch.archetypeChoices.specialization = []; });
   const need = app.Engine.specializationNeed(wz3Ch(app));
