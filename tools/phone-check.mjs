@@ -135,18 +135,19 @@ const frameBoxes = () => {
   __pg().scrollTop = 0;
   const out = { header: r(document.querySelector("header.top")), rail: r(document.querySelector("nav.ledger")),
     main: r(document.querySelector("main")), vitals: r(document.querySelector("aside.vitals")), children: [] };
+  // The flash a pick leaves on its card (Decision 383) is a class that outlives its beat, and moves nothing, so it isn't read.
   // Every box under `main`, folded to a hash: a card, a field or a line of prose that moves changes it, which the
   // direct children alone would not show (a list's cards sit inside one section whose box stays the same).
   let h = 2166136261, n = 0;
   for (const el of document.querySelectorAll("main *")) {
     const b = el.getBoundingClientRect();
     if (!b.width && !b.height) continue;
-    const t = `${el.tagName}.${el.getAttribute("class") || ""}|${Math.round(b.x * 10)}|${Math.round(b.y * 10)}|${Math.round(b.width * 10)}|${Math.round(b.height * 10)}`;
+    const t = `${el.tagName}.${(el.getAttribute("class") || "").replace(/ beat-take\b/g, "")}|${Math.round(b.x * 10)}|${Math.round(b.y * 10)}|${Math.round(b.width * 10)}|${Math.round(b.height * 10)}`;
     for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     n++;
   }
   out.deep = `${n} boxes, ${h.toString(16)}`;
-  [...document.querySelector("main").children].forEach((el, i) => out.children.push(`${i} ${el.tagName.toLowerCase()}${el.classList.length ? "." + [...el.classList].join(".") : ""} ${r(el).join(",")}`));
+  [...document.querySelector("main").children].forEach((el, i) => out.children.push(`${i} ${el.tagName.toLowerCase()}${el.classList.length ? "." + [...el.classList].filter(c => c !== "beat-take").join(".") : ""} ${r(el).join(",")}`));
   return out;
 };
 
@@ -2681,6 +2682,141 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
   }
 }
 
+// WZ3 (Decisions 383 and 384): picks and points, with touch at the phone widths. Every + stays where it was tapped (a stat's all
+// the way from 4 to 10), the last pick of each Archetype's specialization and the last free Natural Advantage rank leave the tapped
+// control where it was, and a row's print stays in its cell, off the stepper, in two lines at most, without widening or growing the page.
+async function wizardPicks(browser, file, rows, sizes = STEP_WIDTHS) {
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: true, isMobile: true });
+    const page = await c.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("#btn-new");
+    await page.click('[data-pl="heroic"]');
+    const row = (screen, bad) => rows.push({ width: w.name, screen, header: "", overflow: "", name: "", targets: bad.join(", ") || "ok", text: "", fold: "", ok: !bad.length });
+    await page.addScriptTag({ content: `
+      window.__wz = {
+        open(step, set) { S.ch = Engine.newCharacter(); S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss";
+          for (const id of Object.keys(S.ch.stats)) S.ch.stats[id].base = 4; if (set) set(S.ch);
+          S.step = STEPS.findIndex(s => s.id === step); S.maxReached = STEPS.length - 1; update(); },
+        // Presses the control the way a finger does, and says how far it moved. A page that can't scroll that far is left out.
+        press(sel) {
+          const el = () => document.querySelector("#main " + sel), a = el(); if (!a || a.disabled) return null;
+          a.scrollIntoView({ block: "center" });
+          const was = a.getBoundingClientRect().top; a.click();
+          const b = el(); if (!b || b.closest("[hidden]")) return { gone: true };
+          const box = __pg(), end = box.scrollTop <= 0 || box.scrollTop >= box.scrollHeight - box.clientHeight - 1;
+          return { moved: Math.round(b.getBoundingClientRect().top - was), end };
+        },
+        // What the print on the page covers and how it sits.
+        print() {
+          const p = document.querySelector("#main .wz-print"); if (!p) return null;
+          const r = p.getBoundingClientRect(), cell = p.parentElement, st = cell.matches(".controls") ? cell.querySelector(".stepper") : cell.closest(".alloc-row").querySelector(".stepper");
+          const s = st.getBoundingClientRect(), k = cell.getBoundingClientRect(), bad = [];
+          if (r.left < -0.5 || r.right > innerWidth + 0.5) bad.push("off the screen");
+          if (r.right > s.left + 0.5 && r.left < s.right - 0.5 && r.bottom > s.top + 0.5 && r.top < s.bottom - 0.5) bad.push("over the stepper");
+          if (!cell.matches(".controls") && (r.left < k.left - 0.5 || r.right > k.right + 0.5)) bad.push("out of its cell");
+          const lines = Math.round((r.height - 6) / parseFloat(getComputedStyle(p).lineHeight));
+          if (lines > 2) bad.push(lines + " lines");
+          if (document.documentElement.scrollWidth > innerWidth) bad.push("the page widened");
+          const tall = __pg().scrollHeight; p.remove(); const without = __pg().scrollHeight; cell.appendChild(p);
+          if (tall > without) bad.push("the page grew " + (tall - without) + "px");
+          return { text: p.textContent, bad };
+        },
+      };` });
+
+    const said = new Set();
+    row("wizard: every + stays where it was tapped, and its print fits", await page.evaluate(said => {
+      const bad = [], seen = new Set();
+      const tap = (label, sel) => {
+        const got = __wz.press(sel); if (!got || got.gone) return !!got;
+        if (Math.abs(got.moved) > 1 && !got.end) bad.push(`${label}: moved ${got.moved}px`);
+        const p = __wz.print(); if (p) { seen.add(p.text); for (const b of p.bad) bad.push(`${label} "${p.text}": ${b}`); }
+        return true;
+      };
+      for (const s of D.stats) {
+        __wz.open("stats");
+        for (let v = 4; v < 10; v++) if (!tap(`stat ${s.id} to ${v + 1}`, `[data-step="stat|${s.id}|1"]`)) break;
+      }
+      const sweep = (step, set, label) => {
+        __wz.open(step, set);
+        const keys = [...document.querySelectorAll('#main [data-step$="|1"]:not([disabled])')].map(b => b.dataset.step);
+        for (const k of keys) { __wz.open(step, set); tap(`${label} ${k}`, `[data-step="${k}"]`); }
+      };
+      sweep("skills", null, "skills");
+      sweep("character-points", null, "points");
+      sweep("character-points", ch => { ch.identity.archetype = "arcanist"; ch.archetypeChoices.specialization = [D.archetypes.find(a => a.id === "arcanist").specialization.options[0].id]; ch.stats.BOD.base = 7; }, "points, arcanist");
+      for (const a of D.archetypes.filter(x => !x.retired)) for (const o of ((a.specialization || {}).options || []).slice(0, 2))
+        sweep("archetype", ch => { ch.identity.archetype = a.id; ch.archetypeChoices.specialization = [o.id]; ch.archetypeChoices.rolls = { focusStatBonus: 3 }; }, `${a.id} ${o.id}`);
+      window.__said = [...seen];
+      return [...new Set(bad)].slice(0, 12);
+    }));
+    for (const t of await page.evaluate(() => window.__said)) said.add(t);
+
+    row("wizard: the last pick of each specialization, and the last natural rank, stay where they were tapped", await page.evaluate(() => {
+      const bad = []; let folded = 0;
+      for (const a of D.archetypes.filter(x => !x.retired && ((x.specialization || {}).options || []).length)) {
+        for (const order of ["last first", "first first"]) {
+          __wz.open("archetype", ch => { ch.identity.archetype = a.id; });
+          const need = Engine.specializationNeed(S.ch), ids = a.specialization.options.map(o => o.id);
+          const picks = (order === "last first" ? [...ids].reverse() : ids).slice(0, Math.max(1, need));
+          for (const id of picks) {
+            const got = __wz.press(`[data-spec="${id}"]`);
+            if (got && !got.gone && Math.abs(got.moved) > 1 && !got.end) bad.push(`${a.id} ${order}, ${id}: moved ${got.moved}px`);
+          }
+          if (document.querySelector("#main .pick.folded")) folded++;
+          const nat = () => document.querySelector('#main [data-step^="natadv|"][data-step$="|1"]:not([disabled])');
+          for (let i = 0; i < 20 && nat(); i++) {
+            const key = nat().dataset.step, got = __wz.press(`[data-step="${key}"]`);
+            if (got && !got.gone && Math.abs(got.moved) > 1 && !got.end) bad.push(`${a.id} ${key}: moved ${got.moved}px`);
+          }
+        }
+      }
+      if (!folded) bad.push("no list folded, so this proves nothing");
+      return [...new Set(bad)].slice(0, 12);
+    }));
+
+    // A checkbox redraws on its change, which comes after its click: tapped on the box, then on its label.
+    if (w.width <= 375) {
+      const bad = [];
+      for (const [by, sel] of [["box", "#main [data-stat-rolled]"], ["label", "#main label:has([data-stat-rolled]) span"]]) {
+        await page.evaluate(() => __wz.open("power-level"));
+        const at = () => page.evaluate(() => Math.round(document.querySelector("#main [data-stat-rolled]").getBoundingClientRect().top));
+        await page.evaluate(() => document.querySelector("#main [data-stat-rolled]").scrollIntoView({ block: "center" }));
+        const was = await at();
+        await page.tap(sel);
+        const moved = await at() - was;
+        if (!await page.evaluate(() => S.ch.creation.statMethod === "rolled")) bad.push(`by its ${by}: didn't tick`);
+        if (Math.abs(moved) > 1) bad.push(`by its ${by}: moved ${moved}px`);
+      }
+      row("wizard: a tapped checkbox stays where it was, by the box or its label", bad);
+    }
+
+    // A + pressed while a number waits in its box, typed and tapped for real: the box's change fires inside the tap.
+    if (w.width <= 375) {
+      const bad = [], plus = '#main [data-step="stat|BOD|1"]';
+      await page.evaluate(() => __wz.open("stats", ch => { ch.stats.BOD.base = 5; }));
+      await page.tap('#main [data-val="stat|BOD"]');
+      await page.keyboard.press("Control+A");
+      await page.keyboard.type("6");
+      await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: "center" }), plus);
+      const at = () => page.evaluate(sel => Math.round(document.querySelector(sel).getBoundingClientRect().top), plus);
+      const was = await at();
+      await page.tap(plus);
+      const moved = await at() - was;
+      const got = await page.evaluate(() => ({ bod: S.ch.stats.BOD.base, print: (__wz.print() || {}).text || "nothing" }));
+      if (got.bod !== 7) bad.push(`BOD is ${got.bod}, not 7`);
+      if (Math.abs(moved) > 1) bad.push(`moved ${moved}px`);
+      if (got.print !== "+1 TOL · +1 WILL · +5 HP") bad.push(`printed ${got.print}`);
+      row("wizard: a + pressed while a number waits in its box stays put and prints its own part", bad);
+    }
+
+    console.log(`wizard prints @${w.name}: ${[...said].sort().join(" | ")}`);
+    if (errors.length) row("wizard: picks and points, errors", errors);
+    await c.close();
+  }
+}
+
 // Home, every sheet tab, the widest strips and the wizard, at each width.
 async function everyTab(browser, file, rows, sizes = WIDTHS) {
   for (const w of sizes) {
@@ -2950,6 +3086,7 @@ const tableNumbers = [];
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
+  { name: "wizardPicks", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardPicks(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },

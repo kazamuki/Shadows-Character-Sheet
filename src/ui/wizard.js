@@ -19,15 +19,49 @@ function goStep(i, cont){
 // What the beats remember, in the module and never saved. wizMove is the move goStep made, taken once by the next draw.
 // wizWas is what the last draw showed: the character, the step, each row's mark, the bar's words and whether Continue
 // was held. wizDraw is what this draw found, for the step list, which is drawn after the page.
-let wizMove=null, wizWas=null, wizDraw=null, wizTyped=false;
-function wizForget(){ wizMove=wizWas=wizDraw=null; }
-// A redraw that starts with the keyboard in a text field, or that commits a typed number, is typing: nothing plays.
+// WZ3: wizKey is the row applyStep last changed, wizTap the control a click landed on and where it was, wizGroup true while
+// wizAction's presses redraw, wizWatch the watcher for an Archetype's choices.
+let wizMove=null, wizWas=null, wizDraw=null, wizTyped=false, wizKey=null, wizTap=null, wizGroup=false, wizWatch=null, wizLight=[];
+function wizForget(){ wizMove=wizWas=wizDraw=wizKey=wizTap=null; wizLight=[]; wizUnwatch(); }
+// A redraw that starts with the keyboard in a text field is typing: nothing plays (a committed number is wizAction's). A click on a
+// button is a press wherever the keyboard is (a + keeps it in a field holding a typed number, and its own part still plays).
 const wizTyping = main => {
   const f=document.activeElement;
-  return wizTyped || !!(f && main.contains(f) && f.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'));
+  return !!(!wizTap && f && main.contains(f) && f.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'));
 };
+// What was tapped, where it was, until the press ends: a press that redraws nothing can't move the page later. A button's
+// press is its click. A checkbox's is its change, which comes after its click has ended, by the box or by its label. No other
+// field's change touches the note: Chromium fires one inside a + 's click, as the redraw takes a typed box away.
+const wizNote = (e, sel) => {
+  const c = S.screen==="wizard" && e.target && e.target.closest && e.target.closest(sel);
+  const key = c ? dataKey(c) : null;
+  wizTap = key ? { key, top: c.getBoundingClientRect().top } : null;
+};
+document.addEventListener("click", e => wizNote(e, "#main button"), true);
+document.addEventListener("click", () => { wizTap=null; });
+const wizBox = e => !!e.target && e.target.type==="checkbox";
+document.addEventListener("change", e => { if (wizBox(e)) wizNote(e, "#main input"); }, true);
+document.addEventListener("change", e => { if (wizBox(e)) wizTap=null; });
+// After the draw, filters and folds: the page goes as far as the tapped control moved, at once. Gone or hidden, it stays put.
+function wizHold(main){
+  const el = wizTap && main.querySelector(wizTap.key);
+  if (!el || el.closest("[hidden]")) return;
+  const dy = el.getBoundingClientRect().top - wizTap.top; if (dy) pageScrollBy(dy);
+}
+// Several presses in one action (a chip, a strip's rank) play once: what the page showed before the first, against what it
+// shows after the last. The draws in between are quiet, and one more draw plays it. Typed, nothing plays.
+function wizAction(fn){
+  if (wizGroup || S.screen!=="wizard") return fn();
+  const was = wizWas; let did = 0;
+  wizGroup = true;
+  try { did = fn(); } finally { wizGroup = false; }
+  if (did && !wizTyped && was){ wizWas = was; update(); }
+  else wizKey = null;
+  return did;
+}
 // Before the page is swapped: the move to play, or whether a press made this redraw.
 function wizBegin(main){
+  if (wizGroup) return { was:null, move:null, press:false, quiet:true };
   const was = wizWas && wizWas.ch===S.ch ? wizWas : null;
   const move = was && wizMove && wizMove.to===S.step ? wizMove : null;
   wizMove = null;
@@ -40,10 +74,16 @@ function wizBar(main){
 }
 // After the swap, never in the HTML a renderer returns: the classes that play (a redraw drops them with the nodes).
 function wizPlay(main, d){
-  const bar=wizBar(main);
-  wizWas = { ch:S.ch, step:S.step, words:bar.words, held:bar.held, states: d.was ? d.was.states : null };
+  const bar=wizBar(main), picks=wizPicks(main);
+  wizWas = { ch:S.ch, step:S.step, words:bar.words, held:bar.held, states: d.was ? d.was.states : null,
+    vit: vitalReads(S.ch), taken: new Set(picks.keys()), arch: S.ch.identity.archetype,
+    bases: Object.fromEntries(D.stats.map(s=>[s.id, S.ch.stats[s.id].base])) };
   wizDraw = d;
+  wizUnwatch();   // a redraw ends any choices still waiting
   paintArrow();
+  if (d.quiet) return;
+  const key = wizKey; wizKey = null;
+  if (!d.move) wizHold(main);
   if (calm()) return;
   if (d.move){
     const dx = d.move.to>d.move.from ? "28px" : "-28px";
@@ -58,7 +98,134 @@ function wizPlay(main, d){
     const wide = !window.matchMedia || window.matchMedia("(min-width:640px)").matches, seen = w => wide ? w : w.split("|")[0];
     if (bar.why && bar.words && seen(bar.words)!==seen(d.was.words)) bar.why.classList.add("beat-words");
     if (bar.cont && d.was.held && !bar.held) bar.cont.classList.add("beat-pulse");
+    wizBeats(main, d.was, wizWas, picks, key);
   }
+}
+
+// ── Picks and points (Decision 383) ──
+// What's selected on the page, by each card's or row's own heading.
+function wizPicks(main){
+  const seen=new Map(), out=new Map();
+  for (const el of main.querySelectorAll(".card.selected, .pick.selected")){
+    const h=el.querySelector("h2, h3"), t=h ? h.textContent.trim() : "", n=(seen.get(t)||0)+1;
+    seen.set(t, n); out.set(t+"#"+n, el);
+  }
+  return out;
+}
+// The three creation pools, and Vitals' numbers in the order the rail draws them. Vitals draws from these, so a number can't
+// be compared that isn't the one shown.
+function vitalPools(ch){
+  const sp=Engine.statPool(ch), kp=Engine.skillPool(ch), cp=Engine.cp(ch);
+  return { stats: sp.total==null ? null : { left: sp.total-Engine.statSpent(ch), total: sp.total },
+    skills: { left: kp.total-Engine.skillSpent(ch), total: kp.total }, cp: { left: cp.left, total: cp.budget } };
+}
+function vitalNums(ch){
+  const der=Engine.derived(ch), hp=Engine.health(ch), t=Engine.statTable(ch), sfr=Engine.sfr(ch);
+  const n=(key, name, v, pct)=>({ key, name, v, pct: !!pct });
+  const out = D.stats.map(s=>n(s.id, s.id, t[s.id].value));
+  out.push(n("TOL", "TOL", der.TOL), n("WILL", "WILL", der.WILL), n("SAN", "SAN", der.SAN, true), n("Health", "HP", hp.total),
+    n("LUCK", "LUCK", D.resources.luck.startingValue + ch.trackers.luck.bonus));
+  if (sfr && sfr.value!=null) out.push(n("SFR", "SFR", sfr.value));
+  return out;
+}
+function vitalReads(ch){
+  try { return ch && Engine.powerLevel(ch) ? { pools: vitalPools(ch), nums: vitalNums(ch) } : null; }
+  catch(e){ return null; }
+}
+const signedNum = d => (d<0 ? "−" : "+") + Math.abs(d);
+// The pool counts that moved. A pool's size never floats, nor a change of size alone, nor anything on Skills or the first Power Level.
+function wizCounts(was, now, stepId){
+  const counts={}; if (!now) return counts;
+  for (const k of ["stats", "skills", "cp"]){
+    const b=now.pools[k], a=was ? was.pools[k] : { left:0, total:0 };
+    if (!a || !b) continue;
+    const quiet = !was || stepId==="skills" || a.total-a.left === b.total-b.left;
+    if (a.left!==b.left) counts["wz:"+k] = { from:a.left, to:b.left, quiet };
+    if (a.total!==b.total) counts[`wz:${k}:max`] = { from:a.total, to:b.total, quiet:true };
+  }
+  return counts;
+}
+// The numbers that moved, each with its difference.
+function wizMoved(was, now){
+  if (!was || !now) return [];
+  return now.nums.map(n=>{ const a=was.nums.find(x=>x.key===n.key); return Object.assign({ d: n.v-(a ? a.v : 0) }, n); }).filter(n=>n.d);
+}
+// What a row says it bought: more Skill Points, then Vitals' numbers, leaving out the row's own stat.
+function wizSays(was, now, key){
+  if (!was || !now) return "";
+  const [kind, ...rest] = key.split("|");
+  const own = kind==="stat" || kind==="focus" || kind==="wwbonus" ? rest[0] : kind==="boost" && rest[0]==="stat" ? rest.slice(1).join("|") : null;
+  const parts=[], sk = now.pools.skills.total - was.pools.skills.total;
+  if (sk) parts.push(`${signedNum(sk)} Skill Point${Math.abs(sk)===1 ? "" : "s"}`);
+  for (const n of wizMoved(was, now)) if (n.key!==own) parts.push(`${signedNum(n.d)}${n.pct ? "%" : ""} ${n.name}`);
+  return parts.join(" · ");
+}
+// A row's stepper, and the cell its print goes in: under a card's stepper, or over the end of a stat's description.
+function wizRow(main, key){
+  const b=main.querySelector(attrSel("data-step", key+"|1")), st=b && b.closest(".stepper");
+  if (!st) return null;
+  const row=st.closest(".alloc-row");
+  return { st, cell: st.closest(".pick") ? st.parentElement : row && row.querySelector(".name") };
+}
+function wizTick(st, i=0){
+  for (const el of st.querySelectorAll(".val, .rankbtn")){ el.classList.add("beat-tick"); el.style.animationDelay = (i*35)+"ms"; }
+}
+function wizBeats(main, was, now, picks, key){
+  const stepId = STEPS[S.step].id, onSkills = stepId==="skills";
+  if (!onSkills) for (const [k, el] of picks) if (!was.taken.has(k)) el.classList.add("beat-take");
+  const counts = wizCounts(was.vit, now.vit, stepId);
+  // playBeats runs last in update(), after Vitals is drawn, so Vitals' own numbers count too.
+  if (Object.keys(counts).length) beatsNow = { counts, cells:[], host: wzHost };
+  const row = key && wizRow(main, key);
+  if (row){
+    wizTick(row.st);
+    const say = onSkills ? "" : wizSays(was.vit, now.vit, key);
+    if (say && row.cell){
+      const p=document.createElement("span");
+      p.className="wz-print"; p.setAttribute("aria-hidden", "true"); p.textContent=say;
+      row.cell.appendChild(p); setTimeout(()=>p.remove(), 1300);
+    }
+  } else if (!key && stepId==="stats"){
+    D.stats.filter(s=>was.bases[s.id]!==now.bases[s.id]).forEach((s, i)=>{ const r=wizRow(main, "stat|"+s.id); if (r) wizTick(r.st, i); });
+  }
+  if (was.arch!==now.arch && now.arch) wizArrive(main);
+  wizLight = wizMoved(was.vit, now.vit).map(n=>n.key);   // Vitals is drawn after the page: renderVitals lights them
+}
+// The float comes off the first of these that can be seen: the step's line, its jump bar, the phone's line of points, Vitals.
+function wzHost(key){
+  const main=$("main"), laid = main.getClientRects().length>0;   // a page with no layout (the tests') takes the first there is
+  const places = [`#main .roll-entry [data-float="${key}"]`, `#main .jumpbar [data-float="${key}"]`, "#vitals .wz-line", `#vitals .vfull [data-float="${key}"]`];
+  for (const sel of places){
+    const host=document.querySelector(sel), num=host && host.querySelector(`[data-count="${key}"]`);
+    if (!num) continue;
+    if (!laid) return host;
+    if (!num.getClientRects().length) continue;
+    const r=num.getBoundingClientRect(), inMain=main.contains(host), bar=main.querySelector(".wiznav");
+    const top = sel.includes(".roll-entry") ? pinnedFoot() : 0, bottom = window.innerHeight - (inMain && bar ? bar.offsetHeight : 0);
+    if (r.top>=top && r.bottom<=bottom) return host;
+  }
+  return null;
+}
+// An Archetype's choices are below the screen as it's picked, so each prints or rises as it first comes above the bar.
+function wizUnwatch(){ if (wizWatch){ wizWatch.disconnect(); wizWatch=null; } }
+function wizArrive(main){
+  const grid=main.querySelector('[data-todo="archetype"]');
+  if (!grid || typeof IntersectionObserver!=="function") return;
+  const els=[...main.querySelectorAll(".sect, .sub-sect, .pick, .card")].filter(el=>!grid.contains(el) && grid.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (!els.length) return;
+  const bar=main.querySelector(".wiznav"), box=pageScroller(), inApp = box===$("app");
+  wizWatch = new IntersectionObserver(found=>{
+    let i=0;
+    for (const f of found){
+      if (!f.isIntersecting) continue;
+      const el=f.target; wizWatch && wizWatch.unobserve(el);
+      el.classList.remove("wz-wait");
+      el.classList.add(el.matches(".sect, .sub-sect") ? "wz-head" : "wz-rise");
+      el.style.animationDelay = (i++*60)+"ms";
+    }
+    // Everything above the bar counts, however far up, so one scrolled straight past isn't left waiting.
+  }, { root: inApp ? box : null, rootMargin: `100000px 0px -${bar ? bar.offsetHeight : 0}px 0px` });
+  els.forEach(el=>{ el.classList.add("wz-wait"); wizWatch.observe(el); });
 }
 // The name and barcode first, then each line of the block, 70ms apart.
 function printReview(block){
@@ -233,26 +400,29 @@ function renderVitals(){
   if (!S.ch || S.screen==="sheet"){ el.innerHTML=""; return; }
   el.innerHTML = wizardStripHtml(S.ch) + `<div class="vfull"><h2>Vitals</h2>${wizardRailHtml(S.ch)}</div>`;
   el.querySelectorAll("[data-wiz-vitals]").forEach(b=>b.onclick=()=>{ S.vitalsOpen=true; renderDrawer(); });
+  for (const k of wizLight){ const v=el.querySelector(`[data-vit="${k}"]`); if (v) v.classList.add("beat-lit"); }
+  wizLight=[];
 }
 // The one line: the points left in each creation pool, which is what a
 // player is spending, then the way to everything else.
 function wizardStripHtml(ch){
   const pill=(k,v,over)=>`<div class="vpill${over?" danger":""}"><span class="vtext"><span class="vk">${k}</span><span class="vv">${v}</span></span></div>`;
-  let h = `<div class="vstrip" aria-label="Points left">`;
+  // The line scrolls sideways and clips, so a float off it hangs under this box instead (WZ3).
+  let h = `<div class="wz-line"><div class="vstrip" aria-label="Points left">`;
   if (Engine.powerLevel(ch) && !ch.creation.locked){
-    const sp=Engine.statPool(ch), kp=Engine.skillPool(ch), cp=Engine.cp(ch);
-    const sLeft = sp.total==null ? null : sp.total-Engine.statSpent(ch), kLeft = kp.total-Engine.skillSpent(ch);
+    const pools=vitalPools(ch);
     // W152: an overspent pool reads with a true minus (numText, as the sheet's numbers do), not a hyphen.
-    h += pill("Stats", sLeft==null ? "roll "+esc(sp.rollDie) : `${numText(sLeft)}<small>/${sp.total}</small>`, sLeft!=null && sLeft<0);
-    h += pill("Skills", `${numText(kLeft)}<small>/${kp.total}</small>`, kLeft<0);
-    h += pill("CP", `${numText(cp.left)}<small>/${cp.budget}</small>`, cp.left<0);
+    const count = (k, p) => `${countHtml("wz:"+k, numText(p.left))}<small>/${countHtml(`wz:${k}:max`, numText(p.total))}</small>`;
+    h += pools.stats ? pill("Stats", count("stats", pools.stats), pools.stats.left<0) : pill("Stats", "roll "+esc(Engine.statPool(ch).rollDie));
+    h += pill("Skills", count("skills", pools.skills), pools.skills.left<0);
+    h += pill("CP", count("cp", pools.cp), pools.cp.left<0);
   }
-  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv">View ▸</span></span></button></div>`;
+  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv">View ▸</span></span></button></div></div>`;
 }
 // Everything the rail shows, for the rail beside the step and for the flyout.
 function wizardRailHtml(ch){
   const pl=Engine.powerLevel(ch), a=Engine.archetype(ch);
-  const der=Engine.derived(ch), hp=Engine.health(ch), t=Engine.statTable(ch);
+  const hp=Engine.health(ch), t=Engine.statTable(ch);
   const locked = ch.creation.locked;
   let h = `<div class="vgroup">
     <div class="vname">${esc(charName(ch, "—"))}</div>
@@ -260,11 +430,13 @@ function wizardRailHtml(ch){
   // Decision 274: before a Power Level there is nothing to count, so the rail says so in one line, not a column of dashes.
   if (!pl && !locked) return h + `<div class="vgroup"><div class="vsub vempty">${esc(copy("railEmpty"))}</div></div>`;
   if (pl && !locked){
-    const sp=Engine.statPool(ch), kp=Engine.skillPool(ch), cp=Engine.cp(ch);
+    const pools=vitalPools(ch);
+    const row = (label, k, p, cls) => vrow(label, p ? countHtml("wz:"+k, numText(p.left))+" / "+countHtml(`wz:${k}:max`, numText(p.total)) : "roll "+esc(Engine.statPool(ch).rollDie),
+      p && p.left<0 ? "over" : cls, "", "", { float:"wz:"+k });
     h += `<div class="vgroup">`;
-    h += vrow("Stat Points", sp.total==null?"roll "+sp.rollDie:numText(sp.total-Engine.statSpent(ch))+" / "+sp.total, sp.total!=null&&sp.total-Engine.statSpent(ch)<0?"over":"");
-    h += vrow("Skill Points", numText(kp.total-Engine.skillSpent(ch))+" / "+kp.total, kp.total-Engine.skillSpent(ch)<0?"over":"");
-    h += vrow("Character Pts", numText(cp.left)+" / "+cp.budget, cp.left<0?"over":"gold");
+    h += row("Stat Points", "stats", pools.stats, "");
+    h += row("Skill Points", "skills", pools.skills, "");
+    h += row("Character Pts", "cp", pools.cp, "gold");
     h += `</div>`;
   }
   if (locked){
@@ -272,34 +444,34 @@ function wizardRailHtml(ch){
     const pain=Engine.painState(ch), luck=Engine.luckState(ch), san=Engine.sanState(ch);
     const ip=Engine.ipState(ch), ms=Engine.milestoneState(ch);
     h += `<div class="vgroup">`;
-    h += vrow("HP", pain.hpLeft+" / "+hp.total, pain.down?"over":"hp");
-    h += vrow("Pain", pain.down?"DOWN":"Lv "+pain.level+(pain.level?" ("+signed(pain.skillPenalty)+" skill)":""), pain.level?"over":"");
-    h += vrow("SAN", san.current+" / "+san.max+"%", san.band?"over":"");
-    h += vrow("LUCK", luck.current+" / "+luck.max, luck.current===0?"over":"gold");
+    h += vrow("HP", pain.hpLeft+" / "+hp.total, pain.down?"over":"hp", "", "", {});
+    h += vrow("Pain", pain.down?"DOWN":"Lv "+pain.level+(pain.level?" ("+signed(pain.skillPenalty)+" skill)":""), pain.level?"over":"", "", "", {});
+    h += vrow("SAN", san.current+" / "+san.max+"%", san.band?"over":"", "", "", {});
+    h += vrow("LUCK", luck.current+" / "+luck.max, luck.current===0?"over":"gold", "", "", {});
     const sfr = Engine.sfr(ch);
-    if (sfr && sfr.value!=null) h += vrow("SFR", Math.max(0,sfr.value-(ch.trackers.sfr.spent||0))+" / "+sfr.value);
-    h += vrow(CR, numText(ch.trackers.credits.current), "gold");
+    if (sfr && sfr.value!=null) h += vrow("SFR", Math.max(0,sfr.value-(ch.trackers.sfr.spent||0))+" / "+sfr.value, "", "", "", {});
+    h += vrow(CR, numText(ch.trackers.credits.current), "gold", "", "", {});
     h += `</div><div class="vgroup">`;
-    h += vrow("IP", numText(ip.available), ip.available<0?"over":"");
-    h += vrow("Milestone Pts", ms.mp);
+    h += vrow("IP", numText(ip.available), ip.available<0?"over":"", "", "", {});
+    h += vrow("Milestone Pts", ms.mp, "", "", "", {});
     h += `</div>`;
   }
   // Before any Stat Point is spent the stats are only their floor, so the
   // rail says "not yet" rather than a score nobody chose (Decision 161).
   const unset = !locked && Engine.statSpent(ch)===0 && D.stats.every(s=>t[s.id].value===ch.stats[s.id].base);
   const dash = "&mdash;";
-  h += `<div class="vgroup">` + D.stats.map(s=>{
-    const m=t[s.id].mod;
-    return vrow(s.id, unset ? dash : t[s.id].value+" ("+modText(m)+")", "", s.id);
-  }).join("") + `</div>`;
+  const nums = Object.fromEntries(vitalNums(ch).map(n=>[n.key, n]));
+  const lit = (k, v, cls="", ico="") => vrow(k, v, cls, ico, "", { vit:k });
+  h += `<div class="vgroup">` + D.stats.map(s=>
+    lit(s.id, unset ? dash : nums[s.id].v+" ("+modText(t[s.id].mod)+")", "", s.id)).join("") + `</div>`;
   h += `<div class="vgroup">`;
-  h += vrow("TOL", unset?dash:der.TOL, "", "TOL") + vrow("WILL", unset?dash:der.WILL, "", "WILL");
+  h += lit("TOL", unset?dash:nums.TOL.v, "", "TOL") + lit("WILL", unset?dash:nums.WILL.v, "", "WILL");
   if (!locked){
-    h += vrow("SAN", unset?dash:der.SAN+"%", "", "SAN");
-    h += vrow("Health", unset?dash:hp.levels+" HL · "+hp.total+" HP","hp");
-    h += vrow("LUCK", D.resources.luck.startingValue + ch.trackers.luck.bonus);
+    h += lit("SAN", unset?dash:nums.SAN.v+"%", "", "SAN");
+    h += lit("Health", unset?dash:hp.levels+" HL · "+nums.Health.v+" HP", "hp");
+    h += lit("LUCK", nums.LUCK.v);
     const sfr = Engine.sfr(ch);
-    if (sfr && sfr.value!=null) h += vrow("SFR", sfr.value+(sfr.rou!=null ? " · RoU "+sfr.rou : ""));
+    if (nums.SFR) h += lit("SFR", nums.SFR.v+(sfr.rou!=null ? " · RoU "+sfr.rou : ""));
   }
   h += `</div>`;
   return h;
@@ -488,7 +660,7 @@ function renderStats(){
   let h = `<div class="roll-entry">${rolled ? `
     <span class="die">${pool.base}+${pool.rollDie}</span>
     <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" data-todo="stat-roll" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
-    <span class="pool">Pool <b>${pool.total==null?"—":pool.total}</b> · Remaining <b>${pool.total==null?"—":left}</b></span>
+    <span class="pool" data-float="wz:stats">Pool <b data-count="wz:stats:max">${pool.total==null?"—":pool.total}</b> · Remaining <b data-count="wz:stats">${pool.total==null?"—":numText(left)}</b></span>
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
     <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
   </div>${note?`<p class="step-note">${esc(note)}</p>`:""}<div class="alloc" data-todo="pool|stats">`;
@@ -841,7 +1013,7 @@ function renderSkills(){
   const fCap = focused.length ? Engine.skillRankCap(ch, focused[0]) : null;
   const sum = [pool.base, ...pool.stats.map(x=>`${x.id} ${x.value}`), ...(pool.granted?[`${pool.granted} from Advantages`]:[])].join(" + ");
   let h = `<div class="roll-entry">
-    <span class="pool">Pool <b>${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b>${left}</b> · Max Rank <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · Focused <b>${fCap}</b>`:""}</span>
+    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · Max Rank <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · Focused <b>${fCap}</b>`:""}</span>
     <span class="dice-note">Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
     <span class="dice-note rank-hint">Tap a skill's number to pick its rank.</span>
   </div>`;
@@ -869,7 +1041,7 @@ function renderSkills(){
   }
   // P13: the CP step's sticky bar comes here: Remaining in view, a filter, and a jump to each group.
   const bar = jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.skillFilter, placeholder:"Filter skills" },
-    extra:`<span class="jump-cp ${left<0?"over":""}">Remaining <b>${left}</b> Skill Points</span>` });
+    extra:`<span class="jump-cp ${left<0?"over":""}">Remaining <b data-count="wz:skills">${numText(left)}</b> Skill Points</span>` });
   // A function, so a "$&" or "$'" typed in the filter is text, not a replacement pattern.
   return h.replace("@@BAR@@BAR", ()=>bar);
 }
@@ -889,7 +1061,7 @@ function renderCP(){
   const cls = Engine.classification(ch), gated = !!cls && cls.advantages==="universal";
   const secs = sectionList("cp");
   let top = `<div class="roll-entry">
-    <span class="pool" style="margin-left:0">Base <b>${bal.base}</b> + Disadvantages <b>${bal.granted}</b> = Budget <b>${bal.budget}</b> · Spent <b>${bal.spent}</b> · <span style="color:${bal.left<0?"var(--magenta)":"var(--gold)"}">Remaining <b>${bal.left}</b></span></span></div>`;
+    <span class="pool" style="margin-left:0" data-float="wz:cp">Base <b>${bal.base}</b> + Disadvantages <b>${bal.granted}</b> = Budget <b data-count="wz:cp:max">${numText(bal.budget)}</b> · Spent <b>${bal.spent}</b> · <span style="color:${bal.left<0?"var(--magenta)":"var(--gold)"}">Remaining <b data-count="wz:cp">${numText(bal.left)}</b></span></span></div>`;
   if (gated) top += ruleHtml(`${a.name} · ${cls.name}: only Universal Advantages are open. Disadvantages, LUCK, and boosts remain open.`);
 
   // Disadvantages
@@ -1071,7 +1243,7 @@ function renderCP(){
   // W22: step 7 is the longest page in the app, so a bar sticks under the
   // header with a filter over the picks, a jump to each section, and the CP
   // still to spend.
-  const left = `<button class="jump" type="button" data-heldonly aria-pressed="${!!S.cpHeld}">Held only</button><span class="jump-cp ${bal.left<0?"over":""}">Remaining <b>${bal.left}</b> CP</span>`;
+  const left = `<button class="jump" type="button" data-heldonly aria-pressed="${!!S.cpHeld}">Held only</button><span class="jump-cp ${bal.left<0?"over":""}" data-float="wz:cp">Remaining <b data-count="wz:cp">${numText(bal.left)}</b> CP</span>`;
   return top + jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.cpFilter, placeholder:"Filter Advantages and Disadvantages" }, extra:left }) + h;
 }
 
@@ -1718,7 +1890,7 @@ function refreshNav(){
   const why=nav.querySelector(".wiznav-why"); if(why) why.remove();
   nav.insertAdjacentHTML("beforeend", wizWhyHtml(issues));
   paintNext($("main")); paintArrow();
-  if (wizWas){ const bar=wizBar($("main")); wizWas.words=bar.words; wizWas.held=bar.held; }   // typed, so the next press compares with this
+  if (wizWas){ const bar=wizBar($("main")); wizWas.words=bar.words; wizWas.held=bar.held; wizWas.vit=vitalReads(S.ch); }   // typed, so the next press compares with this
 }
 
 function applyStep(key, delta){
@@ -1792,6 +1964,7 @@ function applyStep(key, delta){
   if (kind==="bp") Engine.placeBasePower(ch, id, delta);
   if (kind==="apow") Engine.buyPowerRank(ch, id, delta);
   if (kind==="boost"){ const [type,tid]=[rest[0],rest.slice(1).join("|")]; Engine.addBoost(ch,type,tid,delta); }
+  wizKey = key;
 }
 
 // ── J3 (W121): a typed value goes through the buttons' press ────────
@@ -1815,7 +1988,8 @@ function pressKey(key, delta){
 }
 // Steps the stepper `key` toward `target` one press at a time, and returns how many presses were taken. The loop is
 // bounded by the distance (and a hard cap), and stops where the button greys out, a press is refused, or the stepper is gone.
-function stepTo(key, target){
+function stepTo(key, target){ return wizAction(()=>stepEach(key, target)); }
+function stepEach(key, target){
   const field=()=>$("main") && $("main").querySelector(attrSel("data-val", key));
   let pressed=0;
   while (pressed<200){

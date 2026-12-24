@@ -6128,6 +6128,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** players find the count slow in a fight (keep the float, drop the count); a tracker is added that doesn't change through `commit()`.
      - **Built:** app 0.77.0 (unreleased), PR (this one), log entry 2026-11-24.
      → **Superseded in part by Decision 380** — the wizard has beats of its own, outside `commit()`.
+     → **Superseded in part by Decision 383** — `playBeats` serves the wizard as well.
 
 317. **A night's end moves once: a logged session drops into History, IP and MP count, a track draws the new point, and an opened Milestone gets a burst and a plate ending on Choose.**
      *2026-11-25 · Ken + Claude · Touches: beatsFrom, beatReads, playBeats, ip, mp, logged, opened, taken, nightLineHtml, mpTrackHtml, msPlateHtml, data-mschoose, beat-burst, beat-ring, lockRung, data-lock, Log session, History, Milestones, .admin-banner .dot, pulseDot, announce, phone-check, appCopy.msPlate, I2*
@@ -7036,6 +7037,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 316 in part: the wizard has beats of its own, outside `commit()`.
      - **Revisit if:** players find the glide slow, or WZ3 needs the wizard's beats to run through one hook.
      - **Built:** app 0.115.0, WZ2, log 2026-12-23 (step to step).
+     → **Superseded in part by Decision 383** — its hook now carries picks and points too.
 
 381. **The wizard's bar names the first thing left to do, and tapping it goes there.**
      *2026-12-23 · Ken + Claude · Touches: validate, todo, at, short, step, data-todo, wizWhyHtml, wiznav-why, refreshNav, jumpTo, appCopy.leftToDo, appCopy.leftCount, appCopy.toFix, Decision 162, Decision 274, WZ2*
@@ -7069,6 +7071,35 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 361 in part: the panel's order, and where Turn Reset, Take a hit and End sit.
      - **Revisit if:** a playtest finds End pressed by mistake, or the fold hides something a player needed.
      - **Built:** app 0.116.0, PR #544, `docs/log/2026.md` (EN6).
+
+383. **In the wizard a pick takes hold and a point says what it bought, through the one hook step changes use.**
+     *2026-12-23 · Ken + Claude · Touches: wizBegin, wizPlay, wizWas, wizAction, vitalReads, applyStep, stepTo, playBeats, beatsNow, data-count, data-float, vrow, wizardRailHtml, wizardStripHtml, Set all to 4, Raise to meet the minimums, rank strip, quick-set chips, renderPowerLevel, renderArchetype, renderStats, renderSkills, renderCP, prefers-reduced-motion, WZ3*
+     - **Decided:** each redraw compares the character's picks, pools and Vitals with the last one's. A new pick flashes; a pool
+       counts everywhere it's drawn and the amount floats off the one in view (not on Skills); the row prints what else changed, and Vitals lights
+       the same numbers. Several presses in one action play once, with the total. On Skills only the numbers move. An Archetype's
+       choices print and rise when you reach them. Nothing plays on typing, a plain redraw or reduced motion.
+     - **Why:** a pick could look like nothing happened, and a point's effect was in Vitals, which a phone keeps behind a button.
+     - **Rejected:**
+       - A second hook in each spend: the next control added would miss it.
+       - A list of what each stat feeds: Vitals already knows, and a new trait would need an app change.
+       - Playing every press of a chip: each redraw ends the last one's beat.
+       - An Archetype's choices rising as it's picked: they're below the screen every time.
+     - **Replaces:** Decision 380 in part: its hook now carries picks and points too. Decision 316 in part: `playBeats` serves the
+       wizard as well.
+     - **Revisit if:** a press starts to change more than Vitals can name in two lines on a phone.
+     - **Built:** app 0.117.0, PR #545, `docs/log/2026.md` (WZ3).
+
+384. **What you tap in the wizard stays where you tapped it, even when its list folds.**
+     *2026-12-23 · Ken + Claude · Touches: renderArchetype, data-spec, data-spec-all, data-nat-all, S.specAll, S.natAll, keepPlace, pageScrollBy, WZ3, Decision 276, Decision 280*
+     - **Decided:** after a press redraws a step, the page scrolls by however far the pressed control moved, at once. If the control
+       is gone, the page is left alone.
+     - **Why:** completing a specialization folds the options above it, and the card just tapped went up to 1,881px off a phone's
+       screen, leaving the player somewhere else on the page. A stat's + slid from under the finger at 6 and at 10.
+     - **Rejected:** not folding (276 is what keeps the page short); a smooth scroll (it would look like the page was moving by
+       itself); scrolling on to the next choice (it pulls a player away; the bar names it).
+     - **Replaces:** nothing. 276 and 280 keep their folds; 378 already does this for a skill's number.
+     - **Revisit if:** a press ever needs to take the player somewhere else on the step.
+     - **Built:** app 0.117.0, PR #545, `docs/log/2026.md` (WZ3).
 
 ## 5. Open Flags
 

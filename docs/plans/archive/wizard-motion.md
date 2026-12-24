@@ -1,8 +1,9 @@
 # Plan — Wizard motion: from one step to the next
 
-**Status:** **approved 2026-12-21** by Ken ("Approve, open PR"), with WZQ1–WZQ6 left at their defaults. Proposed that
+**Status:** **closed 2026-12-23**: all four sessions built (WZ1–WZ4; Decisions 378, 380, 381, 383 and 384, app 0.117.0).
+WZQ4's Stats strip is W215. **Approved 2026-12-21** by Ken ("Approve, open PR"), with WZQ1–WZQ6 left at their defaults. Proposed that
 day by Claude (Opus), from Ken's ask and the Wizard Motion Lab. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are
-`WZ`_n_ (WZ for wizard) and its questions `WZQ`_n_ (§6). Its orders go in `plans/wizard-motion/`.
+`WZ`_n_ (WZ for wizard) and its questions `WZQ`_n_ (§6). Its orders are in `wizard-motion/`.
 **Covers:** no open wish. Ken asked for it directly.
 **Sources:** the [Wizard Motion Lab](https://claude.ai/artifact/HXie4LBFqzYLsLXLj81ezF) (an artifact, Ken's;
 2026-12-21); a walk of the eight steps on app 0.107.2 at 1300×900 and 375×812; `archive/motion.md` §2 (the rules every
@@ -103,7 +104,7 @@ the keyboard from covering half the screen for a one-digit number.
 |---|---|---|---|
 | **WZ1** | **You land where you went** (✅ built, PR #509) | *Fix.* A press in the step list goes to the top; the phone strip shows your step; focus goes to the new step's heading. No motion | — |
 | **WZ2** | [**Step to step**](wizard-motion/WZ2-step-to-step.md) (✅ built, Decisions 380 and 381, app 0.115.0) | The glide, the marker, the stamps, the bar naming what's next, Continue's pulse, and Review printing in | WZ1 |
-| **WZ3** | [**Picks and points**](wizard-motion/WZ3-picks-and-points.md) (order approved 2026-12-23) | Power Level, Archetype and its choices, the pools on Stats, Skills and Character Points, what a point bought, and Vitals | WZ2 |
+| **WZ3** | [**Picks and points**](wizard-motion/WZ3-picks-and-points.md) (✅ built, Decisions 383 and 384, app 0.117.0) | Power Level, Archetype and its choices, the pools on Stats, Skills and Character Points, what a point bought, and Vitals | WZ2 |
 | **WZ4** | [**Ranks in two taps**](wizard-motion/WZ4-ranks-in-two-taps.md) (✅ built, Decision 378, app 0.113.0) | §4's strip on Skills | WZ1 |
 
 **WZ1 needed no work order:** three named faults, no choice in them. **WZ4 stands alone:** it can be

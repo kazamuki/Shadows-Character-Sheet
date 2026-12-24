@@ -8,7 +8,7 @@ numbers), 333 (Raise to meet the minimums), 276, 279 and 280 (the folds), 161 (t
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all
 defaults"), so WZQ10 to WZQ12 are their defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ3 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **WZ3 build** (Sonnet), then a fresh
 **WZ3 review** (Opus).
 **Beside other work:** GM motion shares `shadows.css`, `shared.js`, `phone-check.mjs`, the changelog, the next minor version and the
 next decision number. Whichever merges second takes the next of each.
@@ -298,7 +298,7 @@ renders into the PR.
 
 ## 15. Handing it over
 
-The prompts are in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this file's path. This order's own traps:
+The prompts are in [`../../WORK-ORDERS.md`](../../../WORK-ORDERS.md), with this file's path. This order's own traps:
 
 - `.alloc-row` is `display:contents`: it has no box, so a flash or a print needs one of its cells.
 - `.stepper` clips what leaves it, and so does the phone's line of points.

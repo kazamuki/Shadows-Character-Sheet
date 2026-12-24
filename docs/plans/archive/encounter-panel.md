@@ -13,7 +13,7 @@ their defaults (§4). The build waits for his word.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on: encounter mode is already launched (375).
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **EN6 build** (Sonnet), then a fresh **EN6 review** (Opus).
 
-**Beside WZ3** (`../wizard-motion/`, its order merged the same day): both touch `shadows.css`, `phone-check.mjs`, the changelog, the next minor
+**Beside WZ3** (`wizard-motion/`, its order merged the same day): both touch `shadows.css`, `phone-check.mjs`, the changelog, the next minor
 version and the next decision number. Build one, merge it, then the other.
 
 **When sections disagree,** Ken's answers in §4 win, then *Done when* in §1.

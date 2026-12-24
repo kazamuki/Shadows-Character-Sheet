@@ -630,6 +630,32 @@ main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to 
   .wiz-in, .ledger-mark.beat-slide, .step-row .n.beat-stamp, .wiznav-why.beat-words, .btn.beat-pulse,
   .review-block.beat-review h2, .review-block.beat-review .intake, .review-block.beat-review .kv > span{animation:none}
 }
+/* Picks and points (Decision 383): a new pick flashes gold and settles to how it was; a number that moved ticks; the row prints
+   what else a point bought, over its cell and taking no room; Vitals' numbers light; the pool floats hang where they can be
+   seen. An Archetype's choices wait out of sight until they reach the screen. */
+@keyframes wzTake{0%{box-shadow:0 0 0 2px var(--gold), 0 0 16px var(--gold); background-color:rgba(242,201,76,.16)}}
+@keyframes wzTick{0%{transform:translateY(-3px); color:var(--gold)}}
+@keyframes wzLit{0%{color:var(--gold); text-shadow:0 0 10px var(--gold)}}
+@keyframes wzDrop{0%{opacity:0; transform:translateY(-6px)} 18%{opacity:1} 100%{opacity:0; transform:translateY(12px)}}
+@keyframes wzRise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+.card.beat-take, .pick.beat-take{animation:wzTake .65s ease-out}
+.stepper .val.beat-tick, .stepper .rankbtn.beat-tick{animation:wzTick .15s ease-out backwards}
+.vrow .v.beat-lit{animation:wzLit .65s ease-out}
+.alloc-row .name, .pick .controls{position:relative}
+.wz-print{position:absolute; right:0; z-index:3; pointer-events:none; width:max-content; font-family:var(--mono); font-size:.72rem; line-height:1.35;
+  text-align:right; color:var(--gold); background:var(--panel); border:1px solid var(--gold); border-radius:4px; padding:2px 6px; animation:tagPrint .3s cubic-bezier(.16,1,.3,1)}
+.alloc-row .name .wz-print{top:50%; transform:translateY(-50%); max-width:100%; background:var(--ground); box-shadow:0 0 0 3px var(--ground)}
+.pick .controls .wz-print{top:100%; margin-top:4px; max-width:min(220px, 60vw)}
+.wz-line{position:relative}
+.wz-line > .beat-float{top:100% !important; animation-name:wzDrop}
+.beat-float.k-wz{color:var(--gold)}
+.wz-wait{opacity:0}
+.wz-head{animation:tagPrint .36s cubic-bezier(.16,1,.3,1) backwards}
+.wz-rise{animation:wzRise .26s ease-out backwards}
+@media (prefers-reduced-motion: reduce){
+  .card.beat-take, .pick.beat-take, .stepper .val.beat-tick, .stepper .rankbtn.beat-tick, .vrow .v.beat-lit, .wz-print, .wz-head, .wz-rise{animation:none}
+  .wz-wait{opacity:1}
+}
 /* The table moves once (Decision 318, I3). The turn's edge draws top to bottom over the row's own cyan border, which sits back
    to the frame colour for the beat, so the draw shows; a stamp is nightStamp; a clock's segment prints in; a row going out fades. */
 @keyframes edgeDraw{from{transform:scaleY(0)} to{transform:scaleY(1)}}
