@@ -19704,6 +19704,69 @@ test("EN3 13: a logged session ends every timer, in or out of an encounter, and 
   }
 });
 
+// Three characters with chrome (Reflex Booster on, Optic Suite, Laz Cannon in the left arm), each with a System Failure running.
+const en3Failing = () => {
+  const desync = en3Old("desync2"), feedback = en3Old("desync2"), drop = en3Old("desync2");
+  const [booster, optic] = ["Reflex Booster", "Optic Suite"].map(n => Engine.chromeRun(drop).parts.find(p => p.name === n).rid);
+  const set = (ch, conditions, timers, chrome) => { ch.trackers.conditions = conditions; ch.trackers.timers = timers; Object.assign(ch.trackers.chrome, chrome); };
+  set(feedback, [{ id: "disoriented" }, { id: "bleeding" }], [{ from: "io-feedback", rounds: 3, cond: true }], { on: [], billed: [] });
+  set(drop, [], [{ from: "sensor-drop", rounds: 2, rids: [optic] }, { from: "cascade-errors", rounds: 3 }], { on: [], billed: [optic] });
+  return { desync, feedback, drop, booster, optic };
+};
+
+test("EN3: a System Failure's timer says what it is, where, which Condition it holds, and whether it can end early", () => {
+  const { desync, feedback, drop } = en3Failing();
+  const all = ch => Engine.timers(ch).map(t => [t.key, t.name, t.rounds, t.conditionIndex, t.cond, t.condition]);
+  same(all(desync), [["failure:limb-desync:arm:left", "Limb DeSync", 2, 0, true, "DeSynced"]]);
+  same(all(feedback), [["failure:io-feedback::", "I/O Feedback Loop", 3, 0, true, "Disoriented"]]);
+  same(all(drop), [["failure:sensor-drop::", "Sensor Drop", 2, null, false, ""], ["failure:cascade-errors::", "Cascade Software Errors", 3, null, false, ""]]);
+  const chrome = ch => Engine.chromeRun(ch).timers.map(t => [t.name, t.rounds, t.where, t.cond, t.early]);
+  same(chrome(desync), [["Limb DeSync", 2, "Arm (left)", true, true]]);
+  same(chrome(feedback), [["I/O Feedback Loop", 3, "", true, false]]);
+  same(chrome(drop), [["Sensor Drop", 2, "Optic Suite", false, false], ["Cascade Software Errors", 3, "", false, false]]);
+});
+
+test("EN3: Turn Reset bills only the chrome that's running, and says which timers end this round", () => {
+  const { desync, drop, booster, optic } = en3Failing();
+  const bill = ch => { const { draw, parts, clears } = Engine.resolveReset(ch, {}).chrome; return [draw, parts.map(p => [p.rid, p.name, p.cost, p.uses]), clears]; };
+  const ends = ch => Engine.resolveReset(ch, {}).timers.map(t => [t.name, t.rounds, t.ends]);
+  same(bill(desync), [3, [[booster, "Reflex Booster", 3, 0]], true]);
+  same(bill(drop), [2, [[optic, "Optic Suite", 2, 0]], true]);   // billed this round, though it's off now
+  same(Engine.chromeRun(desync).parts.map(p => [p.name, p.on, p.uses]), [["Reflex Booster", true, 0], ["Optic Suite", false, 0], ["Laz Cannon", false, 0]]);
+  same(ends(desync), [["Limb DeSync", 1, false]]);
+  same(ends(drop), [["Sensor Drop", 1, false], ["Cascade Software Errors", 2, false]]);
+  en3Reset(desync);
+  same(bill(desync), [3, [[booster, "Reflex Booster", 3, 0]], false]);   // still on, and nothing spent yet to clear
+  same(ends(desync), [["Limb DeSync", 0, true]]);
+  // One timer and nothing else is worth a Reset.
+  const alone = ch2a.pro();
+  en3Rounds(alone, en3Cond(alone, "stunned"), 5);
+  same([Engine.resolveReset(alone, {}).hasEffect, ends(alone)], [true, [["Stunned", 4, false]]]);
+});
+
+test("EN3: a Condition coming off leaves every other Condition's count, and a count running out takes off its own", () => {
+  const ch = ch2a.pro();
+  en3Rounds(ch, en3Cond(ch, "bleeding"), 5);
+  en3Rounds(ch, en3Cond(ch, "stunned"), 1);
+  const counts = () => Engine.conditionState(ch).active.map(a => [a.id, a.rounds]);
+  ch2a.ok(Engine.removeCondition(ch, en3Cond(ch, "prone")));
+  same(counts(), [["bleeding", 5], ["stunned", 1]]);
+  en3Reset(ch);
+  same(counts(), [["bleeding", 4]]);
+});
+
+test("a small hit leaves chrome alone, and a logged session gives LUCK back", () => {
+  const { desync: ch } = en3Failing();
+  const chrome = () => jsonOf([ch.cyberware, ch.trackers.chrome]), before = chrome();
+  ch2a.ok(Engine.applyHit(ch, { damage: 5, damageType: "ballistic", category: "regular" }, {}));
+  assert.deepEqual(chrome(), before, "only Massive Damage marks chrome trauma");
+  assert.equal(Engine.resolveHit(ch, { damage: 500, damageType: "ballistic", category: "regular" }).prompts.atZero.freePassHeld, false, "Nine Lives is offered to someone who doesn't have it");
+  ch.trackers.luck.spent = 2;
+  assert.equal(ch2a.ok(Engine.logSession(ch, {})).downtime.kept, true);
+  assert.equal(ch.trackers.luck.spent, 0);
+  assert.equal(Engine.logSession(ch2a.pro(), {}).downtime.kept, false, "no chrome, so no Downtime was kept");
+});
+
 test("EN3: derived() reads the timer list as often with a factory counting as without, so nothing loops", () => {
   const count = (ch) => {
     let n = 0;
