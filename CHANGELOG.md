@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.113.0
+## [Unreleased] — app 0.114.0
 
 Encounters run on your sheet, chrome works from the first install to the last System Failure, and a GM's fight has a turn strip.
 
@@ -79,6 +79,7 @@ Encounters run on your sheet, chrome works from the first install to the last Sy
 #### New
 
 - **A running fight has a turn strip** when people act one at a time: everyone in order, who's up, who's gone and who's hurt, always on screen. Tap a name to jump to them.
+- **A fight in waves has the turn strip too**, with a card for each side: whose turn it is, how many have acted and who's hurt. Tap a card to jump to that side.
 
 #### Improved
 
