@@ -10,9 +10,9 @@ beats), 368 (the turn strip, TM1), 371 (hits you can see, TM2).
 **Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all defaults"), with
 TMQ14–TMQ17 at their defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM3 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **TM3 build** (Sonnet), then a fresh
 **TM3 review** (Opus).
-**WN1 has merged** ([`../archive/whats-new.md`](../archive/whats-new.md), PR #529, `f5e42aa3`, after the pre-flight), so nothing holds
+**WN1 has merged** ([`../whats-new.md`](../whats-new.md), PR #529, `f5e42aa3`, after the pre-flight), so nothing holds
 the build. WN1 sorts What's new by area and type, and §14's changelog lines are written for that shape. The two also meet in `shadows.css` and `build.test.mjs`, in
 different places. Nothing else in them overlaps. It moved lines there, so §5 on may cite `shadows.css` and
 `build.test.mjs` a few lines off; `gm.js` and `engine.js` didn't change.
@@ -339,7 +339,7 @@ reads better, if it ends within its run and the PR says so.
 
 ## 15. Handing it over
 
-Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/gm-motion/TM3-waves.md`. This order's traps:
+Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/archive/gm-motion/TM3-waves.md`. This order's traps:
 
 - **Positioning the open card moves every chip's `offsetLeft`.** That's what `stripX` is for, and jsdom won't show it: the tests' faked
   sizes put `offsetLeft` on the chips and have no `offsetParent`. Only `stripWaves` can.

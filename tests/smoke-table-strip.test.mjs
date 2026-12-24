@@ -188,7 +188,6 @@ test("TM1: planned, wrapping up and ended have no strip", () => {
   none("wrapping up");
   assert.match(bar(), /<b class="enc-status">Round <span data-eround="">1<\/span> · <span data-eactor="">/);
   app.click("[data-ew-end]");
-  app.click("[data-enc-open]");
   none("ended");
   assert.match(bar(), /<b class="enc-status">Ended · 1 round<\/b>/);
 });

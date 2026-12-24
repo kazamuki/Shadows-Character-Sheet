@@ -1,13 +1,13 @@
 # Plan — GM motion: the fight you can follow
 
-**Status:** **approved 2026-12-21** by Ken ("Approve, draft TM1"), with TMQ1–TMQ7 left at their defaults. Proposed that
+**Status:** **closed 2026-12-24.** All four sessions are built: TM1, the strip (Decision 368, app 0.108.0); TM2, hits you can see (Decision 371, app 0.109.0); TM3, waves (Decision 379, app 0.114.0); TM4, endings and the rest of the table (Decision 388, app 0.120.0). It was **approved 2026-12-21** by Ken ("Approve, draft TM1"), with TMQ1–TMQ7 left at their defaults. Proposed that
 day by Claude (Opus), from Ken's ask and two rounds of the GM Motion Lab. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions
 are `TM`_n_ (TM for the table's motion: `T`, `M` and `G` were taken) and its questions `TMQ`_n_ (§6). Its orders are in
-`plans/gm-motion/`.
+`plans/archive/gm-motion/`.
 **Covers:** no open wish. Ken asked for it directly. W128's encounter mode is the *player's* sheet and stays with
 `encounter-mode.md`.
 **Sources:** the [GM Motion Lab](https://claude.ai/artifact/VZqvgAbnRRXVrpijHCm48Y) (an artifact, Ken's; the
-version of 2026-12-21, revised from Ken's notes); `archive/motion.md` and `archive/motion/I3-across-the-table.md` (the first motion plan and
+version of 2026-12-21, revised from Ken's notes); `motion.md` and `motion/I3-across-the-table.md` (the first motion plan and
 its table session); `DESIGN.md` (*Readouts* › *At the table*); `src/ui/gm.js` (`tableBeatsFrom`, `playTableBeats`,
 `encPageHtml`, `encRowHtml`, `encSideHtml`, `toActive`); `src/ui/shared.js` (`beatRun`, `playBeats`);
 `tools/phone-check.mjs`. Decisions 210, 258, 261, 269, 270, 299, 316–319.
@@ -52,7 +52,7 @@ shows the hit, and slides back to whoever is acting.
 
 ### The rules every beat keeps
 
-The first plan's (`archive/motion.md` §2), unchanged:
+The first plan's (`motion.md` §2), unchanged:
 
 1. It answers something the GM just did, and plays once. Nothing loops.
 2. The right value is in the page first. A beat never makes anyone wait, and a tap during one does its job.
@@ -117,7 +117,7 @@ review apart from the bar's change on phones.
 | **TM1** | [**The strip**](gm-motion/TM1-the-strip.md) (order approved 2026-12-21; **built 2026-12-22**, Decision 368, app 0.108.0) | The turn strip for one-at-a-time fights: chips, the marker, folding, tap to jump, the slide. The bar's one line on a phone and End's new place. The strip at the Reset and in a planned, wrapping-up or ended fight (TMQ3) | — |
 | **TM2** | [**Hits you can see**](gm-motion/TM2-hits-you-can-see.md) (order approved 2026-12-22; **built 2026-12-22**, Decision 371, app 0.109.0) | HP, segments, Pain, Conditions and armor on the row, for Hit, Hurt, Heal, Death Marks and the Reset's own damage; the chip's flash and the slide to a hit | TM1 |
 | **TM3** | [**Waves**](gm-motion/TM3-waves.md) (order approved 2026-12-23; **built 2026-12-23**, Decision 379, app 0.114.0) | The side cards, the opening side, a hit on a closed side, a change of mode mid-fight | TM1, TM2 |
-| **TM4** | [**Endings, and the rest of the table**](gm-motion/TM4-endings.md) (order approved 2026-12-24; not built yet) | The Reset printing in, the new round, the fight's end, and §3's smaller beats | TM1 |
+| **TM4** | [**Endings, and the rest of the table**](gm-motion/TM4-endings.md) (order approved 2026-12-24; **built 2026-12-24**, Decision 388, app 0.120.0) | The Reset printing in, the new round, the fight's end, and §3's smaller beats | TM1 |
 
 TM1 and TM2 are the ask. If the plan stopped after them, the fight would already read better. TM4 can run before TM3.
 

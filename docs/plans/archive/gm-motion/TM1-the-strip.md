@@ -11,7 +11,7 @@ the round in Next's place), 316 (`calm`, `beatRun`, the frame trap), 318 (`table
 **Status:** drafted 2026-12-21 by Claude (Opus). **Approved by Ken 2026-12-21** ("Approve, open PR"),
 with TMQ8–TMQ10 (§4) left at their defaults.
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM1 build** (Sonnet), then a
+**Cadence:** the three-session loop in [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **TM1 build** (Sonnet), then a
 fresh **TM1 review** (Opus).
 **Beside other work:** encounter mode's EN3 may be open. It writes the player's sheet; this writes `gm.js`. Both touch
 `shadows.css`, `phone-check.mjs` and the docs, so whichever merges second merges `main` and re-runs `npm run verify`.
@@ -43,7 +43,7 @@ Air clinic fight (7 rows) and a 13-row ambush.
 8. **A marker drawn inside the acting chip needs no measuring to be right.** It is in the HTML, so rotation, a resize
    and jsdom all show it correctly. Only its slide reads the layout.
 
-**Carried over** (`archive/motion/I3-across-the-table.md` and its review):
+**Carried over** (`motion/I3-across-the-table.md` and its review):
 - Look elements up inside the frame callback; a pane that never draws must still show the right thing.
 - Module state, never `S`: `openTable` and `renderTable` replace it.
 - Measure from where a real click leaves the control, the undo toast showing.
@@ -309,7 +309,7 @@ N's INDEX line is in; the contrast guard wanting an entry for the marker or the 
 
 ## 15. Handing it over
 
-Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/gm-motion/TM1-the-strip.md`. This order's traps:
+Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/archive/gm-motion/TM1-the-strip.md`. This order's traps:
 
 - **"Gone" isn't `v.acted`.** Waiting rows and re-picked rows are acted too (finding 7).
 - **Two End buttons.** `querySelector` finds the bar's first, which a phone hides.

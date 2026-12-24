@@ -2,6 +2,29 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.120.0",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "GM Mode",
+        "items": [
+          "**Ending a fight stays on its page and shows how everyone came out of it, with the armor wear roll to call for.**",
+          "**A clock shows its segments everywhere it's listed.**",
+          "**The end of a round, a clock, an exposure count, a faction's stance, a closed thread and a player's newer file each show what just changed.**",
+          "**The end-of-round list opens in view, and on a phone on its side the person acting no longer hides under the bar.**"
+        ],
+        "types": [
+          "new",
+          "improved",
+          "look",
+          "fixed"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.119.0",
     "date": "2026-12-24",
     "intro": [],

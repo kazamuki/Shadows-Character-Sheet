@@ -10,7 +10,7 @@ strip), 371 (hits).
 **Status:** drafted 2026-12-24 by Claude (Opus). **Approved by Ken 2026-12-24** ("Approve, all defaults"), with TMQ18–TMQ21 at their
 defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on, as GM mode is.
-**Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **TM4 build** (Sonnet), then a fresh
+**Cadence:** the three-session loop in [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **TM4 build** (Sonnet), then a fresh
 **TM4 review** (Opus).
 **Runs beside:** nothing is open. Anything else that writes `gm.js`, `shadows.css` or `phone-check.mjs` waits, or merges `main` again.
 
@@ -291,7 +291,7 @@ press Back first, and keep what they check:
   - **Look and feel:** *The end of a round, a clock, an exposure count, a faction's stance, a closed thread and a player's newer file each show what just changed.*
   - **Fixed:** *The end-of-round list opens in view, and on a phone on its side the person acting no longer hides under the bar.*
 - `DESIGN.md` line 380, and a clock's line.
-- **Close the plan.** `git mv` `plans/gm-motion.md` and `plans/gm-motion/` into `plans/archive/`. Its status becomes **closed**, with the
+- **Close the plan.** `git mv` `plans/archive/gm-motion.md` and `plans/archive/gm-motion/` into `plans/archive/`. Its status becomes **closed**, with the
   four sessions and their decisions. Fix each link that moves, in the plan and in all four orders, and every mention found by
   `grep -rn "gm-motion"` across the repo. STATE's row, INDEX §1's plans row and the `TMQ` line follow the wizard motion plan's, closed 2026-12-23. The log says so.
 - The log, and a row in `log/shipped.md`.
@@ -310,7 +310,7 @@ press Back first, and keep what they check:
 
 ## 15. Handing it over
 
-Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/gm-motion/TM4-endings.md`. The file is in `archive/` once the
+Use the two prompts in `WORK-ORDERS.md` with this path, `docs/plans/archive/gm-motion/TM4-endings.md`. The file is in `archive/` once the
 builder has closed the plan, so the reviewer's prompt needs the new path. This order's traps:
 
 - **`data-erow` means two things:** a fight's row and an exposure row. Only the second sits in `[data-erows]`.

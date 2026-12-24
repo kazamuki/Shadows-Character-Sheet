@@ -3277,6 +3277,111 @@ async function characterLayout(browser, file, rows, sizes = LAYOUT_WIDTHS) {
   }
 }
 
+// TM4 (Decision 388): where a round's end and a fight's end land, in real layout, with the undo toast up. On the clinic fight,
+// one at a time and in waves, with and without a damage field at the round's end: after the last Next the Reset's heading, or
+// the field with the focus, sits between the bar and the toast, and the bar's own height and `top` haven't changed; after
+// Finish the round and every Next the acting row's top is at or under the bar's foot; after End the heading is on screen (at
+// 375px every line is, with its seven). Then a clock of 12 with a long name at 320px: nothing scrolls sideways and − and +
+// stay 44px.
+const END_SIZES = [{ name: "375px", width: 375, height: 812 }, { name: "844px on its side", width: 844, height: 390 },
+  { name: "768px", width: 768, height: 1024 }, { name: "1300px", width: 1300, height: 900 }];
+async function endings(browser, file, rows, sizes = END_SIZES) {
+  const seed = tableSeed();
+  const open = async viewport => {
+    const small = viewport.width < 900;
+    const c = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, hasTouch: small, isMobile: small });
+    await c.addInitScript(([s, pk, pack]) => { try { localStorage.setItem("shadows.feature.gm", "on");
+      localStorage.setItem("shadows.table.v1." + s.table.meta.id, JSON.stringify(s)); localStorage.setItem(pk, JSON.stringify(pack)); } catch (e) {} },
+      [seed.table, seed.packKey, seed.pack]);
+    const p = await c.newPage(), errors = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-topen]");
+    return { c, p, errors };
+  };
+  // What is under the bar, over the toast and on the screen.
+  const look = p => p.evaluate(() => {
+    const R = el => el.getBoundingClientRect(), bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
+    const hdr = document.querySelector("header.top"), head = document.getElementById("enc-reset-h"), row = document.querySelector("#main .enc-row.active");
+    const at = document.activeElement, field = at && at.matches("[data-esrc]") ? at : null;
+    const box = el => el ? { top: Math.round(R(el).top), bottom: Math.round(R(el).bottom) } : null;
+    return { floor: Math.round(toast && !toast.hidden ? R(toast).top : window.innerHeight), toast: !!toast && !toast.hidden,
+      ceil: Math.round(Math.max(hdr ? R(hdr).bottom : 0, bar ? R(bar).bottom : 0)), barH: bar ? Math.round(R(bar).height) : 0,
+      barTop: bar ? getComputedStyle(bar).top : "", head: box(head), field: box(field), row: box(row),
+      fields: document.querySelectorAll("#main [data-esrc]").length };
+  });
+  for (const w of sizes) for (const by of ["person", "wave"]) for (const burns of [true, false]) {
+    const what = `${by === "wave" ? "in waves" : "one at a time"}, ${burns ? "with" : "without"} a damage field`, bad = [];
+    const { c, p, errors } = await open(w);
+    await p.click('[data-tn="fight"]');
+    await p.evaluate(([by, burns]) => {
+      const id = S.encOpen;
+      Engine.editEncounter(S.table, id, { by });
+      const e = S.table.encounters.find(x => x.id === id);
+      e.rows.forEach(r => { r.conditions = []; });
+      if (burns) Engine.participantAddCondition(S.table, id, e.rows[e.rows.length - 1].id, { id: "burning", source: "Flamer" });
+      tableChange(() => {});
+    }, [by, burns]);
+    await p.waitForTimeout(150);
+    let was = await look(p);
+    for (let i = 0; i < 30 && !(await p.locator("#enc-reset-h").count()); i++) {
+      was = await look(p);
+      await p.click("#main .enc-bar [data-enext]"); await p.waitForTimeout(350);
+    }
+    await p.waitForTimeout(900);
+    const end = await look(p);
+    if (!end.head) bad.push("the round never ended");
+    else {
+      const at = burns ? end.field : end.head, name = burns ? "the focused field" : "the Reset's heading";
+      if (!at) bad.push(`${name} isn't there`);
+      else if (at.top < end.ceil - 1 || at.bottom > end.floor + 1) bad.push(`${name} at ${at.top}–${at.bottom}, bar foot ${end.ceil}, floor ${end.floor}`);
+      if (end.barH !== was.barH || end.barTop !== was.barTop) bad.push(`the bar was ${was.barH}px at top ${was.barTop}, now ${end.barH}px at ${end.barTop}`);
+      if (burns !== end.fields > 0) bad.push(`${end.fields} damage field(s)`);
+    }
+    if (!end.toast) bad.push("no undo toast to measure against");
+    for (const f of await p.locator("#main [data-esrc]").all()) await f.fill("1");
+    const row = async when => { await p.waitForTimeout(700); const m = await look(p);
+      if (!m.row) return; if (m.row.top < m.ceil - 1) bad.push(`${when}: the acting row's top at ${m.row.top}, ${m.ceil - m.row.top}px under the bar`); };
+    await p.click("#main .enc-bar [data-efinish]"); await row("Finish the round");
+    for (let i = 1; i <= 30 && !(await p.locator("#enc-reset-h").count()); i++) {
+      await p.click("#main .enc-bar [data-enext]");
+      if (await p.locator("#enc-reset-h").count()) break;
+      await row(`Next ${i}`);
+    }
+    await p.locator("#main [data-enc-end]:visible").first().click(); await p.waitForTimeout(200);
+    await p.click("[data-ew-end]"); await p.waitForTimeout(1100);
+    const over = await p.evaluate(() => {
+      const R = el => el.getBoundingClientRect(), bar = document.querySelector("#main .enc-bar"), toast = document.getElementById("undotoast");
+      const h = document.querySelector("#main [data-eover-h]"), lines = [...document.querySelectorAll("#main .enc-over li")];
+      const floor = toast && !toast.hidden ? R(toast).top : window.innerHeight, ceil = bar ? R(bar).bottom : 0;
+      return { head: h ? { top: Math.round(R(h).top), bottom: Math.round(R(h).bottom) } : null, ceil: Math.round(ceil), floor: Math.round(floor),
+        lines: lines.length, shown: lines.filter(l => R(l).top >= ceil - 1 && R(l).bottom <= floor + 1).length,
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    if (!over.head) bad.push("no Encounter over");
+    else if (over.head.top < over.ceil - 1 || over.head.bottom > over.floor + 1) bad.push(`Encounter over at ${over.head.top}–${over.head.bottom}, bar foot ${over.ceil}, floor ${over.floor}`);
+    if (w.width === 375 && (over.lines < 7 || over.shown < over.lines)) bad.push(`${over.shown} of ${over.lines} lines on screen`);
+    if (over.wide > 0) bad.push(`the end's page scrolls sideways by ${over.wide}px`);
+    bad.push(...errors.map(e => `page error: ${e}`)); await c.close();
+    rows.push({ width: w.name, screen: `a round's end and a fight's, ${what}`, layout: bad.length ? bad.join("; ") : `ok (${over.shown} of ${over.lines} lines)`, ok: !bad.length });
+  }
+  if (sizes[0] !== END_SIZES[0]) return;
+  const { c, p, errors } = await open({ width: 320, height: 640 });
+  // On the running fight, so it's on that fight's card in the list.
+  const id = await p.evaluate(() => { const on = { kind: "encounter", id: S.table.encounters.find(e => e.status === "running").id };
+    const r = Engine.addClock(S.table, { name: "The long way round the harbour before anybody notices the lights", segments: 12, on });
+    tableChange(() => {}); return r.id; });
+  await p.click('[data-tsec="encounters"]'); await p.waitForTimeout(300);
+  const m = await p.evaluate(id => { const line = document.querySelector(`#main [data-cline="${id}"]`); if (!line) return null;
+    const size = s => { const r = line.querySelector(s).getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); };
+    return { wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, pips: line.querySelectorAll(".clock-pips i").length,
+      minus: size("[data-clkminus]"), plus: size("[data-clkplus]") }; }, id);
+  const bad = !m ? ["no line for the clock"] : [m.wide > 0 && `scrolls sideways by ${m.wide}px`, m.pips !== 12 && `${m.pips} boxes`,
+    m.minus < 44 && `− is ${m.minus}px`, m.plus < 44 && `+ is ${m.plus}px`].filter(Boolean);
+  bad.push(...errors.map(e => `page error: ${e}`)); await c.close();
+  rows.push({ width: "320px", screen: "a clock's line of 12 with a long name", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+}
+
 // What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
@@ -3300,6 +3405,7 @@ const PASSES = [
   { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },
   { name: "stripFloors", parts: STRIP_WIDTHS, secs: 11, run: (o, z) => stripFloors(browser, file, o.rows, [z]) },
   { name: "stripTurns", secs: 15, run: o => stripTurns(browser, file, o.rows) },
+  { name: "endings", parts: END_SIZES, secs: 30, run: (o, z) => endings(browser, file, o.rows, [z]) },
   { name: "stripWaves", parts: STRIP_WIDTHS, secs: 30, run: (o, z) => stripWaves(browser, file, o.rows, [z]) },
   { name: "readoutFloors", parts: NIGHT_WIDTHS, secs: 15, run: (o, z) => readoutFloors(browser, file, o.rows, [z]) },
   { name: "twoTabsCheck", secs: 1, run: o => twoTabsCheck(browser, file, o.rows) },

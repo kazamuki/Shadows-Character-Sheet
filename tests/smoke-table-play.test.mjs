@@ -127,7 +127,8 @@ test("Decisions 188–189: plan an encounter, run a round with Take, Bleeding an
   assert.equal(app.doc.activeElement, app.$("[data-enext]"));
   // End it: it heads Past encounters.
   app.click("[data-enc-end]"); app.click("[data-ew-end]");
-  assert.equal(app.doc.activeElement, app.$("[data-enc-new]"));
+  assert.equal(app.doc.activeElement, app.$("[data-eover-h]"));
+  app.click("[data-enc-back]");
   assert.match(app.$("#main").textContent, /Past encounters/); assert.match(app.$("#main").textContent, /Warehouse job/);
   app.click("[data-enc-open]");
   assert.equal(app.$("[data-edmg]"), null, "an ended encounter has controls");
@@ -540,10 +541,11 @@ test("Decision 193: Keep one, rename it, set another Dead, End the encounter: th
   changeTo(app, `[data-ewrow] [data-ew-status="${wrapRow(app, "Dez").dataset.ewrow}"]`, "dead");
   assert.equal(app.window.eval("S.table.cast.length"), 1, "nothing is written before End the encounter");
   app.click("[data-ew-end]");
-  assert.equal(app.doc.activeElement, app.$("[data-enc-new]"));
+  assert.equal(app.doc.activeElement, app.$("[data-eover-h]"));
   assert.equal(castLine193(app), "Old Gull:alive|Dez:dead");
   assert.equal(app.window.eval("S.table.interactions.map(x => x.kind).sort().join()"), "fought,killed");
   // Past encounters: the kept row reads Kept as, and it opens the member, whose Back returns.
+  app.click("[data-enc-back]");
   app.click("[data-enc-open]");
   assert.equal(app.$("[data-ew-h]"), null);
   const kept = app.$$("[data-erow] .enc-kept").map(p => p.textContent);
@@ -2215,7 +2217,7 @@ test("241: renaming the fight renames the sentence; removing it leaves its name 
   app.window.eval(`S.table.encounters[0].name = "The Pier";`);
   openDez(app);
   assert.match(app.$(".int-line").textContent, /killed Dez in The Pier on /);
-  app.click('[data-tsec="encounters"]'); app.click("[data-enc-open]");
+  app.click('[data-tsec="encounters"]');
   app.click("[data-enc-del]"); app.click("#modal [data-askyes]");
   openDez(app);
   const gone = app.$(".int-line s");

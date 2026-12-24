@@ -116,7 +116,6 @@ test("252: an encounter's clocks: add, +, −, edit, delete, and read-only once 
   assert.ok(app.$("[data-clkadd]"), "a running encounter's clocks are live");
   app.click("[data-enc-end]");
   app.click("[data-ew-end]");
-  app.click('[data-enc-open]');
   assert.equal(app.$("[data-clkadd]"), null);
   assert.equal(app.$("[data-clkplus]"), null);
   assert.equal(app.$("[data-clkedit]"), null);
@@ -301,7 +300,7 @@ test("U1: the plan's long labels are a short label and a hint, and the read-only
   }
   assert.equal(app.$$(".field-hint").length, 4, "no other field grew a hint");
   both(app, '[data-eplan="terrain"]', "Catwalk, one door"); both(app, '[data-eplan="pivot"]', "Fire alarm");
-  addPc(app, "A"); app.click("[data-enc-start]"); app.click("[data-enc-end]"); app.click("[data-ew-end]"); app.click("[data-enc-open]");
+  addPc(app, "A"); app.click("[data-enc-start]"); app.click("[data-enc-end]"); app.click("[data-ew-end]");
   const read = app.$$(".enc-plan-field");
   assert.equal(read.find(p => p.textContent.includes("Catwalk")).querySelector("b").textContent, "Terrain");
   assert.equal(read.find(p => p.textContent.includes("Fire alarm")).querySelector("b").textContent, "Quick pivot");
@@ -433,7 +432,7 @@ test("Q12 (PT31): Delete is in the title row, planned, running and ended, and th
   };
   check("planned");
   app.click("[data-enc-start]"); check("running");
-  app.click("[data-enc-end]"); app.click("[data-ew-end]"); app.click("[data-enc-open]"); check("ended");
+  app.click("[data-enc-end]"); app.click("[data-ew-end]"); check("ended");
   const b = encApp("Dock fight");
   b.click("[data-clkadd]"); both(b, '[data-kf="name"]', "Alarm"); b.click("[data-clkdone]");
   b.window.eval("rebaseTable()");
