@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, later, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast, boundFixture } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, pickFromCatalog, arcanistOnCP, search, clickIn, draft, draftOn, wizCss, writtenInCharacter, focused, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, castFixture, ownSpell, setCast, boundFixture } from "./smokekit.mjs";
 
 // ── Adversarial review of PR #7 — the UI half ─────────────────────────
 
@@ -2834,8 +2834,9 @@ test("EN7 8: focus", async () => {
   assert.match(app.$("#undotoast").textContent, /Condition: Prone/);
   // In Pain & Conditions the list stays open, as today.
   press(app, '#main [data-vpop="pain"]');
+  const opened = new Promise(r => app.$("#vpop [data-condpalette]").addEventListener("toggle", r, { once: true }));
   app.click("#vpop [data-condpalette] > summary");
-  await later(app);   // a fold's toggle event comes a tick later
+  await opened;   // a fold's toggle event comes a tick later, and later still on a busy machine
   press(app, '#vpop [data-condquick="stunned"]');
   assert.ok(app.$("#vpop:not([hidden])") && app.$("#vpop [data-condpalette]").open, "Pain & Conditions closed or folded");
   assert.ok(app.$("#vpop").contains(focused(app)), "focus left the popout");
