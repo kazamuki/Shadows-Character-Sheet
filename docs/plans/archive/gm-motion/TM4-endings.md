@@ -291,7 +291,7 @@ press Back first, and keep what they check:
   - **Look and feel:** *The end of a round, a clock, an exposure count, a faction's stance, a closed thread and a player's newer file each show what just changed.*
   - **Fixed:** *The end-of-round list opens in view, and on a phone on its side the person acting no longer hides under the bar.*
 - `DESIGN.md` line 380, and a clock's line.
-- **Close the plan.** `git mv` `plans/archive/gm-motion.md` and `plans/archive/gm-motion/` into `plans/archive/`. Its status becomes **closed**, with the
+- **Close the plan.** `git mv` `plans/gm-motion.md` and `plans/gm-motion/` into `plans/archive/`. Its status becomes **closed**, with the
   four sessions and their decisions. Fix each link that moves, in the plan and in all four orders, and every mention found by
   `grep -rn "gm-motion"` across the repo. STATE's row, INDEX §1's plans row and the `TMQ` line follow the wizard motion plan's, closed 2026-12-23. The log says so.
 - The log, and a row in `log/shipped.md`.
