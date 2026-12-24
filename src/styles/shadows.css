@@ -2062,7 +2062,7 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-card > .enc-chip{width:100%; padding-inline:4px}
 .enc-card > .enc-chip .enc-card-name{max-width:100%; padding-right:8px}
 .enc-chip.done .enc-card-name{color:var(--dim)}
-.enc-card-bars{display:flex; align-items:center; gap:2px; height:6px}
+.enc-card-bars{display:flex; align-items:center; gap:2px; height:6px; overflow:hidden}
 /* Its edge is --dim, not the chip bar's --frame, which is under 3:1 on a card in the dark theme. */
 .enc-mini{flex:1 1 0; min-width:4px; max-width:28px; height:6px; box-sizing:border-box; border:1px solid var(--dim); border-radius:2px; background:transparent; overflow:hidden}
 .enc-mini i{display:block; height:100%; background:var(--green); transform-origin:left}
@@ -2071,9 +2071,9 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 .enc-card-words{display:block; font-family:var(--mono); font-size:.7rem; line-height:1.1; color:var(--dim); white-space:nowrap}
 /* Above a phone's width, a long actor's name in a strip fight's status is cut with "…" rather than wrapping the buttons
    onto a new line, so the bar holds still. The round is first, so it's never what's cut. The padding and the margin cancel:
-   they leave the new round's glow room inside the clip. */
+   they leave the new round's glow room inside the clip. Sideways they are the bar's gap, no more, or they'd cover the edge of Back. */
 @media (min-width:641px){
-  .enc-bar.has-strip .enc-status{flex:1 1 0; min-width:12ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:10px; margin:-10px}
+  .enc-bar.has-strip .enc-status{flex:1 1 0; min-width:12ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:10px 8px; margin:-10px -8px}
 }
 .enc-bar.has-strip ~ .enc-rows .enc-row{scroll-margin-top:calc(var(--hdr-off) + 128px)}
 /* In waves the bar is 16px taller, and the rows sit in their sides: a row or a side's heading jumped to clears it. */

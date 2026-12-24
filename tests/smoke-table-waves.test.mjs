@@ -777,11 +777,15 @@ test("TM3: the cards' marks, bars and rings read in both themes, and without col
   assert.match(rule(".enc-mini"), /height:6px/);
   assert.match(rule(".enc-mini.down"), /height:2px;\s*border:0/);
   assert.match(rule(".enc-card"), /min-height:60px/, "the same least height open or closed");
+  assert.match(rule(".enc-card-bars"), /overflow:hidden/, "a very full side's bars stay on its own card");
 });
 
 test("TM3: above a phone's width a strip fight's status is one line, cut with an ellipsis, in either mode", () => {
   const css = wizCss().replace(/\r\n/g, "\n");
   assert.match(css, /@media \(min-width:641px\)\{\n  \.enc-bar\.has-strip \.enc-status\{flex:1 1 0; min-width:12ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;/);
+  // Its sideways margin is the bar's gap and no more, or the status covers the edge of Back and takes its press.
+  const gap = /\n\.enc-bar\{[^}]*\bgap:(\d+)px/.exec(css), side = /\.enc-bar\.has-strip \.enc-status\{[^}]*margin:-\d+px -(\d+)px\}/.exec(css);
+  assert.ok(gap && side && Number(side[1]) <= Number(gap[1]), "the status stays off Back");
   // The whole name stays in the page for a screen reader: the cut is CSS alone.
   const app = fight();
   press(app, `Engine.editParticipant(S.table, S.encOpen, "${idNamed(app, "A")}", { name: "A very long name that would wrap the status line" })`);
