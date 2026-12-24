@@ -478,7 +478,9 @@ A custom archetype has no Major Milestones of its own; the general Majors are
 open to it. The Adjustments ledger covers a GM's custom reward meanwhile.
 
 **W109 — A custom row can opt into what a book row does.** *Ken · 🔎 · Rule or shape · raised 2026-10-15 with P10's PQ7*\
-**Plan:** [magic-glow-up AE4](plans/magic-glow-up.md), **built** (Decision 341: the first piece, a written-in gear row's casting modifier) (order: [`AE4-custom-casting-gear.md`](plans/magic-glow-up/AE4-custom-casting-gear.md), drafted 2026-12-10): a written-in gear row carries one spellcasting modifier and can be In use, reopening L3's LQ6 for `spellMod` only (AEQ8, AEQ11). Earlier, a written-in weapon's part in loadout-and-gear (archived) L2b (`plans/archive/loadout-and-gear/L2b-custom-weapon-fire-and-reload.md`): its fire modes and its reload from carried ammo. Tags on written-in spells and ammunition are still set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md) · **Goes with:** W48
+**Plan:** the rest is set aside by [loadout-and-gear-v2 §4](plans/loadout-and-gear-v2.md) · **Goes with:** W48
+
+*Two pieces are built:* a written-in weapon's fire modes and its reload from carried ammo (L2b, `plans/archive/loadout-and-gear/L2b-custom-weapon-fire-and-reload.md`), and a written-in gear row's one spellcasting modifier (AE4, Decision 341, `plans/archive/magic-glow-up/AE4-custom-casting-gear.md`; AEQ8 and AEQ11 reopened L3's LQ6 for `spellMod` only). *Left:* tags on written-in spells and ammunition.
 
 A written-in spell, piece of gear, weapon or power is text to the engine: the sheet can't
 hold a custom Concentration spell (P10's PQ7), and no other custom row can switch on
@@ -1109,37 +1111,37 @@ S23 keeps Down on a tab's own bar at 375px (it fits there). On a page's bar the 
 A GM who wants to post jobs, see which the crew has taken and keep the ones nobody did could use a board on the Sessions tab. S11b (Decision 302) settles a job at the close-out and keeps no jobs record: a contract is a thread, and Next session lists the open ones. A board would point at the same threads, adding a posted, taken and done state, and who the crew took it for. Worth building if Scott's play (S22) asks for it.
 
 **W187 — Master your own Known spells.** *Ken + Claude, from AE5's order (AEQ50), 2026-12-11 · 💡 · Rule or shape*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md), after AE6
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 A Known spell you typed in yourself has no Master button: the IP journal keys Mastery by `spellId`, and an own row has none. Mastery that survives reordering and removing rows needs an id minted on own rows, which is a shape of its own, and AE6's builder is giving own spells structured numbers anyway. Then Mastery's price reads the typed TH (and the Origin's IP, Decision 342), and the row's TH comes down by one as a book spell's does.
 
 **W188 — An own spell's top line shows its adjusted TN and TH.** *Ken, on AE5's review (PR #472, [his answer](https://github.com/kazamuki/Shadows-Character-Sheet/pull/472#issuecomment-7636933564)), 2026-12-11 · 💡 · Fix*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
 
 **W189 — Talismans you make go into Gear.** *Ken, with AE8's order (AEQ64's alternative), 2026-12-11 · 💡 · Rule or shape*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 AE8 says what a Talisman holds (its charges by material, Blood's +1) and writes nothing: the player writes it into Gear by hand. This is the rest: Apply adds a written-in Gear row with its charges, Use and Recharge work on it, recharging spends TOL (1 per charge, never below 0, 0480), Blood's +1 counts on a row you made and not one you bought, and Nudge's "Recharge a Talisman fully" has something to recharge. A character schema bump and a `migrate()` step; its own order's size.
 
 **W190 — The Tremor Aberration's −1 die on a prepared pool.** *Claude, from AE8's order, 2026-12-12 · 💡 · Rule or shape*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 Tremor says "−1 die on Enchantment and Alchemy rolls" and is description text today, with no grant. AE8's prepared pool (Evocation + the form's rank) doesn't take it. A grant that lowers a prepared pool by a die, read by `castingPool(ch, form)`, would. It needs a grant type of its own and a ruling on whether it stacks with a held spell's die.
 
 **W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
 
 **W192 — Glyph- and Domain-scoped modifiers reach a built spell.** *Claude, from AE6's order, 2026-12-12 · 💡 · Rule or shape*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 An AE4 focus that says "Fire −1 TH" matches no typed number: `spellNumbers` reads a spell's Domain and Glyph, and Something else and an own row have neither. The builder knows the Glyphs it was given, so the panel could pass them (and their Domains) to the reader. An own row keeps no Glyph column, so the panel and the row would disagree until the row kept its picks (W193). Needs a ruling on whether a Glyph focus reaches an improvised spell at all.
 
 **W193 — The builder's picks kept on the row.** *Claude, from AE6's order, 2026-12-12 · 💡 · Rule or shape*\
-**Plan:** [magic-glow-up](plans/magic-glow-up.md)
+**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 Reopening an Improvised row's Edit starts the builder blank, since only the TN and TH it wrote are stored. Keeping the Glyphs and picks on the row is a character-schema bump and its `migrate()` step, and would let the row reopen as it was left and give W192 its Glyphs.
 

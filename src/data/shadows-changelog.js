@@ -3,7 +3,7 @@
 window.SHADOWS_CHANGELOG = [
   {
     "version": "0.120.0",
-    "date": null,
+    "date": "2026-12-24",
     "intro": [],
     "items": [],
     "groups": [

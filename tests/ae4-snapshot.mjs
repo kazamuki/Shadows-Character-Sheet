@@ -1,5 +1,5 @@
 /**
- * AE4's "nothing else moves" snapshot (docs/plans/magic-glow-up/AE4-custom-casting-gear.md §11).
+ * AE4's "nothing else moves" snapshot (docs/plans/archive/magic-glow-up/AE4-custom-casting-gear.md §11).
  *
  * `takeSnapshot` reads, for a character that carries no casting modifier on a written-in row:
  *   - spellNumbers for every book spell, Known and Mastered, at two Evocation ranks;

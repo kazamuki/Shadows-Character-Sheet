@@ -1,5 +1,5 @@
 /**
- * AE5's "nothing else moves" snapshot (docs/plans/magic-glow-up/AE5-origins.md §11).
+ * AE5's "nothing else moves" snapshot (docs/plans/archive/magic-glow-up/AE5-origins.md §11).
  *
  * `takeSnapshot` reads, for a character with no Origin:
  *   - `derived` and `startingSpells` (with a roll of 2) for every archetype at every power level;
