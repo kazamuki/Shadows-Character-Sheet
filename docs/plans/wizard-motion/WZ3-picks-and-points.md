@@ -5,7 +5,8 @@ Level, an Archetype, a point, Set all to 4, and an Advantage or Disadvantage; §
 **Built on:** Decisions 380 (the wizard's beats), 316 (the sheet's count and float), 378 (the rank strip), 332 (chips, typed
 numbers), 333 (Raise to meet the minimums), 276, 279 and 280 (the folds), 161 (the phone's line of points), 164 (focus).
 
-**Status:** drafted 2026-12-23 by Claude (Opus). **Waiting on Ken:** §4 has three questions, each with a default.
+**Status:** drafted 2026-12-23 by Claude (Opus). **Approved by Ken 2026-12-23** ("Approve, all
+defaults"), so WZQ10 to WZQ12 are their defaults (§4).
 **Branch:** cut from `origin/main`. PR to `main`. Ships on.
 **Cadence:** the three-session loop in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **WZ3 build** (Sonnet), then a fresh
 **WZ3 review** (Opus).
@@ -56,7 +57,7 @@ A pick takes hold, and a point says what it bought.
 
 - Picking a Power Level, an Archetype, an option, an Advantage or a Disadvantage flashes its card once, and the card stays where you
   tapped it.
-- A pool counts to its new number wherever it's drawn, and the amount floats off one of them, the one you can see.
+- A pool counts to its new number wherever it's drawn, and the amount floats off one of them, the one you can see (not on Skills).
 - The row says what else changed (**+5 HP**), and the same numbers light in Vitals.
 - A chip or a rank from the strip plays once, with the whole cost.
 - On Skills, only the numbers move.
@@ -76,10 +77,10 @@ A pick takes hold, and a point says what it bought.
 N. **In the wizard a pick takes hold and a point says what it bought, through the one hook step changes use.**
      *2026-12-23 · Ken + Claude · Touches: wizBegin, wizPlay, wizWas, wizAction, vitalReads, applyStep, stepTo, playBeats, beatsNow, data-count, data-float, vrow, wizardRailHtml, wizardStripHtml, Set all to 4, Raise to meet the minimums, rank strip, quick-set chips, renderPowerLevel, renderArchetype, renderStats, renderSkills, renderCP, prefers-reduced-motion, WZ3*
      - **Decided:** each redraw compares the character's picks, pools and Vitals with the last one's. A new pick flashes; a pool
-       counts everywhere it's drawn and the amount floats off the one in view; the row prints what else changed, and Vitals lights
+       counts everywhere it's drawn and the amount floats off the one in view (not on Skills); the row prints what else changed, and Vitals lights
        the same numbers. Several presses in one action play once, with the total. On Skills only the numbers move. An Archetype's
        choices print and rise when you reach them. Nothing plays on typing, a plain redraw or reduced motion.
-     - **Why:** Ken: "feel fun to go through your choices". A point's effect was in Vitals, which a phone keeps behind a button.
+     - **Why:** a pick could look like nothing happened, and a point's effect was in Vitals, which a phone keeps behind a button.
      - **Rejected:**
        - A second hook in each spend: the next control added would miss it.
        - A list of what each stat feeds: Vitals already knows, and a new trait would need an app change.
@@ -105,9 +106,9 @@ N+1. **What you tap in the wizard stays where you tapped it, even when its list 
 
 Mark 380 and 316 `→ **Superseded in part by Decision …**` with those clauses, and their INDEX lines to match.
 
-## 4. Questions for Ken
+## 4. Questions for Ken, answered 2026-12-23
 
-One left blank is answered "Default".
+All three **Default**.
 
 | # | Question | Default |
 |---|---|---|
@@ -195,7 +196,7 @@ written with `numText`.
 |---|---|---|
 | A card or row becomes selected | It flashes gold, .65s | Any `.card` or `.pick` that wasn't selected at the last draw. Letting one go doesn't flash |
 | A pool changes | It counts, .3s, everywhere it's drawn | The sheet's count. The first Power Level counts up from 0 |
-| | The amount floats, .75s | Off one readout, the first of these you can see: the step's line, its jump bar, the phone's line of points, Vitals. None for a change of size alone, and none on the first Power Level |
+| | The amount floats, .75s | Off one readout, the first of these you can see: the step's line, its jump bar, the phone's line of points, Vitals. None on the Skills step, for a change of size alone, or on the first Power Level |
 | − or +, a chip, a strip's rank | The row's number ticks, .15s | The field, or the number button on a phone |
 | | The row prints what else changed, 1.3s | §13. Not on Skills, not when nothing else changed |
 | Any number in Vitals changes, by a press | It lights, .65s | The row's value, and it settles back to how it was. Color isn't the only sign: the number has changed |
