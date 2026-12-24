@@ -7039,7 +7039,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 381. **The wizard's bar names the first thing left to do, and tapping it goes there.**
      *2026-12-23 · Ken + Claude · Touches: validate, todo, at, short, step, data-todo, wizWhyHtml, wiznav-why, refreshNav, jumpTo, appCopy.leftToDo, appCopy.leftCount, appCopy.toFix, Decision 162, Decision 274, WZ2*
      - **Decided:** each to-do from `validate()` carries a short form and the name of its place. The bar shows the first one in the
-       page's order. A tap puts that place under everything pinned at the top and the keyboard on its control; at Review it goes to
+       page's order. A tap puts that place under everything pinned at the top and the keyboard on its first control that isn't already chosen or a "−"; at Review it goes to
        the step first. From 640px it also counts when more than one is left; a screen reader always hears the count. Once anything
        entered is wrong, the bar says "N to fix first" and links to the list, as before.
      - **Why:** picking an Archetype on a phone adds pages of choices below the screen, and "2 left to do" didn't say what or where.

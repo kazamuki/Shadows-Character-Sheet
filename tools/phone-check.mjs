@@ -2560,6 +2560,21 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
       return bad;
     }));
 
+    // A place whose control is further down than a screen: the page goes on far enough to show it, above the bar.
+    row("wizard: a tap on the name keeps its control on the screen", await page.evaluate(async () => {
+      const bad = [];
+      S.ch.identity.archetype = "arcanist"; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+      S.step = STEPS.findIndex(s => s.id === "archetype"); update(); scrollPageTop();
+      const btn = document.querySelector("#main .wiznav-next"), mark = document.querySelector(`#main [data-todo="${btn.dataset.nextAt}"]`);
+      const gap = document.createElement("div"); gap.style.height = "1200px"; mark.after(gap);
+      btn.click();
+      await new Promise(r => setTimeout(r, 2500));
+      const c = document.activeElement.getBoundingClientRect(), bar = document.querySelector("#main .wiznav").getBoundingClientRect();
+      if (!document.querySelector("#main").contains(document.activeElement)) bad.push("no control took the keyboard");
+      else if (c.bottom > bar.top + 0.5) bad.push(`its control is ${Math.round(c.bottom - bar.top)}px under the bar`);
+      return bad;
+    }));
+
     row("wizard: five fast presses leave nothing moving", await page.evaluate(async () => {
       const bad = [];
       S.step = 6; update();

@@ -123,13 +123,26 @@ function goToTodo(at, step){
   const main=$("main"), find=()=>main.querySelector(attrSel("data-todo", at));
   let el=find(); if (!el) return;   // not marked there: the step's title, which goStep has focused
   if (el.closest("[hidden]")){ S.skillFilter=""; S.cpFilter=""; S.cpHeld=false; update(); el=find(); if (!el) return; }
-  for (const c of main.querySelectorAll("input, select, textarea, button")){
-    if (c!==el && !el.contains(c) && !(el.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-    if (c.disabled || c.tabIndex<0 || c.matches("[data-fold]") || c.closest(".wiznav, [hidden]")) continue;
+  // The first control that wouldn't take something back: in the place's own section, not already chosen and not a "−".
+  // With none there, the first control at or after the mark.
+  const after=(a, b)=>a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+  const end=[...main.querySelectorAll(".sect, [data-todo]")].find(x=>x!==el && !el.contains(x) && after(el, x));
+  const usable=[...main.querySelectorAll("input, select, textarea, button")].filter(c=>
+    (c===el || el.contains(c) || after(el, c)) && !c.disabled && c.tabIndex>=0 && !c.matches("[data-fold]") && !c.closest(".wiznav, [hidden]"));
+  const fresh=usable.filter(c=>(!end || after(c, end)) && c.getAttribute("aria-pressed")!=="true" && c.textContent.trim()!=="−");
+  let got=null;
+  for (const c of [...fresh, ...usable]){
     c.focus({ preventScroll:true });
-    if (document.activeElement===c) break;   // a field CSS hides (a phone's skill number) can't take it
+    if (document.activeElement===c){ got=c; break; }   // a field CSS hides (a phone's skill number) can't take it
   }
-  pageScrollTo(el.getBoundingClientRect().top + pageScrollTop() - pinnedFoot() - 8, calm());
+  const now=pageScrollTop(), foot=pinnedFoot()+8;
+  let to=el.getBoundingClientRect().top + now - foot;
+  if (got){   // further down only as far as it takes to show the control above the bar
+    const r=got.getBoundingClientRect(), bar=main.querySelector(".wiznav");
+    const room=window.innerHeight - (bar ? bar.offsetHeight : 0) - 8;
+    to=Math.min(Math.max(to, r.bottom + now - room), Math.max(to, r.top + now - foot));
+  }
+  pageScrollTo(to, calm());
 }
 
 // WZ1: up to 1060px the ledger is one line that scrolls sideways. The step you're on is put mid-line when it changes, and only then:

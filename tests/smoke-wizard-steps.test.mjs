@@ -1800,3 +1800,28 @@ test("WZ2: the Base Powers to-do's place is the list that takes them, not the he
   const mark = app.$('#main [data-todo="pool|basePowers"]');
   assert.ok(mark.nextElementSibling.querySelector('[data-step^="bp|"]'), "the first thing after the mark takes no Base Power");
 });
+
+test("WZ2: a tap after one of two picks goes to one not yet chosen, and after one natural rank not to the minus", () => {
+  const prof = D.archetypes.find(a => a.id === "professional");
+  const at = (spec, mutate) => onStep("professional", "heroic", "archetype", ch => { ch.archetypeChoices.specialization = [spec]; mutate(ch); });
+  const spec = prof.specialization.options.map(o => o.id).find(id => { const fp = Engine.focusedPicks(at(id, () => {}).window.eval("S.ch")); return fp && fp.need === 2; });
+  assert.ok(spec, "no subtype has two Focused Skills to pick");
+  const first = Engine.focusedPicks(at(spec, () => {}).window.eval("S.ch")).options[0];
+  const one = at(spec, ch => { ch.archetypeChoices.focusedSkillPicks = [first]; });
+  assert.equal(one.$(".wiznav-next").dataset.nextAt, "focused");
+  one.click(".wiznav-next");
+  const got = one.doc.activeElement;
+  assert.ok(got.matches("[data-fskill]") && got.dataset.fskill !== first, `focus went to ${got.outerHTML.slice(0, 120)}`);
+
+  const nat = Engine.naturalAdvantagePool(prof).pool[0].advantageId;
+  const ranked = at(spec, ch => {
+    ch.archetypeChoices.focusedSkillPicks = Engine.focusedPicks(Engine.migrate(ch)).options.slice(0, 2);
+    ch.archetypeChoices.naturalAdvantages = [{ id: nat, rank: 1, notes: "" }];
+  });
+  assert.equal(ranked.$(".wiznav-next").dataset.nextAt, "natural");
+  assert.equal(ranked.$('#main [data-todo="natural"] ~ * button:not([disabled]):not([data-fold])').textContent.trim(), "−", "the case needs a minus first in the section");
+  ranked.click(".wiznav-next");
+  const el = ranked.doc.activeElement;
+  assert.ok(el.matches(`[data-val^="natadv|"], [data-step^="natadv|"]`) && el.textContent.trim() !== "−", `focus went to ${el.outerHTML.slice(0, 120)}`);
+  assert.deepEqual([one.errors, ranked.errors], [[], []]);
+});
