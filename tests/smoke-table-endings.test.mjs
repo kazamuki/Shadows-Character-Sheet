@@ -20,7 +20,7 @@ const DONE = 1500;
 const frames = app => new Promise(r => app.window.requestAnimationFrame(() => app.window.requestAnimationFrame(() => r())));
 const calmed = app => { app.window.matchMedia = media => ({ media, matches: /prefers-reduced-motion:\s*reduce/.test(media), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }); };
 const ev = (app, expr) => app.window.eval(expr);
-const BEATS = ".beat-stamp, .beat-print, .beat-bright, .beat-draw, .beat-gold, .beat-tick-up, .beat-tick-down, .beat-left, .tg-mark";
+const BEATS = ".beat-stamp, .beat-print, .beat-bright, .beat-draw, .beat-gold, .beat-tick-up, .beat-tick-down, .tg-mark";
 const beats = app => app.$$(BEATS);
 const delays = els => els.map(el => parseFloat(el.style.animationDelay) || 0);
 const submit = (app, sel) => app.$(sel).dispatchEvent(new app.window.Event("submit", { bubbles: true, cancelable: true }));
@@ -509,7 +509,7 @@ test("TM4: a faction's mark slides", async () => {
     assert.ok(m.parentElement.classList.contains("beat-slidegroup"));
     await wait(DONE);
     assert.equal(mark(app), null);
-    assert.equal(app.$$(".beat-slidegroup, .beat-left").length, 0);
+    assert.equal(app.$$(".beat-slidegroup").length, 0);
     app.click(`[${attr}="${second}"]`);   // cleared
     await frames(app);
     assert.equal(mark(app), null, `${attr}: a cleared one has nowhere to go`);

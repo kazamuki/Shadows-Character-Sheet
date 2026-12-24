@@ -3367,6 +3367,41 @@ async function endings(browser, file, rows, sizes = END_SIZES) {
   }
   if (sizes[0] !== END_SIZES[0]) return;
   const { c, p, errors } = await open({ width: 320, height: 640 });
+  { // A faction's mark: at its first frame the pressed look is on the old button and not yet on the new; at its last, the new.
+    const f = await open({ width: 1024, height: 768 });
+    await f.p.click('[data-tsec="city"]'); await f.p.click('[data-cityview="factions"]'); await f.p.locator("[data-fcardopen]").first().click(); await f.p.click("[data-edit]");
+    const faults = [];
+    for (const attr of ["data-ftype", "data-fstance", "data-fattn"]) {
+      const next = f.p.locator(`button[${attr}]:not(.on)`).first();
+      if (!(await f.p.locator(`button[${attr}].on`).count())) await next.click();
+      await f.p.waitForTimeout(450);
+      await next.scrollIntoViewIfNeeded();
+      const was = await f.p.locator(`button[${attr}].on`).getAttribute(attr), now = await next.getAttribute(attr);
+      await next.click();
+      await f.p.waitForFunction(() => document.getAnimations().some(a => a.animationName === "tgSlide"), null, { timeout: 2000 }).catch(() => {});
+      const m = await f.p.evaluate(([attr, was, now]) => {
+        const a = document.getAnimations().find(x => x.animationName === "tgSlide"); if (!a) return null;
+        const mark = document.querySelector(".tg-mark"), btn = v => document.querySelector(`button[${attr}="${v}"]`);
+        const filled = v => { const r = btn(v).getBoundingClientRect(), g = mark.getBoundingClientRect();
+          const [t, right, b, l = right] = getComputedStyle(mark).clipPath.match(/[\d.-]+(?=px)/g).map(Number);
+          const x = r.left + r.width / 2 - g.left, y = r.top + r.height / 2 - g.top;
+          return x > l && x < g.width - right && y > t && y < g.height - b; };
+        const bg = v => getComputedStyle(btn(v)).backgroundColor, other = [...btn(now).parentElement.querySelectorAll(":scope > button:not(.on)")].find(b => b !== btn(was));
+        a.pause(); a.currentTime = 0;
+        const start = { old: filled(was), new: filled(now), own: bg(now) !== getComputedStyle(other || btn(was)).backgroundColor };
+        a.currentTime = 299;
+        return { start, end: filled(now) };
+      }, [attr, was, now]);
+      if (!m) faults.push(`${attr}: no slide`);
+      else {
+        if (!m.start.old || m.start.new || m.start.own) faults.push(`${attr}: at the start, old filled ${m.start.old}, new filled ${m.start.new}, the new button's own fill ${m.start.own}`);
+        if (!m.end) faults.push(`${attr}: at the end the new button isn't filled`);
+      }
+      await f.p.waitForTimeout(450);
+    }
+    faults.push(...f.errors.map(e => `page error: ${e}`)); await f.c.close();
+    rows.push({ width: "1024px", screen: "a faction's mark, its first and last frame", layout: faults.length ? faults.join("; ") : "ok", ok: !faults.length });
+  }
   // On the running fight, so it's on that fight's card in the list.
   const id = await p.evaluate(() => { const on = { kind: "encounter", id: S.table.encounters.find(e => e.status === "running").id };
     const r = Engine.addClock(S.table, { name: "The long way round the harbour before anybody notices the lights", segments: 12, on });

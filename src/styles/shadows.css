@@ -697,9 +697,7 @@ main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to 
 @keyframes tickUp{from{transform:translateY(.45em); opacity:.2} to{transform:none; opacity:1}}
 @keyframes tickDown{from{transform:translateY(-.45em); opacity:.2} to{transform:none; opacity:1}}
 @keyframes goldRing{0%{box-shadow:inset 0 0 0 2px var(--gold)} 70%{box-shadow:inset 0 0 0 2px var(--gold)} 100%{box-shadow:inset 0 0 0 2px transparent}}
-@keyframes tgSlide{from{transform:translate(var(--tg-dx, 0px), var(--tg-dy, 0px)) scale(var(--tg-sx, 1), var(--tg-sy, 1))} to{transform:none}}
-@keyframes tgOn{0%, 35%{color:var(--text)} 36%, 100%{color:var(--on-accent)}}
-@keyframes tgOff{0%, 20%{color:var(--on-accent)} 21%, 100%{color:var(--dim)}}
+@keyframes tgSlide{from{clip-path:inset(var(--tg-from))} to{clip-path:inset(var(--tg-to))}}
 .enc-reset h2.beat-stamp{animation:nightStamp .3s ease-out both}
 .enc-reset > .beat-print{animation:tagPrint .3s cubic-bezier(.16,1,.3,1) both}
 .enc-item.beat-bright{animation:chipBright .22s ease-out both}
@@ -713,11 +711,10 @@ main:has(> .wiz-in){overflow-x:clip}   /* a phone widens its layout viewport to 
 .exposure-step.beat-print{animation:tagPrint .35s cubic-bezier(.16,1,.3,1) both, struck .7s ease-out}
 select.beat-stamp{animation:nightStamp .3s ease-out both}
 /* A faction's pressed mark in transit (TM4): it moves under the labels, inside the group. */
-.form-toggle.beat-slidegroup{position:relative; background:var(--panel-2)}
-.form-toggle.beat-slidegroup button{position:relative; z-index:1; background:transparent}
-.form-toggle.beat-slidegroup button.on{animation:tgOn .3s both}
-.form-toggle.beat-slidegroup button.beat-left{animation:tgOff .3s both}
-.tg-mark{position:absolute; background:var(--toggle-on); transform-origin:0 0; pointer-events:none; animation:tgSlide .3s ease-out both}
+.form-toggle.beat-slidegroup{position:relative}
+.form-toggle.beat-slidegroup button.on{background:var(--panel-2); color:var(--dim)}
+.tg-mark{position:absolute; inset:0; background:var(--toggle-on); color:var(--on-accent); pointer-events:none; clip-path:inset(var(--tg-to)); animation:tgSlide .3s ease-out both}
+.tg-mark span{position:absolute; display:flex; align-items:center; justify-content:center; white-space:nowrap}
 @media (prefers-reduced-motion: reduce){
   .enc-mark.beat-slide, .enc-chip.beat-hurt, .enc-chip.beat-heal, .enc-chip-cond.beat-pop, .enc-health .tag.beat-pain,
   .enc-card.beat-open::after, .enc-item.beat-out,
@@ -726,7 +723,7 @@ select.beat-stamp{animation:nightStamp .3s ease-out both}
   .clock-box.beat-draw, .co-log li.beat-print, .step-title.beat-stamp,
   .enc-reset h2.beat-stamp, .enc-reset > .beat-print, .enc-item.beat-bright, .enc-over h2.beat-print, .enc-over li.beat-print,
   .clock-pips i.beat-draw, .tn-item.beat-gold, .tn-n.beat-stamp, .clock-count.beat-tick-up, .clock-count.beat-tick-down,
-  .exposure-step.beat-print, select.beat-stamp, .form-toggle.beat-slidegroup button.on, .form-toggle.beat-slidegroup button.beat-left, .tg-mark{animation:none}
+  .exposure-step.beat-print, select.beat-stamp, .tg-mark{animation:none}
 }
 @media (prefers-reduced-motion: reduce){
   .night-line.beat-print, .night-line.beat-print .nl-title, .night-line .beat-stamp, .mp-pip i.beat-draw, .mp-pip.beat-flash,

@@ -432,19 +432,26 @@ function oneBeat(length, play, now){
   run.timers.push(setTimeout(()=>{ if (beatRun===run){ run.off(); beatRun=null; } }, length));
   run.raf=requestAnimationFrame(()=>{ if (beatRun===run) play(mark, undo, run); });
 }
-// The pressed mark slides from the old button to the new, across lines too (the group wraps on a phone). It sits under
-// every label, inside the group, which clips what's outside it; the labels stay over it the whole way.
-function slideMark(old, to, from){
+// The pressed mark slides from the old button to the new, across lines too (the group wraps on a phone). It is a pressed
+// copy of the group's labels laid over it and clipped to the mark's place, so a label is always one readable pair or the
+// other; the buttons under it all read unpressed for the length of the slide.
+function toggleSlide(old, to, from){
   oneBeat(SMALL_MS+50, (mark, undo)=>{
     const group=to.parentElement; if (!group || !old.isConnected || !to.isConnected) return;
-    const g=group.getBoundingClientRect(), at=to.getBoundingClientRect();
+    const g=group.getBoundingClientRect(), bl=group.clientLeft||0, bt=group.clientTop||0;
+    const place=r=>({ left:r.left-g.left-bl, top:r.top-g.top-bt, width:r.width, height:r.height });
+    const inset=r=>`${r.top}px ${(group.clientWidth||0)-r.left-r.width}px ${(group.clientHeight||0)-r.top-r.height}px ${r.left}px`;
     const m=document.createElement("span"); m.className="tg-mark"; m.setAttribute("aria-hidden", "true");
-    m.style.left=`${at.left-g.left-(group.clientLeft||0)}px`; m.style.top=`${at.top-g.top-(group.clientTop||0)}px`;
-    m.style.width=`${at.width}px`; m.style.height=`${at.height}px`;
-    m.style.setProperty("--tg-dx", `${from.left-at.left}px`); m.style.setProperty("--tg-dy", `${from.top-at.top}px`);
-    m.style.setProperty("--tg-sx", `${at.width ? from.width/at.width : 1}`); m.style.setProperty("--tg-sy", `${at.height ? from.height/at.height : 1}`);
-    mark(group, "beat-slidegroup"); mark(old, "beat-left");
-    group.prepend(m); undo.push(()=>m.remove());
+    group.querySelectorAll(":scope > button").forEach(btn=>{
+      const at=place(btn.getBoundingClientRect()), cs=getComputedStyle(btn), lab=document.createElement("span");
+      lab.textContent=btn.textContent;
+      Object.assign(lab.style, { left:`${at.left}px`, top:`${at.top}px`, width:`${at.width}px`, height:`${at.height}px`,
+        font:cs.font, letterSpacing:cs.letterSpacing, textTransform:cs.textTransform });
+      m.appendChild(lab);
+    });
+    m.style.setProperty("--tg-from", inset(place(from))); m.style.setProperty("--tg-to", inset(place(to.getBoundingClientRect())));
+    mark(group, "beat-slidegroup");
+    group.appendChild(m); undo.push(()=>m.remove());
   });
 }
 // `typed` is a field that saves as it's left: saved now, drawn once the press or Tab that left it has landed (afterPress).
@@ -2839,7 +2846,7 @@ function bindFactionPage(main, f){
     edit({ [key]:on });
     main.querySelectorAll(`[${attr}]`).forEach(x=>{ const pressed=on!==null && parse(x.getAttribute(attr))===on; x.classList.toggle("on", pressed); x.setAttribute("aria-pressed", String(pressed)); });
     // A first choice, or a cleared one, has nothing to slide from.
-    if (old && on!==null && was!==null && old!==b) slideMark(old, b, from);
+    if (old && on!==null && was!==null && old!==b) toggleSlide(old, b, from);
   });
   toggles("data-ftype", "type", v=>v);
   toggles("data-fstance", "stance", v=>Number(v));
