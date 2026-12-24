@@ -1870,3 +1870,13 @@ test("WZ2: a number typed in a stepper and committed by leaving the field plays 
   wzStillBeats(app);
   assert.deepEqual(app.errors, []);
 });
+
+test("WZ2: from Review, a tap to a folded list with no filter on still glides there", () => {
+  const app = onStep("professional", "heroic", "review");
+  app.window.eval(`goToTodo("pool|cp", "character-points");`);
+  const el = app.$('#main [data-todo="pool|cp"]');
+  assert.ok([...el.querySelectorAll(".pick")].every(r => r.hidden), "the case needs a folded list");
+  assert.ok(wzGlide(app).length, "a redraw ended the glide");
+  assert.equal(wzAll(app, ".beat-slide"), 1, "the marker didn't slide");
+  assert.deepEqual(app.errors, []);
+});

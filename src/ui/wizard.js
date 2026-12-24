@@ -122,9 +122,11 @@ function goToTodo(at, step){
   if (i>=0 && i!==S.step) goStep(i);
   const main=$("main"), find=()=>main.querySelector(attrSel("data-todo", at));
   let el=find(); if (!el) return;   // not marked there: the step's title, which goStep has focused
-  // A filter hides a list's rows, never the list, so a pool's place can be a list with nothing showing.
+  // A filter hides a list's rows, never the list, so a pool's place can be a list with nothing showing. Asked only with a
+  // filter on: a folded list shows nothing either, and clearing for it would redraw over the move's glide.
+  const on = STEPS[S.step] && STEPS[S.step].id==="skills" ? !!S.skillFilter : !!(S.cpFilter || S.cpHeld);
   const filtered = x => !!x.closest("[hidden]") || (x.matches("[data-filterable]") && ![...x.querySelectorAll(".pick, .alloc-row")].some(r=>!r.hidden));
-  if (filtered(el)){ S.skillFilter=""; S.cpFilter=""; S.cpHeld=false; update(); el=find(); if (!el) return; }
+  if (on && filtered(el)){ S.skillFilter=""; S.cpFilter=""; S.cpHeld=false; update(); el=find(); if (!el) return; }
   // The first control that wouldn't take something back: in the place's own section, not already chosen and not a "−".
   // With none there, the first control at or after the mark.
   const after=(a, b)=>a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
