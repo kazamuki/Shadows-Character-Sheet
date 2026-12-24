@@ -3,7 +3,7 @@
 **Status:** **closed 2026-12-23**: all four sessions built (WZ1–WZ4; Decisions 378, 380, 381, 383 and 384, app 0.117.0).
 WZQ4's Stats strip is W215. **Approved 2026-12-21** by Ken ("Approve, open PR"), with WZQ1–WZQ6 left at their defaults. Proposed that
 day by Claude (Opus), from Ken's ask and the Wizard Motion Lab. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are
-`WZ`_n_ (WZ for wizard) and its questions `WZQ`_n_ (§6). Its orders go in `plans/wizard-motion/`.
+`WZ`_n_ (WZ for wizard) and its questions `WZQ`_n_ (§6). Its orders are in `wizard-motion/`.
 **Covers:** no open wish. Ken asked for it directly.
 **Sources:** the [Wizard Motion Lab](https://claude.ai/artifact/HXie4LBFqzYLsLXLj81ezF) (an artifact, Ken's;
 2026-12-21); a walk of the eight steps on app 0.107.2 at 1300×900 and 375×812; `archive/motion.md` §2 (the rules every

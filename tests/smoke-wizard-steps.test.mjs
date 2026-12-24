@@ -1929,6 +1929,25 @@ test("WZ3: the words are Vitals' own: Hard to Kill, Berserker, and a trait no co
   assert.deepEqual([tough.errors, mad.errors, made.errors], [[], [], []]);
 });
 
+test("WZ3: a focus bonus point and a CP Boost leave out the stat they raise, as a stat's own row does", () => {
+  const cases = [
+    ["focus|", wz3At("archetype", ch => { ch.identity.archetype = "arcanist"; ch.archetypeChoices.rolls = { focusStatBonus: 3 }; })],
+    ["boost|stat|", wz3At("character-points")],
+  ];
+  for (const [start, app] of cases) {
+    const keys = app.$$(`#main [data-step^="${start}"][data-step$="|1"]:not([disabled])`).map(b => b.dataset.step.slice(0, -2));
+    assert.ok(keys.length > 0, `no ${start} row to press`);
+    for (const key of keys) {
+      const stat = key.slice(start.length), before = app.Engine.statValue(wz3Ch(app), stat);
+      wz3Plus(app, key);
+      assert.ok(app.Engine.statValue(wz3Ch(app), stat) > before, `${key} raised nothing`);
+      for (const t of wz3Said(app)) assert.ok(!t.split(/[ ·]+/).includes(stat), `${key} printed its own stat: ${t}`);
+      wz3Plus(app, key, -1);
+    }
+    assert.deepEqual(app.errors, []);
+  }
+});
+
 test("WZ3: each pool's number is right in the HTML at once, everywhere it's drawn, and floats only when spent", () => {
   const app = wz3At();
   wz3Plus(app, "stat|INT");
