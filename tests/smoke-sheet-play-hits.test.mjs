@@ -2876,3 +2876,10 @@ test("EN7 9: a popout never opens on an underlined word", () => {
     assert.deepEqual(app.errors, []);
   }
 });
+
+test("EN7 9b: Pain & Conditions with nothing on you opens on its fold", () => {
+  const app = openSheet(lockedCharacter(), "main");
+  press(app, '#main [data-vpop="pain"]');
+  assert.equal(focused(app), app.$("#vpop [data-condpalette] > summary"), "focus skipped the only control in the popout");
+  assert.deepEqual(app.errors, []);
+});

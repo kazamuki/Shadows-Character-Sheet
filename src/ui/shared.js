@@ -1040,7 +1040,8 @@ function openPopover({ key, render, bind, scope="#main", onClose, toTitle }){
   if (toTitle && takeFocus(el.querySelector("#vpop-title"), true)) return;
   // EN7: never an underlined word, which would light up and open its tip; a control a shut fold hides can't take focus.
   const first=[...el.querySelectorAll(".pop-body button:not([data-tip]), .pop-body input")].find(n=>!n.disabled && !n.closest("details:not([open])"));
-  (first || el.querySelector("[data-popclose]")).focus();
+  // With only a fold in it (Pain & Conditions, nothing on you), that fold is the first control.
+  (first || el.querySelector(".pop-body summary") || el.querySelector("[data-popclose]")).focus();
 }
 // After a render: same trigger, fresh numbers, focus where it was.
 function refreshPopover(){

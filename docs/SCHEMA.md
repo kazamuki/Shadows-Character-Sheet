@@ -7117,7 +7117,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - The width in the character file: it's how this screen is laid out, like the pin (160).
      - **Replaces:** Decision 160 in part (the panel's fixed 300px); Decision 382 in part (two columns from 640px).
      - **Revisit if:** players don't find the edge, or a plain vitals panel looks empty when it's wide.
-     - **Built:** app 0.118.0, PR EN7, `docs/log/2026.md` (EN7).
+     - **Built:** app 0.118.0, PR #547, `docs/log/2026.md` (EN7).
 
 386. **Add a Condition opens a popout with a filter, on Main and in the encounter panel.**
      *2026-12-24 · Ken + Claude · Touches: conditionListHtml, conditionFoldHtml, conditionsHtml, data-condpalette, data-condquick, data-condq, S.condPalette, S.condPick, S.condQ, Pain & Conditions popover, openPopover, placePopover, vpop, Main tab, encounter panel, W14*
@@ -7131,7 +7131,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        - Leaving it open after an add: the chip that appears moves the button, and the popout with it.
      - **Replaces:** Decision 107 in part (W14's list folded into the page: it's a popout, and stays folded only in Pain & Conditions).
      - **Revisit if:** players often add several Conditions in a row.
-     - **Built:** app 0.118.0, PR EN7, `docs/log/2026.md` (EN7).
+     - **Built:** app 0.118.0, PR #547, `docs/log/2026.md` (EN7).
 
 ## 5. Open Flags
 
