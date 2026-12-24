@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { Engine, D, lockedCharacter, onArchetypeStep, onStep, openSheet, search, arcanistOnCP, draft, card, wizCss, type, named, withDownloads, newCharacterApp, typed, statsDraft, sName, later } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, onArchetypeStep, onStep, openSheet, search, arcanistOnCP, draft, card, wizCss, type, named, withDownloads, newCharacterApp, typed, statsDraft, sName, later, barName } from "./smokekit.mjs";
 
 // ── P13: Expert mode (Decision 232) ─────────────────────────────────────
 // Folded text is still in the page (so the filter finds it); it is `hidden`
@@ -597,7 +597,7 @@ test("Decision 265: the Power Level card has no Power cap chip, and the Discipli
 
 // ── E1b: a first-timer's wizard (Decisions 274 to 277) ──────────────────
 
-const todoNav = app => (app.$(".wiznav-why") || {}).textContent;
+const todoNav = barName;   // WZ2: the bar names the thing now (Decision 381); the count, when more than one, is in the accessible name
 
 const specArch = () => D.archetypes.find(a => ((a.specialization || {}).options || []).some(o => o.requires && o.requires.stats));
 
@@ -609,7 +609,7 @@ test("Decision 274: a new character's first step shows what's left to do, not an
   const app = newCharacterApp();
   assert.equal(app.$$("#wiz-issues li.todo").length, 1);
   assert.equal(app.$$("#wiz-issues li.error:not(.todo)").length, 0);
-  assert.equal(todoNav(app), "1 left to do");
+  assert.equal(todoNav(app), "Choose a Power Level");
   assert.equal(app.$('[data-nav="1"]').disabled, true, "Continue let a missing Power Level through");
   app.click("[data-pl]");
   assert.equal(app.$$("#wiz-issues li").length, 0);
@@ -617,14 +617,14 @@ test("Decision 274: a new character's first step shows what's left to do, not an
   app.click('[data-nav="1"]');
   assert.equal(app.$$("#wiz-issues li.todo").length, 1, "step 2 doesn't ask for the name as a to-do");
   assert.equal(app.$$("#wiz-issues li.error:not(.todo)").length, 0);
-  assert.equal(todoNav(app), "1 left to do");
+  assert.equal(todoNav(app), "Name your character");
   // Typing a name redraws the nav in place: the wording must follow.
   const el = app.$('[data-id="name"]');
   typeInto(app, el, "Ada");
   assert.equal(app.$$("#wiz-issues li").length, 0);
   assert.equal(todoNav(app), undefined);
   typeInto(app, el, "");
-  assert.equal(todoNav(app), "1 left to do", "the in-place redraw flipped the wording");
+  assert.equal(todoNav(app), "Name your character", "the in-place redraw flipped the wording");
   assert.deepEqual(app.errors, []);
 });
 
@@ -1423,7 +1423,7 @@ test("Q2 9: Raise to meet the minimums fixes the Enforcer in one press", async (
   assert.equal(b.textContent, "Raise to meet the minimums");
   b.focus();
   app.click("[data-raise-reqs]");
-  assert.match(whyText(app), /2 left to do/);
+  assert.match(barName(app), /\. 2 left to do$/);
   assert.equal(q2Base(app, "BOD"), 8);
   assert.equal(q2Base(app, "COOL"), 7);
   assert.equal(app.$("[data-raise-reqs]"), null, "the button outlived the fix");
@@ -1584,10 +1584,10 @@ test("Q3: Lock & Export waits for the Çredits roll", () => {
   const half = spentOnlyCredits();
   const app = boot({ storage: { "shadows.draft.v1": { ch: half, step: 7, maxReached: 7 } } });
   card(app, "Spent").querySelector("[data-open]").click();
-  const lock = () => app.$("[data-lock]"), why = () => (app.$(".wiznav-why") || {}).textContent;
+  const lock = () => app.$("[data-lock]"), why = () => barName(app);
   assert.equal(lock().disabled, true, "Lock was open with the roll blank");
   assert.match(app.$("#wiz-issues").textContent, /Enter your starting Çredits roll \(3d4 × 100\)\./);
-  assert.equal(why(), "1 left to do");
+  assert.equal(why(), "Enter your Çredits roll");
   type(app, '[data-roll="credits"]', "7");
   assert.equal(lock().disabled, false, "a roll 3d4 can make left Lock off");
   assert.equal(why(), undefined, "the nav still says something is left");
@@ -1598,7 +1598,7 @@ test("Q3: Lock & Export waits for the Çredits roll", () => {
   assert.match(app.$("#wiz-issues").textContent, /A 3d4 roll is 3 to 12\. Enter what you rolled\./);
   type(app, '[data-roll="credits"]', "");
   assert.equal(lock().disabled, true);
-  assert.equal(why(), "1 left to do");
+  assert.equal(why(), "Enter your Çredits roll");
   assert.deepEqual(app.errors, []);
 });
 

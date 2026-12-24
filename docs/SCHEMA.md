@@ -5689,6 +5689,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 161 in part: before a Power Level the rail is one line, not the stats as dashes; after it, 161's "not yet" dashes stand.
      - **Revisit if:** a step needs a required choice the engine can't tell apart from a wrong one.
      - **Built:** app 0.66.2 (patch), no schema bump, PR #320, log 2026-11-11 (E1b).
+     → **Superseded in part by Decision 381** — the bar names a to-do instead of only counting them.
 
 275. **No archetype wears a build-state badge; one whose rules aren't written says so where it's chosen.**
      *2026-11-11 · Ken + Claude · Touches: archetype status, .badge, statusLabel, appCopy.statusLabel, renderArchetype, showsStatus, the sheet's archetype chip, archetypeUnwritten, Decision 15, Decision 71, E1b*
@@ -6126,6 +6127,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 117 in part: a heal now moves (the count and a green line; undo still doesn't), and each cell's flash waits for that cell's fill.
      - **Revisit if:** players find the count slow in a fight (keep the float, drop the count); a tracker is added that doesn't change through `commit()`.
      - **Built:** app 0.77.0 (unreleased), PR (this one), log entry 2026-11-24.
+     → **Superseded in part by Decision 380** — the wizard has beats of its own, outside `commit()`.
 
 317. **A night's end moves once: a logged session drops into History, IP and MP count, a track draws the new point, and an opened Milestone gets a burst and a plate ending on Choose.**
      *2026-11-25 · Ken + Claude · Touches: beatsFrom, beatReads, playBeats, ip, mp, logged, opened, taken, nightLineHtml, mpTrackHtml, msPlateHtml, data-mschoose, beat-burst, beat-ring, lockRung, data-lock, Log session, History, Milestones, .admin-banner .dot, pulseDot, announce, phone-check, appCopy.msPlate, I2*
@@ -7016,6 +7018,38 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 368 in part (the strip was for one at a time only). Extends 371 to a closed side.
      - **Revisit if:** fights often have more than four sides, or a side more than about 12 people.
      - **Built:** app 0.114.0, TM3, log 2026-12-23 (the strip in waves).
+
+380. **The wizard moves the way you went: the new step glides in, the step list's marker slides, and Review prints in.**
+     *2026-12-23 · Ken + Claude · Touches: goStep, renderMain, renderLedger, showActiveStep, ledger-mark, step-row, wiznav, Continue, Review, review-block, calm, prefers-reduced-motion, Lock's ring (317), WZ2*
+     - **Decided:** a step change glides the new page in 28px from the way you went (.22s); the bar at the bottom stays still. The
+       marker slides (.3s), a new ✓ or ! stamps, and a phone's strip slides to your step (.32s). Continue pulses once when a press
+       clears the last thing left. Review prints line by line, only from Continue. Nothing plays on typing, a plain redraw, an
+       opened character or reduced motion. What the beats remember is in the module, never saved.
+     - **Why:** Ken: "smoothly taking a user from one step to the next". The page was swapped whole, so a step change and a redraw
+       looked alike.
+     - **Rejected:**
+       - A full slide: two pages at once. Ken chose the glide in the lab.
+       - Moving `#main` whole: the bar would move with it.
+       - The browser's smooth scroll for the strip: it began about 900ms late in the GM lab.
+       - Review printing every time: a step back to check something would replay it.
+     - **Replaces:** Decision 316 in part: the wizard has beats of its own, outside `commit()`.
+     - **Revisit if:** players find the glide slow, or WZ3 needs the wizard's beats to run through one hook.
+     - **Built:** app 0.115.0, WZ2, log 2026-12-23 (step to step).
+
+381. **The wizard's bar names the first thing left to do, and tapping it goes there.**
+     *2026-12-23 · Ken + Claude · Touches: validate, todo, at, short, step, data-todo, wizWhyHtml, wiznav-why, refreshNav, jumpTo, appCopy.leftToDo, appCopy.leftCount, appCopy.toFix, Decision 162, Decision 274, WZ2*
+     - **Decided:** each to-do from `validate()` carries a short form and the name of its place. The bar shows the first one in the
+       page's order. A tap puts that place under everything pinned at the top and the keyboard on its first control that isn't already chosen or a "−"; at Review it goes to
+       the step first. From 640px it also counts when more than one is left; a screen reader always hears the count. Once anything
+       entered is wrong, the bar says "N to fix first" and links to the list, as before.
+     - **Why:** picking an Archetype on a phone adds pages of choices below the screen, and "2 left to do" didn't say what or where.
+     - **Rejected:**
+       - Scrolling there by itself: it pulls a player away while they compare.
+       - The list's full sentences: too long for a phone's bar.
+       - A list of selectors in the bar's code: a new choice would need an app change. The place is marked where it's drawn.
+     - **Replaces:** Decision 274 in part: the bar names a to-do instead of only counting them.
+     - **Revisit if:** a step gets a to-do with no place on a page.
+     - **Built:** app 0.115.0, WZ2, log 2026-12-23 (step to step).
 
 ## 5. Open Flags
 

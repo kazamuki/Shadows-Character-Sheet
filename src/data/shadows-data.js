@@ -4377,6 +4377,7 @@ window.SHADOWS_DATA = {
     "stepOneGm": "If your GM hasn't named one yet, ask before you go on.",
     "leftToDo": "{n} left to do",
     "toFix": "{n} to fix first",
+    "leftCount": "{n} left",
     "showAllOptions": "Show all {n} {label}s",
     "demandsTitle": "What each archetype asks of your stats",
     "demandsFocus": "its bonus points go here, and can pass 10",

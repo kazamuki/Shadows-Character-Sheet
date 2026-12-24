@@ -307,6 +307,13 @@ export function newCharacterApp() {
   return app;
 }
 
+// WZ2 (Decision 381): what a screen reader is told of the bar's words: the arrow and the sighted count are hidden from it.
+export const barName = app => {
+  const why = app.$(".wiznav-why"); if (!why) return undefined;
+  const c = why.cloneNode(true); for (const el of c.querySelectorAll('[aria-hidden="true"]')) el.replaceWith("");
+  return c.textContent.trim();
+};
+
 export const typed = (app, key) => app.$(`#main [data-val="${key}"]`);
 
 export const statsDraft = (set = {}) => onStep("professional", "street", "stats", ch => {

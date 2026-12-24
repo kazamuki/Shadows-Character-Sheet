@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.114.0";
+const APP_VERSION = "0.115.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -288,6 +288,7 @@ function renderMain(){
   const same=sameView(), main=$("main");
   if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; }   // Decision 276: browser state, gone when the step is left
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }
+  if (S.screen!=="wizard") wizForget();
   const fill = html => same ? keepPlace(main, ()=>{ main.innerHTML=html; }) : (main.innerHTML=html);
   if (S.screen==="home") return renderHome();
   if (S.screen==="table") return renderTable();   // gm.js (Decision 172)
@@ -318,8 +319,11 @@ function renderMain(){
   const st = STEPS[S.step];
   let h = stepHeader(st) + RENDER[st.id]();
   if (st.id!=="review") h += wizNav(st.id);
-  fill(h);
+  const beats = wizBegin(main);   // before the swap: typing is read from where the keyboard is
+  const draw = () => { main.innerHTML=h; paintNext(main); };
+  if (same) keepPlace(main, draw); else draw();
   bindMain();
+  wizPlay(main, beats);
 }
 
 // Populates the print-only container (hidden on screen, styled by print.css)

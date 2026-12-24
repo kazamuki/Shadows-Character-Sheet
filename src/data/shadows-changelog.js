@@ -2,6 +2,25 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.115.0",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "Character Creation",
+        "items": [
+          "**The bar at the bottom names what to do next.** Tap it to go there.",
+          "**Each step glides in the way you went.** The step list follows you, and Review prints your character line by line."
+        ],
+        "types": [
+          "improved",
+          "look"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.114.0",
     "date": "2026-12-23",
     "intro": [

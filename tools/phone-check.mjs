@@ -2490,6 +2490,132 @@ async function rankStripFloors(page, w, rows) {
     name: "", targets: m.bad.join(", ") || "ok", text: "", fold: "", ok: !m.bad.length });
 }
 
+// WZ2: the wizard between steps, at the phone widths. The bar at the bottom is as tall with the longest name it can give as with
+// none, holds still while a step glides, a tap on the name leaves its place clear of the header and the line of points, and five
+// fast presses leave nothing moving.
+const STEP_WIDTHS = [{ name: "360px", width: 360, height: 740 }, { name: "375px", width: 375, height: 812 }, { name: "390px", width: 390, height: 844, touch: true }];
+async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    const page = await c.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("#btn-new");
+    await page.click('[data-pl="heroic"]');
+    const row = (screen, bad) => rows.push({ width: w.name, screen, header: "", overflow: "", name: "", targets: bad.join(", ") || "ok", text: "", fold: "", ok: !bad.length });
+
+    row("wizard: the bar is as tall with every name as with none, for each Archetype", await page.evaluate(() => {
+      const bad = [], nav = () => document.querySelector("#main .wiznav");
+      S.ch.identity.name = "Mara Voss"; S.maxReached = STEPS.length - 1;
+      let named = 0;
+      for (const a of D.archetypes.filter(x => !x.retired)) {
+        const specs = [null, ...((a.specialization || {}).options || []).slice(0, 1).map(o => o.id)];
+        for (const spec of specs) {
+          S.ch.identity.archetype = a.id; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+          if (spec) S.ch.archetypeChoices.specialization = [spec];
+          S.step = STEPS.findIndex(s => s.id === "archetype"); update();
+          const names = Engine.validate("archetype", S.ch).filter(i => i.todo).map(i => i.short);
+          const btn = nav().querySelector(".wiznav-next"); if (!btn) continue;
+          const tall = nav().offsetHeight, without = (() => { const x = btn.cloneNode(true); btn.remove(); const h = nav().offsetHeight; nav().append(x); return h; })();
+          if (tall !== without) bad.push(`${a.id}: ${tall}px with words, ${without}px without`);
+          const el = nav().querySelector(".next-name");
+          for (const t of names) { el.textContent = t; named++; if (nav().offsetHeight !== without) bad.push(`${a.id}: "${t}" makes the bar ${nav().offsetHeight}px`); }
+        }
+      }
+      if (named < 10) bad.push(`only ${named} names tried`);
+      return [...new Set(bad)];
+    }));
+
+    // Review's bar has three buttons. The words share their row when they fit, and are never taller than the plain count
+    // that stood there before (a "N left to do" span), with the longest wording any Review to-do can give.
+    row("wizard: Review's bar is no taller with its longest words than with a plain count", await page.evaluate(() => {
+      const bad = [], nav = () => document.querySelector("#main .wiznav"), names = new Set();
+      for (const x of [...D.advantages, ...D.disadvantages, ...D.skills]) if (x.picks) names.add(`Finish ${x.name}`);
+      for (const a of D.archetypes.filter(x => !x.retired)) {
+        for (const spec of [null, ...((a.specialization || {}).options || []).map(o => o.id)]) {
+          S.ch.identity.archetype = a.id; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+          if (spec) S.ch.archetypeChoices.specialization = [spec];
+          for (const rolls of [{}, { focusStatBonus: 3 }]) {
+            S.ch.archetypeChoices.rolls = { ...rolls };
+            for (const i of Engine.validate("review", S.ch)) if (i.todo) names.add(i.short);
+          }
+        }
+      }
+      S.step = STEPS.length - 1; update();
+      const btn = nav().querySelector(".wiznav-next"); if (!btn) return ["Review names nothing"];
+      const plain = document.createElement("span"); plain.className = "wiznav-why"; plain.textContent = "9 left to do";
+      btn.replaceWith(plain); const before = nav().offsetHeight; plain.replaceWith(btn);
+      const el = btn.querySelector(".next-name"), longest = [...names].sort((a, b) => b.length - a.length).slice(0, 8);
+      if (names.size < 10) bad.push(`only ${names.size} names tried`);
+      for (const t of longest) { el.textContent = t; if (nav().offsetHeight > before) bad.push(`"${t}": ${nav().offsetHeight}px, ${before}px with a plain count`); }
+      return bad;
+    }));
+
+    row("wizard: the bar holds still while a step glides", await page.evaluate(async () => {
+      const bad = [], frame = () => new Promise(r => requestAnimationFrame(r));
+      S.ch.identity.archetype = "arcanist"; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+      S.step = 1; update();
+      for (const way of [1, 1, 1, -1, -1]) {
+        goStep(S.step + way, way > 0);
+        const nav = document.querySelector("#main .wiznav"), tops = [];
+        for (let i = 0; i < 8; i++) { tops.push(nav.getBoundingClientRect().top); await frame(); }
+        await new Promise(r => setTimeout(r, 300));
+        tops.push(nav.getBoundingClientRect().top);
+        if (Math.max(...tops) - Math.min(...tops) > 0.5) bad.push(`step ${S.step}: the bar moved ${Math.round(Math.max(...tops) - Math.min(...tops))}px`);
+        if (document.documentElement.scrollWidth > innerWidth) bad.push(`step ${S.step}: the page widened`);
+      }
+      return bad;
+    }));
+
+    row("wizard: a tap on the name leaves its place under everything pinned", await page.evaluate(async () => {
+      const bad = [], settle = async () => { let last = -1, still = 0; for (let i = 0; i < 240 && still < 20; i++) { await new Promise(r => requestAnimationFrame(r)); const y = __pg().scrollTop; still = y === last ? still + 1 : 0; last = y; } };
+      for (const [arch, from] of [["arcanist", "archetype"], ["professional", "review"]]) {
+        S.ch.identity.archetype = arch; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+        S.step = STEPS.findIndex(s => s.id === from); update(); scrollPageTop();
+        const btn = document.querySelector("#main .wiznav-next"), at = btn.dataset.nextAt;
+        btn.click();
+        await new Promise(r => setTimeout(r, 1500)); await settle();   // the browser's smooth scroll can be slow to start
+        const el = document.querySelector(`#main [data-todo="${at}"]`);
+        const foot = Math.max(document.querySelector("header.top").getBoundingClientRect().bottom, document.querySelector("aside.vitals").getBoundingClientRect().bottom,
+          ...[...document.querySelectorAll("#main .jumpbar.sticky")].map(e => e.getBoundingClientRect().bottom));
+        const top = el.getBoundingClientRect().top, room = __pg().scrollHeight - __pg().scrollTop - innerHeight;
+        if (top < foot - 0.5) bad.push(`${at}: ${Math.round(foot - top)}px under what's pinned`);
+        if (top > foot + 40 && room > 1) bad.push(`${at}: stopped ${Math.round(top - foot)}px below it`);
+      }
+      return bad;
+    }));
+
+    // A place whose control is further down than a screen: the page goes on far enough to show it, above the bar.
+    row("wizard: a tap on the name keeps its control on the screen", await page.evaluate(async () => {
+      const bad = [];
+      S.ch.identity.archetype = "arcanist"; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+      S.step = STEPS.findIndex(s => s.id === "archetype"); update(); scrollPageTop();
+      const btn = document.querySelector("#main .wiznav-next"), mark = document.querySelector(`#main [data-todo="${btn.dataset.nextAt}"]`);
+      const gap = document.createElement("div"); gap.style.height = "1200px"; mark.after(gap);
+      btn.click();
+      await new Promise(r => setTimeout(r, 2500));
+      const c = document.activeElement.getBoundingClientRect(), bar = document.querySelector("#main .wiznav").getBoundingClientRect();
+      if (!document.querySelector("#main").contains(document.activeElement)) bad.push("no control took the keyboard");
+      else if (c.bottom > bar.top + 0.5) bad.push(`its control is ${Math.round(c.bottom - bar.top)}px under the bar`);
+      return bad;
+    }));
+
+    row("wizard: five fast presses leave nothing moving", await page.evaluate(async () => {
+      const bad = [];
+      S.step = 6; update();
+      for (let i = 0; i < 5; i++) document.querySelector('#main [data-nav="-1"]').click();
+      await new Promise(r => setTimeout(r, 500));
+      if (S.step !== 1) bad.push(`five Back presses from step 6 landed on ${S.step}`);
+      const moving = document.getAnimations().filter(a => a.playState === "running" && /^(wizIn|ledgerSlide|tagPrint|nightStamp|ringOut)$/.test(a.animationName || ""));
+      if (moving.length) bad.push(moving.map(a => a.animationName).join(", ") + " still running");
+      return bad;
+    }));
+
+    if (errors.length) row("wizard: between steps, errors", errors);
+    await c.close();
+  }
+}
+
 // Home, every sheet tab, the widest strips and the wizard, at each width.
 async function everyTab(browser, file, rows, sizes = WIDTHS) {
   for (const w of sizes) {
@@ -2643,6 +2769,7 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
     await page.fill('[data-id="name"]', "Mara Voss");   // short enough to fit beside both header buttons
     await page.click("button:has-text(\"Continue\")");
     await page.waitForSelector("[data-stat-floor]");
+    await page.waitForTimeout(260);   // WZ2: the glide, measured at rest
     await measure("wizard: stats");
     // P19 (Decision 234): Expert mode folds Stats too, and the toggle is in the header on every step.
     await page.click("header [data-expert]");
@@ -2757,6 +2884,7 @@ let browser, file, record = false;
 const tableNumbers = [];
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
+  { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
