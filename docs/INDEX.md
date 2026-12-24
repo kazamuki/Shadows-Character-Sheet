@@ -538,7 +538,7 @@ The seven-tab running sheet, damage, IP, milestones, sessions.
 - **375** *(Encounter mode's launch — encounter-mode EN5, ENQ50, ENQ53, ENQ57, W128)* — `FEATURES.encounter` true: Start encounter on every locked sheet; the switch stays, on, and `?encounter=off` no longer hides it; Nine Lives' rule line says the free pass; Encounter, Round and Scene in Help's Vocab; game data 0.75. → supersedes 359 in part
 - **382** *(The panel, in reach — EN6, ENQ60–ENQ62, W128)* — End encounter in the panel's sticky head; Turn Reset (lit only when due) and Take a hit in a bar at its foot; attacks before resources; two columns from 640px; running chrome marked; the NCI's block a fold; the Undo message above the bar. → supersedes 361 in part → **superseded in part by 385** (two columns from 505px)
 - **385** *(The panel as wide as you want — EN7, ENQ63, ENQ66)* — from 1280px the pinned panel's left edge drags or takes the arrow keys, 300 to 720px, the sheet keeping 840px; a double-click is 300px; the width is the browser's; two columns from 505px. → supersedes 160 and 382 in part
-- **386** *(Add a Condition, in a popout — EN7, ENQ64, ENQ65)* — on Main and in the panel the list is a popout with a filter (name or effect; Enter adds the only match) that closes on an add; Pain & Conditions keeps it folded in place; every popout stops at the window's edge and scrolls. → supersedes 107 in part
+- **386** *(Add a Condition, in a popout — EN7, ENQ64, ENQ65)* — on Main and in the panel the list is a popout with a filter (name, chip text or effect; Enter adds the only match) that closes on an add; Pain & Conditions keeps it folded in place; every popout stops at the window's edge and scrolls. → supersedes 107 in part
 
 ### GM mode
 

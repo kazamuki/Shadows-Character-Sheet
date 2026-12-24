@@ -966,11 +966,11 @@ function popEl(){
       if (el.contains(t) || (t.closest && t.closest("[data-vpop], #undotoast, dialog.modal"))) return;
       closePopover(false);
     });
-    window.addEventListener("resize", ()=>{ if (popState){ popState.up=undefined; placePopover(); } });
+    window.addEventListener("resize", ()=>{ if (popState){ popState.up=popState.cover=undefined; placePopover(); } });
     // K4: the page's box scrolls, not the window, from 1280px. A popout's own scroll moves nothing (EN7).
     document.addEventListener("scroll", e=>{ if (popState && !(e.target && e.target.nodeType===1 && el.contains(e.target))) placePopover(); }, true);
     // A fold opening makes the popout taller with no redraw, so it's placed again (EN7). `toggle` doesn't bubble.
-    el.addEventListener("toggle", ()=>{ if (popState) placePopover(); }, true);
+    el.addEventListener("toggle", ()=>{ if (popState){ popState.cover=undefined; placePopover(); } }, true);
   }
   return el;
 }
@@ -1026,6 +1026,16 @@ function placePopover(){
   const hdr=document.querySelector("header.top"), under=hdr ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0;
   const below = vh - r.bottom - 14, above = r.top - under - 14;
   if (popState.up===undefined) popState.up = h > below && above > below;
+  // Short windows: with neither side holding its height or 320px, whichever is less, it takes the window from the header's
+  // foot down and lies over its card. Chosen at open, a resize or a fold, not while the page scrolls.
+  if (popState.cover===undefined) popState.cover = Math.max(below, above) < Math.min(h, 320);
+  if (popState.cover){
+    const sc=windowScroll(), top=Math.round(under + 6);
+    el.style.top=`${Math.round(top + sc.y)}px`;
+    el.style.left=`${Math.round(Math.max(8, Math.min(r.left + sc.x, sc.x + vw - w - 8)))}px`;
+    limit(vh - top - 8);
+    return;
+  }
   const room = Math.min(popState.up ? above : below, vh - 16), sc=windowScroll();
   const top = popState.up ? r.top - 6 - Math.min(h, Math.max(160, room)) : r.bottom + 6;
   el.style.top=`${Math.round(top + sc.y)}px`;

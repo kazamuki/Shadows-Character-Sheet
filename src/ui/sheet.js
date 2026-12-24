@@ -179,7 +179,7 @@ const painChip = pain => pain.level
 function condStateFor(ch){
   if (S.condFor!==ch){ S.condFor=ch; S.condPick=null; S.condQ=""; }
 }
-const condMatches = (c, q) => { const t=String(q||"").trim().toLowerCase(); return !t || `${c.name}\n${c.effect||""}`.toLowerCase().includes(t); };
+const condMatches = (c, q) => { const t=String(q||"").trim().toLowerCase(); return !t || `${c.name}\n${c.short||""}\n${c.effect||""}`.toLowerCase().includes(t); };
 const conditionButtonHtml = () => `<button type="button" class="cond-add-btn" data-vpop="condadd" aria-haspopup="dialog" aria-expanded="false">Add a Condition</button>`;
 function conditionListHtml(st){
   const has = new Set(st.active.filter(a=>a.def && !a.def.location).map(a=>a.id));

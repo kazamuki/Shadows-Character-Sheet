@@ -1376,10 +1376,12 @@ async function panelWidthFloors(browser, file, rows) {
       await c.close();
     }
   }
-  // Two columns: the picker opens beside the panel, no further over it than a left-column row's popout; and typing in the
-  // filter, or a redraw with text in it, leaves the filter's box where it was.
-  {
-    const { c, page, errors } = await boot({ width: 1440, height: 900 }, banded, "550");
+  // The picker opens beside the panel, at two columns no further over it than a left-column row's popout; and typing in the
+  // filter, or a redraw with text in it, leaves the filter's box where it was, tall window and short, on Main and in the panel.
+  for (const v of [{ width: 1440, height: 900, pin: "550" }, { width: 1440, height: 900, pin: "300" }, { width: 1440, height: 600, pin: "550" },
+    { width: 1280, height: 600, pin: "300" }]) {
+    const wide = v.pin === "550";
+    const { c, page, errors } = await boot(v, banded, v.pin);
     const bad = [];
     try {
       const at = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }, sel);
@@ -1407,12 +1409,12 @@ async function panelWidthFloors(browser, file, rows) {
       await page.click("#vpop [data-popclose]");
       await page.click('#vdrawer [data-vpop="condadd"]');
       const btn = await at('#vdrawer [data-vpop="condadd"]'), picker = await at("#vpop"), panel = await at("#vdrawer");
-      if (btn.left < panel.left + 200) bad.push("the panel isn't two columns");
+      if (wide !== btn.left >= panel.left + 200) bad.push(`the panel is ${wide ? "one column" : "two columns"}`);
       if (picker.right > left.right + 0.5) bad.push(`the picker ends at ${Math.round(picker.right)}, past a left-column row's popout (${Math.round(left.right)})`);
       await still("the panel");
     } catch (e) { bad.push(`could not reach it: ${e.message.split("\n")[0]}`); }
     if (errors.length) bad.push(errors.join("; "));
-    rows.push({ width: "1440x900", screen: "EN7: the picker beside two columns, and the filter held still", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
+    rows.push({ width: `${v.width}x${v.height}`, screen: `EN7: the picker beside ${wide ? "two columns" : "one column"}, and the filter held still`, layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
     await c.close();
   }
   for (const w of [{ name: "1280x600", width: 1280, height: 600 }, { name: "1440x900", width: 1440, height: 900 }, { name: "phone, touch", width: 390, height: 844, touch: true }]) {
@@ -1432,6 +1434,10 @@ async function panelWidthFloors(browser, file, rows) {
           return r.top >= 7.5 && r.left >= 7.5 && r.bottom <= innerHeight - 7.5 && r.right <= innerWidth - 7.5 ? "" : `${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth}x${innerHeight}`; });
         const out = await inside();
         if (out) bad.push(`outside the window: ${out}`);
+        // Cut off and under 320px: neither side of its button had room, so it should have taken the window over its card.
+        const cut = await page.evaluate(() => { const p = document.querySelector("#vpop"), b = p.querySelector(".pop-body"), h = p.getBoundingClientRect().height;
+          return b.scrollHeight > b.clientHeight + 1 && h < 319 ? Math.round(h) : 0; });
+        if (cut) bad.push(`cut to ${cut}px`);
         const last = await page.evaluate(() => { const chips = document.querySelectorAll("#vpop [data-condquick], #vpop .pop-body button"), el = chips[chips.length - 1];
           el.scrollIntoView({ block: "nearest" });
           const r = el.getBoundingClientRect(), body = document.querySelector("#vpop .pop-body").getBoundingClientRect(), x = document.querySelector("#vpop [data-popclose]");

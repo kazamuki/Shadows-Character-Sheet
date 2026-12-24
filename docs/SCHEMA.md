@@ -7121,9 +7121,10 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 386. **Add a Condition opens a popout with a filter, on Main and in the encounter panel.**
      *2026-12-24 · Ken + Claude · Touches: conditionListHtml, conditionFoldHtml, conditionsHtml, data-condpalette, data-condquick, data-condq, S.condPalette, S.condPick, S.condQ, Pain & Conditions popover, openPopover, placePopover, vpop, Main tab, encounter panel, W14*
-     - **Decided:** The list opens beside the panel, or by its button on Main. Typing filters it by name or effect, and Enter adds the only
+     - **Decided:** The list opens beside the panel, or by its button on Main. Typing filters it by name, chip text or effect, and Enter adds the only
        match. A Condition that needs a body part asks in the same popout. Adding one closes it. In Pain & Conditions the list opens in
-       place as before, with the filter. Every popout stops at the window's edge and scrolls.
+       place as before, with the filter. Every popout stops at the window's edge and scrolls; with no room above or below its button it
+       lies over its card.
      - **Why:** Ken: the list pushed the panel 740px taller, while the page beside it was free.
      - **Rejected:**
        - A second popout over Pain & Conditions: one popout is open at a time, and there the list moves nothing else.

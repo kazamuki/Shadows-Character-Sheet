@@ -2751,6 +2751,8 @@ test("EN7 6: the filter", () => {
   assert.deepEqual(shownChips(app), ["bleeding", "blinded"]);
   filterTo(app, "helpless");
   assert.ok(shownChips(app).includes("stunned"), "no match by effect");
+  filterTo(app, "half");   // on Prone's chip, and in neither its name nor its effect
+  assert.ok(shownChips(app).includes("prone"), "no match by the chip's short words");
   assert.ok(app.$("#vpop [data-condnone]").hidden, "No Condition matches. with chips showing");
   filterTo(app, "zzz");
   assert.deepEqual(shownChips(app), []);
