@@ -46,6 +46,24 @@ the player is:
   clicks and keystrokes from an idea to a finished character. Explanation that
   the learner needs must never block the veteran's path.
 
+**CRANK skims are a diversion, not a feature the sheet needs** (Ken,
+2026-12-24; `docs/plans/crank-skims.md`, not in the app yet). Five small solo
+hacking games to play between your turns, or just for fun, on screen or with
+pencil and dice. They are judged on different jobs from the sheet's:
+
+- **A run takes two or three minutes.** Anything that slows one down is a
+  problem.
+- **You learn by playing.** The board explains itself: nobody should need to
+  read the rules before their first move, and what a move will cost is plain
+  before you make it.
+- **You can drop it instantly.** When the scene comes back to you, put the
+  phone down mid-move and lose nothing. When you return, a glance says where you
+  were. A skim never competes with the table.
+- **It is unmistakably hacking a system.** The pieces and the words are a
+  network's (nodes, firewalls, scans, a core), not a building's or a dungeon's.
+- **It costs the character nothing.** Skims pay points for a leaderboard, not
+  Çredits, gear or IP. The app can roll, or players roll their own dice.
+
 The people behind it: Deighton (lead designer, all rules authority), Scott (GM
 toolkit, magic, the print sheet's look), Ken (writes the CRB and builds the app).
 

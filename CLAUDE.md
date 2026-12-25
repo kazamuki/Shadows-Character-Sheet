@@ -187,7 +187,8 @@ tools/                  build.mjs (inlines everything into dist/), changelog.mjs
                         release.mjs (bump, prep, check), fonts.mjs, outputs.mjs,
                         phone-check.mjs (its passes run through phone-run.mjs), devserver.mjs, session-start.mjs,
                         sample-table.mjs (builds samples/), test-run.mjs (the
-                        area runs, CI's four shards, the docs-only rule, timings).
+                        area runs, CI's four shards, the docs-only rule, timings), and
+                        skim-lab/ (the CRANK skims prototype, not in the app).
 samples/                A lived-in GM table, "Dead Air" (mid-session, every part of a table
                         filled, players and their characters included), built by
                         tools/sample-table.mjs and checked by tests/sample-table.test.mjs.
