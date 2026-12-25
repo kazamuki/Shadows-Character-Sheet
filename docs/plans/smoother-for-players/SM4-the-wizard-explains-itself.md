@@ -1,7 +1,8 @@
 # Work order SM4: The wizard explains itself
 
 **Plan:** [`../smoother-for-players.md`](../smoother-for-players.md), session SM4. It closes PT14, PT15 and PT52.
-**Status:** drafted 2026-12-25 by Claude (Opus). **Awaiting Ken:** SM4Q1–SM4Q5 (§4) are open. Not ready to build.
+**Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken 2026-12-25** ("Approve"), with SM4Q1–SM4Q4 the
+defaults and SM4Q5 the default with one sentence fixed (§4). Ready to build.
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `wizard.js`, `shared.js` or `shadows.css` (SM5, SM6).
 **Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM4 build** (Sonnet), then a fresh **SM4 review** (Opus).
 
@@ -112,13 +113,15 @@ N+2. **After the lock, a line on Main says where the file is and what's next, un
 
 ## 4. Questions for Ken
 
+Ken answered all five on 2026-12-25, picking from the options the conductor put to him. His picks are in the last column.
+
 | # | Question | Default, and my recommendation | Ken |
 |---|---|---|---|
-| **SM4Q1** | On a phone, the wizard's header has room for two buttons beside the name. Expert mode and Home fill it. Where does **?** go? | **? and ⋮.** Expert mode and Home move into ⋮, as on the sheet, and the name gets more room than now. This changes your Decision 234 on phones only: the switch is still there on every step, one tap further in. The other choice is three buttons, which leaves the name 50px at 320 | |
-| **SM4Q2** | Should what each archetype wants show above the stats all the time? It moves the first stat down 112px on a phone and 91px at 1280 | **Yes.** It's no use after you've spent. SM6 is where the phone gets its room back | |
-| **SM4Q3** | How long does the line about your file stay after the lock? | **Until you press Got it, or reload.** The other choice is to remember it across a reload, which means saving something about it | |
-| **SM4Q4** | Power Level shows bare numbers. Should a row above the cards explain them? "What the numbers mean: Stat Points · Character Points · Max Skill Rank · Max Character Point Boost", each one a tap | **Yes.** It moves the first card down 92px on a phone. The numbers can't be tapped themselves, because each card is one big button. The other choice is to leave these words to Help | |
-| **SM4Q5** | Are the words in §8 right? That's Help's text for the eight steps (§8.3), the Stats line (§8.4), the lock's line (§8.5) and four short labels (§8.1, §8.2) | **Yes.** Tool voice throughout. Rules text comes from the book and isn't rewritten | |
+| **SM4Q1** | On a phone, the wizard's header has room for two buttons beside the name. Expert mode and Home fill it. Where does **?** go? | **? and ⋮.** Expert mode and Home move into ⋮, as on the sheet, and the name gets more room than now. This changes your Decision 234 on phones only: the switch is still there on every step, one tap further in. The other choice is three buttons, which leaves the name 50px at 320 | **Default:** "? and a ⋮ menu" |
+| **SM4Q2** | Should what each archetype wants show above the stats all the time? It moves the first stat down 112px on a phone and 91px at 1280 | **Yes.** It's no use after you've spent. SM6 is where the phone gets its room back | **Default:** "Yes, always" |
+| **SM4Q3** | How long does the line about your file stay after the lock? | **Until you press Got it, or reload.** The other choice is to remember it across a reload, which means saving something about it | **Default:** "Until Got it or a reload" |
+| **SM4Q4** | Power Level shows bare numbers. Should a row above the cards explain them? "What the numbers mean: Stat Points · Character Points · Max Skill Rank · Max Character Point Boost", each one a tap | **Yes.** It moves the first card down 92px on a phone. The numbers can't be tapped themselves, because each card is one big button. The other choice is to leave these words to Help | **Default:** "Yes, add the row" |
+| **SM4Q5** | Are the words in §8 right? That's Help's text for the eight steps (§8.3), the Stats line (§8.4), the lock's line (§8.5) and four short labels (§8.1, §8.2) | **Yes.** Tool voice throughout. Rules text comes from the book and isn't rewritten | **"Yes, with that fix":** Archetype's Help said "**Undo** brings them back", which stops being true once something outside the archetype changes (Decision 391). §8.3 has the fixed words |
 
 **Settled here, so not asked:** no **?** key in the wizard (N's *Rejected*). Help's guide text ignores the sheet's Guide lines switch, as the
 sheet's Help does. "Apply these from their text." goes from the wizard only; it reads like a note to staff. The sheet keeps it.
@@ -189,7 +192,7 @@ head, list and Vocab. The text, as it renders:
 | Power Level | How strong a character the campaign starts with. Your GM names it. It sets how many points you have to spend on the steps ahead. *Tip:* Not sure? Ask your GM before you go on. |
 | Concept | Who your character is, before the numbers. Only the name is needed to go on. The rest can wait, and you can come back to it. |
 | Stats | Spend your Stat Points on your eight Stats. Each Stat sets a Modifier for the Skills built on it. The lines above the list say what each Archetype wants, so you can plan for the next step. *Tips:* Press a Stat's short name, like **BOD**, to read what it does. · You can come back and change these on any step before you lock. |
-| Archetype | What you are, and what you can do that others can't. Pick one and its own choices open below the cards. Changing it later clears those choices, and **Undo** brings them back. |
+| Archetype | What you are, and what you can do that others can't. Pick one and its own choices open below the cards. Changing it later clears those choices. **Undo** can bring them back until you change something else. |
 | History | Where your character comes from. Write as much or as little as you like. Nothing here changes a number. |
 | Skills | Spend Skill Points to train Skills. A trained Skill adds its Synergy Bonus to your check. You can still try a Skill you leave at 0, untrained. |
 | Character Points | Character Points buy Advantages. Disadvantages give you more to spend. What's left can boost a Stat, a Skill, LUCK or a power. |
