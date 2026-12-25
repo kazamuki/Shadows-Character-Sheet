@@ -147,7 +147,8 @@ nav.ledger{border-right:1px solid var(--frame); padding:20px 0 28px; background:
 .step-row.done .n{color:var(--green)}
 .step-row.attn{color:var(--text)}
 .step-row.attn .n{color:var(--gold)}
-.step-row.active{position:relative; color:var(--text); background:rgba(27,187,196,.07)}
+.step-row{position:relative}   /* holds its mark's screen-reader words */
+.step-row.active{color:var(--text); background:rgba(27,187,196,.07)}
 /* The marker is its own piece of the active row, so it can slide (Decision 380): down the list, or along the line on a narrow screen. */
 .ledger-mark{position:absolute; left:-2px; top:0; bottom:0; width:2px; background:var(--cyan); pointer-events:none; transform-origin:left top}
 .step-row.active .n{color:var(--cyan)}
@@ -420,6 +421,10 @@ table.ref td.num{font-family:var(--mono); color:var(--cyan)}
 .stale-banner .stale-msg{flex:1 1 18em}
 .stale-banner .stale-actions{display:flex; flex-wrap:wrap; gap:8px}
 .focused-owed{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; border:1px solid var(--frame); border-radius:6px; padding:8px 14px; margin-bottom:14px; background:var(--panel)}
+/* Decision 391: the way back under the archetype cards, in the plain notice style. */
+.wiz-back{margin:14px 0 20px; border:1px solid var(--frame); border-radius:6px; padding:8px 14px; background:var(--panel)}
+.wiz-back p{margin:0 0 8px}
+.wiz-back .btn{min-height:44px}
 .focused-owed-text{flex:1 1 16rem; min-width:0}
 
 /* ── Vitals rail (signature) ────────────────────────────────────────── */
@@ -1692,6 +1697,8 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   border:1px solid var(--frame); border-left:3px solid var(--violet-hi); border-radius:4px;
   box-shadow:0 6px 24px rgba(5,10,22,.45); font-size:.86rem; animation:toastIn .18s ease-out}
 .toast[hidden]{display:none}
+/* Decision 391: in the wizard every toast sits above the bar, which would otherwise be under it. */
+body:has(#main .wiznav) .toast{bottom:calc(var(--ftr-live, 0px) + 84px)}
 .toast .toast-msg{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 /* A wrapping message makes the toast as wide as its words, up to its max: at left:50% it would otherwise shrink to a sliver. */
 .toast .toast-msg.wrap{white-space:pre-line}

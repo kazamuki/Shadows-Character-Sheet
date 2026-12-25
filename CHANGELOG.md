@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.121.0
+## [Unreleased] — app 0.122.0
 
 ### The Sheet
 
@@ -55,8 +55,15 @@ own in the footer.
 
 ### Character Creation
 
+#### New
+
+- **Change your archetype or subtype and the app says what was cleared, with an Undo that brings it all back.**
+
 #### Improved
 
+- **The step list marks every step you've reached that needs another look, not only the ones behind you.**
+- **A choice that reopens a finished step says so, and takes you there.**
+- **Points left to spend say you need to spend them before you lock.**
 - **Screen readers can jump between a step's sections.**
 
 #### Look and feel
