@@ -179,8 +179,8 @@ move as it fills. It says, in this order:
 **The check's words** (for a voice pass; the first sentence of each check stays as it is):
 
 - *Shock:* **Shock Check** · BOD <u>Essence Check</u> TN 8 TH 2
-  **Roll 9d10** (your BOD of 10, −1 for the Pain you already had). 8 or more is a Hit, a 1 cancels one, a 10 rolls again.
-  **You need 2.** Traits, chrome and low SAN can change it.
+  **Roll 9d10** (your BOD of 10, −1 for the Pain you already had). Each 8 or more is a Hit, and a 10 also rolls one more die. Each 1 cancels a Hit.
+  **You need 2 Hits.** Traits, chrome and low SAN can change it.
 - *At zero, no Pain:* **Roll 5d10** (your WILL). …
 - *Holding one spell:* "−1 for Fog Shroud". *Two or more:* "−2 for the spells you hold".
 - *Nothing left:* **No dice left:** your BOD of 2, −1 for the Pain you already had, −1 for Fog Shroud. Let go of a spell, or ask your GM.

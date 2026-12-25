@@ -36,7 +36,7 @@ own in the footer.
 #### Improved
 
 - **Take a hit fits a phone.** The check comes right after what you type, and what the hit leaves sits beside Apply.
-- **A Shock Check, a check at zero and the Turn Reset's checks tell you how many dice to roll** and what counts.
+- **A Shock Check, a check at zero and the Turn Reset's checks tell you how many dice to roll** and what counts. You start from 10 dice at most, then Pain and held spells come off.
 - **Enter moves you through a hit:** the PROT roll, the check, then Apply.
 - **End encounter names the Conditions that stay with you.** It used to say nothing was running, even while you were Bleeding.
 - **Undo last action says what it undid.**

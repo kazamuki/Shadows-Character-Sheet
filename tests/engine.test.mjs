@@ -20670,6 +20670,18 @@ test("SM2: each held spell takes a die, and can take the last one", () => {
   assert.equal(t.dice, 8); assert.equal(t.held.dice, 2); same(t.held.names, ["Fog Shroud", "Wind Walker"]);
 });
 
+test("SM2: a check starts from 10 dice at most, then Pain and held spells come off", () => {
+  assert.equal(D.diceRules.essenceMaxDice, 10);
+  const roll = o => Engine.essenceRoll(sm2Subject(o), sm2Roll);
+  const full = roll({ bod: 14 });
+  assert.equal(full.value, 14); assert.equal(full.cap, 10); assert.equal(full.dice, 10);
+  assert.equal(Engine.painState(sm2Subject({ bod: 14, damage: 20 })).level, 1);
+  assert.equal(roll({ bod: 14, damage: 20 }).dice, 9, "the cap comes before the Pain");
+  assert.equal(roll({ bod: 14, held: 1 }).dice, 9, "the cap comes before a held spell");
+  const ten = roll({ bod: 10, damage: 10 });
+  assert.equal(ten.cap, null); assert.equal(ten.dice, 9);
+});
+
 test("SM2: essenceRoll answers for anything", () => {
   const ch = sm2Subject({ damage: 10, held: 1 });
   const before = JSON.stringify(ch);

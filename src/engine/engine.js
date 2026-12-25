@@ -1738,7 +1738,8 @@ const Engine = (() => {
   }
 
   // ── What a check the sheet asks for rolls (SM2, Decision 390) ─────────
-  // `roll` is the data's { stat, tn, th, pain }: the live stat, less a die for each Pain Level (never below the book's floor)
+  // `roll` is the data's { stat, tn, th, pain }: the live stat, no more of it than the book's most dice (`cap` says when that
+  // bit), less a die for each Pain Level (never below the book's floor)
   // when `pain` says it applies, less a die for each spell held (Decision 224, no floor of its own). Pain is what the character
   // has now, so a caller asking about a hit passes the character from before it. Total: what it can't read is null.
   function essenceRoll(ch, roll){
@@ -1751,10 +1752,12 @@ const Engine = (() => {
       if (typeof value!=="number" || !isFinite(value)) return null;
       const num = v => typeof v==="number" && isFinite(v) ? v : null;
       const pain = painState(ch), floor = typeof pain.essenceFloor==="number" ? pain.essenceFloor : 0;
-      const taken = roll.pain===true ? Math.max(0, Math.min(-pain.essencePenalty, value - floor)) : 0;
+      const most = num((D().diceRules||{}).essenceMaxDice), cap = most!==null && value>most ? most : null;
+      const start = cap===null ? value : cap;
+      const taken = roll.pain===true ? Math.max(0, Math.min(-pain.essencePenalty, start - floor)) : 0;
       const hs = heldSpells(ch);
-      return { stat:id, value, tn:num(roll.tn), th:num(roll.th), pain:{ level:pain.level, dice:taken },
-               held:{ dice:hs.dice, names:hs.held.map(s=>s.name) }, dice:Math.max(0, value - taken - hs.dice) };
+      return { stat:id, value, cap, tn:num(roll.tn), th:num(roll.th), pain:{ level:pain.level, dice:taken },
+               held:{ dice:hs.dice, names:hs.held.map(s=>s.name) }, dice:Math.max(0, start - taken - hs.dice) };
     } catch (e){ return null; }
   }
 

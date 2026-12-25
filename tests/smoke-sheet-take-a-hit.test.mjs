@@ -82,14 +82,17 @@ test("SM2: a check says how many dice, why, and how many Hits", () => {
   const app = open(BOD(10, ch => { ch.trackers.damage = 10; }));
   setHit(app, "damage", "30");
   assert.match(flat(shock(app)), /Shock Check · BOD Essence Check TN 8 TH 2/);
-  assert.ok(flat(shock(app)).includes("Roll 9d10 (your BOD of 10, −1 for the Pain you already had). 8 or more is a Hit, a 1 cancels one, a 10 rolls again."), flat(shock(app)));
-  assert.ok(flat(shock(app)).includes("You need 2. Traits, chrome and low SAN can change it."), flat(shock(app)));
+  assert.ok(flat(shock(app)).includes("Roll 9d10 (your BOD of 10, −1 for the Pain you already had). Each 8 or more is a Hit, and a 10 also rolls one more die. Each 1 cancels a Hit."), flat(shock(app)));
+  assert.ok(flat(shock(app)).includes("You need 2 Hits. Traits, chrome and low SAN can change it."), flat(shock(app)));
   zeroHit(app);
   const will = Engine.derived(BOD(10)).WILL;
-  assert.ok(flat(shock(app)).includes(`Roll ${will}d10 (your WILL). 8 or more`), flat(shock(app)));
+  assert.ok(flat(shock(app)).includes(`Roll ${will}d10 (your WILL). Each 8 or more`), flat(shock(app)));
   const one = open(holding(BOD(10)));
   setHit(one, "damage", "30");
-  assert.ok(flat(shock(one)).includes("Roll 9d10 (your BOD of 10, −1 for Fog Shroud). 8 or more"), flat(shock(one)));
+  assert.ok(flat(shock(one)).includes("Roll 9d10 (your BOD of 10, −1 for Fog Shroud). Each 8 or more"), flat(shock(one)));
+  const big = open(BOD(14, ch => { ch.trackers.damage = 20; }));
+  setHit(big, "damage", "50");
+  assert.ok(flat(shock(big)).includes("Roll 9d10 (your BOD of 14, capped at 10, −1 for the Pain you already had)."), flat(shock(big)));
   const two = open(holding(BOD(10), ["fog-shroud", "wind-walker"]));
   setHit(two, "damage", "30");
   assert.ok(flat(shock(two)).includes("(your BOD of 10, −2 for the spells you hold)"), flat(shock(two)));
@@ -169,7 +172,7 @@ test("SM2: Turn Reset's checks say what to roll, chrome's too", () => {
   app.click('[data-actopen="reset"]');
   const will = Engine.derived(dying).WILL;
   const panel = () => app.$('[data-actpanel="reset"]');
-  assert.ok(flat(panel()).includes(`Roll ${will}d10 (your WILL). 8 or more is a Hit`), flat(panel()));
+  assert.ok(flat(panel()).includes(`Roll ${will}d10 (your WILL). Each 8 or more is a Hit`), flat(panel()));
   assert.ok(app.$('[data-actpanel="reset"] [data-term="essence-check"]'));
   // the third row: a tick that empties the last Health Level
   const ticks = BOD(5, c => { c.trackers.damage = 24; c.trackers.conditions = [{ id: "bleeding" }]; });
@@ -189,7 +192,7 @@ test("SM2: Turn Reset's checks say what to roll, chrome's too", () => {
   assert.match(flat(row), /BOD Essence Check, TN 8, TH 2/);
   const r = Engine.essenceRoll(ch, D.cyberwareRules.exhaustionRoll);
   assert.ok(flat(row).includes(`Roll ${r.dice}d10 (your BOD`), flat(row));
-  assert.ok(flat(row).includes("You need 2."), flat(row));
+  assert.ok(flat(row).includes("You need 2 Hits."), flat(row));
   assert.deepEqual([...app.errors, ...z.errors, ...c.errors], []);
 });
 

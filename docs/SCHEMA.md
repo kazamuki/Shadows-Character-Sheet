@@ -7187,13 +7187,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 390. **An Essence Check the sheet asks for says how many dice to roll: the stat, less the Pain you already had and the spells you hold.**
      *2026-12-24 · Ken + Claude · Touches: essenceRoll, damageRules.shock.roll, damageRules.atZero.roll, damageRules.whileDying.resetRoll, cyberwareRules.exhaustionRoll, checkRollHtml, essenceFloor, heldSpells, painState, Shock Check, At zero, Dying, On Aux, Past zero, gameTerms essence-check, Vocab, QQ51, PT39, B8, Decisions 11, 66, 224, 291*
-     - **Decided:** `Engine.essenceRoll` reads the stat, takes a die for each Pain Level (never below the book's 1) unless the data says
+     - **Decided:** `Engine.essenceRoll` reads the stat, starts from no more than 10 dice (`diceRules.essenceMaxDice`, the book's
+       "hard limit of 10"; Ken, 2026-12-24), takes a die for each Pain Level (never below the book's 1) unless the data says
        Pain doesn't apply, then a die for each spell held. Pain is what the character had before the hit: it's applied after effects
        land (Ken, 2026-12-24). The line says the dice, a Hit, a 1, a 10 and the Hits needed. The sheet still rolls nothing.
        "Essence Check" is a Vocab entry, and a word to tap on these lines.
      - **Why:** "TN 8 TH 2 · your BOD 4" tells a new player nothing to do (PT39).
      - **Rejected:**
        - The rule with no number ("one fewer for each Pain Level"): the player does sums the sheet already knows.
+       - Take dice off, then cap: a BOD of 14 would feel no Pain at all (Ken, 2026-12-24).
+       - No cap, reading the 10 as only the dice to own (Ken, 2026-12-24).
        - Folding in traits, chrome and low SAN: they change the TN, the TH or the Hits, and are words in the data today (W217).
        - `forms` on the Vocab entry: every trait that names an Essence Check would grow a link (291, KQ13).
      - **Replaces:** Decision 66 in part: the engine applies the Essence floor where the data names the stat rolled. Elsewhere it

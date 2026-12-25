@@ -382,6 +382,10 @@ window.SHADOWS_DATA = {
      `difficulties` the standard TNs, plus explosion/botch behavior. This is
      reference/display text and the engine's formula source; keep it in sync with
      any change to how checks are computed in the app. */
+  // 0300, Dice at a glance: d10s have "a hard limit of 10". An Essence Check the sheet asks for starts from no more
+  // than this, and Pain and held spells come off what's left (Decision 390, Ken 2026-12-24). Casting pools don't read it.
+  "diceRules": { "essenceMaxDice": 10 },
+
   "skillCheckRules": {
     "trained": "1d10 + Skill Rank + Primary Stat (full score) + Synergy Bonus (modifier of synergy stat)",
     "untrained": "1d10 + Primary Stat only",

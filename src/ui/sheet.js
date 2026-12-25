@@ -1534,13 +1534,14 @@ function checkRollHtml(ch, roll){
   const e=Engine.essenceRoll(ch, roll);
   if (!e || e.tn===null || e.th===null) return "";
   const off=[];
+  if (e.cap!==null) off.push(`capped at ${e.cap}`);
   if (e.pain.dice) off.push(`−${e.pain.dice} for the Pain you already had`);
   if (e.held.dice) off.push(e.held.names.length===1 ? `−${e.held.dice} for ${e.held.names[0]}` : `−${e.held.dice} for the spells you hold`);
   const why=off.length ? `your ${e.stat} of ${e.value}, ${off.join(", ")}` : `your ${e.stat}`;
   // No dice and nothing held is a stat of 0, which there's nothing to say about.
   if (!e.dice) return e.held.dice ? `<p class="checkroll"><b>No dice left:</b> ${esc(why)}. Let go of a spell, or ask your GM.</p>` : "";
-  return `<p class="checkroll"><b>Roll ${e.dice}d10</b> (${esc(why)}). ${e.tn} or more is a Hit, a 1 cancels one, a 10 rolls again.</p>
-    <p class="checkroll"><b>You need ${e.th}.</b> Traits, chrome and low SAN can change it.</p>`;
+  return `<p class="checkroll"><b>Roll ${e.dice}d10</b> (${esc(why)}). Each ${e.tn} or more is a Hit, and a 10 also rolls one more die. Each 1 cancels a Hit.</p>
+    <p class="checkroll"><b>You need ${e.th} Hit${e.th===1?"":"s"}.</b> Traits, chrome and low SAN can change it.</p>`;
 }
 function newHitForm(){
   return { damage:"", damageType:"ballistic", category:"regular", ap:false, spell:false, melee:false, location:"",
@@ -1673,9 +1674,8 @@ function hitPanelHtml(ch, r){
         return `<span class="hit-react">${box("data-hitreact", x.id, st.react[x.id], `${x.name}: −${x.minus} for ${x.sfr} SFR`, !!why)}${why?`<span class="sub" data-hitreactwhy>${esc(why)}</span>`:""}</span>`; }).join("") + `</div>`;
   }
 
-  if (r.ok && r.immuneBy){
-    h+=`<div class="hitresult"><p>${esc(r.immuneBy)}: no damage.</p></div>`;
-  } else if (r.ok){
+  // An immune hit raises nothing, and the foot says so.
+  if (r.ok && !r.immuneBy){
     // SM2 (Decision 389): the check this hit raises comes first, then what it can cause, then how the armor answered.
     const P=r.prompts;
     if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${essenceWordsHtml(P.shock.check)}${checkRollHtml(ch, D.damageRules.shock.roll)}<p>${esc(P.shock.text)}</p>${answers("shock", "Shock Check")}</div>`;
