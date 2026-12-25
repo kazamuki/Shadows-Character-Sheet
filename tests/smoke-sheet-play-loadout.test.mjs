@@ -579,7 +579,8 @@ test("Decision 267: Take a hit's power boxes: immunity and Null Field ticked, Od
   app.click("[data-hitopen]");
   assert.equal(app.$('[data-hitpow="spectral-veil"]').checked, true, "immunity starts unticked");
   setHit(app, "damage", "10");
-  assert.match(app.$("[data-hitpanel] .hitresult").textContent, /Spectral Veil: no damage\./);
+  assert.match(app.$("#modal .modal-foot [data-hitres]").textContent, /Spectral Veil: no damage\./);
+  assert.ok(!app.$("[data-hitpanel] .hitresult"), "the body says it a second time");
   assert.equal(app.$('[data-hit="protRoll"]'), null, "the PROT field shows for a hit that does nothing");
   const aegis = () => app.$('[data-hitreact="odins-aegis"]');
   assert.equal(aegis().disabled, true);

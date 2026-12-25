@@ -793,6 +793,10 @@ select.beat-stamp{animation:nightStamp .3s ease-out both}
 .hitcheck.bad{border-color:var(--magenta)}
 .hitcheck b{font-family:var(--display); letter-spacing:.04em}
 .hitcheck p{color:var(--dim); margin:4px 0 8px}
+/* SM2: what to roll is the line to read, in the body font: the display font makes "9d10" unreadable. */
+.hitcheck p.checkroll{color:var(--text); margin:4px 0}
+.hitcheck p.checkroll b{font-family:var(--body); letter-spacing:0}
+.hit-ans{width:max-content; max-width:100%; flex-wrap:wrap}
 .hitconds{display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; margin:8px 0; font-size:.84rem}
 .hitconds > span{flex-basis:100%; color:var(--dim); font-size:.78rem}
 .hitconds label.check{display:flex; align-items:center; gap:6px}
@@ -1726,6 +1730,15 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   padding:12px 20px; border-top:1px solid var(--frame)}
 .modal-note{flex:1; min-width:180px; font-size:.8rem; color:var(--dim)}
 .modal-note.hitwhy{margin:0; color:var(--gold)}
+/* SM2: Take a hit's foot. The result takes its own row, with room for two lines so Apply doesn't move as it fills; the cue,
+   Cancel and Apply stay on one row at 375px, by padding rather than height. */
+.hitfoot-res{flex:1 0 100%; min-height:2.7em; font-size:.86rem; line-height:1.35; display:flex; align-items:center}
+.hitfoot-res .hitwhy{margin:0; font-size:.82rem}
+.hitfoot-res .hitafter{margin:0}
+.hitfoot-res ~ .btn{padding-left:14px; padding-right:14px; white-space:nowrap}
+.hitfoot-res ~ .hit-cue{margin-right:auto; border-color:var(--gold); color:var(--gold)}
+.hitfoot-res ~ .hit-cue[hidden]{display:none}
+.modal:has([data-hitres]) .toast{bottom:152px}   /* over the foot at its tallest (a three-line result), so Let go's toast never covers the result */
 .modal-x{background:none; border:0; color:var(--dim); font-size:1.5rem; line-height:1; padding:2px 6px; cursor:pointer}
 .modal-x:hover{color:var(--text)}
 .modal .toast{z-index:1}

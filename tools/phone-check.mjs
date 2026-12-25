@@ -3417,6 +3417,129 @@ async function endings(browser, file, rows, sizes = END_SIZES) {
   rows.push({ width: "320px", screen: "a clock's line of 12 with a long name", layout: bad.length ? bad.join("; ") : "ok", ok: !bad.length });
 }
 
+// SM2 (PT38, Decision 389): Take a hit on a phone. After one press of the foot's button the whole check is on screen between
+// the head and the foot, the foot's buttons are one row and finger sized, nothing scrolls sideways, typing moves nothing, and
+// a held Enter lands one hit and leaves the window shut.
+const TAKE_HIT_SIZES = [{ name: "360x640", width: 360, height: 640, touch: true }, { name: "375x740", width: 375, height: 740, touch: true },
+  { name: "390x844", width: 390, height: 844, touch: true }, { name: "1280x900", width: 1280, height: 900 }];
+function takeHitChars() {
+  const { Engine } = loadEngine();
+  // The longest checks: Pain and two held spells on the Shock Check, Nine Lives and three buttons at zero.
+  const shock = lockedCharacter("arcanist");
+  shock.identity.name = "Dex Villanueva";
+  shock.stats.BOD.base = 10;
+  shock.trackers.damage = 10;
+  shock.archetypeChoices.disciplines = { evocation: 3 - Engine.disciplineRanks(shock).find(d => d.id === "evocation").rank };
+  shock.panelData.grimoire = ["fog-shroud", "wind-walker"].map(spellId => ({ spellId, stage: "known", notes: "" }));
+  shock.trackers.heldSpells = ["fog-shroud", "wind-walker"];
+  if (!Engine.addLoadout(shock, "armor", "kevlar-vest").ok) throw new Error("phone-check's takeHit character has no vest");
+  const zero = lockedCharacter("professional");
+  zero.identity.name = "Juno";
+  zero.advantages.push({ id: "nine-lives", rank: 1, notes: "" });
+  return { shock: JSON.parse(JSON.stringify(shock)), zero: JSON.parse(JSON.stringify(zero)) };
+}
+async function takeHit(browser, file, rows, sizes = TAKE_HIT_SIZES) {
+  const chars = takeHitChars();
+  for (const z of sizes) {
+    const bad = [], seen = [];
+    const open = async ch => {
+      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch });
+      await c.addInitScript(s => { try { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("shadows.active.v1", s); sessionStorage.setItem("seeded", "1"); } } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+      const page = await c.newPage(), errors = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      await page.click("[data-open]");
+      await page.click("#main [data-hitopen]");
+      // the dialog slides in: a box read on the way is not where it rests
+      await page.evaluate(() => Promise.all(document.querySelector("#modal").getAnimations({ subtree: true }).map(a => a.finished)));
+      return { c, page, errors };
+    };
+    const audit = page => page.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith("shadows.char.v1."));
+      return k ? JSON.parse(localStorage.getItem(k)).ch.audit.length : -1; });
+    // Where things are: the body's scroll, Apply's top, and whether anything scrolls sideways.
+    const where = page => page.evaluate(() => {
+      const body = document.querySelector("#modal .modal-body"), de = document.documentElement;
+      return { at: body.scrollTop, apply: Math.round(document.querySelector("#modal [data-hitapply]").getBoundingClientRect().top),
+        side: Math.max(body.scrollWidth - body.clientWidth, de.scrollWidth - de.clientWidth) };
+    });
+    const type = async (page, key, text) => { await page.fill(`#modal [data-hit="${key}"]`, ""); await page.locator(`#modal [data-hit="${key}"]`).pressSequentially(text); };
+    for (const [who, ch, hit] of [["Shock", chars.shock, "40"], ["At zero", chars.zero, "40"]]) {
+      const { c, page, errors } = await open(ch);
+      await page.focus('#modal [data-hit="damage"]');
+      const before = await where(page);
+      await type(page, "damage", hit);
+      const typed = await where(page);
+      if (typed.at !== before.at) bad.push(`${who}: typing moved the body (${before.at} → ${typed.at})`);
+      if (z.touch && typed.apply !== before.apply) bad.push(`${who}: Apply moved as the result filled (${before.apply} → ${typed.apply})`);
+      if (await page.locator('#modal [data-hit="protRoll"]').count()) await type(page, "protRoll", "1");
+      await page.click("#modal [data-hitcue]");
+      const m = await page.evaluate(floor => {
+        const r = e => e.getBoundingClientRect(), dlg = document.querySelector("#modal");
+        const check = dlg.querySelector(".hitcheck [data-hitans]").closest(".hitcheck"), foot = dlg.querySelector(".modal-foot"), head = dlg.querySelector(".modal-head");
+        const out = [], k = r(check);
+        if (k.top < r(head).bottom - 1 || k.bottom > r(foot).top + 1) out.push(`the check isn't whole: ${Math.round(k.top)}–${Math.round(k.bottom)} inside ${Math.round(r(head).bottom)}–${Math.round(r(foot).top)}`);
+        const btns = [...foot.querySelectorAll("button")].filter(b => r(b).height);
+        if (new Set(btns.map(b => Math.round(r(b).top))).size !== 1) out.push(`the foot's buttons aren't on one row (${btns.map(b => Math.round(r(b).top)).join(", ")})`);
+        for (const b of btns) { const x = r(b); if (x.right > innerWidth + 1 || x.bottom > innerHeight + 1 || x.left < -1) out.push(`${b.textContent} is off screen`);
+          if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} is cut`); }
+        if (floor) for (const b of dlg.querySelectorAll(".modal-foot button, .hitcheck button.btn, .hit-ans button")) if (r(b).height && r(b).height < floor) out.push(`${b.textContent} is ${Math.round(r(b).height)}px tall`);
+        if (!/\d+d10|No dice left/.test(check.textContent)) out.push("the check says no dice");
+        if (document.activeElement !== check.querySelector('[data-hitans$="|pass"]')) out.push("focus isn't on Passed");
+        return { out, span: `${Math.round(k.top)}–${Math.round(k.bottom)} inside ${Math.round(r(head).bottom)}–${Math.round(r(foot).top)}` };
+      }, z.touch ? 44 : 0);
+      bad.push(...m.out.map(x => `${who}: ${x}`));
+      seen.push(`${who} ${m.span}`);
+      const after = await where(page);
+      if (after.side > 0) bad.push(`${who}: scrolls sideways by ${after.side}px`);
+      await page.click('#modal .hit-ans [data-hitans$="|pass"]');
+      const answered = await where(page);
+      if (answered.at !== after.at) bad.push(`${who}: answering moved the body (${after.at} → ${answered.at})`);
+      // Let go commits with the window open, and its toast must not cover what the foot says.
+      if (await page.locator("#modal [data-letgo]").count()) {
+        await page.locator("#modal [data-letgo]").first().click();
+        await page.evaluate(() => Promise.all(document.querySelector("#undotoast").getAnimations().map(a => a.finished)));
+        const [toast, foot] = await page.evaluate(() => ["#undotoast", "#modal .modal-foot"].map(q => document.querySelector(q).getBoundingClientRect()).map((r, i) => Math.round(i ? r.top : r.bottom)));
+        if (toast > foot) bad.push(`${who}: Let go's toast covers the foot (${toast} past ${foot})`);
+      }
+      bad.push(...errors.map(e => `${who}: ${e}`));
+      await c.close();
+    }
+    // Held Enter on a hit that owes nothing: one entry, and the window stays shut.
+    const { c, page, errors } = await open(chars.zero);
+    const before = await audit(page);
+    await page.focus('#modal [data-hit="damage"]');
+    await type(page, "damage", "3");
+    for (let i = 0; i < 6; i++) { await page.keyboard.down("Enter"); await page.waitForTimeout(40); }
+    await page.keyboard.up("Enter");
+    await page.waitForTimeout(200);
+    const landed = (await audit(page)) - before, shut = await page.evaluate(() => !document.querySelector("#modal").open);
+    if (landed !== 1) bad.push(`a held Enter made ${landed} entries`);
+    if (!shut) bad.push("a held Enter reopened the window");
+    bad.push(...errors);
+    await c.close();
+    // Held Enter on the foot's own buttons and on an answer: each acts once, however long the key is down.
+    const k = await open(chars.zero), kp = k.page;
+    const hold = async (sel, times) => { await kp.focus(sel); for (let i = 0; i < times; i++) { await kp.keyboard.down("Enter"); await kp.waitForTimeout(40); }
+      await kp.keyboard.up("Enter"); await kp.waitForTimeout(150); };
+    const lit = () => kp.evaluate(() => [...document.querySelectorAll('#modal [data-hitans][aria-pressed="true"]')].length);
+    await type(kp, "damage", "40");
+    await hold("#modal [data-hitcue]", 4);
+    if (await lit()) bad.push("a held Enter on the foot's button answered the check");
+    const stood = await lit();
+    await hold('#modal [data-hitans="atZero|pass"]', 2);
+    if (await lit() === stood) bad.push("a held Enter on Passed pressed it twice");
+    if (!(await lit())) await kp.click('#modal [data-hitans="atZero|pass"]');   // Apply needs an answer
+    const was = await audit(kp);
+    await hold("#modal [data-hitapply]", 4);
+    const made = (await audit(kp)) - was;
+    if (made !== 1) bad.push(`a held Enter on Apply made ${made} entries`);
+    if (await kp.evaluate(() => document.querySelector("#modal").open)) bad.push("a held Enter on Apply reopened the window");
+    bad.push(...k.errors);
+    await k.c.close();
+    rows.push({ width: z.name, screen: "SM2: Take a hit, the check, the foot and a held Enter", layout: bad.length ? bad.join("; ") : `ok (${seen.join("; ")})`, ok: !bad.length });
+  }
+}
+
 // What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
@@ -3469,6 +3592,7 @@ const PASSES = [
   { name: "hitFloors", parts: HIT_FIGHTS, secs: f => f.rowsWanted > 7 ? 59 : 30, run: (o, f) => hitFloors(browser, file, o.rows, [f]) },
   { name: "barRests", parts: BAR_WIDTHS, secs: 3, run: (o, z) => barRests(browser, file, o.rows, [z]) },
   { name: "hitForm", parts: FORM_WIDTHS, secs: 29, run: (o, z) => hitForm(browser, file, o.rows, [z]) },
+  { name: "takeHit", parts: TAKE_HIT_SIZES, secs: 6, run: (o, z) => takeHit(browser, file, o.rows, [z]) },
 ];
 
 const names = PASSES.map(p => p.name), args = phoneArgs(process.argv.slice(2), names);

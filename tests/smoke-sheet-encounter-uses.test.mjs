@@ -68,7 +68,7 @@ test("EN4 14: switched off, nothing new draws and nothing reads differently", ()
   const hit = off(twin(ch), "main", WIDE);
   press(hit, "#main [data-hitopen]");
   input(hit, '#modal [data-hit="damage"]', String(Engine.health(activeChar(hit)).total - activeChar(hit).trackers.damage));
-  assert.equal(hit.$$('#modal [data-hit="atZero"] option').length, 3);
+  assert.equal(hit.$$('#modal [data-hitans^="atZero|"]').length, 2);
   assert.match(flat(hit.$("#modal")), /Nine Lives can pass this check for you without a roll\./);
   const down = twin(ch); down.trackers.damage = Engine.health(down).total - 1; ok(Engine.addCondition(down, { id: "bleeding" }));
   const reset = off(down, "trackers", WIDE);
@@ -209,10 +209,10 @@ test("EN4 18: Nine Lives answers At zero in Take a hit and in the Reset panel", 
   const app = open(person(), "main", WIDE);
   press(app, "#main [data-hitopen]");
   input(app, '#modal [data-hit="damage"]', String(Engine.health(activeChar(app)).total));
-  const options = () => app.$$('#modal [data-hit="atZero"] option').map(o => o.textContent);
-  assert.deepEqual(options(), ["Did you pass?", "Passed", "Failed", "Nine Lives (9 left)"]);
-  change(app, '#modal [data-hit="atZero"]', "free");
-  if (app.$('#modal [data-hit="shock"]')) change(app, '#modal [data-hit="shock"]', "pass");
+  const options = () => app.$$('#modal [data-hitans^="atZero|"]').map(o => o.textContent);
+  assert.deepEqual(options(), ["Passed", "Failed", "Nine Lives (9 left)"]);
+  press(app, '#modal [data-hitans="atZero|free"]');
+  if (app.$('#modal [data-hitans="shock|pass"]')) press(app, '#modal [data-hitans="shock|pass"]');
   const preview = flat(app.$("#modal [data-hitafter]"));
   assert.match(preview, /Unconscious/);
   const before = activeChar(app).audit.length;
@@ -263,14 +263,14 @@ test("EN4 19: a Reset form left open doesn't spend a life that's gone", () => {
   const hit = open(last9, "main", WIDE);
   press(hit, "#main [data-hitopen]");
   input(hit, '#modal [data-hit="damage"]', String(Engine.health(activeChar(hit)).total));
-  change(hit, '#modal [data-hit="atZero"]', "free");
-  if (hit.$('#modal [data-hit="shock"]')) change(hit, '#modal [data-hit="shock"]', "pass");
+  press(hit, '#modal [data-hitans="atZero|free"]');
+  if (hit.$('#modal [data-hitans="shock|pass"]')) press(hit, '#modal [data-hitans="shock|pass"]');
   press(hit, '#main [data-useit="nine-lives"]');
   const n = activeChar(hit).audit.length;
   press(hit, "#modal [data-hitapply]");
   assert.equal(activeChar(hit).audit.length, n, "nothing applied");
   assert.deepEqual(activeChar(hit).trackers.uses, { "nine-lives": 9 }, "no tenth life");
-  assert.equal(hit.$('#modal [data-hit="atZero"]').value, "");
+  assert.equal(hit.$('#modal [data-hitans^="atZero|"].on'), null);
   assert.deepEqual(hit.errors, []);
 });
 

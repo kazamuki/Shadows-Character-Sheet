@@ -3,9 +3,10 @@
 // Reads/writes the shared state and helpers declared in shared.js.
 
 // B8: the CRB floors Essence dice at 1 and Breaker at 10% "to prevent
-// automatic loss". The app can't apply them — it never sees the dice pool or
-// the target number — so it states them next to the penalty. Without this a
-// player at Pain Level 3 reads "-3 Essence die" and rolls nothing.
+// automatic loss". Where the data names the stat a check rolls, Engine.essenceRoll
+// applies the Essence floor; elsewhere the sheet never sees the dice pool, so it
+// states both floors next to the penalty. Without this a player at Pain Level 3
+// reads "-3 Essence die" and rolls nothing.
 function painPenaltyLine(pain, long){
   const e = pain.essenceFloor==null ? "" : ` (min ${pain.essenceFloor})`;
   const b = pain.breakerFloor==null ? "" : ` (min ${pain.breakerFloor}%)`;
@@ -1523,13 +1524,24 @@ function starterRunHtml(ch, o){
   return rows.map(row=>{ const r = runnable.get(row.id);
     return r ? `<div class="run-card" data-starterrun="${esc(r.id)}"><span class="sub">${esc(r.name)}</span>${runCardHtml(r)}</div>` : ""; }).join("");
 }
-// Q10 (PT26): the check's own words, then the score in the stat it rolls. `rule` names a check in
-// damageRules and `statKey` the data key that says which stat; a missing or unknown id leaves the line as the data wrote it.
-function checkStatHtml(ch, rule, statKey){
-  const R=D.damageRules[rule], id=R && R[statKey];
-  const T = Engine.statTable(ch), v = typeof id!=="string" ? null : T[id] ? T[id].value : Engine.derived(ch)[id];   // a Basic Stat, or a derived one (WILL)
-  if (typeof v!=="number") return "";
-  return ` · your ${esc(id)} <b>${v}</b>`;
+// SM2 (PT39, Decision 390): a check's own words, with "Essence Check" as a word to tap, then what to roll. `roll` is the
+// data's { stat, tn, th, pain }; one the engine can't read, or with no TN or TH, leaves the words standing alone.
+function essenceWordsHtml(text){
+  const word="Essence Check", i=typeof text==="string" ? text.indexOf(word) : -1;
+  return i<0 ? esc(text) : esc(text.slice(0, i)) + termButtonHtml("essence-check", word) + esc(text.slice(i+word.length));
+}
+function checkRollHtml(ch, roll){
+  const e=Engine.essenceRoll(ch, roll);
+  if (!e || e.tn===null || e.th===null) return "";
+  const off=[];
+  if (e.cap!==null) off.push(`capped at ${e.cap}`);
+  if (e.pain.dice) off.push(`−${e.pain.dice} for the Pain you already had`);
+  if (e.held.dice) off.push(e.held.names.length===1 ? `−${e.held.dice} for ${e.held.names[0]}` : `−${e.held.dice} for the spells you hold`);
+  const why=off.length ? `your ${e.stat} of ${e.value}, ${off.join(", ")}` : `your ${e.stat}`;
+  // No dice and nothing held is a stat of 0, which there's nothing to say about.
+  if (!e.dice) return e.held.dice ? `<p class="checkroll"><b>No dice left:</b> ${esc(why)}. Let go of a spell, or ask your GM.</p>` : "";
+  return `<p class="checkroll"><b>Roll ${e.dice}d10</b> (${esc(why)}). Each ${e.tn} or more is a Hit, and a 10 also rolls one more die. Each 1 cancels a Hit.</p>
+    <p class="checkroll"><b>You need ${e.th} Hit${e.th===1?"":"s"}.</b> Traits, chrome and low SAN can change it.</p>`;
 }
 function newHitForm(){
   return { damage:"", damageType:"ballistic", category:"regular", ap:false, spell:false, melee:false, location:"",
@@ -1563,26 +1575,39 @@ function hitLabel(r){
   return `Hit: ${r.damage} ${r.type.name}${kind} → ` +
     (r.bypassesArmor ? `${r.levelsLost} Health Level${r.levelsLost===1?"":"s"} removed` : `${r.through} through`) + (bits.length ? `, ${bits.join(", ")}` : "");
 }
-// What still stands between the form and Apply, in words. The footer shows
-// it next to the disabled button (W6), so the reason is never a guess.
+// What still stands between the form and Apply, in words. It gates Apply; the foot shows resolveHit's reason, and a check
+// that waits is the foot's own button (SM2).
 function hitPending(st, r){
   if (!r.ok) return r.why;
   if (r.prompts.shock && !st.shock) return "Mark the Shock Check as passed or failed first.";
   if (r.prompts.atZero && !st.atZero) return "Mark the check at zero as passed or failed first.";
   return "";
 }
-// W6: Take a hit is a modal (openModal). The body leads with where the
-// character stands, HP and the Health Level track, then the form and what the
-// hit would do; the footer holds Apply, which stays off until nothing's pending.
+// The check nobody has answered, "" when none waits (a hit to zero skips the Shock Check, so never both).
+const hitCheckDue = (st, r) => !r.ok ? "" : r.prompts.shock && !st.shock ? "shock" : r.prompts.atZero && !st.atZero ? "atZero" : "";
+const HIT_CUES = { shock:"Shock Check", atZero:"Check at zero" };
+// SM2: what the foot says, in this order: what the form still needs, an immune hit, what Apply leaves (Q4, PT7: read from
+// the character after the hit, a copy; nothing is written here), or that nothing changes.
+function hitResultHtml(ch, st, r){
+  if (!r.ok) return `<span class="hitwhy">${esc(r.why)}</span>`;
+  if (r.immuneBy) return `<span>${esc(r.immuneBy)}: no damage.</span>`;
+  const o=hitOutcome(ch, hitInput(st), hitChoices(ch, st, r));
+  if (o && o.changed) return `<span class="hitafter" data-hitafter><b>After this hit:</b> ${esc(hitOutcomeWords(o, true))}</span>`;
+  return `<span>Nothing gets through.</span>`;
+}
+// W6: Take a hit is a modal (openModal). The body leads with where the character stands, HP and the Health Level track, then
+// the form, the check it raises, the Conditions and how the armor answered. The foot says what the hit leaves beside Apply,
+// which stays off until nothing's pending (SM2, Decision 389).
 function hitModalParts(ch){
   const st=S.hit, r=Engine.resolveHit(ch, hitInput(st)), pain=Engine.painState(ch), hp=Engine.health(ch);
-  const pending=hitPending(st, r);
+  const pending=hitPending(st, r), due=hitCheckDue(st, r), result=hitResultHtml(ch, st, r);
   const body=(st.kept ? `<p class="hitkept" data-hitkept>${esc(copy("hitKept"))} <button class="btn" data-hitreset="1">${esc(copy("hitStartOver"))}</button></p>` : "") + `<div class="hit-now"><span class="big ${pain.down?"bad":"hp"}${hpTone(pain, Engine.hlState(ch))}">${pain.hpLeft} / ${hp.total} HP</span>
       <span class="sub">${esc(pain.label)}</span></div>${hlTrackHtml(ch)}` + hitPanelHtml(ch, r);
-  const foot=`${pending?`<span class="modal-note hitwhy">${esc(pending)}</span>`:""}
+  const foot=`<div class="hitfoot-res" role="status" data-hitres>${result}</div>
+    <button class="btn hit-cue" data-hitcue="1"${due?"":" hidden"}>${esc(HIT_CUES[due]||HIT_CUES.shock)}</button>
     <button class="btn" data-hitcancel="1">Cancel</button>
     <button class="btn primary" data-hitapply="1" ${pending?"disabled":""}>Apply hit</button>`;
-  return { body, foot };
+  return { body, foot, result, due, pending };
 }
 // Decision 224 (Q19): the sheet asks; whether the spell holds is the GM's call, and Let go is the player's press.
 function concentrationCheckHtml(c){
@@ -1601,7 +1626,9 @@ function hitPanelHtml(ch, r){
   // Text with a numeric keypad, not type=number: the modal redraws as you
   // type, and only a text field can have its caret put back at the end.
   const num=(k, label)=>field(label, `<input type="text" inputmode="numeric" pattern="[0-9]*" data-hit="${k}" value="${esc(st[k])}">`);
-  const passFail=(k, extra)=>`<select data-hit="${k}" aria-label="result">${opt("","Did you pass?",!st[k])}${opt("pass","Passed",st[k]==="pass")}${opt("fail","Failed",st[k]==="fail")}${extra ? opt(extra.value, extra.label, st[k]===extra.value) : ""}</select>`;
+  // SM2: the answers are buttons, as on the GM's form; pressing the lit one again clears it.
+  const answers=(k, label, extra)=>`<span class="form-toggle hit-ans" role="group" aria-label="${esc(label)}">${[["pass","Passed"],["fail","Failed"],...(extra?[[extra.value, extra.label]]:[])].map(([v, text])=>
+    `<button type="button" data-hitans="${k}|${esc(v)}" class="${st[k]===v?"on":""}" aria-pressed="${st[k]===v}">${esc(text)}</button>`).join("")}</span>`;
 
   const hasNat=(n=>n.base>0 || n.conditional.length>0)(Engine.naturalArmor(ch, []));   // "From a spell" needs some Natural Armor to pierce
   let h=`<div data-hitpanel>
@@ -1647,9 +1674,22 @@ function hitPanelHtml(ch, r){
         return `<span class="hit-react">${box("data-hitreact", x.id, st.react[x.id], `${x.name}: −${x.minus} for ${x.sfr} SFR`, !!why)}${why?`<span class="sub" data-hitreactwhy>${esc(why)}</span>`:""}</span>`; }).join("") + `</div>`;
   }
 
-  if (r.ok && r.immuneBy){
-    h+=`<div class="hitresult"><p>${esc(r.immuneBy)}: no damage.</p></div>`;
-  } else if (r.ok){
+  // An immune hit raises nothing, and the foot says so.
+  if (r.ok && !r.immuneBy){
+    // SM2 (Decision 389): the check this hit raises comes first, then what it can cause, then how the armor answered.
+    const P=r.prompts;
+    if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${essenceWordsHtml(P.shock.check)}${checkRollHtml(ch, D.damageRules.shock.roll)}<p>${esc(P.shock.text)}</p>${answers("shock", "Shock Check")}</div>`;
+    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${essenceWordsHtml(P.atZero.check)}${checkRollHtml(ch, D.damageRules.atZero.roll)}<p>${esc(P.atZero.text)}${
+      esc(freePassLine(ch, P))}</p>${answers("atZero", "Check at zero", freePassOption(ch))}</div>`;
+    if (P.deathMark) h+=`<div class="hitcheck bad"><b>Dying</b><p>${esc(P.deathMark.text)}</p></div>`;
+    if (P.concentration) h+=concentrationCheckHtml(P.concentration);
+    if (P.conditions.length){
+      const on=id=>st.conds[id]!==undefined ? st.conds[id] : P.always.includes(id);
+      h+=`<div class="hitconds"><span>Conditions this hit can cause. Tick what your GM rules:</span>` +
+        P.conditions.map(id=>{ const d=Engine.conditionById(id);
+          return `<label class="check"><input type="checkbox" data-hitcond="${esc(id)}" ${on(id)?"checked":""}> ${esc(d.name)}${
+            d.location?` (${esc(locName(r.location))})`:""}</label>`; }).join("") + `</div>`;
+    }
     const lines=[];
     if (r.redirectedBy) lines.push(`${r.redirectedBy.feature} (${r.redirectedBy.by}): the head shot lands as a torso hit.`);
     if (r.armor && !r.covered) lines.push(`${r.armor.name} doesn't cover the ${locName(r.location)}.${skin?"":" Nothing answers the hit."}`);
@@ -1681,24 +1721,6 @@ function hitPanelHtml(ch, r){
     h+=`<div class="hitresult">${lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
     r.notes.forEach(n=>{ h+=noticeHtml(copy("unsettledLabel"), n); });
 
-    const P=r.prompts;
-    if (P.shock) h+=`<div class="hitcheck"><b>Shock Check</b> · ${esc(P.shock.check)}${checkStatHtml(ch, "shock", "stat")}<p>${esc(P.shock.text)}</p>${passFail("shock")}</div>`;
-    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
-      esc(freePassLine(ch, P))}</p>${passFail("atZero", freePassOption(ch))}</div>`;
-    if (P.deathMark) h+=`<div class="hitcheck bad"><b>Dying</b><p>${esc(P.deathMark.text)}</p></div>`;
-    if (P.concentration) h+=concentrationCheckHtml(P.concentration);
-    if (P.conditions.length){
-      const on=id=>st.conds[id]!==undefined ? st.conds[id] : P.always.includes(id);
-      h+=`<div class="hitconds"><span>Conditions this hit can cause. Tick what your GM rules:</span>` +
-        P.conditions.map(id=>{ const d=Engine.conditionById(id);
-          return `<label class="check"><input type="checkbox" data-hitcond="${esc(id)}" ${on(id)?"checked":""}> ${esc(d.name)}${
-            d.location?` (${esc(locName(r.location))})`:""}</label>`; }).join("") + `</div>`;
-    }
-    // Q4 (PT7): what Apply will leave, read from the character after the hit (a copy; nothing is written here).
-    if (!r.immuneBy){
-      const o=hitOutcome(ch, hitInput(st), hitChoices(ch, st, r));
-      if (o && o.changed) h+=`<p class="hitafter" data-hitafter><b>After this hit:</b> ${esc(hitOutcomeWords(o, true))}</p>`;
-    }
   }
   return h + `</div>`;
 }
@@ -1958,14 +1980,15 @@ function resetPanelHtml(ch, st){
       ? `<div class="hitrow"><span class="hitarmor">${esc(x.name)}: ${x.sfr} SFR to keep it running</span><label class="check"><input type="checkbox" data-act="stop:${esc(x.id)}" aria-label="Stop ${esc(x.name)}" ${st.stop[x.id]?"checked":""}> Stop</label></div>`
       : `<p class="hitwhy" data-runstops="${esc(x.id)}">${esc(x.name)} stops: it needs ${x.sfr} SFR, ${x.left} left.</p>`; });
     const P=r.prompts;
-    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${esc(P.atZero.check)}${checkStatHtml(ch, "atZero", "stat")}<p>${esc(P.atZero.text)}${
+    if (P.atZero) h+=`<div class="hitcheck bad"><b>At zero</b> · ${essenceWordsHtml(P.atZero.check)}${checkRollHtml(ch, D.damageRules.atZero.roll)}<p>${esc(P.atZero.text)}${
       esc(freePassLine(ch, P))}</p>${actPassFail(st,"atZero", freePassOption(ch))}</div>`;
-    if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${esc(P.dyingCheck.check)}${checkStatHtml(ch, "whileDying", "resetStat")}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
+    if (P.dyingCheck) h+=`<div class="hitcheck bad"><b>Dying</b> · ${essenceWordsHtml(P.dyingCheck.check)}${checkRollHtml(ch, D.damageRules.whileDying.resetRoll)}<p>${esc(P.dyingCheck.text)}</p>${actPassFail(st,"dyingCheck")}</div>`;
     if (P.concentration) h+=concentrationCheckHtml(P.concentration);
     // Decisions 351 and 352: past zero (or on Aux) the bill's Exhaustion is a BOD check, marked here; a fail on Aux is a System Failure.
     if (P.chromeCheck){
       const c=P.chromeCheck;
-      h+=`<div class="hitcheck bad" data-chromecheckrow><b>${c.onAux ? "On Aux" : "Past zero"}</b> · BOD Essence Check, TN 8, TH ${c.th}${c.onAux ? ". A fail is a System Failure." : ""}${actPassFail(st,"chromeCheck")}</div>`;
+      h+=`<div class="hitcheck bad" data-chromecheckrow><b>${c.onAux ? "On Aux" : "Past zero"}</b> · ${essenceWordsHtml(`BOD Essence Check, TN 8, TH ${c.th}`)}${c.onAux ? ". A fail is a System Failure." : ""}${
+        checkRollHtml(ch, Object.assign({}, D.cyberwareRules.exhaustionRoll, { th:c.th }))}${actPassFail(st,"chromeCheck")}</div>`;
       if (c.onAux && st.chromeCheck==="fail") h+=sysFailFieldsHtml(ch, st, false);
     }
   }
@@ -5348,60 +5371,113 @@ function hitDirty(ch, st){
   const strip = f => JSON.stringify(Object.assign({}, f, { owner:null, kept:null }), (k, v) => v===false ? undefined : v);   // a box ticked and unticked again is untouched
   return strip(st)!==strip(freshHit(ch));
 }
+// SM2: the press of Enter that moved on is done with. A held key's repeats are dropped until it comes up, or the next
+// thing focused (Passed, then the button that opened the window) is pressed by them. The two listeners are one pair, so
+// asking again adds nothing.
+const dropRepeat = e => { if (e.key==="Enter" && e.repeat){ e.preventDefault(); e.stopPropagation(); } };
+const endRepeats = e => { if (e.key!=="Enter") return;
+  document.removeEventListener("keydown", dropRepeat, true); document.removeEventListener("keyup", endRepeats, true); };
+function dropEnterRepeats(){
+  document.addEventListener("keydown", dropRepeat, true); document.addEventListener("keyup", endRepeats, true);
+}
+// A click the keyboard made (`detail` 0) on a button that moves focus or acts once: the same, for the key that made it.
+const onceByKey = press => e => { if (e.detail===0) dropEnterRepeats(); press(); };
 function bindHitModal(body, foot){
   const ch=S.ch;
+  // The foot stays: its result is a live region, so only its words change.
   const redraw = key => {
     if (!S.hit) return;
-    const p=hitModalParts(ch);
-    body.innerHTML=p.body; foot.innerHTML=p.foot;
-    bindHitModal(body, foot);
+    const p=hitModalParts(ch), at=body.scrollTop;
+    body.innerHTML=p.body;
+    const res=foot.querySelector("[data-hitres]"), next=document.createElement("div"), cue=foot.querySelector("[data-hitcue]");
+    next.innerHTML=p.result;
+    if (next.innerHTML!==res.innerHTML) res.innerHTML=p.result;
+    cue.hidden=!p.due; if (p.due && cue.textContent!==HIT_CUES[p.due]) cue.textContent=HIT_CUES[p.due];
+    foot.querySelector("[data-hitapply]").disabled=!!p.pending;
+    bindBody();
+    body.scrollTop=at;
     const again = key && body.querySelector(`[${key}]`);
-    if (again){ again.focus(); try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){} }
+    if (again){ again.focus({ preventScroll:true }); try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){} }
   };
-  const sel = (el, attr) => `${attr}="${el.getAttribute(attr)}"`;
-  body.querySelectorAll("[data-hit]").forEach(el=>el[el.getAttribute("inputmode")==="numeric"?"oninput":"onchange"]=()=>{
+  // The check that waits, whole on screen if it fits, with Passed focused (a button, so a phone's keyboard closes).
+  const goToCheck = () => {
     if (!S.hit) return;
-    if (el.getAttribute("inputmode")==="numeric") el.value=el.value.replace(/[^0-9]/g,"");
-    S.hit[el.dataset.hit] = el.type==="checkbox" ? el.checked : el.value;
-    if (el.dataset.hit==="ap" && !el.checked) S.hit.spell = false;   // "From a spell" only means something with AP
-    redraw(sel(el, "data-hit"));
-  });
-  body.querySelectorAll("[data-hitcond]").forEach(el=>el.onchange=()=>{
-    if (!S.hit) return; S.hit.conds[el.dataset.hitcond]=el.checked; redraw(sel(el, "data-hitcond"));
-  });
-  body.querySelectorAll("[data-hitnat]").forEach(el=>el.onchange=()=>{
-    if (!S.hit) return; S.hit.nat[el.dataset.hitnat]=el.checked; redraw(sel(el, "data-hitnat"));
-  });
-  body.querySelectorAll("[data-hitpow]").forEach(el=>el.onchange=()=>{
-    if (!S.hit) return; S.hit.pw[el.dataset.hitpow]=el.checked; redraw(sel(el, "data-hitpow"));
-  });
-  body.querySelectorAll("[data-hitreact]").forEach(el=>el.onchange=()=>{
-    if (!S.hit) return; S.hit.react[el.dataset.hitreact]=el.checked; redraw(sel(el, "data-hitreact"));
-  });
-  // Decision 224 (Q19): Let go is its own commit, before or after Apply; the hit itself is untouched.
-  body.querySelectorAll("[data-letgo]").forEach(b=>b.onclick=()=>{
-    const id = b.dataset.letgo, r = Engine.releaseSpell(clone(ch), id);
-    if (!r.ok){ notice(r.why); return; }
-    commit("grimoire", `Let go of ${r.name}`, ()=>{ Engine.releaseSpell(ch, id); });
-    redraw();
-    const next = body.querySelector("[data-letgo]") || foot.querySelector("[data-hitapply]:not([disabled])") || foot.querySelector("[data-hitcancel]");
-    if (next) next.focus();
-  });
-  foot.querySelectorAll("[data-hitcancel]").forEach(b=>b.onclick=()=>{ S.hit=null; closeModal(); });   // Cancel is the one close that drops the draft (its own clearing: closeModal's onClose runs for every way out)
-  body.querySelectorAll("[data-hitreset]").forEach(b=>b.onclick=()=>{ S.hit=freshHit(ch); redraw('data-hit="damage"'); });
-  foot.querySelectorAll("[data-hitapply]").forEach(b=>b.onclick=()=>{
+    const due=hitCheckDue(S.hit, Engine.resolveHit(ch, hitInput(S.hit)));
+    const pass=due && body.querySelector(`[data-hitans="${due}|pass"]`); if (!pass) return;
+    const at=pass.closest(".hitcheck").getBoundingClientRect(), view=body.getBoundingClientRect();
+    if (at.top<view.top) body.scrollTop-=view.top-at.top;
+    else if (at.bottom>view.bottom) body.scrollTop+=Math.min(at.bottom-view.bottom, at.top-view.top);
+    pass.focus({ preventScroll:true });
+  };
+  const apply = () => {
     const st=S.hit; if (!st) return;
     const input=hitInput(st), r=Engine.resolveHit(ch, input);
-    if (hitPending(st, r)) return;          // the footer already says why
+    if (hitPending(st, r)) return;          // the foot already says why
     // Decision 370: a free pass counts in the same commit, and only if one is still there to spend.
     const free = r.prompts.atZero && st.atZero===FREE_PASS ? freeRow(ch) : null;
-    if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); redraw('data-hit="atZero"'); return; }
+    if (r.prompts.atZero && st.atZero===FREE_PASS && !free){ st.atZero=""; notice("No lives left. Mark the check at zero as passed or failed."); redraw('data-hitans="atZero|pass"'); return; }
     const choices=hitChoices(ch, st, r);
     S.hit=null;
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
     commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); }, { wrap:true });
     closeModal();
-  });
+  };
+  // Enter from a number does the next thing: the PROT roll if it's owed, then the check, then Apply.
+  const enter = (e, el) => {
+    if (e.key!=="Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (e.repeat || !S.hit) return;
+    const prot=body.querySelector('[data-hit="protRoll"]'), r=Engine.resolveHit(ch, hitInput(S.hit));
+    if (el.dataset.hit==="damage" && prot && prot.value===""){ dropEnterRepeats(); prot.focus(); }
+    else if (hitCheckDue(S.hit, r)){ dropEnterRepeats(); goToCheck(); }
+    else if (!hitPending(S.hit, r)){ dropEnterRepeats(); apply(); }
+  };
+  const sel = (el, attr) => `${attr}="${el.getAttribute(attr)}"`;
+  function bindBody(){
+    body.querySelectorAll("[data-hit]").forEach(el=>{
+      const typed=el.getAttribute("inputmode")==="numeric";
+      if (typed) el.onkeydown=e=>enter(e, el);
+      el[typed?"oninput":"onchange"]=()=>{
+        if (!S.hit) return;
+        if (typed) el.value=el.value.replace(/[^0-9]/g,"");
+        S.hit[el.dataset.hit] = el.type==="checkbox" ? el.checked : el.value;
+        if (el.dataset.hit==="ap" && !el.checked) S.hit.spell = false;   // "From a spell" only means something with AP
+        redraw(sel(el, "data-hit"));
+      };
+    });
+    body.querySelectorAll("[data-hitans]").forEach(b=>b.onclick=onceByKey(()=>{
+      if (!S.hit) return;
+      const [k, v]=b.dataset.hitans.split("|");
+      S.hit[k] = S.hit[k]===v ? "" : v;
+      redraw(sel(b, "data-hitans"));
+    }));
+    body.querySelectorAll("[data-hitcond]").forEach(el=>el.onchange=()=>{
+      if (!S.hit) return; S.hit.conds[el.dataset.hitcond]=el.checked; redraw(sel(el, "data-hitcond"));
+    });
+    body.querySelectorAll("[data-hitnat]").forEach(el=>el.onchange=()=>{
+      if (!S.hit) return; S.hit.nat[el.dataset.hitnat]=el.checked; redraw(sel(el, "data-hitnat"));
+    });
+    body.querySelectorAll("[data-hitpow]").forEach(el=>el.onchange=()=>{
+      if (!S.hit) return; S.hit.pw[el.dataset.hitpow]=el.checked; redraw(sel(el, "data-hitpow"));
+    });
+    body.querySelectorAll("[data-hitreact]").forEach(el=>el.onchange=()=>{
+      if (!S.hit) return; S.hit.react[el.dataset.hitreact]=el.checked; redraw(sel(el, "data-hitreact"));
+    });
+    // Decision 224 (Q19): Let go is its own commit, before or after Apply; the hit itself is untouched.
+    body.querySelectorAll("[data-letgo]").forEach(b=>b.onclick=()=>{
+      const id = b.dataset.letgo, r = Engine.releaseSpell(clone(ch), id);
+      if (!r.ok){ notice(r.why); return; }
+      commit("grimoire", `Let go of ${r.name}`, ()=>{ Engine.releaseSpell(ch, id); });
+      redraw();
+      const next = body.querySelector("[data-letgo]") || foot.querySelector("[data-hitapply]:not([disabled])") || foot.querySelector("[data-hitcancel]");
+      if (next) next.focus();
+    });
+    body.querySelectorAll("[data-hitreset]").forEach(b=>b.onclick=()=>{ S.hit=freshHit(ch); redraw('data-hit="damage"'); });
+  }
+  bindBody();
+  foot.querySelector("[data-hitcue]").onclick=onceByKey(goToCheck);
+  foot.querySelector("[data-hitcancel]").onclick=()=>{ S.hit=null; closeModal(); };   // Cancel is the one close that drops the draft (its own clearing: closeModal's onClose runs for every way out)
+  foot.querySelector("[data-hitapply]").onclick=onceByKey(apply);
 }
 
 // ── Ask your patron (Decision 343) ───────────────────────────────────

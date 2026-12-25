@@ -1139,12 +1139,13 @@ function tagChipsHtml(tags, kind="tag"){
 }
 // A sentence the sheet writes, with each game word it names as a tip trigger (Decision 287, W133). The engine finds the words
 // (the data lists them); everything between them is escaped, so a sentence is text whether or not it holds a term. This is
-// the only place a term becomes markup. A trigger is a button of its own, set in the line: it's never inside another one.
+// the only place a sentence's terms become markup (termButtonHtml is the one trigger; a line that names a word with no `forms` calls it). A trigger is a button of its own, set in the line: it's never inside another one.
+const termButtonHtml = (key, label) => `<button type="button" class="term" data-tip="term" data-term="${esc(key)}">${esc(label)}</button>`;
 function termsHtml(text){
   if (typeof text!=="string" || !text) return "";
   let h = "", at = 0;
   for (const s of Engine.termSpans(text)){
-    h += esc(text.slice(at, s.start)) + `<button type="button" class="term" data-tip="term" data-term="${esc(s.id + (s.n===undefined ? "" : "|" + s.n))}">${esc(text.slice(s.start, s.end))}</button>`;
+    h += esc(text.slice(at, s.start)) + termButtonHtml(s.id + (s.n===undefined ? "" : "|" + s.n), text.slice(s.start, s.end));
     at = s.end;
   }
   return h + esc(text.slice(at));

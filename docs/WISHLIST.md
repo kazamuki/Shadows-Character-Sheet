@@ -220,6 +220,11 @@ Casting a charged spell would show next round's effect as a pending line in the 
 
 Per-scene costs and uses ("1 SFR per scene", Refuel at the end of the scene, the once-per-scene Werewolf talent) stay text outside an encounter. A scene the sheet knows on its own would clear them too.
 
+**W217 — A check's dice and TN with traits, chrome and low SAN worked in.** *Claude, from SM2 · 💡 · Rule or shape · raised 2026-12-24*\
+**Plan:** none yet
+
+Iron Will, Terminal Disease, Muscle Fiber Reinforcement and SAN under 40 change an Essence Check's TN, TH or Hits. Each is words in the data today, so each needs turning into numbers before the sheet can say the whole roll.
+
 ### Advantages & Disadvantages
 
 Most of these came from P18's sign-off (2026-10-16), with Deighton's words in
@@ -1157,7 +1162,7 @@ A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills:
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W217.** Everything above is open. What was built is in
+- **Next free number: W218.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

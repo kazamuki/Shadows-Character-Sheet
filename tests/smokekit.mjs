@@ -326,6 +326,13 @@ export const sName = id => D.stats.find(s => s.id === id).name;
 export const later = app => new Promise(r => app.window.setTimeout(r, 60));
 
 export function setHit(app, key, value) {
+  // SM2: a check's answer is a button, and pressing the lit one clears it.
+  if (key === "shock" || key === "atZero") {
+    const on = app.$(`[data-hitans^="${key}|"].on`), b = app.$(`[data-hitans="${key}|${value}"]`) || (value === "" ? on : null);
+    assert.ok(b || value === "", `the hit form has no ${key} answer ${value}`);
+    if (b && (value === "") === (b === on)) b.click();
+    return;
+  }
   const el = app.$(`[data-hit="${key}"]`);
   assert.ok(el, `the hit form has no ${key} control`);
   if (el.type === "checkbox") el.checked = value; else el.value = value;

@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.120.2",
+    "version": "0.121.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -10,6 +10,10 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "The Sheet",
         "items": [
+          "**Essence Check is in Vocab.**",
+          "**Take a hit fits a phone.** The check comes right after what you type, and what the hit leaves sits beside Apply.",
+          "**A Shock Check, a check at zero and the Turn Reset's checks tell you how many dice to roll** and what counts. You start from 10 dice at most, then Pain and held spells come off.",
+          "**Enter moves you through a hit:** the PROT roll, the check, then Apply.",
           "**End encounter names the Conditions that stay with you.** It used to say nothing was running, even while you were Bleeding.",
           "**Undo last action says what it undid.**",
           "**Screen readers can jump between a tab's sections, and every Add, Buy, Take and Remove button says what it's for.**",
@@ -20,6 +24,10 @@ window.SHADOWS_CHANGELOG = [
           "**The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow."
         ],
         "types": [
+          "new",
+          "improved",
+          "improved",
+          "improved",
           "improved",
           "improved",
           "improved",

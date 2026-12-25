@@ -1905,7 +1905,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     and the file is the bug report. (Ken, 2026-09-02)
 
 66. **(B8)** **The two Pain Level floors are numbers the engine carries and the
-    sheet states.** The CRB floors Essence Checks at 1 die and Breaker Checks
+    sheet states.** → **Superseded in part by Decision 390** — where the data names the stat a check rolls, the engine applies
+    the Essence floor. The CRB floors Essence Checks at 1 die and Breaker Checks
     at 10% *"to prevent automatic loss."* Both existed in the data only inside
     an unread prose `notes` string, and the sheet displayed bare penalties — a
     player at Pain Level 3 read "−3 Essence die" with nothing telling them where
@@ -3383,7 +3384,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     W23–W26), the skill line (W20, W21) and Trackers' layout (W1, W10).**
     Ken picked them on 2026-09-23. None touches rules, data or the character
     file. **Replaces Decision 99 in part** (its "Take a hit panel on
-    Trackers"), and extends Decision 111's modal.
+    Trackers"), and extends Decision 111's modal. → **Superseded in part by Decision 389** — W6's form, then what the hit
+    would do, with only the reason Apply is off in the foot; the check now comes first and the foot says the result.
     - **The modal gets a footer** (`openModal({ foot })`) that stays put
       while the body scrolls; the head does too. Any `[data-modalclose]` in
       it closes, and `bind` gets the body and the footer. The dialog is
@@ -7166,6 +7168,41 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** 193 in part (where End lands), 270 in part (a clock's line was words alone). Extends 318.
      - **Revisit if:** GMs want the end's lines kept, or a table's clocks make the lists too busy.
      - **Built:** app 0.120.0, `docs/log/2026.md` (TM4).
+
+389. **The player's Take a hit reads top to bottom: what you type, the check it raises, then the result and Apply in the foot; Enter does the next thing.**
+     *2026-12-24 · Ken + Claude · Touches: Take a hit, hitModalParts, hitPanelHtml, bindHitModal, hitPending, data-hitafter, data-hitcue, data-hitans, data-hitapply, Shock Check, At zero, Passed, Failed, Nine Lives, Enter, .modal-foot, phone-check, HFQ6, PT38, Decisions 99, 112, 267, 370, 374*
+     - **Decided:** A Shock Check, a check at zero, a Death Mark and a concentration prompt come straight after the fields, armor and
+       powers, then the Conditions, then how the armor answered. The foot says what the hit leaves, or what the form still needs,
+       beside Cancel and Apply. An unanswered check is a button in the foot that brings it into view. Passed, Failed and a free pass are
+       buttons. Enter from a number goes to the PROT roll if it's owed, then the check, then applies.
+     - **Why:** on a 375×740 phone the check began under the foot and Apply was grey for a reason off screen (PT38).
+     - **Rejected:**
+       - The question itself in the foot: with a phone's keyboard up it would cover the fields.
+       - Moving to the check by itself as you type: it takes the field away before the number is finished.
+       - Apply lit before the answer, with a refusal: a refusal is a second screen to read.
+     - **Replaces:** Decision 112 in part (W6: the form, then what the hit would do, with only the reason Apply is off in the foot).
+       Extends 374, the GM's form, to the player's; reverses HF1's HFQ6.
+     - **Revisit if:** players apply hits without seeing the Conditions under the check.
+     - **Built:** app 0.121.0, `docs/log/2026.md` (SM2).
+
+390. **An Essence Check the sheet asks for says how many dice to roll: the stat, less the Pain you already had and the spells you hold.**
+     *2026-12-24 · Ken + Claude · Touches: essenceRoll, damageRules.shock.roll, damageRules.atZero.roll, damageRules.whileDying.resetRoll, cyberwareRules.exhaustionRoll, checkRollHtml, essenceFloor, heldSpells, painState, Shock Check, At zero, Dying, On Aux, Past zero, gameTerms essence-check, Vocab, QQ51, PT39, B8, Decisions 11, 66, 224, 291*
+     - **Decided:** `Engine.essenceRoll` reads the stat, starts from no more than 10 dice (`diceRules.essenceMaxDice`, the book's
+       "hard limit of 10"; Ken, 2026-12-24), takes a die for each Pain Level (never below the book's 1) unless the data says
+       Pain doesn't apply, then a die for each spell held. Pain is what the character had before the hit: it's applied after effects
+       land (Ken, 2026-12-24). The line says the dice, a Hit, a 1, a 10 and the Hits needed. The sheet still rolls nothing.
+       "Essence Check" is a Vocab entry, and a word to tap on these lines.
+     - **Why:** "TN 8 TH 2 · your BOD 4" tells a new player nothing to do (PT39).
+     - **Rejected:**
+       - The rule with no number ("one fewer for each Pain Level"): the player does sums the sheet already knows.
+       - Take dice off, then cap: a BOD of 14 would feel no Pain at all (Ken, 2026-12-24).
+       - No cap, reading the 10 as only the dice to own (Ken, 2026-12-24).
+       - Folding in traits, chrome and low SAN: they change the TN, the TH or the Hits, and are words in the data today (W217).
+       - `forms` on the Vocab entry: every trait that names an Essence Check would grow a link (291, KQ13).
+     - **Replaces:** Decision 66 in part: the engine applies the Essence floor where the data names the stat rolled. Elsewhere it
+       still only says it. Extends 224.
+     - **Revisit if:** the book rules that Pain from a hit counts at once, or gives a held spell a floor.
+     - **Built:** app 0.121.0, `docs/log/2026.md` (SM2).
 
 ## 5. Open Flags
 

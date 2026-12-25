@@ -377,6 +377,10 @@ window.SHADOWS_DATA = {
       "description": "The pressure behind a supernatural nature - the energy channeled to activate Powers. No spellcraft check to activate: spend the required SFR and the effect triggers. Rate of Use (RoU) limits the maximum SFR channeled in a single turn. Some Powers drain SFR over time, counting against RoU each turn."
     }
   },
+  // 0300, Dice at a glance: d10s have "a hard limit of 10". An Essence Check the sheet asks for starts from no more
+  // than this, and Pain and held spells come off what's left (Decision 390, Ken 2026-12-24). Casting pools don't read it.
+  "diceRules": { "essenceMaxDice": 10 },
+
   /* SKILL CHECK RULES -- the dice math the app displays in skill breakdowns and
      check previews. `trained`/`untrained` are the formulas (Decision 8),
      `difficulties` the standard TNs, plus explosion/botch behavior. This is
@@ -1309,6 +1313,8 @@ window.SHADOWS_DATA = {
       "description": "Improvement Points, or IP, are the currency of practice. Every hour of play earns 5 IP, so a three-hour session puts 15 IP on the sheet. IP is spent between sessions, never during one." },
     { "id": "difficulty", "title": "Difficulty", "bookSource": "0300 Core Mechanics, Action Risk: Skill Checks",
       "description": "The number to beat is based on the difficulty of the action, which the GM sets. Typically: 10 for easy, 15 for average, and 20 for challenging difficulty." },
+    { "id": "essence-check", "title": "Essence Check", "bookSource": "0300 Core Mechanics, Essence Checks",
+      "description": "When you are attempting a feat of raw potential, such as lifting a car off a team member, or when someone tries to overpower your Will with a psychic attack, you will need to do an Essence Check to determine the outcome. Typically, the TN is 8, unless the GM modifies the value. Meeting the TH means you produced enough results to matter. Each dud cancels out one Hit." },
     { "id": "tn", "title": "Target Number (TN)", "bookSource": "0300 Core Mechanics, Essence Checks",
       "description": "The minimum value a die must roll to count as a Hit. This is how difficult the task is. Higher numbers mean less room for error. Typically, the TN is 8, unless the GM modifies the value." },
     { "id": "th", "title": "Threshold (TH)", "bookSource": "0300 Core Mechanics, Essence Checks",
@@ -5090,13 +5096,13 @@ window.SHADOWS_DATA = {
     "shock": {
       "fractionOfMaxLevels": 0.5,
       "check": "BOD Essence Check TN 8 TH 2",
-      "stat": "BOD",
+      "roll": { "stat": "BOD", "tn": 8, "th": 2, "pain": true },
       "onFail": ["unconscious", "prone"],
       "text": "That hit took half your Health Levels or more. Fail and you're Unconscious and Prone until the start of your next turn."
     },
     "atZero": {
       "check": "WILL Essence Check TN 8 TH 2",
-      "stat": "WILL",
+      "roll": { "stat": "WILL", "tn": 8, "th": 2, "pain": false },
       "onPass": ["unconscious", "prone"],
       "onFail": ["dying"],
       "text": "Your last Health Level is gone. Pain doesn't apply to this check. Pass and you're Unconscious and Prone. Fail and you're Dying.",
@@ -5106,7 +5112,7 @@ window.SHADOWS_DATA = {
       "condition": "dying",
       "text": "Damage while Dying is an automatic Death Mark.",
       "resetCheck": "WILL Essence Check TN 8 TH 2",
-      "resetStat": "WILL",
+      "resetRoll": { "stat": "WILL", "tn": 8, "th": 2, "pain": false },
       "resetText": "You're Dying. Make the check at every Reset, and Pain doesn't apply to it. Fail and it's a Death Mark. Pass and you've bought the round, nothing more. Each source that ticks is a Death Mark too."
     }
   },
@@ -5307,6 +5313,7 @@ window.SHADOWS_DATA = {
     "maintenance": { "skill": "cybernetics", "difficulty": 15, "hardDifficulty": 20, "chopshopFirst": -2,
       "kit": { "gear": "cybernetics-maintenance-kit", "bonus": 5 }, "partsShare": 10,
       "playerNote": "Maintenance and Rejection are rules the book is still trying out. Your GM may run them differently." },
+    "exhaustionRoll": { "stat": "BOD", "tn": 8, "pain": true },
     "rejection": { "stat": "BOD", "tn": 8, "th": 1, "penalty": -1,
       "trauma": [ { "id": "massive", "name": "Massive Damage" }, { "id": "failure", "name": "a System Failure" }, { "id": "chopshop", "name": "a chopshop install" } ] },
     "systemFailure": { "die": "1d100", "rows": [

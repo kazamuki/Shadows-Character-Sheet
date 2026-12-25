@@ -1728,14 +1728,37 @@ const Engine = (() => {
              skillPenalty:   lvl.level * pen.skillChecks || 0,
              essencePenalty: lvl.level * pen.essenceCheckDice || 0,
              breakerPenalty: lvl.level * pen.breakerCheckPercent || 0,
-             // B8: the CRB floors these two "to prevent automatic loss". The
-             // engine cannot APPLY them -- it never sees the player's dice pool
-             // or target number -- so it carries them out to be displayed
-             // beside the penalty. They lived in the data as unread prose.
+             // B8: the CRB floors these two "to prevent automatic loss". They're
+             // carried out to be displayed beside the penalty; essenceRoll also
+             // applies the Essence one where the data names the stat rolled.
              essenceFloor:   pen.essenceCheckDiceFloor,
              breakerFloor:   pen.breakerCheckPercentFloor,
              penaltyNotes: pen.notes,
              hpLeft: hs.hpLeft, pastZero: hs.pastZero, down: hs.down, massiveLevels: hs.massive };
+  }
+
+  // ── What a check the sheet asks for rolls (SM2, Decision 390) ─────────
+  // `roll` is the data's { stat, tn, th, pain }: the live stat, no more of it than the book's most dice (`cap` says when that
+  // bit), less a die for each Pain Level (never below the book's floor)
+  // when `pain` says it applies, less a die for each spell held (Decision 224, no floor of its own). Pain is what the character
+  // has now, so a caller asking about a hit passes the character from before it. Total: what it can't read is null.
+  function essenceRoll(ch, roll){
+    try {
+      if (!isPlainObj(roll) || typeof roll.stat!=="string") return null;
+      const id = roll.stat, T = statTable(ch), own = o => Object.prototype.hasOwnProperty.call(o, id);
+      let value = null;
+      if (own(T)) value = T[id].value;
+      else { const d = derived(ch); if (own(d)) value = d[id]; }
+      if (typeof value!=="number" || !isFinite(value)) return null;
+      const num = v => typeof v==="number" && isFinite(v) ? v : null;
+      const pain = painState(ch), floor = typeof pain.essenceFloor==="number" ? pain.essenceFloor : 0;
+      const most = num((D().diceRules||{}).essenceMaxDice), cap = most!==null && value>most ? most : null;
+      const start = cap===null ? value : cap;
+      const taken = roll.pain===true ? Math.max(0, Math.min(-pain.essencePenalty, start - floor)) : 0;
+      const hs = heldSpells(ch);
+      return { stat:id, value, cap, tn:num(roll.tn), th:num(roll.th), pain:{ level:pain.level, dice:taken },
+               held:{ dice:hs.dice, names:hs.held.map(s=>s.name) }, dice:Math.max(0, start - taken - hs.dice) };
+    } catch (e){ return null; }
   }
 
   // ── Armor and taking a hit (combat plan Session 3, Decision 99) ──────
@@ -14503,7 +14526,7 @@ const Engine = (() => {
     hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,
-    naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,
+    essenceRoll, naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,
     // Loadout: weapons, gear, armor
     weaponLine, weaponDamage, naturalAttacks, attackMods, setCustomWeapon, catalogLine, addLoadout, weaponModOptions, addWeaponMod, removeWeaponMod, fireWeapon, reloadWeapon, throwWeapon,
     gearLine, carriedGear, useGear, useCharge, rechargeGear, addCustomLoadout, removeLoadout, setWorn, setInUse, setGearSpellMod, spellModChoices, weaponClass, majorRows, setMajorRow,
