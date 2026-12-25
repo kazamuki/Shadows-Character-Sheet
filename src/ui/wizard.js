@@ -257,11 +257,12 @@ function wizBackNow(){
   if (e && e.ch===S.ch && e.rest===wizRest(S.ch)) return e;
   wizBacks=[]; return null;
 }
-// What the old choice is called, to say what went. No archetype has no name: changeMind.none holds its three whole lines.
+// What the old choice is called, to say what went. No archetype, or a Custom with no Classification yet, has no name:
+// changeMind.none holds its three whole lines.
 function wizOldName(kind){
   const ch=S.ch, a=Engine.archetype(ch), own=a ? Engine.archetypeContent(ch).name : "";
   if (kind==="spec"){ const o=((a||{}).specialization||{}).options; const was=(o||[]).find(x=>x.id===ch.archetypeChoices.specialization[0]); return was ? was.name : own; }
-  if (kind==="cls"){ const c=Engine.classification(ch); return c ? c.name : own; }
+  if (kind==="cls"){ const c=Engine.classification(ch); return c ? c.name : ""; }
   return own;
 }
 const wizWrote = ch => {

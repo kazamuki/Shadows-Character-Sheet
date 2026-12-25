@@ -9850,8 +9850,9 @@ const Engine = (() => {
   }
 
   // Decision 392: a pool line ends the same on its step and at Review, by whether any of the points can still buy something.
+  // Base Powers are placed, not spent.
   const poolTail = (ch, pool, n) => spendable(ch, pool)
-    ? `. Spend ${n===1 ? "it" : "them"} before you lock.`
+    ? `. ${pool==="basePowers" ? "Place" : "Spend"} ${n===1 ? "it" : "them"} before you lock.`
     : `, and nothing left ${n===1 ? "it" : "they"} can buy.`;
   // What the bar says to do about each pool still unspent at Review.
   const poolShort = { stats:"Spend your Stat Points", skills:"Spend your Skill Points", cp:"Spend your Character Points",

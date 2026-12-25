@@ -63,7 +63,7 @@ own in the footer.
 
 - **The step list marks every step you've reached that needs another look, not only the ones behind you.**
 - **A choice that reopens a finished step says so, and takes you there.**
-- **Points left to spend say you need to spend them before you lock.**
+- **Points left over say you need to spend or place them before you lock.**
 - **Screen readers can jump between a step's sections.**
 
 #### Look and feel

@@ -7212,7 +7212,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Decided:** Changing Archetype, Subtype or a Custom archetype's Classification keeps the whole character as it was, in the page only.
        If the change cleared anything, a toast names up to three things and offers Undo. The Archetype step offers it too, until something
        outside the archetype's own choices changes. Undo is last in, first out, and puts back the whole character. A change that clears
-       nothing leaves an earlier way back standing. A reload, Home or another character ends it.
+       nothing leaves an earlier way back standing. A reload, Home or another character ends it. The line says it's kept until you change
+       anything but your archetype's choices; with no old choice to name, the words name none ("Cleared: …", "Set aside: …").
      - **Why:** one tap could take up to 14 spells, two rolls and an Origin without a word (PT25), and six seconds isn't long enough to
        read a new archetype and decide against it.
      - **Rejected:**
@@ -7227,8 +7228,9 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 392. **The step list marks every step you've reached, a press that reopens one says so, and unspent points say they hold the lock.**
      *2026-12-25 · Ken + Claude · Touches: renderLedger, step-row, attn, ledger-callout, maxReached, validate, pool, spendable, unspent, unallocated, unplaced, notice, Character Points boosts, PT51, Decisions 83, 162, 381*
      - **Decided:** Each step up to the furthest reached shows ✓ or !, except the current one and Review. When a press turns another step's ✓
-       to !, a note names the step and its first problem, with a button that goes there; several steps are named together. A step's line about
-       points left ends as Review's does: "Spend them before you lock.", or "and nothing left they can buy."
+       to !, a note says "Look at {step} again:" and its first problem, with a button that goes there; several steps are named together. A
+       step's line about points left ends as Review's does: "Spend them before you lock." (Base Powers: "Place them…"), or "and nothing left
+       they can buy."
      - **Why:** a step broken from behind looked untouched, a boost to INT reopened Skills in silence, and the lock's rule showed only at the
        end (PT51).
      - **Rejected:**

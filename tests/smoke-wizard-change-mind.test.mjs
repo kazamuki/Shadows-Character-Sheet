@@ -136,21 +136,21 @@ test("SM3: Classification", () => {
   exactly(app, was, "Classification");
 });
 
-test("SM3: a Custom with no old classification is named Custom in all three lines", () => {
+test("SM3: a Custom with no old classification is named by no one, in all three lines", () => {
   const app = onStep("custom", AT, "archetype", ch => { ch.advantages.push({ id: "ambidextrous", rank: 1, notes: "" }); }), was = page(app);
   press(app, '#main [data-wicls="supernatural"]');
-  assert.equal(toast(app), "Custom cleared: 1 Advantage.");
-  assert.equal(line(app), "Set aside from Custom: 1 Advantage. Kept until you change another step.Undo");
+  assert.equal(toast(app), "Cleared: 1 Advantage.");
+  assert.equal(line(app), "Set aside: 1 Advantage. Kept until you change anything but your archetype's choices.Undo");
   undoToast(app);
-  assert.equal(toast(app), "Undone: Custom is back as it was.");
+  assert.equal(toast(app), "Undone: your picks are back as they were.");
   exactly(app, was, "a first classification");
 });
 
-test("SM3: picks with no archetype read as your picks in all three lines", () => {
+test("SM3: picks with no archetype are named by no one, in all three lines", () => {
   const app = onStep(null, AT, "archetype", ch => { ch.archetypeChoices.rolls = { focusStatBonus: 4 }; }), was = page(app);
   arch(app, "vampire");
-  assert.equal(toast(app), "Your picks cleared: 1 roll.");
-  assert.equal(line(app), "Set aside from your picks: 1 roll. Kept until you change another step.Undo");
+  assert.equal(toast(app), "Cleared: 1 roll.");
+  assert.equal(line(app), "Set aside: 1 roll. Kept until you change anything but your archetype's choices.Undo");
   undoToast(app);
   assert.equal(toast(app), "Undone: your picks are back as they were.");
   exactly(app, was, "no archetype");
@@ -160,7 +160,7 @@ test("SM3: the toast names what went", () => {
   const app = filled("arcanist");
   arch(app, "vampire");
   assert.equal(toast(app), "Arcanist cleared: 3 spells, 1 bought rank, 2 rolls and more.");
-  assert.equal(line(app), "Set aside from Arcanist: 3 spells, 1 bought rank, 2 rolls and more. Kept until you change another step.Undo");
+  assert.equal(line(app), "Set aside from Arcanist: 3 spells, 1 bought rank, 2 rolls and more. Kept until you change anything but your archetype's choices.Undo");
 });
 
 test("SM3: a change that clears nothing is quiet", () => {
@@ -279,7 +279,7 @@ test("SM3: a boost that reopens Skills says so once", () => {
   const app = boosting();
   assert.equal(mark(app, "skills"), "✓");
   press(app, '#main [data-step="boost|stat|INT|1"]');
-  assert.equal(toast(app), "Skills needs another look: 1 Skill Point unspent. Spend it before you lock.");
+  assert.equal(toast(app), "Look at Skills again: 1 Skill Point unspent. Spend it before you lock.");
   assert.equal(toastButton(app).textContent, "Go there");
   assert.equal(mark(app, "skills"), "!");
   press(app, "#undotoast [data-toastclose]");
@@ -300,7 +300,7 @@ test("SM3: a typed boost says the same", async () => {
     if (commit === "Enter") f.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     else f.dispatchEvent(new app.window.Event("change", { bubbles: true }));
     await settle(app);
-    assert.equal(toast(app), "Skills needs another look: 1 Skill Point unspent. Spend it before you lock.", commit);
+    assert.equal(toast(app), "Look at Skills again: 1 Skill Point unspent. Spend it before you lock.", commit);
     assert.equal(mark(app, "skills"), "!");
   }
 });
@@ -312,7 +312,7 @@ test("SM3: a typed two says two, once, after the whole action", async () => {
   f.dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
   await settle(app);
   assert.equal(draft(app).creation.boosts.find(b => b.targetId === "INT").times, 2);
-  assert.equal(toast(app), "Skills needs another look: 2 Skill Points unspent. Spend them before you lock.");
+  assert.equal(toast(app), "Look at Skills again: 2 Skill Points unspent. Spend them before you lock.");
 });
 
 test("SM3: leaving free Educated ranks behind", () => {
@@ -323,7 +323,7 @@ test("SM3: leaving free Educated ranks behind", () => {
   assert.equal(mark(app, "skills"), "✓");
   arch(app, "vampire");
   assert.equal(mark(app, "skills"), "!");
-  assert.match(toast(app), /^Professional cleared: .+\. Skills needs another look: Skill Points overspent by \d+\.$/);
+  assert.match(toast(app), /^Professional cleared: .+\. Look at Skills again: Skill Points overspent by \d+\.$/);
   assert.equal(toastButton(app).textContent, "Undo");
 });
 
@@ -393,7 +393,7 @@ test("SM3: an Undo that reopens a step says so, with Go there", () => {
   arch(app, "vampire");
   assert.equal(mark(app, "skills"), "✓");
   undoLine(app);
-  assert.match(toast(app), /^Undone: Arcanist is back as it was\. Skills needs another look: \d+ Skill Points unspent\./);
+  assert.match(toast(app), /^Undone: Arcanist is back as it was\. Look at Skills again: \d+ Skill Points unspent\./);
   assert.equal(toastButton(app).textContent, "Go there");
 });
 
@@ -401,7 +401,7 @@ test("SM3: a press that reopens two steps names both", () => {
   const app = boosting();
   app.window.eval('{ const real = Engine.validate; Engine.validate = (id, ch) => id==="history" ? (ch.creation.boosts.length ? [{ level:"warn", msg:"x" }] : []) : real(id, ch); } update();');
   press(app, '#main [data-step="boost|stat|INT|1"]');
-  assert.equal(toast(app), "History and Skills need another look.");
+  assert.equal(toast(app), "Look at History and Skills again.");
 });
 
 // ── Review findings ───────────────────────────────────────────────────

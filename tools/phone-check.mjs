@@ -2905,7 +2905,7 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
         const bad = [], toast = document.querySelector("#undotoast"), nav = document.querySelector("#main .wiznav"), btn = document.querySelector("#main [data-wizback]");
         if (Math.abs(moved) > 0.5) bad.push(`the card moved ${Math.round(moved)}px`);
         if (toast.hidden) return ["no toast"];
-        if (over && !/another look/.test(toast.textContent)) bad.push("not the longest toast: " + toast.textContent.slice(0, 40));
+        if (over && !/Look at .+ again/.test(toast.textContent)) bad.push("not the longest toast: " + toast.textContent.slice(0, 40));
         const t = toast.getBoundingClientRect(), n = nav.getBoundingClientRect();
         if (t.bottom > n.top) bad.push(`the toast is ${Math.round(t.bottom - n.top)}px over the bar`);
         if (t.left < 0 || t.right > innerWidth) bad.push("the toast runs off the side");

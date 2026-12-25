@@ -3500,7 +3500,7 @@ test("SM3: a step's points say they hold the lock", () => {
       const got = lines(ch, step).filter(i => i.pool === pool);
       assert.equal(got.length, 1, `${pool} ${n}: ${JSON.stringify(got)}`);
       const word = n === 1 ? noun : noun + "s", it = n === 1 ? "it" : "them";
-      assert.equal(got[0].msg, `${n} ${word} ${verb}. Spend ${it} before you lock.`, pool);
+      assert.equal(got[0].msg, `${n} ${word} ${verb}. ${pool === "basePowers" ? "Place" : "Spend"} ${it} before you lock.`, pool);
       assert.ok(Engine.validate("review", ch).some(i => i.msg === got[0].msg && i.level === "error"), `${pool}: Review says it differently`);
     }
   }
@@ -5707,9 +5707,9 @@ test("Decisions 200, 215, 240: Base Powers take each of the Bloodline's powers o
 test("Decisions 200, 215, 240: validate warns of unplaced Base Powers, blocks over and out of reach, and the lock waits while one can still go", () => {
   const ch = vampire("draugur", { pl: "heroic", locked: false });   // 3 Base Powers, rank 2
   const warn = () => Engine.validate("archetype", ch).filter(i => i.pool === "basePowers").map(i => i.msg);
-  same(warn(), ["3 Base Powers unplaced. Spend them before you lock."]);
+  same(warn(), ["3 Base Powers unplaced. Place them before you lock."]);
   assert.equal(Engine.spendable(ch, "basePowers"), true);
-  assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && /Base Powers unplaced\. Spend them before you lock/.test(i.msg)));
+  assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && /Base Powers unplaced\. Place them before you lock/.test(i.msg)));
   ch.archetypeChoices.basePowers = { "battleborn-instinct": 3, "shadow-play": 1, "no-such": 1, "bestial-blessings": 1 };
   const errs = vErrors(ch);
   assert.ok(errs.includes("Base Powers overspent by 3."), errs.join(" | "));

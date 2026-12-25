@@ -622,7 +622,7 @@ test("crb-v4-sync P4: the Bloodline step offers three; a Draugur picks a weapon 
   // Review: the Base Power left blocks the lock while something can still take it.
   const steps = D.creationFlow.steps.map(s => s.id);
   app.click(`[data-goto="${steps.length}"]`);   // Review follows the data's steps
-  assert.match(main(), /1 Base Power unplaced\. Spend it before you lock/);
+  assert.match(main(), /1 Base Power unplaced\. Place it before you lock/);
   app.click(`[data-goto="${steps.indexOf("archetype")}"]`);
   app.click('[data-step="bp|deathless-resilience|1"]');
   const draft = stored(app, { locked: false });

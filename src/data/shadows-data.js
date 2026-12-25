@@ -4386,18 +4386,18 @@ window.SHADOWS_DATA = {
     "leftCount": "{n} left",
     "changeMind": {
       "cleared": "{name} cleared: {list}.",
-      "setAside": "Set aside from {name}: {list}. Kept until you change another step.",
+      "setAside": "Set aside from {name}: {list}. Kept until you change anything but your archetype's choices.",
       "undone": "Undone: {name} is back as it was.",
       "undo": "Undo",
       "none": {
-        "cleared": "Your picks cleared: {list}.",
-        "setAside": "Set aside from your picks: {list}. Kept until you change another step.",
+        "cleared": "Cleared: {list}.",
+        "setAside": "Set aside: {list}. Kept until you change anything but your archetype's choices.",
         "undone": "Undone: your picks are back as they were."
       },
       "more": " and more",
       "goThere": "Go there",
-      "broke": "{step} needs another look: {problem}",
-      "brokeMany": "{steps} need another look.",
+      "broke": "Look at {step} again: {problem}",
+      "brokeMany": "Look at {steps} again.",
       "finished": "finished",
       "again": "needs another look",
       "wrote": "what you wrote",
