@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.120.1",
+    "version": "0.120.2",
     "date": null,
     "intro": [],
     "items": [],
@@ -26,6 +26,23 @@ window.SHADOWS_CHANGELOG = [
           "look",
           "look",
           "look",
+          "fixed",
+          "fixed"
+        ]
+      },
+      {
+        "title": "Character Creation",
+        "items": [
+          "**Screen readers can jump between a step's sections.**",
+          "**The steps ahead of you in the list are easy to read.**",
+          "**Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.",
+          "**Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.",
+          "**\"To fix first\" takes the keyboard to the list of what's wrong.**"
+        ],
+        "types": [
+          "improved",
+          "look",
+          "fixed",
           "fixed",
           "fixed"
         ]

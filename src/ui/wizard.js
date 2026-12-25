@@ -736,7 +736,7 @@ function renderArchetype(){
   const row = Engine.scalingRow(ch);
   const pl = Engine.powerLevel(ch);
   if (row && Object.keys(row).length){
-    h += `<div class="sect">Campaign Power Scaling — ${esc(pl.name)}</div>`;
+    h += `<div class="sect" role="heading" aria-level="2">Campaign Power Scaling — ${esc(pl.name)}</div>`;
     // A formula cell (a Werewolf's starting SFR) is numbers in the data and
     // reads as "WILL × 3 + 5" here (Decision 135).
     h += `<table class="ref"><tbody>` + Object.entries(row).map(([k,v])=>
@@ -752,7 +752,7 @@ function renderArchetype(){
   const origins = Engine.originOptions(ch);
   if (origins && origins.length){
     const chosen = Engine.originChosen(ch), cid = chosen && !chosen.missing ? chosen.id : null;
-    h += `<div class="sect origin-sect" data-todo="origin">${esc(sel.origin.label||"Origin")}</div>`;
+    h += `<div class="sect origin-sect" role="heading" aria-level="2" data-todo="origin">${esc(sel.origin.label||"Origin")}</div>`;
     if (sel.origin.intro) h += `<p class="step-note">${esc(sel.origin.intro)}</p>`;
     h += origins.map(o=>{
       const seld = o.id===cid;
@@ -768,7 +768,7 @@ function renderArchetype(){
   if (sel.specialization && (sel.specialization.options||[]).length){
     const need = Engine.specializationNeed(ch);
     const picked = Engine.specializationIds(ch);
-    h += `<div class="sect" data-todo="spec">${esc(sel.specialization.label)}${need>1?` — choose ${need}`:""}</div>`;
+    h += `<div class="sect" role="heading" aria-level="2" data-todo="spec">${esc(sel.specialization.label)}${need>1?` — choose ${need}`:""}</div>`;
     if (sel.specialization.intro) h += `<p class="step-note">${esc(sel.specialization.intro)}</p>`;
     if (need>1) h += `<p class="step-note"><em>${picked.length}/${need} chosen.</em></p>`;
     // Decision 276: once the set is complete, what wasn't chosen folds to a line each (S.specAll opens it again).
@@ -793,7 +793,7 @@ function renderArchetype(){
       </div>`;
     }).join("");
   } else if (sel.specialization && sel.specialization.required){
-    h += `<div class="sect">${esc(sel.specialization.label)}</div>
+    h += `<div class="sect" role="heading" aria-level="2">${esc(sel.specialization.label)}</div>
       <p class="step-note">${esc(copy("specializationUnwritten").replace("{label}", sel.specialization.label))}</p>`;
   }
 
@@ -806,7 +806,7 @@ function renderArchetype(){
   // row's own keys say which, so no archetype is named here.
   if (row && row.focusStatBonusRoll){
     const focus = sel.campaignPowerScaling.focusStats||[];
-    h += `<div class="sect" data-todo="focus-roll">Focus Stat Bonus</div>
+    h += `<div class="sect" role="heading" aria-level="2" data-todo="focus-roll">Focus Stat Bonus</div>
       <div class="roll-entry"><span class="die">${esc(row.focusStatBonusRoll)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="focusStatBonus" value="${ac.rolls.focusStatBonus==null?"":ac.rolls.focusStatBonus}" aria-label="focus stat bonus roll">
       <span class="pool">Allocate among ${esc(focus.join(" · "))} — these points can push a stat past ${Engine.humanMax()}.</span></div>`;
@@ -833,7 +833,7 @@ function renderArchetype(){
   if (starts.length) h += `<p class="step-note">${esc(copy("applyFromText"))} ${esc(starts.join(" "))}</p>`;
 
   if (row && row.statBonusRoll){
-    h += `<div class="sect" data-todo="stat-bonus-roll">Stat Bonus</div>
+    h += `<div class="sect" role="heading" aria-level="2" data-todo="stat-bonus-roll">Stat Bonus</div>
       <div class="roll-entry"><span class="die">${esc(row.statBonusRoll)}</span>
       <input type="text" inputmode="numeric" pattern="[0-9]*" data-archroll="statBonus" value="${ac.rolls.statBonus==null?"":ac.rolls.statBonus}" aria-label="stat bonus roll">
       <span class="pool">Allocate to any Stats (cap ${Engine.humanMax()}).</span></div>`;
@@ -851,14 +851,14 @@ function renderArchetype(){
   if (Engine.specializationIds(ch).length){
     const fp = Engine.focusedPicks(ch);
     if (fp && fp.need){
-      h += `<div class="sect" data-todo="focused">Focused Skills — choose ${fp.need} ${esc(Engine.focusedCategoryName(fp.category))} Skill${fp.need>1?"s":""}</div>`;
+      h += `<div class="sect" role="heading" aria-level="2" data-todo="focused">Focused Skills — choose ${fp.need} ${esc(Engine.focusedCategoryName(fp.category))} Skill${fp.need>1?"s":""}</div>`;
       h += focusedPickHtml(ch, "data-fskill");
     }
     const nat = Engine.naturalAdvantagePool(sel);
     const rowP = Engine.scalingRow(ch);
     if (nat && rowP && rowP.naturalAdvantageRanks!=null){
       const have = ac.naturalAdvantages.reduce((s,n)=>s+n.rank,0);
-      h += `<div class="sect" data-todo="natural">Natural Advantages — allocate ${rowP.naturalAdvantageRanks} ranks (free)</div>
+      h += `<div class="sect" role="heading" aria-level="2" data-todo="natural">Natural Advantages — allocate ${rowP.naturalAdvantageRanks} ranks (free)</div>
         <p class="step-note">${esc(nat.description)} <em>${have}/${rowP.naturalAdvantageRanks} allocated.</em></p>`;
       // Decision 280: once every rank is allocated, what has none folds to a line each (S.natAll opens it again).
       const natDone = have>=rowP.naturalAdvantageRanks, natFold = natDone && !S.natAll;
@@ -893,7 +893,7 @@ function renderArchetype(){
 // weapons (the Ancient Weapon), or fields the player writes with the GM (the Code), with the book's examples.
 function optionChoicesHtml(ch){
   return Engine.optionChoices(ch).map(c=>{
-    let h = `<div class="sect" data-todo="choice|${esc(c.id)}">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
+    let h = `<div class="sect" role="heading" aria-level="2" data-todo="choice|${esc(c.id)}">${esc(c.name)}</div>${c.flagged?flagHtml(c):""}${c.text?`<p class="step-note">${esc(c.text)}</p>`:""}`;
     const pickBtn = (id, on, name) => `<div class="controls"><button class="toggle" data-optpick="${esc(c.id)}|${esc(id)}" aria-label="${on?"Chosen: ":"Choose "}${esc(name)}" aria-pressed="${on}">${on?"Chosen":"Choose"}</button></div>`;
     if (c.type==="weapon"){
       h += (c.options||[]).filter(o=>o && o.id).map(o=>{ const on = c.value===o.id;
@@ -920,7 +920,7 @@ function basePowersHtml(ch, sel, creating = true){
   // The to-do's place is the first list that takes a Base Power: the Innate ones above it have no control, and on a phone
   // a tap that stopped at this heading left the first stepper off the screen.
   const marked = st.rows.some(r=>spec.some(o=>o.id===r.origin)), at = ' data-todo="pool|basePowers"';
-  let h = `<div class="sect"${marked?"":at}>Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
+  let h = `<div class="sect" role="heading" aria-level="2"${marked?"":at}>Powers${st.count!=null?` — place ${st.count} Base Power${st.count>1?"s":""}`:""}</div>
     <p class="step-note">Your Innate powers are yours at rank 1. Each Base Power takes one of your ${esc(noun)}'s powers at rank 1. ${st.cap==null||!creating?"":st.cap>1?`On the Character Points step, CP raises any of your powers up to rank ${st.cap}, or learns a new one. `:`On the Character Points step, ${Engine.powerRankCost()} CP learns a new power at rank 1. None goes higher at this Power Level. `}<em>${st.spent}/${st.count==null?"—":st.count} placed.</em></p>`;
   const defs = sel.powers||[];
   const innate = Engine.archetypePowers(ch).filter(p=>!p.origin);
@@ -948,26 +948,26 @@ function basePowersHtml(ch, sel, creating = true){
 // they're typed without a redraw, so focus stays put; a click redraws.
 function writeInHtml(ch, wi){
   const w = ch.archetypeChoices.writeIn, cls = Engine.classification(ch);
-  let h = `<div class="sect">Your archetype</div>
+  let h = `<div class="sect" role="heading" aria-level="2">Your archetype</div>
     <p class="step-note">${esc(copy("writeInIntro"))}</p>
     <label class="field"><span>What are you?</span>
       <input type="text" data-wi="name" data-todo="writein-name" value="${esc(w.name)}" placeholder="Changeling, ghoul, something worse" maxlength="80"></label>
     <label class="field"><span>Description (optional)</span>
       <textarea data-wi="description" rows="2" placeholder="A sentence or two the table will read.">${esc(w.description||"")}</textarea></label>`;
-  h += `<div class="sect">Classification</div>
+  h += `<div class="sect" role="heading" aria-level="2">Classification</div>
     <p class="step-note">${esc(copy("writeInClassification"))}</p>
     <div class="cards three" data-todo="writein-class">` + wi.classifications.map(c=>`
     <button class="card ${cls&&cls.id===c.id?"selected":""}" data-wicls="${esc(c.id)}" aria-pressed="${!!cls&&cls.id===c.id}">
       <h3>${esc(c.name)}</h3><p>${esc(c.description||"")}</p></button>`).join("") + `</div>`;
   if (cls && cls.writeIn) h += `<label class="field"><span>${esc(cls.name)}: in your words</span>
     <input type="text" data-wi="classificationText" value="${esc(w.classificationText)}" placeholder="In a word or two" maxlength="60"></label>`;
-  h += `<div class="sect">What it uses</div><div class="wi-mechanics">` + wi.mechanics.map(m=>`
+  h += `<div class="sect" role="heading" aria-level="2">What it uses</div><div class="wi-mechanics">` + wi.mechanics.map(m=>`
     <label class="check"><input type="checkbox" data-wimech="${esc(m.id)}" ${m.on?"checked":""}>
       <span><b>${esc(m.label)}</b>${m.note?` <small>${esc(m.note)}</small>`:""}</span></label>`).join("") + `</div>`;
   if (wi.mechanics.some(m=>m.id==="pools" && m.on)) h += poolsHtml(ch);
   const textList = (key, title, note, noun) => {
     const rows = Array.isArray(w[key]) ? w[key] : [];
-    return `<div class="sect">${esc(title)}</div><p class="step-note">${esc(note)}</p>` +
+    return `<div class="sect" role="heading" aria-level="2">${esc(title)}</div><p class="step-note">${esc(note)}</p>` +
       rows.map((r, i)=>`<div class="pick wi-row">
         <label class="field"><span>Name</span><input type="text" data-wirow="${key}|${i}|name" value="${esc(r.name)}"></label>
         <label class="field"><span>What it does</span><textarea rows="2" data-wirow="${key}|${i}|description">${esc(r.description)}</textarea></label>
@@ -976,7 +976,7 @@ function writeInHtml(ch, wi){
   };
   h += textList("traits", "Baseline traits", copy("writeInTraits"), "trait");
   const powers = Engine.archetypeContent(ch).powers;
-  h += `<div class="sect">Powers</div><p class="step-note">${esc(copy("writeInPowers"))}</p>
+  h += `<div class="sect" role="heading" aria-level="2">Powers</div><p class="step-note">${esc(copy("writeInPowers"))}</p>
     <datalist id="power-uses">${wi.powerUses.map(u=>`<option value="${esc(u)}">`).join("")}</datalist>` +
     powers.map(p=>`<div class="pick wi-row">
       <div class="wi-pair">
@@ -994,7 +994,7 @@ function writeInHtml(ch, wi){
 // there are fewer than four. Each row is keyed by its id, so a rename or a removal finds its own row.
 function poolsHtml(ch){
   const pools = Engine.poolsOf(ch);
-  return `<div class="sect">Pools</div>` + pools.map(p=>`<div class="pick wi-row">
+  return `<div class="sect" role="heading" aria-level="2">Pools</div>` + pools.map(p=>`<div class="pick wi-row">
       <label class="field"><span>Name</span><input type="text" data-wipool="${esc(p.id)}" value="${esc(p.name)}" placeholder="Glamour, Chi…" maxlength="40"></label>
       <button class="btn sm" data-wipoolrm="${esc(p.id)}" aria-label="Remove this pool">Remove</button></div>`).join("") +
     (pools.length<4 ? `<button class="btn sm" data-wipooladd>+ Add a pool</button>` : "");
@@ -1632,6 +1632,29 @@ function bindMain(){
     const dy = was==null ? 0 : b.getBoundingClientRect().top - was; if (dy) pageScrollBy(dy);
   };
   const commitPending = () => { const f=dirtyField(); if (f) commitTyped(f); };
+  // PT50: a press on the bar or the step list straight after typing. Leaving the field moved the bar on a phone and redrew it
+  // under the press, so Continue did nothing, or went on without the number. The mousedown keeps focus where it is, and the
+  // click saves first; a value that greys the button out stops the press.
+  const heldField = () => { const a=document.activeElement; return a && main.contains(a) && a.matches("input:not([type=checkbox],[type=radio]), textarea") ? a : null; };
+  const saveFirst = (e, root) => {
+    const b = e.target.closest && e.target.closest("[data-nav],[data-lock],[data-goto]"), key = b && ["nav","lock","goto"].find(k=>k in b.dataset);
+    if (dirtyField()){
+      commitPending();
+      const twin = key && root().querySelector(attrSel("data-"+key, b.dataset[key]));
+      if (b && (!twin || twin.disabled)){ e.preventDefault(); e.stopPropagation(); return; }
+    }
+    const f = heldField(); if (f && !f.matches("[data-val]")) f.blur();   // a field that saves on change saves now
+  };
+  const bar = main.querySelector(".wiznav"), steps = $("ledger");
+  if (S.screen==="wizard" && bar){
+    bar.onmousedown = e=>{ if (heldField()) e.preventDefault(); };
+    bar.addEventListener("click", e=>saveFirst(e, ()=>main), true);
+    // One pair on the step list, which outlives the page's redraws.
+    steps.onmousedown = e=>{ if (S.screen==="wizard" && heldField()) e.preventDefault(); };
+    if (steps._saveFirst) steps.removeEventListener("click", steps._saveFirst, true);
+    steps._saveFirst = e=>{ if (S.screen==="wizard") saveFirst(e, ()=>steps); };
+    steps.addEventListener("click", steps._saveFirst, true);
+  }
   main.querySelectorAll("[data-ranks], [data-rankset]").forEach(b=>b.onmousedown=e=>{ if (dirtyField()) e.preventDefault(); });
   main.querySelectorAll("[data-ranks]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.ranks, was=rankTop(key);
@@ -1676,6 +1699,13 @@ function bindMain(){
   main.onclick = S.screen==="wizard" ? e => {
     const next = e.target && e.target.closest && e.target.closest("[data-next-at]");
     if (next){ goToTodo(next.dataset.nextAt, next.dataset.nextStep); return; }
+    // PT44: "4 to fix first" goes to the list of what's wrong, and the keyboard goes with it.
+    const why = e.target && e.target.closest && e.target.closest("a.wiznav-why");
+    if (why){
+      const list = main.querySelector("#wiz-issues"); if (!list) return;
+      e.preventDefault(); list.scrollIntoView({ block:"start" });
+      takeFocus(list.querySelector("button:not([disabled])") || list.querySelector("li") || list, true); return;
+    }
     const b = e.target && e.target.closest && e.target.closest("[data-raise-reqs]");
     if (!b) return;
     const r = Engine.raiseStatsToRequirements(ch);

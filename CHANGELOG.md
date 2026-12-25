@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.120.1
+## [Unreleased] — app 0.120.2
 
 ### The Sheet
 
@@ -45,6 +45,22 @@ own in the footer.
 
 - **Your place is kept when you cancel a form on Trackers or remove something from Loadout.** On iPhone and iPad, canceling a confirmation keeps it too.
 - **The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow.
+
+### Character Creation
+
+#### Improved
+
+- **Screen readers can jump between a step's sections.**
+
+#### Look and feel
+
+- **The steps ahead of you in the list are easy to read.**
+
+#### Fixed
+
+- **Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.
+- **Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.
+- **"To fix first" takes the keyboard to the list of what's wrong.**
 
 ### Shadows Character App
 
