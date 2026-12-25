@@ -3494,6 +3494,13 @@ async function takeHit(browser, file, rows, sizes = TAKE_HIT_SIZES) {
       await page.click('#modal .hit-ans [data-hitans$="|pass"]');
       const answered = await where(page);
       if (answered.at !== after.at) bad.push(`${who}: answering moved the body (${after.at} → ${answered.at})`);
+      // Let go commits with the window open, and its toast must not cover what the foot says.
+      if (await page.locator("#modal [data-letgo]").count()) {
+        await page.locator("#modal [data-letgo]").first().click();
+        await page.evaluate(() => Promise.all(document.querySelector("#undotoast").getAnimations().map(a => a.finished)));
+        const [toast, foot] = await page.evaluate(() => ["#undotoast", "#modal .modal-foot"].map(q => document.querySelector(q).getBoundingClientRect()).map((r, i) => Math.round(i ? r.top : r.bottom)));
+        if (toast > foot) bad.push(`${who}: Let go's toast covers the foot (${toast} past ${foot})`);
+      }
       bad.push(...errors.map(e => `${who}: ${e}`));
       await c.close();
     }

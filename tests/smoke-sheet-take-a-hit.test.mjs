@@ -171,6 +171,11 @@ test("SM2: Turn Reset's checks say what to roll, chrome's too", () => {
   const panel = () => app.$('[data-actpanel="reset"]');
   assert.ok(flat(panel()).includes(`Roll ${will}d10 (your WILL). 8 or more is a Hit`), flat(panel()));
   assert.ok(app.$('[data-actpanel="reset"] [data-term="essence-check"]'));
+  // the third row: a tick that empties the last Health Level
+  const ticks = BOD(5, c => { c.trackers.damage = 24; c.trackers.conditions = [{ id: "bleeding" }]; });
+  const z = openSheet(ticks, "trackers");
+  z.click('[data-actopen="reset"]');
+  assert.match(flat(z.$('[data-actpanel="reset"] .hitcheck')), new RegExp(`At zero · WILL Essence Check TN 8 TH 2 ?Roll ${will}d10 \\(your WILL\\)`));
   // Decisions 351 and 352: the chrome bill's BOD check, past zero, asks the same way
   const ch = BOD(8, c => { c.identity.archetype = "professional"; c.stats.INT.base = 7; c.stats.COOL.base = 7; c.stats.EMP.base = 5; });
   assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok, true);
@@ -185,7 +190,7 @@ test("SM2: Turn Reset's checks say what to roll, chrome's too", () => {
   const r = Engine.essenceRoll(ch, D.cyberwareRules.exhaustionRoll);
   assert.ok(flat(row).includes(`Roll ${r.dice}d10 (your BOD`), flat(row));
   assert.ok(flat(row).includes("You need 2."), flat(row));
-  assert.deepEqual([...app.errors, ...c.errors], []);
+  assert.deepEqual([...app.errors, ...z.errors, ...c.errors], []);
 });
 
 test("SM2: Essence Check opens its rule inside the dialog, and is in Vocab", () => {
