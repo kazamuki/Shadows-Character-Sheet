@@ -3517,6 +3517,25 @@ async function takeHit(browser, file, rows, sizes = TAKE_HIT_SIZES) {
     if (!shut) bad.push("a held Enter reopened the window");
     bad.push(...errors);
     await c.close();
+    // Held Enter on the foot's own buttons and on an answer: each acts once, however long the key is down.
+    const k = await open(chars.zero), kp = k.page;
+    const hold = async (sel, times) => { await kp.focus(sel); for (let i = 0; i < times; i++) { await kp.keyboard.down("Enter"); await kp.waitForTimeout(40); }
+      await kp.keyboard.up("Enter"); await kp.waitForTimeout(150); };
+    const lit = () => kp.evaluate(() => [...document.querySelectorAll('#modal [data-hitans][aria-pressed="true"]')].length);
+    await type(kp, "damage", "40");
+    await hold("#modal [data-hitcue]", 4);
+    if (await lit()) bad.push("a held Enter on the foot's button answered the check");
+    const stood = await lit();
+    await hold('#modal [data-hitans="atZero|pass"]', 2);
+    if (await lit() === stood) bad.push("a held Enter on Passed pressed it twice");
+    if (!(await lit())) await kp.click('#modal [data-hitans="atZero|pass"]');   // Apply needs an answer
+    const was = await audit(kp);
+    await hold("#modal [data-hitapply]", 4);
+    const made = (await audit(kp)) - was;
+    if (made !== 1) bad.push(`a held Enter on Apply made ${made} entries`);
+    if (await kp.evaluate(() => document.querySelector("#modal").open)) bad.push("a held Enter on Apply reopened the window");
+    bad.push(...k.errors);
+    await k.c.close();
     rows.push({ width: z.name, screen: "SM2: Take a hit, the check, the foot and a held Enter", layout: bad.length ? bad.join("; ") : `ok (${seen.join("; ")})`, ok: !bad.length });
   }
 }

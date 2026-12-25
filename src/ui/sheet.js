@@ -5372,13 +5372,16 @@ function hitDirty(ch, st){
   return strip(st)!==strip(freshHit(ch));
 }
 // SM2: the press of Enter that moved on is done with. A held key's repeats are dropped until it comes up, or the next
-// thing focused (Passed, then the button that opened the window) is pressed by them.
+// thing focused (Passed, then the button that opened the window) is pressed by them. The two listeners are one pair, so
+// asking again adds nothing.
+const dropRepeat = e => { if (e.key==="Enter" && e.repeat){ e.preventDefault(); e.stopPropagation(); } };
+const endRepeats = e => { if (e.key!=="Enter") return;
+  document.removeEventListener("keydown", dropRepeat, true); document.removeEventListener("keyup", endRepeats, true); };
 function dropEnterRepeats(){
-  const drop = e => { if (e.key==="Enter" && e.repeat){ e.preventDefault(); e.stopPropagation(); } };
-  const up = e => { if (e.key!=="Enter") return;
-    document.removeEventListener("keydown", drop, true); document.removeEventListener("keyup", up, true); };
-  document.addEventListener("keydown", drop, true); document.addEventListener("keyup", up, true);
+  document.addEventListener("keydown", dropRepeat, true); document.addEventListener("keyup", endRepeats, true);
 }
+// A click the keyboard made (`detail` 0) on a button that moves focus or acts once: the same, for the key that made it.
+const onceByKey = press => e => { if (e.detail===0) dropEnterRepeats(); press(); };
 function bindHitModal(body, foot){
   const ch=S.ch;
   // The foot stays: its result is a live region, so only its words change.
@@ -5442,12 +5445,12 @@ function bindHitModal(body, foot){
         redraw(sel(el, "data-hit"));
       };
     });
-    body.querySelectorAll("[data-hitans]").forEach(b=>b.onclick=()=>{
+    body.querySelectorAll("[data-hitans]").forEach(b=>b.onclick=onceByKey(()=>{
       if (!S.hit) return;
       const [k, v]=b.dataset.hitans.split("|");
       S.hit[k] = S.hit[k]===v ? "" : v;
       redraw(sel(b, "data-hitans"));
-    });
+    }));
     body.querySelectorAll("[data-hitcond]").forEach(el=>el.onchange=()=>{
       if (!S.hit) return; S.hit.conds[el.dataset.hitcond]=el.checked; redraw(sel(el, "data-hitcond"));
     });
@@ -5472,9 +5475,9 @@ function bindHitModal(body, foot){
     body.querySelectorAll("[data-hitreset]").forEach(b=>b.onclick=()=>{ S.hit=freshHit(ch); redraw('data-hit="damage"'); });
   }
   bindBody();
-  foot.querySelector("[data-hitcue]").onclick=goToCheck;
+  foot.querySelector("[data-hitcue]").onclick=onceByKey(goToCheck);
   foot.querySelector("[data-hitcancel]").onclick=()=>{ S.hit=null; closeModal(); };   // Cancel is the one close that drops the draft (its own clearing: closeModal's onClose runs for every way out)
-  foot.querySelector("[data-hitapply]").onclick=apply;
+  foot.querySelector("[data-hitapply]").onclick=onceByKey(apply);
 }
 
 // ── Ask your patron (Decision 343) ───────────────────────────────────
