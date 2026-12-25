@@ -73,7 +73,7 @@ In the order to build them. SM1 comes first because it's small, certain and need
 | # | Session | What a player gets | Findings and wishes | Tier | `/impeccable` |
 |---|---|---|---|---|---|
 | **SM1** | **Rough edges** (built, app 0.120.2) | Nothing loses your place, close buttons are easy to hit, faint text reads, and the sheet's small lies are gone. Two PRs: the sheet, then the wizard | PT36, PT44–PT48, PT50, W213 | Fix | `harden`, `polish` |
-| **SM2** | **Take a hit, on a phone** | The question, the result and Apply are on screen together. The check says what to roll, in words | PT38, PT39 | Rule or shape | `adapt`, `clarify` |
+| **SM2** | **Take a hit, on a phone** (order approved 2026-12-24, ready to build: [`SM2-take-a-hit-on-a-phone.md`](smoother-for-players/SM2-take-a-hit-on-a-phone.md)) | The question, the result and Apply are on screen together. The check says what to roll, in words | PT38, PT39 | Rule or shape | `adapt`, `clarify` |
 | **SM3** | **Change your mind** | Try another archetype and one tap brings everything back. The step list marks what a change broke, and says what must be spent before you lock | PT25, PT51 | Rule or shape | `harden` |
 | **SM4** | **The wizard explains itself** | Tap a word, get its rule, as on the sheet. Help is in the header. Stats says what each archetype wants before you spend. The lock says where your file is and what to do next | PT15, PT14, PT52 | Rule or shape | `clarify`, `onboard` |
 | **SM5** | **What do I roll?** | Dodge, Parry and armor in the encounter panel; the last hit in HP's popover; "sneak" finds Stealth; a cast says what it did | PT40, PT18, PT42, PT41 | Rule or shape | `layout`, `clarify` |
