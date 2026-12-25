@@ -1,5 +1,5 @@
 /**
- * AE6's evidence for the potency table (docs/plans/magic-glow-up/AE6-improvised-builder.md §3a, §3c).
+ * AE6's evidence for the potency table (docs/plans/archive/magic-glow-up/AE6-improvised-builder.md §3a, §3c).
  *
  * `fit(Engine, D)` reads each Known spell that deals damage or protects, works out what a player would pick for it
  * (the damage's size, the protection's size, who it reaches, whether anything lingers), asks `Engine.improvisedSuggestion`

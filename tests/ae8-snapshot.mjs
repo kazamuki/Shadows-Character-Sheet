@@ -1,5 +1,5 @@
 /**
- * AE8's "nothing else moves" snapshot (docs/plans/magic-glow-up/AE8-prepared-magic.md §11).
+ * AE8's "nothing else moves" snapshot (docs/plans/archive/magic-glow-up/AE8-prepared-magic.md §11).
  *
  * `takeSnapshot` reads, for an Arcanist with no Origin and no context beyond a form:
  *   - `spellNumbers` for every book spell, Known and Mastered, with no context and with each of the data's forms, at
