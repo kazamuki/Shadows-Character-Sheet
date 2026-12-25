@@ -365,3 +365,41 @@ test("SM3: the words can't fall behind the data", () => {
     assert.ok(words.length > 0, `${key} cleared without a word`);
   }
 });
+
+test("SM3: an Origin alone is named, though a new character has no field for it", () => {
+  const app = onStep("arcanist", AT, "archetype", origin), was = page(app);
+  arch(app, "vampire");
+  assert.equal(toast(app), "Arcanist cleared: the Origin.");
+  undoLine(app);
+  exactly(app, was, "an Origin");
+});
+
+test("SM3: the new archetype's own picks keep the way back, and Undo from the line lands on the old card", () => {
+  const app = filled("arcanist"), was = page(app);
+  arch(app, "custom");
+  press(app, "#main [data-pwadd]");
+  assert.match(line(app), /^Set aside from Arcanist/, "a power of the new archetype's ended it");
+  app.window.eval('S.ch.trackers.panel.p1 = { cur: 1 }; update();');
+  assert.match(line(app), /^Set aside from Arcanist/, "a pool's count ended it");
+  undoLine(app);
+  exactly(app, was, "after a new power");
+  assert.equal(app.window.document.activeElement.dataset.arch, "arcanist");
+});
+
+test("SM3: an Undo that reopens a step says so, with Go there", () => {
+  // Skills spent for a character without the Arcanist's INT points: finished as a Vampire, short as the Arcanist.
+  const app = onStep("arcanist", AT, "archetype", ch => { spendSkills(ch); fill.arcanist(ch); });
+  assert.equal(mark(app, "skills"), "!");
+  arch(app, "vampire");
+  assert.equal(mark(app, "skills"), "✓");
+  undoLine(app);
+  assert.match(toast(app), /^Undone: Arcanist is back as it was\. Skills needs another look: \d+ Skill Points unspent\./);
+  assert.equal(toastButton(app).textContent, "Go there");
+});
+
+test("SM3: a press that reopens two steps names both", () => {
+  const app = boosting();
+  app.window.eval('{ const real = Engine.validate; Engine.validate = (id, ch) => id==="history" ? (ch.creation.boosts.length ? [{ level:"warn", msg:"x" }] : []) : real(id, ch); } update();');
+  press(app, '#main [data-step="boost|stat|INT|1"]');
+  assert.equal(toast(app), "History and Skills need another look.");
+});

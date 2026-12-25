@@ -421,11 +421,11 @@ table.ref td.num{font-family:var(--mono); color:var(--cyan)}
 .stale-banner .stale-msg{flex:1 1 18em}
 .stale-banner .stale-actions{display:flex; flex-wrap:wrap; gap:8px}
 .focused-owed{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; border:1px solid var(--frame); border-radius:6px; padding:8px 14px; margin-bottom:14px; background:var(--panel)}
+.focused-owed-text{flex:1 1 16rem; min-width:0}
 /* Decision 391: the way back under the archetype cards, in the plain notice style. */
 .wiz-back{margin:14px 0 20px; border:1px solid var(--frame); border-radius:6px; padding:8px 14px; background:var(--panel)}
 .wiz-back p{margin:0 0 8px}
 .wiz-back .btn{min-height:44px}
-.focused-owed-text{flex:1 1 16rem; min-width:0}
 
 /* ── Vitals rail (signature) ────────────────────────────────────────── */
 aside.vitals{border-left:1px solid var(--frame); padding:20px 18px; background:rgba(17,30,61,.45);
