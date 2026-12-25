@@ -143,16 +143,6 @@ Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a c
 
 A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus and one Hyper Sonix, each read as the pair. A `sided` key on the part would ask left or right at install, as an arm's Frame does, and so allow one an eye. (`"max": 2` on the part would allow two without saying which is which.)
 
-**W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2 · 💡 · Fix · raised 2026-12-22*\
-**Plan:** [smoother-for-players SM1](plans/smoother-for-players.md)
-
-A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1
-in the light one (3:1 wanted). The emptied segment passes, and the HP number beside the bar says the same in words. It
-is the same fill on the player's sheet and on a GM's encounter rows, so strengthen both together (`.hl-mini .seg i`,
-and the hit panel's `.hl .fill`).
-*To respect:* Ken, 2026-12-22: TM2 changed no segment colour. A partly filled segment must still read apart from an
-emptied one.
-
 ### Rules in play: powers, rounds, encounters, Sanity
 
 **W160 — A trained weapon that counts as natural.** *Deighton, at the 2026-11-12 meeting · 💡 · Rule or shape · raised 2026-11-15*\

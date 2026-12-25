@@ -910,7 +910,8 @@ function openModal({ title, html, foot, bind, returnTo, onClose, viaKey, size })
   const el=modalEl();
   el.classList.remove("modal-wide");           // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
   if (size==="wide") el.classList.add("modal-wide");
-  modalState={ opener: document.activeElement, returnTo, onClose, viaKey: !!viaKey };
+  const hit=lastEvent && lastEvent.type==="click" && lastEvent.target;
+  modalState={ opener: document.activeElement, pressed: hit && hit.closest ? hit.closest("button") : null, returnTo, onClose, viaKey: !!viaKey };
   el.innerHTML=`<div class="modal-inner"><div class="modal-head"><h2 id="modal-title">${esc(title)}</h2>
     <button class="modal-x" data-modalclose aria-label="Close">×</button></div>
     <div class="modal-body">${html}</div>${foot!=null?`<div class="modal-foot">${foot}</div>`:""}</div>`;
@@ -933,8 +934,9 @@ function closeModal(){
   if (st && st.onClose) st.onClose();
   // Not every browser focuses a clicked button (Safari doesn't), so <body>
   // doesn't count as an opener.
+  // The button that was pressed is the last resort (PT36): askFirst's callers name no returnTo.
   const back = st && st.opener && st.opener!==document.body && st.opener.isConnected ? st.opener
-             : st && st.returnTo ? document.querySelector(st.returnTo) : null;
+             : st && (st.returnTo ? document.querySelector(st.returnTo) : st.pressed && st.pressed.isConnected ? st.pressed : null);
   if (back && back.focus){ if (st && st.viaKey) back.focus({ preventScroll:true }); else back.focus(); }
 }
 
@@ -1439,7 +1441,7 @@ function sectionList(prefix){
   const list=[];
   return { list, sect(label, html){
     const id=`${prefix}-${list.length}`; list.push({ id, label });
-    return `<div class="sect" id="${id}" tabindex="-1">${html==null?esc(label):html}</div>`; },
+    return `<div class="sect" role="heading" aria-level="2" id="${id}" tabindex="-1">${html==null?esc(label):html}</div>`; },
     // A card that is its own heading (Progression's IP) takes the jump's id instead of getting a heading of its own.
     at(label){ const id=`${prefix}-${list.length}`; list.push({ id, label }); return `id="${id}" tabindex="-1"`; } };
 }

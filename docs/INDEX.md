@@ -198,7 +198,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT33` | The New NPC toast covers the quick stats form at 375px (Q8's review) | open, after, with PT19 | Fix |
 | `PT34` | GM words that mean two things: "CS —" and Combat Sense, two Add a player, the Blade default | open, after | Fix |
 | `PT35` | The wizard's Vitals rail fails contrast in the light theme (2.0:1) | **closed** | Q11 |
-| `PT36` | On iPhone and iPad, Cancel in a confirm leaves focus on `<body>`: `askFirst` passes no `returnTo` (Q12's review) | open, after | Fix · SM1 |
+| `PT36` | On iPhone and iPad, Cancel in a confirm leaves focus on `<body>`: `askFirst` passes no `returnTo` (Q12's review) | **closed** | SM1, the sheet |
 | `PT37` | Opening a planned encounter focuses its Name field, raising a phone's keyboard (Q12's review) | open, after | Fix |
 | `PT38` | On a phone, Take a hit's check starts below the fold and Apply is grey for a reason off screen | open | SM2 · `plans/smoother-for-players.md` |
 | `PT39` | An Essence Check is demanded and never explained: no dice, no term, no Pain | open | SM2 · `plans/smoother-for-players.md` |
@@ -206,11 +206,11 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT41` | A cast that works says little and leaves no trace | open | SM5 · `plans/smoother-for-players.md` |
 | `PT42` | Find a skill misses the words players use (sneak, hide, hack, fight) | open | SM5 · `plans/smoother-for-players.md` |
 | `PT43` | Loadout's weapon rows scroll sideways on a phone | open | SM6 · `plans/smoother-for-players.md` |
-| `PT44` | Focus falls to the page body: Trackers' Cancels, Loadout's Remove, "4 to fix first" | open | SM1 · `plans/smoother-for-players.md` |
-| `PT45` | The closed Vitals drawer's shadow darkens the right edge below 1280 | open | SM1 · `plans/smoother-for-players.md` |
-| `PT46` | Words that say less than is true: "Nothing is running.", UTC log times, Helpless by colour alone, a silent Undo last action | open | SM1 · `plans/smoother-for-players.md` |
-| `PT47` | Text under 4.5:1: locked Milestones, untakeable spells, step numbers ahead, unused Synergy | open | SM1 · `plans/smoother-for-players.md` |
-| `PT48` | Close buttons under 44px, "Add" and "Buy" with no name, section titles that aren't headings | open | SM1 · `plans/smoother-for-players.md` |
+| `PT44` | Focus falls to the page body: Trackers' Cancels, Loadout's Remove, "4 to fix first" | open: the sheet's half built, the wizard's "4 to fix first" next | SM1 · `plans/smoother-for-players.md` |
+| `PT45` | The closed Vitals drawer's shadow darkens the right edge below 1280 | **closed** | SM1, the sheet · `plans/smoother-for-players.md` |
+| `PT46` | Words that say less than is true: "Nothing is running.", UTC log times, Helpless by colour alone, a silent Undo last action | **closed** | SM1, the sheet · `plans/smoother-for-players.md` |
+| `PT47` | Text under 4.5:1: locked Milestones, untakeable spells, step numbers ahead, unused Synergy | open: the sheet's half built, the wizard's step numbers next | SM1 · `plans/smoother-for-players.md` |
+| `PT48` | Close buttons under 44px, "Add" and "Buy" with no name, section titles that aren't headings | open: the sheet's half built, the wizard's names and headings next | SM1 · `plans/smoother-for-players.md` |
 | `PT49` | The wizard's pinned bars take 29 to 50% of a phone; Skills and CP show no choice above the fold; the rank strip redraws once a rank | open | SM6 · `plans/smoother-for-players.md` |
 | `PT50` | The wizard's bottom bar hides focused controls at 1280 and can lose a tap on Continue on a phone | open | SM1 · `plans/smoother-for-players.md` |
 | `PT51` | What's undone isn't said: later steps you broke, a CP Boost reopening Skills, "unspent" that will block the lock | open | SM3 · `plans/smoother-for-players.md` |
