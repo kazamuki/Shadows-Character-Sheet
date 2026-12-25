@@ -41,6 +41,13 @@ and that Goes with is mutual.
 
 ### Wizard
 
+**W216 — In the wizard, picking a card straight after typing a number.** *Claude, from SM1 · 💡 · Fix · raised 2026-12-24*\
+**Plan:** none yet
+
+SM1 found that a press on Continue, Back or the step list right after typing a number did nothing, or lost the number. The
+other controls on a step (a card, a Select button) may do the same on Archetype and Character Points. Not tried yet: try
+each in Chromium with a real mouse and a quick tap, and if it's there, `saveFirst` in `wizard.js` is the fix to widen.
+
 **W215 — Pick a stat's number in two taps on a phone.** *Claude, when the wizard motion plan closed, 2026-12-23 · 💡 · Rule or shape*\
 **Plan:** [smoother-for-players SM6](plans/smoother-for-players.md)
 
@@ -1150,7 +1157,7 @@ A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills:
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W216.** Everything above is open. What was built is in
+- **Next free number: W217.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)
