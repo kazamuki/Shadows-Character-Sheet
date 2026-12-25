@@ -3630,6 +3630,7 @@ async function takeHit(browser, file, rows, sizes = TAKE_HIT_SIZES) {
 // the line after the lock. Real presses: a touch screen's tap blurs a field in a way jsdom can't show.
 const EXPLAIN_SIZES = [
   ...[320, 360, 375, 390, 479].map(width => ({ name: `${width}, touch`, width, height: 780, touch: true })),
+  { name: "900, mouse", width: 900, height: 800 },   // Vitals is still a button, and a mouse press blurs where a tap may not
   { name: "1280", width: 1280, height: 900 },
 ];
 async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
@@ -3709,6 +3710,35 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
     const d = await page.evaluate(k => [S.screen, (JSON.parse(localStorage.getItem(charKey(k)) || "{}").ch || {}).stats?.INT?.base], id);
     if (d[0] !== "home" || d[1] !== 6) bad.push(`Home: screen ${d[0]}, stored ${d[1]}`);
     row("SM4: a press while a number is half typed does what it says, once", bad.concat(errors));
+
+    // Vitals, Show all and the spell picker (below 1280, where Vitals is a button). An 80ms press: an instant click beats
+    // the redraw a blur would cause, and hides the fault.
+    if (w.width < 1280) {
+      const lost = [];
+      await press("#btn-new");
+      await press('[data-pl="heroic"]');
+      await page.evaluate(() => { S.ch.identity.archetype = "arcanist"; S.ch.archetypeChoices.rolls.startingSpells = 3; S.maxReached = STEPS.length - 1;
+        S.step = STEPS.findIndex(s => s.id === "character-points"); update(); });
+      await page.waitForTimeout(260);
+      const slow = sel => (w.touch ? page.tap(sel) : page.click(sel, { delay: 80 }));
+      const luck = '#main [data-val="luck|x"]';
+      for (const [name, sel, opened, shut] of [
+        ["Vitals", "#vitals [data-wiz-vitals]", () => document.querySelector("#vdrawer").classList.contains("open"), () => press("#vdrawer .dclose")],
+        ["Show all", "#main [data-cp-all]", () => document.querySelector("#main [data-cp-all]").getAttribute("aria-expanded") === "true", () => press("#main [data-cp-all]")],
+        ["the spell picker", '#main [data-spellpickopen="wizard"]', () => !!document.querySelector("#modal")?.open, () => page.keyboard.press("Escape")],
+      ]) {
+        await page.evaluate(() => { S.ch.trackers.luck.bonus = 0; update(); });
+        await press(luck); await page.keyboard.press("Control+a"); await page.keyboard.type("1");
+        await slow(sel);
+        await page.waitForTimeout(320);
+        if (!(await page.evaluate(opened))) lost.push(`${name} didn't open`);
+        else await shut();
+        const got = await page.evaluate(() => S.ch.trackers.luck.bonus);
+        if (got !== 1) lost.push(`${name}: LUCK is ${got}, not the 1 typed`);
+        await page.waitForTimeout(320);
+      }
+      row("SM4: Vitals, Show all and the spell picker open with a number half typed, and keep it", lost.concat(errors));
+    }
     await c.close();
 
     // The line after the lock, with a long file name.

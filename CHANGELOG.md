@@ -80,7 +80,7 @@ own in the footer.
 - **Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.
 - **Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.
 - **"To fix first" takes the keyboard to the list of what's wrong.**
-- **Pressing Home or Expert mode right after typing a number no longer loses the press.**
+- **Pressing Home, Expert mode, Vitals, Show all or Choose from the book right after typing a number works,** and keeps the number.
 
 ### Shadows Character App
 

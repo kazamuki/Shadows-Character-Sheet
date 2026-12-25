@@ -1635,22 +1635,25 @@ const RENDER = { "power-level":renderPowerLevel, "concept":renderConcept, "stats
 // The field that holds the keyboard, if it is one of the step's fields; and a stepper's field whose typed number isn't saved.
 const wizField = () => { const a=document.activeElement, main=$("main"); return a && main && main.contains(a) && a.matches("input:not([type=checkbox],[type=radio]), textarea") ? a : null; };
 const wizDirty = main => [...main.querySelectorAll("[data-val]")].find(f => f.value !== f.defaultValue) || null;
-// One owner for the presses outside the page's own controls: a tip, a ⛔, the fold's summary and the header's buttons keep
-// the field's focus, so no blur redraws them from under the press. Registered once, so no redraw ever adds a second.
+// One owner for the presses that don't save a typed number themselves: a tip, a ⛔, the fold's summary, the header's buttons,
+// Vitals, Show all and the spell picker keep the field's focus, so no blur redraws them from under the press. Registered
+// once, so no redraw ever adds a second. The steppers, chips, ranks, the bar and the step list save for themselves.
+const WIZ_SAVE_FIRST = "header.top button, [data-wiz-vitals], [data-cp-all], [data-spellpickopen]";
 document.addEventListener("mousedown", e=>{
   if (S.screen!=="wizard" || !wizField()) return;
-  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, header.top button")) e.preventDefault();
+  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, " + WIZ_SAVE_FIRST)) e.preventDefault();
 });
-// A header button saves the number first; the save redraws the header, so the press goes on to the new button.
+// Those buttons save the number first; the save redraws them, so the press goes on to the new button.
 document.addEventListener("click", e=>{
   if (S.screen!=="wizard" || !wizField()) return;
-  const b = e.target.closest && e.target.closest("header.top button"); if (!b) return;
+  const b = e.target.closest && e.target.closest(WIZ_SAVE_FIRST); if (!b) return;
   const main = $("main"), dirty = wizDirty(main);
   if (!dirty){ b.focus({ preventScroll:true }); return; }
-  const key = b.isConnected ? (b.id ? "#"+b.id : dataKey(b)) : null;
+  const root = b.closest("header.top, #vitals, #main");
+  const key = b.isConnected && root ? (root.id ? "#"+root.id : "header.top") + " " + (b.id ? "#"+b.id : dataKey(b)) : null;
   commitTyped(dirty);
   e.preventDefault(); e.stopPropagation();
-  const now = key && document.querySelector("header.top " + key);
+  const now = key && document.querySelector(key);
   if (now && !now.disabled){ now.focus({ preventScroll:true }); now.click(); }
 }, true);
 

@@ -259,6 +259,30 @@ test("SM4: a half-typed number keeps the press", () => {
   }
 });
 
+test("SM4: a half-typed number keeps the press on Vitals, Show all and the spell picker", () => {
+  const typed = (app, key, v) => { const f = app.$(`#main [data-val="${key}"]`); assert.ok(f, `no field ${key}`); f.focus(); f.value = v; return f; };
+  const luck = app => app.window.eval("S.ch.trackers.luck.bonus");
+  // Vitals: the drawer opens, and the number is saved.
+  const v = five();
+  typeREF(v, "7");
+  assert.ok(mouse(v, v.$("#vitals [data-wiz-vitals]")).defaultPrevented, "Vitals: the press takes focus from the field");
+  assert.equal(ref(v), 7, "Vitals: the number");
+  assert.ok(v.$("#vdrawer").classList.contains("open"), "Vitals: the drawer");
+  // Show all and the spell picker, on Character Points.
+  const cp = () => onStep("arcanist", "heroic", "character-points", ch => { ch.archetypeChoices.rolls.startingSpells = 3; }, {}, PHONE);
+  for (const [name, sel, worked] of [
+    ["Show all", "#main [data-cp-all]", app => assert.equal(app.$("#main [data-cp-all]").getAttribute("aria-expanded"), "true", "Show all: the list")],
+    ["the spell picker", '#main [data-spellpickopen="wizard"]', app => assert.ok(app.$("#modal[open]"), "the spell picker")],
+  ]) {
+    const app = cp();
+    typed(app, "luck|x", "1");
+    assert.ok(mouse(app, app.$(sel)).defaultPrevented, `${name}: the press takes focus from the field`);
+    assert.equal(luck(app), 1, `${name}: the number`);
+    worked(app);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
 test("SM4: a header press with no number held is as before, and the listeners don't pile up", () => {
   const app = five();
   for (let i = 0; i < 10; i++) app.window.eval("update()");
