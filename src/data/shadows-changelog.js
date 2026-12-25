@@ -2,6 +2,48 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.120.1",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "The Sheet",
+        "items": [
+          "**End encounter names the Conditions that stay with you.** It used to say nothing was running, even while you were Bleeding.",
+          "**Undo last action says what it undid.**",
+          "**Screen readers can jump between a tab's sections, and every Add, Buy, Take and Remove button says what it's for.**",
+          "**What you can't take yet is easier to read.** Locked Milestones, spells out of reach and a skill's unused Synergy were too faint.",
+          "**A partly emptied Health Level stands out.**",
+          "**Helpless fills its pill at the top of the sheet,** so it doesn't rely on colour alone.",
+          "**Your place is kept when you cancel a form on Trackers or remove something from Loadout.** On iPhone and iPad, canceling a confirmation keeps it too.",
+          "**The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow."
+        ],
+        "types": [
+          "improved",
+          "improved",
+          "improved",
+          "look",
+          "look",
+          "look",
+          "fixed",
+          "fixed"
+        ]
+      },
+      {
+        "title": "Shadows Character App",
+        "items": [
+          "**The close buttons on windows and pop-up messages are easier to hit on a phone.**",
+          "**The shadow down the right edge of narrower screens is gone.**"
+        ],
+        "types": [
+          "fixed",
+          "fixed"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.120.0",
     "date": "2026-12-24",
     "intro": [],

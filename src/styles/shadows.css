@@ -111,6 +111,8 @@ header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
 .hdr-strip .vpill .vv{font-size:.9rem; white-space:nowrap}
 /* A small target keeps its drawn size; the press area is the header's own 44px under a coarse pointer (as .hdr-act's is). */
+/* PT46: Helpless isn't a colour alone. Its pill is filled where any other danger is an outline, which takes no width: a phone's row has none to give. */
+.hdr-strip .vpill.helpless{background:var(--magenta); color:var(--on-accent)} .hdr-strip .vpill.helpless .vk, .hdr-strip .vpill.helpless .vv{color:var(--on-accent)}
 .hdr-strip .vpill.act::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
 /* Set 2px low: the gap above the strip is 2px shorter than below it, and the press area must not reach into the tabs. */
 @media (pointer:coarse){ .hdr-strip .vpill.act::after{width:max(100%, 44px); height:max(100%, 44px); top:calc(50% + 2px)} }
@@ -279,7 +281,7 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .skstat .ico{display:inline-flex; width:13px; height:13px; color:var(--violet-hi)}
 .skstat .ico svg{width:100%; height:100%}
 .skstat.syn .ico{color:var(--magenta)}
-.skstat.off{opacity:.5}
+.skstat.off{color:var(--dim)} .skstat.off .ico{opacity:.5}
 .ref td.bd .skstats{margin-left:0}
 .stepper{display:flex; align-items:center; gap:0; border:1px solid var(--frame); border-radius:4px; overflow:hidden}
 .stepper button{background:var(--panel-2); border:0; color:var(--text); width:30px; height:30px; font-size:1rem; line-height:1}
@@ -510,11 +512,13 @@ h2 > .term:only-child::after{content:""; position:absolute; left:0; top:50%; wid
 .hl span{position:relative; z-index:1}
 .hl.gone{border-color:var(--magenta); color:var(--magenta-text)}
 .hl.gone .fill{background:rgba(188,72,154,.5)}
+/* W213: how far a part-filled level has gone, solid and under the number. The bar is inset, so scaling the fill doesn't thin it. */
+.hl:not(.massive) .fill{box-shadow:inset 0 -5px 0 var(--magenta)}
 /* Phase 3.3 — Main health as HL segments (no numbers) */
 .hl-mini{display:flex; gap:3px; margin-top:9px}
 .hl-mini .seg{flex:1 1 0; min-width:4px; height:8px; border:1px solid var(--frame); border-radius:2px;
   background:var(--panel-2); position:relative; overflow:hidden}
-.hl-mini .seg i{position:absolute; inset:0; transform-origin:left; background:rgba(188,72,154,.55); transition:transform .3s}
+.hl-mini .seg i{position:absolute; inset:0; transform-origin:left; background:var(--magenta); transition:transform .3s}
 .hl-mini .seg.gone{border-color:var(--magenta)}
 .hl-mini .seg.gone i{background:var(--magenta)}
 /* Decision 99 — Health Levels removed by Massive damage: gone, not emptied.
@@ -798,7 +802,7 @@ select.beat-stamp{animation:nightStamp .3s ease-out both}
 .lo-sub{font-size:.72rem; color:var(--dim); margin:2px 0}
 .lo-gives.off{opacity:.7}
 .lo-gear-ctl .check{white-space:nowrap}
-.ref tr.off td{opacity:.6}
+.ref tr.off td, .ref tr.off td b{color:var(--dim)}
 .ref tr.nat-head td{white-space:normal; overflow-wrap:anywhere}
 .nat-more{display:none; margin-left:6px}
 @media (max-width:639px){ .nat-more{display:inline-block} .nat-rules:not(.open){display:none} }
@@ -895,7 +899,8 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
    itself rather than pushing the page sideways. */
 .ms .req .chip{white-space:normal; overflow-wrap:anywhere; min-width:0}
 .ms.taken{border-color:var(--green)}
-.ms.locked-ms{opacity:.62}
+/* PT47: what you can't take yet is quiet in colour, never see-through: faded text fell to 2.3:1. */
+.ms.locked-ms{border-style:dashed} .ms.locked-ms h2{color:var(--dim)} .ms.locked-ms .toggle:disabled{opacity:.5}
 .bar{height:6px; border-radius:3px; background:var(--panel-2); overflow:hidden; flex:1; min-width:90px}
 .bar i{display:block; height:100%; background:var(--cyan)}
 .bar.warn i{background:var(--gold)} .bar.bad i{background:var(--magenta)}
@@ -1060,9 +1065,6 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 /* W23/W24: a row is its button. One that can't act is dimmed and says why. */
 .spell-results tr.pickrow{cursor:pointer}
 .spell-results tr.pickrow:hover td{background:rgba(113,43,140,.12)}
-.spell-results tr.off td{opacity:.55}
-.spell-results tr.off td:first-child{opacity:1}
-.spell-results tr.off td:first-child > b, .spell-results tr.off td:first-child > .sub{opacity:.55}
 .spell-results .why{font-size:.74rem; color:var(--gold); margin-top:2px}
 /* Q11 (PT22): the book picker's table (`book-results`, its own class: .spell-results is shared with the raise and IP-buy tables).
    TN · TH stays on one line; below 900px each spell is a card, as the catalog's are, so Choose is never past the screen. */
@@ -1278,6 +1280,7 @@ h3.sect{font-weight:400}
 .vdrawer{position:fixed; top:0; right:0; height:100vh; width:300px; max-width:86vw; z-index:80;
   border-left:1px solid var(--frame); background:var(--panel); box-shadow:-18px 0 44px rgba(0,0,0,.45);
   transform:translateX(100%); transition:transform .26s ease; overflow-y:auto; padding:18px 18px 48px}
+.vdrawer:not(.open){box-shadow:none}   /* closed, it sits just past the edge and its shadow fell on the page (PT45) */
 .vdrawer.open{transform:translateX(0)}
 /* K4: Pin and Close stay at the top of the panel as it scrolls. The head reaches up over the panel's 18px of padding, so nothing shows above it. */
 .vdrawer .dhead{display:flex; align-items:center; position:sticky; top:-18px; z-index:2; margin:-18px -18px 12px; padding:18px 18px 8px; background:var(--panel)}
@@ -1949,22 +1952,22 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
    own keeps the invisible hit area, grown to 44px. A control in a row
    (buttons, chips, tabs, steppers, tags) grows for real, because a hit
    area that overlaps its neighbour is how a thumb lands on the wrong one. */
-.skill-q, .deriv-q, .wn-x, .vdrawer .dclose, .footer .ftoggle, .theme-toggle, .kebab, .hdr-btn{position:relative}
-.skill-q::after, .deriv-q::after, .wn-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,
+.skill-q, .deriv-q, .wn-x, .modal-x, .vdrawer .dclose, .footer .ftoggle, .theme-toggle, .kebab, .hdr-btn{position:relative}
+.skill-q::after, .deriv-q::after, .wn-x::after, .modal-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,
 .theme-toggle::after, .kebab::after, .hdr-btn::after{content:""; position:absolute; left:50%; top:50%;
   width:max(100%, 26px); height:max(100%, 26px); transform:translate(-50%, -50%)}
-button.x{display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px}
+button.x, .toast .toast-x{display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px}
 .tags .tag{display:inline-flex; align-items:center; min-height:24px}
 label.check{display:inline-flex; align-items:center; gap:6px; min-height:24px}
 label.check[hidden]{display:none}   /* the part dialog hides Restorative for a category that has none (Decision 354); .check's own display would show it anyway */
 .ses-mp{font-size:.84rem}
 @media (pointer:coarse){
-  .skill-q::after, .deriv-q::after, .wn-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,
+  .skill-q::after, .deriv-q::after, .wn-x::after, .modal-x::after, .vdrawer .dclose::after, .footer .ftoggle::after,
   .theme-toggle::after, .kebab::after, .hdr-btn::after{width:max(100%, 44px); height:max(100%, 44px)}
   .btn, .pick .toggle, .jump, .cond-chip, .cond-add-btn, .cond-q, .tab, .hdr-menu button, .form-toggle button, .step-row, .vrow.act{min-height:44px}
   .btn, .jump{min-width:44px}
   .vpill.toggle{min-height:44px}
-  button.x{min-width:44px; min-height:44px}
+  button.x, .toast .toast-x{min-width:44px; min-height:44px}
   .stepper button{width:44px; height:44px}
   .stepper .val{width:44px; height:44px}
   input[type="text"].trk-amt{width:44px; height:44px}

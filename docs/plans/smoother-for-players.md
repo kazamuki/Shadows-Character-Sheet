@@ -72,7 +72,7 @@ In the order to build them. SM1 comes first because it's small, certain and need
 
 | # | Session | What a player gets | Findings and wishes | Tier | `/impeccable` |
 |---|---|---|---|---|---|
-| **SM1** | **Rough edges** | Nothing loses your place, close buttons are easy to hit, faint text reads, and the sheet's small lies are gone. Two PRs: the sheet, then the wizard | PT36, PT44–PT48, PT50, W213 | Fix | `harden`, `polish` |
+| **SM1** | **Rough edges** (the sheet's half built, app 0.120.1) | Nothing loses your place, close buttons are easy to hit, faint text reads, and the sheet's small lies are gone. Two PRs: the sheet, then the wizard | PT36, PT44–PT48, PT50, W213 | Fix | `harden`, `polish` |
 | **SM2** | **Take a hit, on a phone** | The question, the result and Apply are on screen together. The check says what to roll, in words | PT38, PT39 | Rule or shape | `adapt`, `clarify` |
 | **SM3** | **Change your mind** | Try another archetype and one tap brings everything back. The step list marks what a change broke, and says what must be spent before you lock | PT25, PT51 | Rule or shape | `harden` |
 | **SM4** | **The wizard explains itself** | Tap a word, get its rule, as on the sheet. Help is in the header. Stats says what each archetype wants before you spend. The lock says where your file is and what to do next | PT15, PT14, PT52 | Rule or shape | `clarify`, `onboard` |

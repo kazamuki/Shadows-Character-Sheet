@@ -15,6 +15,15 @@ what the app does now, the decision named in the pointer is the authority.
 
 ### Trackers & vitals
 
+**W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2, 2026-12-22 → SM1, app 0.120.1, no decision: the fill is solid magenta in the bars, and on Trackers a solid strip under the number, for the player's sheet and the GM's rows alike*
+
+A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1
+in the light one (3:1 wanted). The emptied segment passes, and the HP number beside the bar says the same in words. It
+is the same fill on the player's sheet and on a GM's encounter rows, so strengthen both together (`.hl-mini .seg i`,
+and the hit panel's `.hl .fill`).
+*To respect:* Ken, 2026-12-22: TM2 changed no segment colour. A partly filled segment must still read apart from an
+emptied one.
+
 **W211 — Other fields that save as you leave them may lose the next click.** *Claude, from W210, 2026-12-22 → built in the same PR (#510), app 0.107.4, no decision. Every typed field a sweep could reach was tried in Chromium: the four named had it, and so did custom weapons' ACC, gear's Spellcasting, Trackers' forms and an encounter row's fields in GM mode*
 
 W210's bug, not yet tried elsewhere: a field that commits as it's left redraws the page under the press that left it, so the press does nothing. A tracker's max, a custom armor row, a custom power and Admin mode's fields save that way. Try each with a real mouse; the fix is `{ typed:true }` on its `commit()`.

@@ -29,7 +29,7 @@ function holdingNoteHtml(ch){
 function holdingHtml(ch){
   const h = Engine.heldSpells(ch);
   if (!h.held.length) return "";
-  return `<section class="main-holding" data-holding><div class="sect">Holding</div>
+  return `<section class="main-holding" data-holding><div class="sect" role="heading" aria-level="2">Holding</div>
     <p class="step-note">${esc(holdingSentence(h))}.</p>
     <div class="hitrow">${h.held.map(s=>`<span class="hitarmor">${esc(s.name)}</span>${letGoBtn(s)}`).join("")}</div></section>`;
 }
@@ -465,7 +465,7 @@ function sheetStripHtml(ch){
   h+=vpillHtml((pain.down?"hp danger":"hp"+hpTone(pain, Engine.hlState(ch)))+landedCls("hp"),"","HP",`${pain.pastZero?"−"+pain.pastZero:countHtml("hp", pain.hpLeft)}${mx("/"+hp.total)}`,"hp");
   h+=vpillHtml((pain.level?"danger":"")+landedCls("pain"),"","Pain",pain.down?"DOWN":(pain.level?String(pain.level):"&mdash;"),"pain");   // the bare level: "Lv 1" is the card's, and the row has to fit a phone in a fight
   const cs=Engine.conditionState(ch);
-  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?`Cond ${cs.active.length}, Helpless`:"");   // Helpless is the danger colour and part of the accessible name, which starts with what the pill shows; the count is what fits
+  if (cs.active.length) h+=vpillHtml(cs.isHelpless?"danger helpless":"","","Cond",`${cs.active.length}`,"cond",cs.isHelpless?`Cond ${cs.active.length}, Helpless`:"");   // Helpless is the danger colour, a filled pill (PT46) and part of the accessible name, which starts with what the pill shows; the count is what fits
   h+=vpillHtml(san.band?"san danger":"san","","SAN",`${countHtml("san", san.current)}${mx("/"+san.max+"%")}`,"san");
   h+=vpillHtml(luck.current===0?"luck danger":"luck","","LUCK",`${countHtml("luck", luck.current)}${mx("/"+luck.max)}`,"luck");
   const tol=Engine.tolLeft(ch);
@@ -698,7 +698,7 @@ function skillRowPair(ch, l){
   // Decision 285: Pain's penalty and a Condition's are said once, above the table; the totals include them.
   for (const t of b.traitParts||[]) parts.push(`<span class="trait-part ${t.amount<0?"neg":"pos"}">${modText(t.amount)} ${esc(t.name)}</span>`);
   const ipe = ch.skills[l.def.id] ? ch.skills[l.def.id].ipe : 0;
-  const q = `<button class="skill-q" data-skilldesc="${l.def.id}" aria-expanded="${open?"true":"false"}" aria-label="Toggle description" title="Description">?</button>`;
+  const q = `<button class="skill-q" data-skilldesc="${l.def.id}" aria-expanded="${open?"true":"false"}" aria-label="About ${esc(l.def.name)}" title="Description">?</button>`;
   // Decision 284: an untrained row is dimmed whole (`tr.untrained td`); its chips keep their colours.
   let tr = `<tr class="skill-line${l.trained?"":" untrained"}">`;
   tr += `<td data-skillname="${esc(l.def.id)}" tabindex="-1">${esc(l.def.name)}${focused.includes(l.def.id)?' <span class="chip gold">focused</span>':""}${ipe?` <span class="chip cyan">+${ipe} IP</span>`:""}${trainingChipHtml(ch, l.def.id)}${l.barred?` <span class="chip pain" title="${esc(l.barred)}">not while shifted</span>`:""}${l.formPenalty?` <span class="chip pain">${l.formPenalty} while shifted</span>`:""}${q}${skillChosenHtml(ch, l.def.id)}${maneuverLineHtml(ch, l.def.id)}${skillFxHtml(l)}</td>`;
@@ -805,8 +805,8 @@ function renderShMain(){
   h += holdingHtml(ch);      // Decision 224
   // Feeding (Decision 201) sits under the SFR it refills.
   for (const p of Engine.archPanels(ch).filter(x=>x.type==="feed"))
-    h += `<section class="main-feed"><div class="sect">${esc(p.title)}</div>${feedPanelHtml(ch, p)}</section>`;
-  h += `<section class="main-conditions"><div class="sect">Conditions</div>${conditionsHtml(ch)}</section>`;
+    h += `<section class="main-feed"><div class="sect" role="heading" aria-level="2">${esc(p.title)}</div>${feedPanelHtml(ch, p)}</section>`;
+  h += `<section class="main-conditions"><div class="sect" role="heading" aria-level="2">Conditions</div>${conditionsHtml(ch)}</section>`;
   // Decision 369 (ENQ49): a session's and a lifetime's uses matter outside a fight, where there's no panel.
   const mainUses = timersShown() ? Engine.limitedUses(ch).filter(r=>r.per==="session" || r.per==="ever") : [];
   if (mainUses.length) h += `<section class="main-uses" data-encsec="uses"><h3 class="sect" tabindex="-1">Limited uses</h3>${usesRowsHtml(mainUses)}</section>`;
@@ -820,7 +820,7 @@ function renderShMain(){
   // The weapons you carry come first, with their magazines (W16), then the
   // armor that answers, then the combat skills you've trained or have something on (Decision 284). The
   // skill table was long, and it was pushing the lines a player actually rolls below the fold.
-  h += `<section class="main-combat"><div class="sect">Combat${painChip(pain)}</div>`;
+  h += `<section class="main-combat"><div class="sect" role="heading" aria-level="2">Combat${painChip(pain)}</div>`;
   if (pain.level) h += `<p class="step-note" style="margin-bottom:10px">${termsHtml(pain.label)} — all checks take ${signed(pain.skillPenalty)}; totals below include it.</p>`;
   h += movementLineHtml(ch);   // Decision 226
   h += conditionTotalsNote(ch, true);
@@ -830,11 +830,11 @@ function renderShMain(){
   // here, whatever its options do (Decision 282); while it's on, its natural
   // weapons lead the weapons.
   for (const p of Engine.archPanels(ch).filter(x=>x.type==="toggle"))
-    h += `<div class="main-form"><div class="sect">${esc(p.title)}</div>${togglePanelHtml(ch, p)}</div>`;
+    h += `<div class="main-form"><div class="sect" role="heading" aria-level="2">${esc(p.title)}</div>${togglePanelHtml(ch, p)}</div>`;
   const lines = (ch.weapons||[]).map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean);
   const natural = naturalGroupHtml(ch) + archetypeWeaponRowsHtml(ch) + chromeWeaponRowsHtml(ch);
   if (lines.length || natural){
-    h += `<div class="sect">Weapons</div>
+    h += `<div class="sect" role="heading" aria-level="2">Weapons</div>
       <table class="ref wpn"><thead><tr><th>Weapon</th><th>Attack</th><th>Dmg</th><th>RoF</th><th>Cap.</th></tr></thead><tbody>` + natural +
       lines.map(l=>{
         if (l.custom){ const w=ch.weapons[l.index];
@@ -849,15 +849,15 @@ function renderShMain(){
       }).join("") + `</tbody></table>` + attackNotesHtml(ch);
   }
   const worn = Engine.armorState(ch).worn, natMain = naturalArmorText(ch);
-  if (worn || natMain) h += `<div class="sect">Armor</div>`;
+  if (worn || natMain) h += `<div class="sect" role="heading" aria-level="2">Armor</div>`;
   if (worn) h += `<div class="lo-armor worn${armorDownCls(worn)}"><div class="lo-armor-head"><b>${esc(worn.name)}</b></div>
     <div class="lo-armor-stats"><span class="hitarmor">${armorStatLine(worn)}</span></div><div class="lo-armor-int">${intBar(worn)}</div>${armorDownNote(worn, "p")}</div>`;
   if (natMain) h += `<p class="hitarmor">${esc(natMain)}</p>`;
-  if (lines.length || natural || worn || natMain) h += `<div class="sect">Combat skills</div>`;
+  if (lines.length || natural || worn || natMain) h += `<div class="sect" role="heading" aria-level="2">Combat skills</div>`;
   h += skillTableHtml(ch, "combat", "Combat Skill", {includeUntrained:true}) || `<p class="step-note">No combat skills defined.</p>`;
   h += `</section>`;
   // ── right: stats, clustered into the four spheres ──
-  h += `<section class="main-stats"><div class="sect">Stats</div>${groupedStatBlockHtml(ch)}</section>`;
+  h += `<section class="main-stats"><div class="sect" role="heading" aria-level="2">Stats</div>${groupedStatBlockHtml(ch)}</section>`;
   h += `</div>`;   // /main-grid
 
   // Identity — reference, kept at the bottom and collapsible
@@ -1231,7 +1231,7 @@ function referencePanelHtml(ch, p, sect){
   // A section may draw more than one heading from its block (the Spellcraft rules do).
   const parts = (p.shows||[]).filter(k=>REFERENCE_SECTIONS[k] && D[k]).flatMap(k=>REFERENCE_SECTIONS[k](D[k], ch));
   if (!parts.length) return "";
-  return `${sect?sect(p.title||"Reference"):`<div class="sect">${esc(p.title||"Reference")}</div>`}<div class="reference" data-reference="${esc(p.id)}">` +
+  return `${sect?sect(p.title||"Reference"):`<div class="sect" role="heading" aria-level="2">${esc(p.title||"Reference")}</div>`}<div class="reference" data-reference="${esc(p.id)}">` +
     parts.map(x=>`<details class="group"><summary>${esc(x.title)}</summary><div class="ref-body">${x.html}</div></details>`).join("") + `</div>`;
 }
 
@@ -1266,7 +1266,7 @@ function aberrationsHtml(ch){
       <div class="controls"><button class="btn sm" data-abrm="${a.index}">${a.permanence==="permanent"?"Remove":"Clear"}</button></div></div>
       <div class="desc">${a.def?(a.def.as?`<i>As ${esc(a.def.as)}.</i> `:"")+esc(a.def.description)+spTail((Engine.spAmounts(ch, a.def)||{}).description):esc(copyFill("orphanNote", { kind:"Aberration" }))}</div>
       <input type="text" class="cond-note" data-abnote="${a.index}" value="${esc(a.note)}" placeholder="note: which Cascade, what it looks like on you" aria-label="${esc(a.name)} note"></div>`;
-  let h = `<div class="sect">Aberrations</div>`;
+  let h = `<div class="sect" role="heading" aria-level="2">Aberrations</div>`;
   if (!st.active.length) h += `<p class="step-note cond-none">No Aberrations. ${esc(R.noStacking||"")}</p>`;
   if (st.permanent.length) h += `<div class="subsect">Permanent</div>${st.permanent.map(card).join("")}<p class="step-note">${esc(R.permanent||"")}</p>`;
   if (st.temporary.length) h += `<div class="subsect">Temporary</div><div class="cond-chips">${st.temporary.map(chip).join("")}</div>`;
@@ -1293,15 +1293,15 @@ function minorChoiceBodyHtml(ch, st){
   if (v.type==="advantageRank"){
     const hit = o => !q || o.name.toLowerCase().includes(q);
     const raise = v.options.filter(o=>o.group==="raise" && hit(o)), fresh = v.options.filter(o=>o.group==="new" && hit(o));
-    return (raise.length ? `<div class="sect">Raise one you hold</div>${table(raise)}` : "")
-      + (fresh.length ? `<div class="sect">Take a new one</div>${table(fresh)}` : "")
+    return (raise.length ? `<div class="sect" role="heading" aria-level="3">Raise one you hold</div>${table(raise)}` : "")
+      + (fresh.length ? `<div class="sect" role="heading" aria-level="3">Take a new one</div>${table(fresh)}` : "")
       + (!raise.length && !fresh.length ? `<p class="step-note">No Advantage matches that.</p>` : "");
   }
   if (v.type==="skillRanks"){
     const list = v.options.filter(o=>!q || o.name.toLowerCase().includes(q));
     const have = list.filter(o=>o.trained), fresh = list.filter(o=>!o.trained);
-    return (have.length ? `<div class="sect">Your skills</div>${table(have)}` : "")
-      + (fresh.length ? `<div class="sect">Learn a new skill</div>${table(fresh)}` : "")
+    return (have.length ? `<div class="sect" role="heading" aria-level="3">Your skills</div>${table(have)}` : "")
+      + (fresh.length ? `<div class="sect" role="heading" aria-level="3">Learn a new skill</div>${table(fresh)}` : "")
       + (!list.length ? `<p class="step-note">No skill matches that.</p>` : "");
   }
   return table(v.options);
@@ -1362,7 +1362,7 @@ function majorChoiceBodyHtml(ch, st){
   if (!v.ok) return "";
   const rows = o => `<tr class="${o.off?"off":"pickrow"}"><td><b>${esc(o.name)}</b>${o.cost?`<div class="sub">${esc(o.cost)}</div>`:""}${o.effect?`<div class="sub">${esc(o.effect)}</div>`:""}${o.off?`<div class="why">${esc(o.off)}</div>`:""}</td>
     <td><button class="btn sm ${st.power===o.id?"go":""}" data-mmpick="${esc(o.id)}" aria-pressed="${st.power===o.id}" ${o.off?"disabled":""}>${st.power===o.id?"Picked":"Pick"}</button></td></tr>`;
-  return v.groups.map(g=>`<div class="sect">${esc(g.name)}</div><table class="ref spell-results raise-results"><tbody>${g.powers.map(rows).join("")}</tbody></table>`).join("");
+  return v.groups.map(g=>`<div class="sect" role="heading" aria-level="3">${esc(g.name)}</div><table class="ref spell-results raise-results"><tbody>${g.powers.map(rows).join("")}</tbody></table>`).join("");
 }
 function majorChoiceFootHtml(ch, st){
   const nm = (Engine.majorById(ch, st.id)||{name:st.id}).name;
@@ -1841,7 +1841,11 @@ function encendPanelHtml(ch, st){
     e.chrome.forEach(c=>{ h += row("c:" + c.rid, c.name, ""); });
     counting.forEach(t=>{ h += row("t:" + t.key, `${t.name} · ${roundsText(t.rounds)} left`, t.healLeft ? `Gives its last ${t.healLeft} HP now.` : "", "End it"); });
     scene.forEach(c=>{ h += row("x:" + c.id, c.name, "", "End it"); });
-  } else h += `<p class="hitnote">Nothing is running.</p>`;
+  } else {
+    // PT46: Conditions the encounter's end doesn't touch aren't "nothing".
+    const stay = [...new Set(Engine.conditionState(ch).active.map(a=>a.label))];
+    h += `<p class="hitnote">${stay.length ? `Nothing to switch off. You'll still have: ${esc(andList(stay))}.` : "Nothing is running."}</p>`;
+  }
   const end = encendAnswers(ch, st);
   h += end.html;
   // Decision 369: the encounter's and the scene's uses come back with it.
@@ -2575,13 +2579,13 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
   if (Engine.archPanels(ch).some(x=>x.overMax==="cascade") || Engine.aberrationState(ch).active.length) h += aberrationsHtml(ch);
 
   // Çredits
-  h += `<div class="sect">Çredits</div>
+  h += `<div class="sect" role="heading" aria-level="2">Çredits</div>
     <div class="trk" data-float="cred"><h2>Balance</h2><span class="big gold">${CR} ${countHtml("cred", numText(ch.trackers.credits.current))}</span>
     ${creditControlsHtml()}</div>`;
   const ledger = ch.trackers.credits.ledger||[];
   if (ledger.length){
     h += `<details class="group" open><summary>Ledger (${ledger.length})</summary><div class="journal">` +
-      ledger.slice().reverse().map(e=>`<div class="jrow"><span class="d">${esc(String(e.date).slice(0,10))}</span>
+      ledger.slice().reverse().map(e=>`<div class="jrow"><span class="d">${esc(logWhen(e.date))}</span>
         <span class="amt ${e.amount<0?"spend":"grant"}">${signed(e.amount)}</span>
         <span class="what">${esc(e.note)||"&mdash;"}</span></div>`).join("") + `</div></details>`;
   }
@@ -2589,14 +2593,14 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
   // CRANK rep (Decision 169; only with the switch on, 214)
   const crk = Engine.crankState(ch);
   if (crankOn()){
-    h += `<div class="sect"><span data-tip="crank" tabindex="0">CRANK</span></div>
+    h += `<div class="sect" role="heading" aria-level="2"><span data-tip="crank" tabindex="0">CRANK</span></div>
     <div class="trk"><h2>Rep</h2><span class="big">${crk.rep}</span>
     <span class="sub">${esc(crk.tier?crk.tier.name:"")} · ${crankSubHtml(crk)}</span>
     ${crankNoteHtml(crk)}${crankControlsHtml()}</div>`;
     const crkLedger = ch.trackers.crank.ledger||[];
     if (crkLedger.length){
       h += `<details class="group" open><summary>CRANK ledger (${crkLedger.length})</summary><div class="journal">` +
-        crkLedger.slice().reverse().map(e=>`<div class="jrow"><span class="d">${esc(String(e.date).slice(0,10))}</span>
+        crkLedger.slice().reverse().map(e=>`<div class="jrow"><span class="d">${esc(logWhen(e.date))}</span>
           <span class="amt ${e.amount<0?"spend":"grant"}">${signed(e.amount)}</span>
           <span class="what">${esc(e.note)||"&mdash;"}</span></div>`).join("") + `</div></details>`;
     }
@@ -2609,7 +2613,7 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
   const adjSfrOptions = [];
   if (sfrNow && sfrNow.value!=null) adjSfrOptions.push({ id:"SFR", label:ADJ_LABELS.SFR });
   if (sfrNow && typeof sfrNow.rou==="number") adjSfrOptions.push({ id:"ROU", label:ADJ_LABELS.ROU });
-  h += `<div class="sect" data-adjhead>Manual Adjustments</div>
+  h += `<div class="sect" role="heading" aria-level="2" data-adjhead>Manual Adjustments</div>
     ${sheetLine("manualAdjustmentsFor")}
     <p class="step-note">A Stat moves everything worked out from it. TOL, WILL, the maximums and Rate of Use take the amount as it is, and the Stats they come from don't move.</p>
     <div class="trk"><h2>Add</h2>
@@ -2625,7 +2629,7 @@ ${esc(painIgnoredText(pain))}: ${signed(-pain.ignored)} Pain Level${pain.ignored
   const adjs = ch.trackers.adjustments||[];
   if (adjs.length){
     h += `<div class="journal">` + adjs.map((a2,i)=>`<div class="jrow">
-      <span class="d">${esc(String(a2.date||"").slice(0,10))}</span>
+      <span class="d">${esc(logWhen(a2.date))}</span>
       <span class="amt ${a2.amount<0?"spend":"grant"}">${signed(a2.amount)}</span>
       <span class="what">${esc(adjLabel(a2.target))}</span><span class="note">${esc(a2.note)}</span>
       <button class="x" data-adjdel="${i}" title="remove">✕</button></div>`).join("") + `</div>`;
@@ -2675,7 +2679,7 @@ function renderShProgression(){
       e.targetType==="power" ? (typeof e.to==="number" ? `${typeof e.name==="string" && e.name ? e.name : "A power"} ${e.from} → ${e.to}`
                                                      : `Power: ${typeof e.name==="string" && e.name ? e.name : "unnamed"}`) :
       `${e.via==="training" ? "Trained: " : ""}${e.targetType==="stat"?e.targetId:(Engine.skillById(e.targetId)||{name:e.targetId}).name} ${e.from} → ${e.to}`;
-    return `<div class="jrow"><span class="d">${esc(String(e.date).slice(0,10))}</span>
+    return `<div class="jrow"><span class="d">${esc(logWhen(e.date))}</span>
       <span class="amt ${e.kind==="grant"?"grant":"spend"}">${e.kind==="grant"?"+":"−"}${e.amount}</span>
       <span class="what">${esc(what)}</span><span class="note">${esc(e.note)}</span></div>`;
   }).join("") + `</div>` : `<p class="step-note">Nothing yet.</p>${sheetLine("ipFromSessions")}`;
@@ -2707,14 +2711,14 @@ function renderShProgression(){
     const why = can.ok ? (pickView && pickView.none) || "" : can.why;
     return `<div class="pick ms ${taken?"taken":""} ${why?"locked-ms":""}"><div class="head">
       <h2>${esc(m.name)}${taken?` <span class="chip ok">taken${taken>1?" ×"+taken:""}</span>`:""}</h2>
-      <div class="controls"><button class="toggle" data-takeminor="${m.id}" ${why?"disabled":""} title="${esc(why)}">Take</button></div></div>
+      <div class="controls"><button class="toggle" data-takeminor="${m.id}" aria-label="Take ${esc(m.name)}" ${why?"disabled":""} title="${esc(why)}">Take</button></div></div>
       ${why && can.ok ? `<div class="why">${esc(why)}</div>` : ""}
       <div class="desc">${esc(m.benefit)}</div></div>`;
   }).join("");
   if (ms.minorTaken.length) h += `<div class="journal">` + ms.minorTaken.map((t,i)=>{
     const m=D.milestones.minorShared.find(x=>x.id===t.id)||{name:t.id};
-    return `<div class="jrow${settleCls("minor", i)}"><span class="d">${esc(String(t.date||"").slice(0,10))}</span><span class="what">${esc(m.name)}</span>
-      <button class="x" data-delminor="${i}" title="remove">✕</button></div>`; }).join("") + `</div>`;
+    return `<div class="jrow${settleCls("minor", i)}"><span class="d">${esc(logWhen(t.date))}</span><span class="what">${esc(m.name)}</span>
+      <button class="x" data-delminor="${i}" title="Remove" aria-label="Remove ${esc(m.name)}">✕</button></div>`; }).join("") + `</div>`;
   h += `</details>`;
 
   // Major
@@ -2731,14 +2735,14 @@ function renderShProgression(){
       .concat(pre.manual.map(x=>`<span class="chip gold">GM: ${esc(x)}</span>`)).join("");
     return `<div class="pick ms ${taken?"taken":""} ${canTake||taken?"":"locked-ms"}" data-majorcard="${esc(m.id)}" tabindex="-1">${m.flagged?flagHtml(m):""}
       <div class="head"><h2>${esc(m.name)}${taken?' <span class="chip ok">taken</span>':""}</h2>
-      <div class="controls"><button class="toggle" data-takemajor="${m.id}" data-gm="${pre.manual.length?1:0}" ${canTake?"":"disabled"}
+      <div class="controls"><button class="toggle" data-takemajor="${m.id}" aria-label="Take ${esc(m.name)}" data-gm="${pre.manual.length?1:0}" ${canTake?"":"disabled"}
         title="${esc(canTake?"":(taken?"Once each.":pre.unmet.concat(ms.majorLeft<=0?["No Major unlocked."]:[]).join(" ")))}">Take</button></div></div>
       ${m.flavor?`<div class="desc" style="font-style:italic">${esc(m.flavor)}</div>`:""}
       <div class="desc">${esc(m.benefit)}${(Array.isArray(m.details)?m.details:[]).map(d=>"\n"+esc(d)).join("")}</div>
       ${reqs?`<div class="req">${reqs}</div>`:""}</div>`;
   };
   const general = offered.filter(m=>shared.has(m.id));
-  if (own.length) h += `<div class="sect">${esc(arch?arch.name:"Your archetype")}</div>` + own.map(majorHtml).join("") + (general.length ? `<div class="sect">General</div>` : "");
+  if (own.length) h += `<div class="sect" role="heading" aria-level="2">${esc(arch?arch.name:"Your archetype")}</div>` + own.map(majorHtml).join("") + (general.length ? `<div class="sect" role="heading" aria-level="2">General</div>` : "");
   h += general.map(majorHtml).join("");
   if (!offered.length) h += `<p class="step-note">No Major Milestones listed for this archetype.</p>`;
   h += `<div class="trk"><h2>Add one</h2>
@@ -2753,8 +2757,8 @@ function renderShProgression(){
     // Decision 263: a Major that goes on a weapon or armor says which.
     const mr = Engine.majorRows(ch).find(r=>r.id===t.id);
     const where = !mr ? "" : mr.follows ? `goes with ${(Engine.majorById(ch, mr.follows)||{name:mr.follows}).name}` : mr.rowName || (mr.kind==="armor" ? "not on armor yet" : "not on a weapon yet");
-    return `<div class="jrow${settleCls("major", i)}"><span class="d">${esc(String(t.date||"").slice(0,10))}</span><span class="what">${esc(m.name)}${pick?`: ${esc(pick)}`:""}${where?`: ${esc(where)}`:""}</span>
-      ${text?`<span class="note">${esc(text)}</span>`:""}<button class="x" data-delmajor="${i}" title="remove">✕</button></div>`; }).join("") + `</div>`;
+    return `<div class="jrow${settleCls("major", i)}"><span class="d">${esc(logWhen(t.date))}</span><span class="what">${esc(m.name)}${pick?`: ${esc(pick)}`:""}${where?`: ${esc(where)}`:""}</span>
+      ${text?`<span class="note">${esc(text)}</span>`:""}<button class="x" data-delmajor="${i}" title="Remove" aria-label="Remove ${esc(m.name)}">✕</button></div>`; }).join("") + `</div>`;
   h += `</details>`;
   h += sessionHistoryHtml(ch, secs);
   return head + jumpBarHtml(secs.list, { row:true }) + h;
@@ -2842,13 +2846,20 @@ function msPlateHtml(ch){
       <button class="btn sm go" data-mschoose="${kind}">${esc(msCopy("choose"))}</button></div>`;
   } catch(e){ return ""; }
 }
+// PT46: records are stamped in UTC, so an evening in the Americas read as tomorrow. Shown in the player's own day and time.
+function logWhen(v, time){
+  const s=String(v==null ? "" : v), d=new Date(s);
+  if (!s.includes("T") || isNaN(d)) return s.slice(0, time ? 16 : 10).replace("T", " ");
+  const p=n=>String(n).padStart(2, "0");
+  return localDay(d) + (time ? ` ${p(d.getHours())}:${p(d.getMinutes())}` : "");
+}
 function sessionHistoryHtml(ch, secs){
   const ms=Engine.milestoneState(ch), ip=Engine.ipState(ch);
   let h = secs.sect("History", `History — ${ch.sessions.length} session${ch.sessions.length===1?"":"s"} · ${ms.mp} MP · ${ip.earned} IP earned`);
   h += ch.sessions.length ? ch.sessions.map((s,i)=>`<div class="pick${i===ch.sessions.length-1 && beatsNow && beatsNow.logged && !calm() ? " beat-row" : ""}"><div class="head">
       <h2>${esc(s.title)||"Session "+(i+1)}</h2>
       <span class="cost">${esc(s.date)} · +${s.ipEarned} IP${s.milestonePoint?" · +1 MP":""}</span>
-      <div class="controls"><button class="x" data-sesdel="${i}" title="delete" style="background:none;border:0;color:var(--dim);cursor:pointer">✕</button></div></div>
+      <div class="controls"><button class="x" data-sesdel="${i}" title="Delete" aria-label="Delete ${esc(s.title||`Session ${i+1}`)}" style="background:none;border:0;color:var(--dim);cursor:pointer">✕</button></div></div>
       ${s.notes?`<div class="desc">${esc(s.notes)}</div>`:""}</div>`).reverse().join("")
     : `<p class="step-note">No sessions yet.</p>${sheetLine("sessionsPatient")}`;
 
@@ -2860,7 +2871,7 @@ function sessionHistoryHtml(ch, secs){
     <span class="sub">Peels back the most recent action — damage, IP, milestones, credits, and admin edits all land here.</span>${sheetLine("undoOlder", null, { inline:true, cls:"sub" })}</div>`;
   if (log.length){
     h += `<div class="journal auditlog">` + log.slice().reverse().map((e,ri)=>
-      `<div class="jrow"><span class="d">${esc(String(e.date).slice(0,16).replace("T"," "))}</span>
+      `<div class="jrow"><span class="d">${esc(logWhen(e.date, true))}</span>
         <span class="chip ${auditChip(e.kind)}">${esc(e.kind)}</span>
         <span class="what">${esc(e.label)||"(change)"}</span>
         ${timersShown() && Engine.closedEncounter(e) ? `<button type="button" class="btn sm" data-wrapup="${esc(e.seq)}">The fight</button>` : ""}
@@ -2989,8 +3000,8 @@ function catalogResultsHtml(ch, kind){
           kind!=="armor" && (l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...new Set([...(l.tags||[]), ...(l.features||[])])])}</div>`:""}${l.add && !l.add.ok ? `<div class="why">${esc(l.add.why)}</div>` : l.buy.ok||l.price==null?"":`<div class="why">${esc(l.buy.why)}</div>`}</td>
         ${catalogCellsHtml(kind, l, drop)}
         <td class="num" data-k="Price">${priceText({cost:l.price})||esc(l.costText||"—")}${l.availability?`<div class="sub">${esc(l.availability)}</div>`:""}</td>
-        <td class="cat-act"><button class="btn sm" data-catadd="${esc(l.id)}" ${l.add && !l.add.ok ? `disabled title="${esc(l.add.why)}"` : `title="Add it without paying: found, issued, or already bought"`}>Add</button>
-          <button class="btn sm" data-catbuy="${esc(l.id)}" ${l.buy.ok?"":"disabled"} title="${esc(l.buy.ok?`Pay ${priceText({cost:l.price})} from your Çredits`:l.buy.why)}">Buy</button></td></tr>
+        <td class="cat-act"><button class="btn sm" data-catadd="${esc(l.id)}" ${l.add && !l.add.ok ? `disabled title="${esc(l.add.why)}"` : `title="Add it without paying: found, issued, or already bought"`} aria-label="Add ${esc(l.name)}">Add</button>
+          <button class="btn sm" data-catbuy="${esc(l.id)}" ${l.buy.ok?"":"disabled"} title="${esc(l.buy.ok?`Pay ${priceText({cost:l.price})} from your Çredits`:l.buy.why)}" aria-label="Buy ${esc(l.name)}">Buy</button></td></tr>
       <tr class="cat-detail" ${open===l.id?"":"hidden"}><td colspan="${cols}">${det.length?det.map(t=>`<p>${esc(t)}</p>`).join(""):"<p>No notes in the catalog.</p>"}</td></tr>`;
     }).join("") + `</tbody></table>`;
 }
@@ -3077,7 +3088,7 @@ function adminSpecHtml(ch){
 // Each row is keyed by its id, and Remove deletes the pool's count with it, in the one change.
 function adminPoolsHtml(ch){
   const pools = Engine.poolsOf(ch);
-  return `<div class="sect">Pools</div>` + pools.map(p=>`<div class="pick wi-row">
+  return `<div class="sect" role="heading" aria-level="2">Pools</div>` + pools.map(p=>`<div class="pick wi-row">
       <label class="field"><span>Name</span><input type="text" data-admin-pool="${esc(p.id)}" value="${esc(p.name)}" maxlength="40"></label>
       <button class="btn sm danger" data-admin-poolrm="${esc(p.id)}" aria-label="Remove this pool">remove</button></div>`).join("") +
     (pools.length<4 ? `<button class="btn sm" data-admin-pooladd>+ Add a pool</button>` : "");
@@ -3092,15 +3103,15 @@ function adminWriteInHtml(ch){
       <label class="field"><span>What it does</span><textarea rows="2" data-admin-wirow="${key}|${i}|description">${esc(r && r.description)}</textarea></label>
       <button class="btn sm danger" data-admin-wirm="${key}|${i}">remove</button></div>`).join("") +
     `<button class="btn sm" data-admin-wiadd="${key}">+ Add a ${esc(noun.toLowerCase())}</button>`;
-  return `<div class="sect">Written-in archetype</div>
+  return `<div class="sect" role="heading" aria-level="2">Written-in archetype</div>
     <label class="field"><span>What they are</span><input type="text" data-admin-wi="name" value="${esc(w.name)}"></label>
     <label class="field"><span>Description</span><textarea rows="2" data-admin-wi="description">${esc(w.description||"")}</textarea></label>
     ${cls && cls.writeIn ? `<label class="field"><span>${esc(cls.name)}: in their words</span><input type="text" data-admin-wi="classificationText" value="${esc(w.classificationText)}"></label>` : ""}
     <p class="step-note">Classification: <b>${esc(cls ? cls.name : "none")}</b>. It stays as it was at lock.</p>
     ${poolsOn ? adminPoolsHtml(ch) : ""}
     ${sheetLine("powersOnCharacter")}
-    <div class="sect">Baseline traits</div>${rows("traits", "Trait")}
-    <div class="sect">Vulnerabilities</div>${rows("vulnerabilities", "Vulnerability")}`;
+    <div class="sect" role="heading" aria-level="2">Baseline traits</div>${rows("traits", "Trait")}
+    <div class="sect" role="heading" aria-level="2">Vulnerabilities</div>${rows("vulnerabilities", "Vulnerability")}`;
 }
 
 // The character's own powers (Decisions 153, 154, 194). In play a power reads
@@ -3134,7 +3145,7 @@ function powerCardHtml(p, uses){
   const notes = `<label class="field"><span>Notes</span><input type="text" data-pwedit="${esc(p.id)}|notes" value="${esc(p.notes)}"></label>`;
   return S.admin
     ? `<div class="pick wi-row">${powerFieldsHtml(k=>`data-pwedit="${esc(p.id)}|${k}"`, p, uses)}${notes}
-        <button class="btn sm danger" data-pwdel="${esc(p.id)}">Remove</button></div>`
+        <button class="btn sm danger" data-pwdel="${esc(p.id)}" aria-label="Remove ${esc(p.name||"this power")}">Remove</button></div>`
     : `<div class="pick wi-row pw-card"><div class="head"><h2>${esc(p.name)||"Unnamed power"} <span class="chip">rank ${p.rank}</span></h2>${p.uses?`<span class="cost">uses ${esc(p.uses)}</span>`:""}
         <button class="btn sm" data-pwimprove="${esc(p.id)}">Improve</button></div>
         <div class="desc">${esc(p.effect)||"No effect written."}</div>${notes}</div>`;
@@ -3208,7 +3219,7 @@ function gearRowsHtml(ch){
   if (cat.length || folded.length) h += `<div class="lo-gear">` + cat.map(l=>{
     if (l.missing) return `<div class="lo-gear-row"><div class="lo-gear-name"><b>${esc(l.name)}</b> <span class="chip pain">${esc(copy("orphanChip"))}</span></div>
       <div class="lo-gear-ctl"></div><input type="text" data-lonote="gear|${l.index}" value="${esc(l.notes)}" aria-label="notes">
-      <button class="x" data-lorm="gear|${l.index}" title="Remove">✕</button></div>`;
+      <button class="x" data-lorm="gear|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></div>`;
     const sub = [l.categoryName, l.material, l.action?`${l.action} Action`:null, l.itemNotes].filter(Boolean);
     const count = l.charges
       ? `<span class="gear-count${l.charges.left?"":" empty"}">${l.charges.left}<small>/${l.charges.max} charges</small></span>
@@ -3351,7 +3362,7 @@ function weaponOpenRowHtml(ch, l){
     opts.map(o=>`<option value="${esc(o.id)}" ${o.id===cur?"selected":""}>${esc(o.name)}</option>`).join("")}</select></label>`;
   const bands = ((D.weaponRules||{}).rangeBands||[]).map(b=>({ id:b, name:b }));
   return `<tbody data-weaponrow="${i}"><tr>` + WEAPON_COLS.map(c=>`<td><input type="text" data-cell="weapons|${i}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
-    `<td class="num lo-rounds">${roundsHtml(l, "", true)}</td><td class="rm lo-btns">${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove">✕</button></td></tr>` +
+    `<td class="num lo-rounds">${roundsHtml(l, "", true)}</td><td class="rm lo-btns">${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove" aria-label="Remove ${esc(loName("weapons", i))}">✕</button></td></tr>` +
     `<tr class="lo-picks"><td colspan="${WEAPON_COLS.length+2}"><div class="hitrow">` +
     pick("category", "Type", D.weaponCategories||[], l.category) +
     pick("damageType", "Damage type", (D.damageTypes||[]).filter(t=>!t.magical), r.damageType) +
@@ -3375,7 +3386,7 @@ function weaponRowsHtml(ch){
       cat.map(l=>{
         if (l.missing) return `<tr><td><b>${esc(l.name)}</b> <span class="chip pain">${esc(copy("orphanChip"))}</span></td><td colspan="5"></td>
           <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="notes"></td>
-          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove">✕</button></td></tr>`;
+          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>`;
         const sub = [l.skill&&l.skill.name, l.style, l.damageType && l.damageType!=="Normal" ? l.damageType : null].filter(Boolean);
         const range = [l.reach ? `Reach ${l.reach}` : l.range, l.radius ? `Radius ${l.radius}` : null, l.parry ? `Parry ${l.parry}` : null].filter(Boolean).join(" · ");
         const def = (D.weapons||[]).find(w=>w.id===l.id);
@@ -3386,7 +3397,7 @@ function weaponRowsHtml(ch){
             l.damageBonus?`<div class="lo-sub">+${l.damageBonus} from mods</div>`:""}${bonusLinesHtml(l, "damage")}</td>
           <td>${esc(range||"—")}${l.defense?`<div class="lo-sub">${esc(defenseText(l))}</div>`:""}${l.escalation?`<div class="lo-sub">${esc(escalationText(l))}</div>`:""}</td><td class="num">${esc(l.rof||"—")}</td><td class="num lo-rounds">${roundsHtml(l, l.capacity, true)}</td>
           <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="notes"></td>
-          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove">✕</button></td></tr>${
+          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>${
           mods?`<tr class="lo-modrow"><td colspan="8">${mods}</td></tr>`:""}`;
       }).join("") + folded.map(l=>{ const r=ch.weapons[l.index], t=c=>String(r[c]||"");
         const sub = [l.skill ? l.skill.name : l.typeText, l.damageType].filter(Boolean);
@@ -3684,7 +3695,7 @@ function grimoireHtml(ch, p){
         <div class="trk-actions">
           ${castBtnHtml(cs, l.index, l.name, "primary", l.noRoll)}
           ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""} title="${esc(g.masteryText)}">Master (${l.masteryCost} IP)</button>`:""}
-          <button class="btn sm danger" data-spellrm="${l.index}">Remove</button></div></div></details>`;
+          <button class="btn sm danger" data-spellrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
 
   // Add from the book (a modal since Decision 111)
@@ -4278,7 +4289,7 @@ function renderShAdmin(){
 
   // Identity
   const idf=(k,label,type)=>`<label class="field"><span>${esc(label)}</span><input type="${type||"text"}" data-admin-id="${k}" value="${esc(ch.identity[k]==null?"":ch.identity[k])}"></label>`;
-  h += `<div class="sect">Identity</div><div class="grid-3">`
+  h += `<div class="sect" role="heading" aria-level="2">Identity</div><div class="grid-3">`
      + idf("name","Name")+idf("age","Age","number")+idf("build","Build")
      + idf("hair","Hair")+idf("eyes","Eyes")+idf("skin","Skin") + `</div>
     ${taglessToggleHtml(ch, "admin-tagless")}
@@ -4287,7 +4298,7 @@ function renderShAdmin(){
     <label class="field"><span>History</span><textarea data-admin-id="history" style="min-height:64px">${esc(ch.identity.history||"")}</textarea></label>`;
 
   // Campaign & archetype (destructive)
-  h += `<div class="sect">Campaign &amp; Archetype</div>`;
+  h += `<div class="sect" role="heading" aria-level="2">Campaign &amp; Archetype</div>`;
   h += `<div class="trk"><h2>Power Level</h2>
     <select data-admin-pl>${D.powerLevels.map(p=>`<option value="${p.id}" ${ch.creation.powerLevel===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
     <span class="sub">Changes every cap (Max Skill Rank, Max Character Point Boost, and an archetype's Max Starting Rank) and the CP budget. Stored values don't move, so the sheet may read "over" until you adjust them.</span></div>`;
@@ -4297,7 +4308,7 @@ function renderShAdmin(){
   h += adminWriteInHtml(ch) + adminArchChoicesHtml(ch);
 
   // Stats — base + IP
-  h += `<div class="sect">Stats — base + IP</div><div class="alloc">`;
+  h += `<div class="sect" role="heading" aria-level="2">Stats — base + IP</div><div class="alloc">`;
   for (const s of D.stats){
     const st=ch.stats[s.id], v=Engine.statValue(ch,s.id), m=Engine.statMod(v);
     h += `<div class="alloc-row"><div class="name">${s.id} <small>value ${v} (${modText(m)})</small></div>
@@ -4311,7 +4322,7 @@ function renderShAdmin(){
   h += `</div><p class="step-note">TOL and WILL are worked out from other Stats, so they don't change here.</p>${sheetLine("tolWillWhere")}`;
 
   // Skills — rank + IP
-  h += `<div class="sect">Skills — rank + IP</div><div class="alloc">`;
+  h += `<div class="sect" role="heading" aria-level="2">Skills — rank + IP</div><div class="alloc">`;
   const trained=D.skills.filter(s=>ch.skills[s.id]);
   if (!trained.length) h += `<p class="step-note">No trained skills.</p>`;
   for (const s of trained){
@@ -4332,7 +4343,7 @@ function renderShAdmin(){
     <button class="btn sm" data-admin-addskill-go="1">Add at rank 1</button></div>`;
 
   // Advantages
-  h += `<div class="sect">Advantages</div><div class="alloc">`;
+  h += `<div class="sect" role="heading" aria-level="2">Advantages</div><div class="alloc">`;
   if (!ch.advantages.length) h += `<p class="step-note">None.</p>`;
   // Rows are addressed by position, never by id or notes: both come from the
   // character file, and notes is free text (B16, A11).
@@ -4352,7 +4363,7 @@ function renderShAdmin(){
     <button class="btn sm" data-admin-addadv-go="1">Add</button></div>`;
 
   // Disadvantages
-  h += `<div class="sect">Disadvantages</div><div class="alloc">`;
+  h += `<div class="sect" role="heading" aria-level="2">Disadvantages</div><div class="alloc">`;
   if (!ch.disadvantages.length) h += `<p class="step-note">None.</p>`;
   ch.disadvantages.forEach((d, i)=>{
     const def=Engine.disById(d.id)||{name:d.id};
@@ -4369,7 +4380,7 @@ function renderShAdmin(){
     <button class="btn sm" data-admin-adddis-go="1">Add</button></div>`;
 
   // LUCK bonus
-  h += `<div class="sect">Resources</div>
+  h += `<div class="sect" role="heading" aria-level="2">Resources</div>
     <div class="trk"><h2>LUCK bonus</h2><span class="big gold">${ch.trackers.luck.bonus}</span>
     <button class="btn sm" data-admin-luck="-1">−1</button><button class="btn sm" data-admin-luck="1">+1</button>
     <span class="sub">Buy-ups above the base of ${D.resources.luck.startingValue}.</span>${sheetLine("luckOnTrackers", null, { inline:true, cls:"sub" })}</div>
@@ -4850,7 +4861,7 @@ function raiseIP(ch, type, id){
 // Custom power (Decision 216): a name and what it does, for a new power's
 // price in play, or at Admin's own cost, blank for free.
 function customPowerFormHtml(){
-  return `<div class="sect">Custom power</div><div class="pw-custom">
+  return `<div class="sect" role="heading" aria-level="2">Custom power</div><div class="pw-custom">
     <label class="field"><span>Name</span><input type="text" data-pwcustom="name"></label>
     <label class="field"><span>Description</span><textarea rows="2" data-pwcustom="effect"></textarea></label>
     ${S.admin ? powerCostHtml(k=>`data-pwcustom="${k}"`, true) : ""}
@@ -4912,8 +4923,8 @@ function raiseResultsHtml(ch, type){
     const mine = new Set(Engine.specializationIds(ch)), foreign = learn.filter(p=>p.origin && !mine.has(p.origin));
     const foreignHtml = [...new Set(foreign.map(p=>p.origin))].map(o=>`<div class="subsect">${esc(specNameOf(ch, o))}</div>${table(foreign.filter(p=>p.origin===o))}`).join("");
     const own = learn.filter(p=>!foreign.includes(p));
-    return (held.length ? `<div class="sect">Your powers</div>${table(held)}` : "")
-      + (learn.length ? `<div class="sect">Learn a new power</div>${own.length ? table(own) : ""}${foreignHtml}` : "");
+    return (held.length ? `<div class="sect" role="heading" aria-level="3">Your powers</div>${table(held)}` : "")
+      + (learn.length ? `<div class="sect" role="heading" aria-level="3">Learn a new power</div>${own.length ? table(own) : ""}${foreignHtml}` : "");
   }
   const q = String((S.raisePick||{}).q||"").trim().toLowerCase(), focused = Engine.focusedSkillIds(ch);
   const hit = s => !q || `${s.name} ${s.description||""}`.toLowerCase().includes(q);
@@ -4926,8 +4937,8 @@ function raiseResultsHtml(ch, type){
   const trained = D.skills.filter(s=>Engine.skillLine(ch,s.id).trained && hit(s));
   const untrained = D.skills.filter(s=>!Engine.skillLine(ch,s.id).trained && hit(s));
   if (!trained.length && !untrained.length) return `<p class="step-note">No skill matches that.</p>`;
-  return (trained.length ? `<div class="sect">Your skills</div><table class="ref spell-results raise-results"><tbody>${trained.map(s=>row(s,false)).join("")}</tbody></table>` : "")
-    + (untrained.length ? `<div class="sect">Learn a new skill</div>${D.ip.flagged?flagHtml(D.ip):""}<table class="ref spell-results raise-results"><tbody>${untrained.map(s=>row(s,true)).join("")}</tbody></table>` : "");
+  return (trained.length ? `<div class="sect" role="heading" aria-level="3">Your skills</div><table class="ref spell-results raise-results"><tbody>${trained.map(s=>row(s,false)).join("")}</tbody></table>` : "")
+    + (untrained.length ? `<div class="sect" role="heading" aria-level="3">Learn a new skill</div>${D.ip.flagged?flagHtml(D.ip):""}<table class="ref spell-results raise-results"><tbody>${untrained.map(s=>row(s,true)).join("")}</tbody></table>` : "");
 }
 function openRaisePicker(type){
   const ch = S.ch; if (!ch || !RAISE_TITLE[type]) return;
@@ -5059,8 +5070,8 @@ function ipAdvantagesHtml(ch){
   const mine = heldIds.map(Engine.advById).filter(d=>!q || `${d.name} ${d.description||""}`.toLowerCase().includes(q));
   const rest = D.advantages.filter(d=>!heldIds.includes(d.id) && (!q || `${d.name} ${d.description||""}`.toLowerCase().includes(q)));
   if (!mine.length && !rest.length) return `<p class="step-note">No Advantage matches that.</p>`;
-  return (mine.length ? `<div class="sect">Your Advantages</div>${table(mine)}` : "")
-    + (rest.length ? `<div class="sect">Take a new one</div>${table(rest)}` : "");
+  return (mine.length ? `<div class="sect" role="heading" aria-level="3">Your Advantages</div>${table(mine)}` : "")
+    + (rest.length ? `<div class="sect" role="heading" aria-level="3">Take a new one</div>${table(rest)}` : "");
 }
 function ipDisadvantagesHtml(ch){
   const ip = Engine.ipState(ch).available;
@@ -5834,6 +5845,11 @@ function focusPanelOpener(kind){
   if (kind==="sysfail") return panelFocus("[data-sysfailopen]") || panelFocus('[data-encsec="chrome"] h3');
   return panelFocus(`[data-actopen="${kind}"]`) || panelFocus("[data-enchead]");
 }
+// The same for a form on the page (PT44): the button that opened it, or the tab's first heading if it's gone.
+function focusPageOpener(kind){
+  const at="#main "+(kind==="sysfail" ? "[data-sysfailopen]" : attrSel("data-actopen", kind));
+  return takeFocus(document.querySelector(at)) || toastLanding();
+}
 // The root a pressed control sits in: a popover's body, the encounter panel or the page. Asked before a commit redraws it away.
 const homeOf = el => el && el.closest(".pop-body") ? popEl() : el && el.closest("#vdrawer") ? document.getElementById("vdrawer") : document.getElementById("main");
 function bindVitalControls(root){
@@ -6343,7 +6359,7 @@ function bindActControls(root){
   // Turn Reset, Rest, Focused Healing, After the fight (Decision 100): one
   // form in S.act, one commit() on Apply, the same as a hit.
   root.querySelectorAll("[data-actopen]").forEach(b=>b.onclick=()=>{ S.hit=null; if (where && actOpenInPanel(b.dataset.actopen)){ focusActHead(); return; } S.act=Object.assign(newActForm(b.dataset.actopen), { owner: ch, where }); renderMain(); if (where) focusActHead(); });
-  root.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind, inPanel=!!(S.act&&S.act.where==="panel"); S.act=null; renderMain(); if (inPanel) focusPanelOpener(was); else if (was==="sanbreak") focusSanButton(was); });
+  root.querySelectorAll("[data-actcancel]").forEach(b=>b.onclick=()=>{ const was=S.act&&S.act.kind, inPanel=!!(S.act&&S.act.where==="panel"); S.act=null; renderMain(); if (inPanel) focusPanelOpener(was); else focusPageOpener(was); });
   // Decision 359: Start is one commit; End (Decision 360) is the act panel's Apply below.
   root.querySelectorAll("[data-encstart]").forEach(b=>b.onclick=startEncounter);
   root.querySelectorAll("[data-encresetfirst]").forEach(b=>b.onclick=()=>{ S.act=Object.assign(newActForm("reset"), { owner: ch, where }); renderMain(); if (where) focusActHead(); });
@@ -6500,6 +6516,8 @@ function bindSheet(){
   // ── Activity Log: last-in-first-out undo (NOT itself logged) ──────────
   main.querySelectorAll("[data-undolast]").forEach(b=>b.onclick=()=>{
     const r=Engine.undoLastAction(ch); if(!r.ok){ notice(r.why); return; } update();
+    showUndoToast(ch, r.undone, (r.undone && r.undone.label) || "the last change", true, true);
+    takeFocus(main.querySelector("[data-undolast]")) || toastLanding();   // the redraw took the pressed button (PT44)
   });
   main.querySelectorAll("[data-admin-clearlog]").forEach(b=>b.onclick=()=>{
     askFirst({ title:"Clear the activity log?", text:"This removes history only. No character values change, and it can't be undone.",
@@ -6912,7 +6930,11 @@ function bindSheet(){
   });
   main.querySelectorAll("[data-lorm]").forEach(b=>b.onclick=()=>{
     const [kind,i]=b.dataset.lorm.split("|"), n=loName(kind, Number(i));
+    const rms = () => [...main.querySelectorAll("[data-lorm]")].filter(x=>x.dataset.lorm.startsWith(kind+"|")), at = rms().indexOf(b);
+    const sect = [...main.querySelectorAll(".sect[id]")].filter(x=>x.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
     commit("loadout", `Removed ${n}`, ()=>{ Engine.removeLoadout(ch, kind, Number(i)); });
+    const left = rms();
+    takeFocus(left[Math.min(at, left.length-1)], true) || takeFocus(sect && document.getElementById(sect.id), true) || toastLanding();
   });
   // Powers (Decisions 153, 154): a field edit is one logged change when it's
   // left. Notes are anyone's; the words are Admin's, and logged as Admin.
