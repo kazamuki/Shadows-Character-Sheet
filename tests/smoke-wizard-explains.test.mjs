@@ -101,6 +101,12 @@ test("SM4: all six places say why, and none keeps a hover title", () => {
   // LUCK, a boosted stat and a boosted skill at the Street cap of 2.
   assert.ok(whyIn(cp.$('#main [data-step="luck|x|1"]').closest(".pick")), "LUCK");
   assert.match(cp.$('#main [data-step="luck|x|1"]').closest(".pick").querySelector("button.why").getAttribute("data-term"), /Max Character Point Boost reached/);
+  // An archetype's own powers, on the same step.
+  const pow = onStep("vampire", "street", "character-points", ch => { ch.archetypeChoices.specialization = ["draugur"]; ch.archetypeChoices.powerCp = { "battleborn-instinct": 2 }; });
+  const rows = pow.$$('#main [data-step^="apow|"][data-step$="|1"]').filter(b => b.disabled);
+  assert.ok(rows.length, "no power is held back");
+  for (const b of rows) assert.ok(whyIn(b.closest(".pick")), `${b.dataset.step}: no ⛔ button`);
+  assert.equal(pow.$$("#main .mod[title]").length, 0, "Powers: a hover title is left");
   // No reason, no ⛔: the columns hold an empty span.
   assert.ok(cp.$('#main [data-step="boost|stat|BOD|1"]').closest(".alloc-row").querySelector("span.mod:empty"));
 });
@@ -262,6 +268,23 @@ test("SM4: a header press with no number held is as before, and the listeners do
   assert.equal(app.$("#hdractions [data-expert]").getAttribute("aria-pressed"), "true", "one press, one flip");
 });
 
+test("SM4: ⋮ straight after typing a name keeps it, opens the menu and takes the keyboard", () => {
+  const app = here("concept", null, PHONE);
+  const f = app.$('#main [data-id="name"]');
+  f.focus(); f.value = "Zed";
+  f.dispatchEvent(new app.window.Event("input", { bubbles: true }));
+  mouse(app, app.$("#hdractions [data-menu-toggle]"));
+  assert.equal(app.window.eval("S.ch.identity.name"), "Zed");
+  assert.equal(app.$("#hdrmenu").hidden, false);
+  assert.equal(app.window.document.activeElement, app.$("#hdractions [data-menu-toggle]"));
+});
+
+test("SM4: a tip's press isn't kept as the press the page holds its place for", () => {
+  const app = here("stats");
+  press(app, term("modifier"));
+  assert.equal(app.window.eval("wizTap"), null);
+});
+
 // ── 7: Stats says what each archetype wants ───────────────────────────
 const wants = app => app.$("#main [data-wants]") ? plain(app.$("#main [data-wants]").textContent) : "";
 const summary = app => app.$("#main [data-demands] > summary");
@@ -371,6 +394,16 @@ test("SM4: Save it again exports once and names the same file", () => {
   assert.equal(got.length, 2);
   assert.ok(app.$("#undotoast .toast-msg").textContent === "Saved again as Mara_Vossington.shadows.json.", app.$("#undotoast .toast-msg").textContent);
   assert.equal(app.window.document.activeElement, btn);
+});
+
+test("SM4: renamed since the lock, Save it again names the file it saved", () => {
+  const { app } = lockIt("Mara Vossington", 10);
+  app.window.eval('S.ch.identity.name = "Zed Vossington"; update()');
+  assert.match(lineText(app), /^Look for Mara_Vossington\.shadows\.json /, "the file in the downloads is still the first");
+  press(app, "#main [data-lockagain]");
+  assert.match(lineText(app), /^Look for Zed_Vossington\.shadows\.json /);
+  app.window.eval("update()");
+  assert.match(lineText(app), /^Look for Zed_Vossington\.shadows\.json /, "and a redraw keeps it");
 });
 
 test("SM4: a seat's sheet never draws the line, nor does print", () => {

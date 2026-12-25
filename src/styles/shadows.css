@@ -2676,6 +2676,7 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
 .alloc-cap{display:contents}
 /* No width of its own: the caption hangs left over the empty cell, so it never widens the column the names give way to. */
 .alloc-cap .cap-mod{justify-self:end; display:flex; justify-content:flex-end; width:0; white-space:nowrap; font-size:.72rem; color:var(--dim)}
+.alloc-cap .cap-mod .term{flex:none}   /* or it shrinks to its smallest press area and its text hangs past the column */
 /* What each archetype wants, above the stats. */
 .wants{margin:0 0 4px; font-size:.86rem; max-width:62ch}
 .wants .met{color:var(--green)}

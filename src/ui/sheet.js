@@ -749,13 +749,17 @@ function lockedNextHtml(ch){
   if (!lockedNow || S.screen!=="sheet" || lockedNow.id!==ch.meta.id) return "";
   const credits = Number(ch.trackers.credits.current)||0;
   const next = credits>0 ? sheetLine("lockedSpend", { credits:numText(credits)+Engine.creditSymbol() }) : sheetLine("lockedCarry");
-  return `<div class="locked-next" data-lockednext><p>${esc(copy("lockFile")).replace("{file}", ()=>`<b>${esc(lockedNow.file)}</b>`)}</p> ${next}
+  return `<div class="locked-next" data-lockednext><p>${esc(copy("lockFile")).replace("{file}", ()=>`<b data-lockfile>${esc(lockedNow.file)}</b>`)}</p> ${next}
     <p class="locked-acts"><button type="button" class="btn sm primary" data-lockagain>${esc(copy("lockAgain"))}</button> <button type="button" class="btn sm" data-lockgotit>${esc(copy("lockGotIt"))}</button></p></div>`;
 }
 function bindLockedNext(main){
   const box = main.querySelector("[data-lockednext]"); if (!box) return;
   const nameFocus = () => { const h=main.querySelector("h1.step-title"); if (h){ h.tabIndex=-1; h.focus({ preventScroll:true }); } };
-  box.querySelector("[data-lockagain]").onclick=()=>{ notice(copy("lockSavedAgain").replace("{file}", ()=>exportChar())); };
+  // Renamed on Admin since the lock, it saves under the new name: the line names the file just saved.
+  box.querySelector("[data-lockagain]").onclick=()=>{
+    const file=lockedNow.file=exportChar(); box.querySelector("[data-lockfile]").textContent=file;
+    notice(copy("lockSavedAgain").replace("{file}", ()=>file));
+  };
   box.querySelector("[data-lockgotit]").onclick=()=>{ lockedNow=null; update(); nameFocus(); };
   // Loadout's heading takes the keyboard: the line's link goes with the page it was on.
   box.querySelectorAll("[data-gotab]").forEach(b=>b.onclick=()=>{ S.section=normSection(b.dataset.gotab); scrollPageTop(); update(); nameFocus(); });

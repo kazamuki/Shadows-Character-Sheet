@@ -3657,6 +3657,10 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
       }
       const n = document.querySelector("header .brand");
       if (n.scrollWidth > n.clientWidth + 1) bad.push(`the name is cut (${n.scrollWidth}/${n.clientWidth})`);
+      // The Modifier caption ends where its column does: its text, not only its box.
+      const rg = document.createRange(); rg.selectNodeContents(document.querySelector("#main .cap-mod .term"));
+      const over = rg.getBoundingClientRect().right - document.querySelector("#main .alloc-row .mod").getBoundingClientRect().right;
+      if (over > 1) bad.push(`Modifier hangs ${Math.round(over)}px past its column`);
       return bad;
     }, [!!w.touch, w.width < 480]));
 

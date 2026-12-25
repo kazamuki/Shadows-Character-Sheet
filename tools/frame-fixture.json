@@ -426,7 +426,7 @@
    "8 div 16,1972.9,358,20.3",
    "9 div.wiznav 16,749,358,95"
   ],
-  "deep": "125 boxes, d1ef560e"
+  "deep": "125 boxes, 6bd3269c"
  },
  "wizard: archetype @390": {
   "header": [
@@ -699,7 +699,7 @@
    "7 div 16,929.7,358,20.3",
    "8 div.wiznav 16,749,358,95"
   ],
-  "deep": "124 boxes, ed7f1cae"
+  "deep": "124 boxes, 1d1b7a98"
  },
  "wizard: archetype, Expert @390": {
   "header": [
@@ -1288,7 +1288,7 @@
    "8 div 16,1204,736,20.3",
    "9 div.wiznav 16,929,736,95"
   ],
-  "deep": "125 boxes, 588fcdda"
+  "deep": "125 boxes, 60b49ca3"
  },
  "wizard: archetype @768": {
   "header": [
@@ -1561,7 +1561,7 @@
    "7 div 16,855.4,736,20.3",
    "8 div.wiznav 16,905.7,736,95"
   ],
-  "deep": "124 boxes, eb583376"
+  "deep": "124 boxes, 848594f9"
  },
  "wizard: archetype, Expert @768": {
   "header": [
@@ -2436,7 +2436,7 @@
    "8 div 248,1101.6,774,20.3",
    "9 div.wiznav 248,805,774,95"
   ],
-  "deep": "125 boxes, 8966d968"
+  "deep": "125 boxes, 1c7ed5bd"
  },
  "wizard: archetype @1300": {
   "header": [
@@ -2709,7 +2709,7 @@
    "7 div 248,753,774,20.3",
    "8 div.wiznav 248,803.4,774,95"
   ],
-  "deep": "124 boxes, 5762f50d"
+  "deep": "124 boxes, 13271eda"
  },
  "wizard: archetype, Expert @1300": {
   "header": [
@@ -3584,7 +3584,7 @@
    "8 div 248,1046.6,860,20.3",
    "9 div.wiznav 248,985,860,95"
   ],
-  "deep": "125 boxes, 2d15c55e"
+  "deep": "125 boxes, d60603cb"
  },
  "wizard: archetype @1980": {
   "header": [
@@ -3857,7 +3857,7 @@
    "7 div 248,753,860,20.3",
    "8 div.wiznav 248,803.4,860,95"
   ],
-  "deep": "124 boxes, f9fa5e3f"
+  "deep": "124 boxes, 271d7710"
  },
  "wizard: archetype, Expert @1980": {
   "header": [
