@@ -136,6 +136,26 @@ test("SM3: Classification", () => {
   exactly(app, was, "Classification");
 });
 
+test("SM3: a Custom with no old classification is named Custom in all three lines", () => {
+  const app = onStep("custom", AT, "archetype", ch => { ch.advantages.push({ id: "ambidextrous", rank: 1, notes: "" }); }), was = page(app);
+  press(app, '#main [data-wicls="supernatural"]');
+  assert.equal(toast(app), "Custom cleared: 1 Advantage.");
+  assert.equal(line(app), "Set aside from Custom: 1 Advantage. Kept until you change another step.Undo");
+  undoToast(app);
+  assert.equal(toast(app), "Undone: Custom is back as it was.");
+  exactly(app, was, "a first classification");
+});
+
+test("SM3: picks with no archetype read as your picks in all three lines", () => {
+  const app = onStep(null, AT, "archetype", ch => { ch.archetypeChoices.rolls = { focusStatBonus: 4 }; }), was = page(app);
+  arch(app, "vampire");
+  assert.equal(toast(app), "Your picks cleared: 1 roll.");
+  assert.equal(line(app), "Set aside from your picks: 1 roll. Kept until you change another step.Undo");
+  undoToast(app);
+  assert.equal(toast(app), "Undone: your picks are back as they were.");
+  exactly(app, was, "no archetype");
+});
+
 test("SM3: the toast names what went", () => {
   const app = filled("arcanist");
   arch(app, "vampire");

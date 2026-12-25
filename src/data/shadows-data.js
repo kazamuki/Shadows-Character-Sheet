@@ -4389,7 +4389,11 @@ window.SHADOWS_DATA = {
       "setAside": "Set aside from {name}: {list}. Kept until you change another step.",
       "undone": "Undone: {name} is back as it was.",
       "undo": "Undo",
-      "none": "Your picks",
+      "none": {
+        "cleared": "Your picks cleared: {list}.",
+        "setAside": "Set aside from your picks: {list}. Kept until you change another step.",
+        "undone": "Undone: your picks are back as they were."
+      },
       "more": " and more",
       "goThere": "Go there",
       "broke": "{step} needs another look: {problem}",

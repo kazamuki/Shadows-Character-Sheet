@@ -256,9 +256,9 @@ function wizBackNow(){
   if (e && e.ch===S.ch && e.rest===wizRest(S.ch)) return e;
   wizBacks=[]; return null;
 }
-// What the old choice is called, to say what went.
+// What the old choice is called, to say what went. No archetype has no name: changeMind.none holds its three whole lines.
 function wizOldName(kind){
-  const ch=S.ch, a=Engine.archetype(ch), own=a ? Engine.archetypeContent(ch).name : wzCopy().none;
+  const ch=S.ch, a=Engine.archetype(ch), own=a ? Engine.archetypeContent(ch).name : "";
   if (kind==="spec"){ const o=((a||{}).specialization||{}).options; const was=(o||[]).find(x=>x.id===ch.archetypeChoices.specialization[0]); return was ? was.name : own; }
   if (kind==="cls"){ const c=Engine.classification(ch); return c ? c.name : own; }
   return own;
@@ -268,6 +268,7 @@ const wizWrote = ch => {
   return !!(w.name || w.description || w.classification || w.classificationText || (w.mechanics||[]).length
     || [w.pools, w.traits, w.vulnerabilities, ch.powers].some(rows=>(rows||[]).length));
 };
+const wizSay = (key, name, vars) => wizFill((name ? wzCopy() : wzCopy().none||{})[key], { name, ...vars });
 // What a change took, in words, what takes longest to redo first.
 function wizLost(before, after){
   const C=wzCopy(), b=before.archetypeChoices, a=after.archetypeChoices, words=[];
@@ -317,7 +318,7 @@ function wizChange(name, fn){
   const note=wizRedraw();
   if (!entry){ if (note) wizSayNote(note); return; }
   const C=wzCopy();
-  notice(wizFill(C.cleared, { name, list:entry.words }) + (note ? " "+note.words : ""), { label:C.undo, run:()=>wizUndo(entry) });
+  notice(wizSay("cleared", name, { list:entry.words }) + (note ? " "+note.words : ""), { label:C.undo, run:()=>wizUndo(entry) });
   wizToast={ el:document.querySelector("#undotoast [data-toastact]"), entry };
 }
 // Last in, first out, and the whole character. The object is emptied and refilled in place: the handlers hold it.
@@ -329,12 +330,12 @@ function wizUndo(entry){
   Object.assign(ch, old);
   S.natAll=false; S.specAll=false;
   const note=wizRedraw(), C=wzCopy();
-  notice(wizFill(C.undone, { name:entry.name }) + (note ? " "+note.words : ""), note ? { label:C.goThere, run:()=>goStep(note.step) } : undefined);
+  notice(wizSay("undone", entry.name) + (note ? " "+note.words : ""), note ? { label:C.goThere, run:()=>goStep(note.step) } : undefined);
 }
 // The way back under the archetype cards, while there is one.
 function wizBackHtml(){
   const e=wizBackNow(), C=wzCopy();
-  return e ? `<div class="wiz-back"><p>${esc(wizFill(C.setAside, { name:e.name, list:e.words }))}</p><button type="button" class="btn sm" data-wizback>${esc(C.undo)}</button></div>` : "";
+  return e ? `<div class="wiz-back"><p>${esc(wizSay("setAside", e.name, { list:e.words }))}</p><button type="button" class="btn sm" data-wizback>${esc(C.undo)}</button></div>` : "";
 }
 
 // ── A step reopened says so (Decision 392) ──
