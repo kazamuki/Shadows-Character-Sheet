@@ -377,15 +377,15 @@ window.SHADOWS_DATA = {
       "description": "The pressure behind a supernatural nature - the energy channeled to activate Powers. No spellcraft check to activate: spend the required SFR and the effect triggers. Rate of Use (RoU) limits the maximum SFR channeled in a single turn. Some Powers drain SFR over time, counting against RoU each turn."
     }
   },
+  // 0300, Dice at a glance: d10s have "a hard limit of 10". An Essence Check the sheet asks for starts from no more
+  // than this, and Pain and held spells come off what's left (Decision 390, Ken 2026-12-24). Casting pools don't read it.
+  "diceRules": { "essenceMaxDice": 10 },
+
   /* SKILL CHECK RULES -- the dice math the app displays in skill breakdowns and
      check previews. `trained`/`untrained` are the formulas (Decision 8),
      `difficulties` the standard TNs, plus explosion/botch behavior. This is
      reference/display text and the engine's formula source; keep it in sync with
      any change to how checks are computed in the app. */
-  // 0300, Dice at a glance: d10s have "a hard limit of 10". An Essence Check the sheet asks for starts from no more
-  // than this, and Pain and held spells come off what's left (Decision 390, Ken 2026-12-24). Casting pools don't read it.
-  "diceRules": { "essenceMaxDice": 10 },
-
   "skillCheckRules": {
     "trained": "1d10 + Skill Rank + Primary Stat (full score) + Synergy Bonus (modifier of synergy stat)",
     "untrained": "1d10 + Primary Stat only",
