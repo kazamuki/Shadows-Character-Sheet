@@ -15979,6 +15979,8 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     }
   }
   const allowed = {
+    "engine/engine.js: essenceRoll": "a damage check's numbers, from the data's roll, not a spell's (SM2)",
+    "ui/sheet.js: checkRollHtml": "the same damage check's numbers, said under its words (SM2)",
     "engine/engine.js: resolveReset": "the BOD check's TH on a Turn Reset, not a spell's (CH4)",
     "engine/engine.js: applyReset": "the BOD check's TH, written to auxTH (CH4)",
     "engine/engine.js: spellNumbers": "the reader",
@@ -20609,4 +20611,76 @@ test("PT29: Find leaves out a seat's grenade at zero", () => {
   assert.ok(Engine.importSeat(t, pid, file).ok);
   assert.equal(Engine.tableSearch(t, "Thunderclap").length, 1);
   assert.deepEqual(plain(Engine.tableSearch(t, "Shockwave")), []);
+});
+
+// ── SM2: what an Essence Check the sheet asks for rolls (PT39) ─────────────
+const sm2Roll = { stat: "BOD", tn: 8, th: 2, pain: true };
+/** BOD `bod`, with `damage` HP in, and Fog Shroud (and Wind Walker) held when `held` asks. */
+function sm2Subject({ bod = 10, damage = 0, held = 0, will } = {}) {
+  const ch = subject({ bod });
+  ch.trackers.damage = damage;
+  if (will !== undefined) ch.trackers.adjustments = [{ target: "WILL", amount: will - Engine.derived(ch).WILL }];
+  if (held) {
+    ch.archetypeChoices.disciplines = { evocation: 3 - Engine.disciplineRanks(ch).find(d => d.id === "evocation").rank };
+    ch.panelData.grimoire = ["fog-shroud", "wind-walker"].map(spellId => ({ spellId, stage: "known", notes: "" }));
+    ch.trackers.heldSpells = ["fog-shroud", "wind-walker"].slice(0, held);
+  }
+  return ch;
+}
+
+test("SM2: a Shock Check rolls BOD less the Pain already held", () => {
+  const ch = sm2Subject({ damage: 10 });
+  assert.equal(Engine.painState(ch).level, 1, "not at Pain 1");
+  const r = Engine.essenceRoll(ch, sm2Roll);
+  assert.equal(r.value, 10); assert.equal(r.pain.level, 1); assert.equal(r.pain.dice, 1); assert.equal(r.dice, 9);
+  assert.equal(r.stat, "BOD"); assert.equal(r.tn, 8); assert.equal(r.th, 2);
+  // the hit that asks the check would put them at Pain 3; the check still counts the Pain from before it
+  const hit = { damage: 30, damageType: "blunt" };
+  assert.ok(Engine.resolveHit(ch, hit).prompts.shock, "no Shock Check");
+  const after = JSON.parse(JSON.stringify(ch));
+  Engine.applyHit(after, hit, { shock: "pass" });
+  assert.equal(Engine.painState(after).level, 3);
+  assert.equal(Engine.essenceRoll(ch, sm2Roll).dice, 9);
+});
+
+test("SM2: Pain takes no dice from a check at zero or while Dying", () => {
+  const ch = sm2Subject({ damage: 40, will: 4 });
+  assert.equal(Engine.painState(ch).level, 3);
+  for (const roll of [D.damageRules.atZero.roll, D.damageRules.whileDying.resetRoll]) {
+    const r = Engine.essenceRoll(ch, roll);
+    assert.equal(r.stat, "WILL"); assert.equal(r.value, 4); assert.equal(r.pain.dice, 0); assert.equal(r.dice, 4);
+  }
+});
+
+test("SM2: Pain never takes the last die", () => {
+  const ch = sm2Subject({ bod: 2 });
+  ch.trackers.damage = Engine.health(ch).total - 1;
+  ch.trackers.conditions = [{ id: "agonized" }, { id: "agonized" }, { id: "agonized" }];
+  const r = Engine.essenceRoll(ch, sm2Roll);
+  assert.equal(r.pain.level, 3); assert.equal(r.dice, 1); assert.equal(r.pain.dice, 1);
+});
+
+test("SM2: each held spell takes a die, and can take the last one", () => {
+  const one = sm2Subject({ bod: 3, damage: 10, held: 1 });
+  assert.equal(Engine.painState(one).level, 1);
+  const r = Engine.essenceRoll(one, sm2Roll);
+  assert.equal(r.dice, 1); assert.equal(r.held.dice, 1); same(r.held.names, ["Fog Shroud"]);
+  assert.equal(Engine.essenceRoll(sm2Subject({ bod: 2, damage: 10, held: 1 }), sm2Roll).dice, 0);
+  const t = Engine.essenceRoll(sm2Subject({ bod: 10, held: 2 }), sm2Roll);
+  assert.equal(t.dice, 8); assert.equal(t.held.dice, 2); same(t.held.names, ["Fog Shroud", "Wind Walker"]);
+});
+
+test("SM2: essenceRoll answers for anything", () => {
+  const ch = sm2Subject({ damage: 10, held: 1 });
+  const before = JSON.stringify(ch);
+  for (const bad of [undefined, null, "BOD", [], [sm2Roll], {}, { stat: "nope" }, { stat: "constructor" }, { stat: "__proto__" }, { stat: 7 }])
+    assert.equal(Engine.essenceRoll(ch, bad), null, JSON.stringify(bad));
+  const r = Engine.essenceRoll(ch, { stat: "BOD", tn: "8", pain: true });
+  assert.equal(r.tn, null); assert.equal(r.th, null);
+  assert.equal(JSON.stringify(ch), before, "essenceRoll wrote");
+  for (const c of [null, undefined, 7, {}, [], ...Object.values(degenerates())]) assert.doesNotThrow(() => Engine.essenceRoll(c, sm2Roll));
+  // a held id that isn't a book spell never gets a name onto the line
+  const hostile = sm2Subject({ held: 1 });
+  hostile.trackers.heldSpells = ["<img src=x onerror=alert(1)>", "fog-shroud"];
+  same(Engine.essenceRoll(hostile, sm2Roll).held.names, ["Fog Shroud"]);
 });

@@ -303,10 +303,10 @@ test("Take a hit: Massive with no armor removes levels, asks at zero, and adds D
   app.click("[data-hitopen]");
   setHit(app, "category", "massive");
   setHit(app, "damage", "60");
-  assert.ok(app.$("[data-hit=atZero]"), "no check at zero was asked for");
-  assert.equal(app.$("[data-hit=shock]"), null, "a hit to zero skips the Shock Check");
+  assert.ok(app.$('[data-hitans^="atZero|"]'), "no check at zero was asked for");
+  assert.equal(app.$('[data-hitans^="shock|"]'), null, "a hit to zero skips the Shock Check");
   assert.ok(app.$("[data-hitapply]").disabled, "Apply is live before the check is answered");
-  assert.match(app.$("#modal .modal-foot").textContent, /Mark the check at zero/, "the footer doesn't say what's missing");
+  assert.equal(app.$("#modal [data-hitcue]").textContent, "Check at zero", "the footer doesn't say what's missing");
   app.click("[data-hitapply]");
   assert.equal(activeChar(app).trackers.massiveLevels || 0, 0, "Apply went through without the check being answered");
   setHit(app, "atZero", "fail");
@@ -365,7 +365,7 @@ test("Take a hit opens as a modal: HP and the track up top, Apply says what it w
 
 // ── Q10: the sheet keeps what you typed (PT26) ───────────────────────
 const esc = app => app.$("#modal").dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-const shockHit = app => { for (const d of ["10", "12", "15", "20", "25", "30"]) { setHit(app, "damage", d); if (app.$("[data-hit=shock]")) return d; } assert.fail("no damage asked a Shock Check"); };
+const shockHit = app => { for (const d of ["10", "12", "15", "20", "25", "30"]) { setHit(app, "damage", d); if (app.$('[data-hitans^="shock|"]')) return d; } assert.fail("no damage asked a Shock Check"); };
 
 test("Q10 (PT26): closing Take a hit keeps what was typed", () => {
   const app = openSheet(lockedCharacter(), "trackers");
@@ -440,24 +440,25 @@ test("Q10 (PT26): a kept hit doesn't follow you to another character", () => {
   assert.deepEqual(app.errors, []);
 });
 
-test("Q10 (PT26): every damage check shows the stat it rolls", () => {
+test("Q10 (PT26): every damage check says what to roll from its stat (SM2)", () => {
   const app = openSheet(lockedCharacter(), "trackers");
-  const T = Engine.statTable(lockedCharacter()), bod = T.BOD.value, will = Engine.derived(lockedCharacter()).WILL;
+  const bod = Engine.statTable(lockedCharacter()).BOD.value, will = Engine.derived(lockedCharacter()).WILL;
   app.click("[data-hitopen]");
   shockHit(app);
-  assert.match(app.$("#modal .hitcheck").textContent, new RegExp(`BOD Essence Check TN 8 TH 2 · your BOD ${bod}`));
+  assert.match(app.$("#modal .hitcheck").textContent, new RegExp(`BOD Essence Check TN 8 TH 2Roll ${bod}d10 \\(your BOD\\)`));
   setHit(app, "category", "massive"); setHit(app, "damage", "60");
-  assert.match(app.$("#modal .hitcheck.bad").textContent, new RegExp(`At zero · WILL Essence Check TN 8 TH 2 · your WILL ${will}`));
+  assert.match(app.$("#modal .hitcheck.bad").textContent, new RegExp(`At zero · WILL Essence Check TN 8 TH 2Roll ${will}d10 \\(your WILL\\)`));
   app.click("#modal [data-hitcancel]");
   const dying = openSheet(pastZeroSubject(30, { trackers: { ...pastZeroSubject(30).trackers, conditions: [{ id: "dying", marks: 0 }] } }), "trackers");
   dying.click('[data-actopen="reset"]');
-  assert.match(dying.$('[data-actpanel="reset"]').textContent, new RegExp(`Dying · WILL Essence Check TN 8 TH 2 · your WILL ${will}`));
-  // a check with no stat key: the string alone, nothing throws
+  assert.match(dying.$('[data-actpanel="reset"]').textContent, new RegExp(`Dying · WILL Essence Check TN 8 TH 2Roll ${will}d10 \\(your WILL\\)`));
+  // a check with no roll: the words alone, nothing throws
   const bare = openSheet(lockedCharacter(), "trackers"), BD = bare.window.SHADOWS_DATA.damageRules.shock;
-  delete BD.stat;
+  delete BD.roll;
   {
     bare.click("[data-hitopen]"); shockHit(bare);
-    assert.match(bare.$("#modal .hitcheck").textContent, /Shock Check · BOD Essence Check TN 8 TH 2(?! · your)/);
+    assert.match(bare.$("#modal .hitcheck").textContent, /Shock Check · BOD Essence Check TN 8 TH 2That hit/);
+    assert.equal(bare.$("#modal .checkroll"), null);
     assert.deepEqual(bare.errors, []);
   }
   assert.deepEqual(app.errors, []);

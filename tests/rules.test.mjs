@@ -4147,3 +4147,19 @@ test("CH4 18: the Lexicon's words are in Vocab, with no forms", () => {
   const titles = Engine.words(null).map(w => w.title || w.term || "");
   for (const id of ids) assert.ok(JSON.stringify(Engine.words(null)).includes(D.gameTerms.find(x => x.id === id).title), `${id} is in Vocab`);
 });
+
+// ── SM2 (PT39): the numbers a check is rolled from are the numbers its words say ──
+test("SM2: each check's numbers are the numbers in its words", () => {
+  const DR = D.damageRules;
+  for (const [words, roll] of [[DR.shock.check, DR.shock.roll], [DR.atZero.check, DR.atZero.roll], [DR.whileDying.resetCheck, DR.whileDying.resetRoll]]) {
+    const m = /^(\w+) Essence Check TN (\d+) TH (\d+)$/.exec(words);
+    assert.ok(m, words);
+    assert.deepEqual([roll.stat, roll.tn, roll.th], [m[1], Number(m[2]), Number(m[3])], words);
+  }
+  assert.equal(DR.shock.roll.pain, true);
+  assert.equal(DR.atZero.roll.pain, false);
+  assert.equal(DR.whileDying.resetRoll.pain, false);
+  const file = readdirSync(join(ROOT, "private/crb")).find(f => f.startsWith("0540"));
+  const md = crb(file).replace(/\r/g, "").replace(/\*/g, "");
+  assert.equal((md.match(/Pain penalties do not apply to these checks\./g) || []).length, 2, "0540's sentence, once at zero and once while Dying");
+});
