@@ -17,6 +17,7 @@
  * are print-only — so it must be un-hidden here, and the rest of the app
  * chrome hidden, or window.print() just prints whatever screen was up. */
 #app, #vscrim, #vsplit, #vdrawer, #ghscrim, #ghelp, #footer, #undotoast, #modal{ display:none }
+.locked-next{ display:none }   /* Decision 395: the line about your file is the screen's */
 
 #printSheet{
   display:block;

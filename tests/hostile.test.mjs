@@ -16,7 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, loadEngine } from "./harness.mjs";
-import { edit, openSheet, writtenInCharacter, activeChar, importFile } from "./smokekit.mjs";
+import { edit, openSheet, writtenInCharacter, activeChar, importFile, onStep, withDownloads } from "./smokekit.mjs";
 
 const { Engine, D } = loadEngine();
 
@@ -217,6 +217,17 @@ test("SM3: a written-in name can't reach the toast or the line as markup", () =>
   for (const sel of ["#undotoast", "#main .wiz-back"])
     assert.match(app.$(sel).textContent, /data-pwn="written-name"/, `${sel} doesn't name the old choice`);
   assert.deepEqual(injected(app, "the toast and the line"), []);
+});
+
+test("SM4: a hostile name can't reach the line after the lock as markup, nor a written-in name the Stats step or a ⛔", () => {
+  const stats = onStep("custom", "heroic", "character-points", ch => { ch.identity.name = P("name"); ch.archetypeChoices.writeIn.name = P("written-name"); });
+  assert.deepEqual(injected(stats, "the CP step and its Help"), []);
+  const app = onStep("custom", "heroic", "review", ch => { ch.identity.name = P("name"); });
+  withDownloads(app);
+  app.click("#main [data-lock]");
+  assert.ok(app.$("#main [data-lockednext] b"), "the draft didn't lock");
+  assert.match(app.$("#main [data-lockednext] b").textContent, /^[\w\-]+\.shadows\.json$/);
+  assert.deepEqual(injected(app, "the line after the lock"), []);
 });
 
 test("migrate() reads every stored number as a number, and drops an undo entry that walks off the character (B16)", () => {

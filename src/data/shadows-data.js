@@ -53,7 +53,7 @@ window.SHADOWS_DATA = {
      docs/log/archive.md (it was a `notes` string here that shipped to every
      player; audit C10). `meta` holds only what the app reads. */
   "meta": {
-    "gamedataVersion": "0.76",
+    "gamedataVersion": "0.77",
     "rulesetVersion": "CRB v4 (in progress)",
     "updated": "2026-12-03"
   },
@@ -1330,7 +1330,27 @@ window.SHADOWS_DATA = {
     { "id": "rof", "title": "RoF", "bookSource": "0460 Gear, Weapons",
       "description": "Rate of Fire. Available firing modes: S = Single shot, B = Burst (3 rounds), F = Full Auto (10+ rounds)." },
     { "id": "capacity", "title": "Capacity", "bookSource": "0460 Gear, Weapons",
-      "description": "Magazine or power cell size. The number after +1 represents a chambered round." }
+      "description": "Magazine or power cell size. The number after +1 represents a chambered round." },
+    /* SM4 (Decision 393): the wizard's words. No `forms`, so no sentence on the sheet gains a trigger; they answer Vocab, Help and the wizard's tips. */
+    { "id": "modifier", "title": "Modifier", "from": { "rule": "statRules.modifierRuleText" } },
+    { "id": "stat-points", "title": "Stat Points", "from": { "rule": "statRules.buyText" } },
+    { "id": "character-points", "title": "Character Points", "bookSource": "0434 Character Creation Recap",
+      "description": "Choose Disadvantages to earn Character Points, then spend them on Advantages. Allocate any remaining points to fill out your character’s Stats, Skills, Luck, or Powers." },
+    { "id": "max-skill-rank", "title": "Max Skill Rank", "bookSource": "0434 Character Creation Recap",
+      "description": "Max Skill Rank caps creation only. Improvement Points carry a Skill to 10." },
+    { "id": "boost-cap", "title": "Max Character Point Boost", "bookSource": "0433 Final Character Points",
+      "description": "The Campaign Power Level caps the boost Character Points buy on any one Stat, Skill, or Power, up to its limit." },
+    { "id": "focused-skill", "title": "Focused Skills", "bookSource": "0412 Professional, Baseline Traits",
+      "description": "Every Professional subtype has a set of skills that they have focused on that are optimal for their job. Not only is it easier for them to train in that skill, but they are also able to master it beyond the campaign power levels maximum limits." },
+    { "id": "evocation", "title": "Evocation", "bookSource": "0480 Magic, Lexicon",
+      "description": "The fast discipline. Aether shaped directly and in the moment. Powerful, immediate, and the most likely to go wrong." },
+    { "id": "glyph", "title": "Glyph", "bookSource": "0480 Magic, Lexicon",
+      "description": "The fundamental unit of a spell. A shaped expression of Aether representing a specific concept. Glyphs are organized into Domains." },
+    { "id": "domain", "title": "Domain", "bookSource": "0480 Magic, Lexicon",
+      "description": "A grouping of related Glyphs. The five Domains are Elements, Force, Matter, Mind, and Soul." },
+    { "id": "rupture", "title": "Rupture", "from": { "rule": "spellcraftRules.outcomes.rupture" } },
+    { "id": "cascade", "title": "Cascade", "from": { "rule": "spellcraftRules.outcomes.cascade" } },
+    { "id": "spell-power", "title": "Spell Power", "from": { "rule": "spellcraftRules.spellPower" } }
   ],
   /* Decision 232: the same computed tags on a card the character holds, which state its total. `{total}` is the row's
      `perRank` times the held rank (natural and bought ranks summed), `{perRank}` is still the row's own. A type with no
@@ -4368,8 +4388,8 @@ window.SHADOWS_DATA = {
     "termMilestoneMajor": "Major Milestones at {first} points, then every {every} after.",
     "termConditionRecovery": "Recovery: {text}",
     "termLuckSpend": "{action}, {cost} {luck}: {effect}",
-    "expertHint": "Expert mode folds each entry to its name and cost; tap ? to read one.",
-    "expertTitle": "Folds the reading on the Stats, Archetype, Skills and Character Points steps. Tap ? to read one.",
+    "expertHint": "Expert mode folds each entry to its name and cost; tap the ? beside one to read it.",
+    "expertTitle": "Folds the reading on the Stats, Archetype, Skills and Character Points steps. Tap the ? beside one to read it.",
     "unsettledLabel": "Not settled yet",
     "hitKept": "Still here from before.",
     "hitStartOver": "Start over",
@@ -4415,8 +4435,23 @@ window.SHADOWS_DATA = {
       "subtype": ["the {label}", "{n} {label}s"]
     },
     "showAllOptions": "Show all {n} {label}s",
-    "demandsTitle": "What each archetype asks of your stats",
     "demandsFocus": "its bonus points go here, and can pass 10",
+    "demandsFocusStats": "Focus Stats {stats}, {focus}.",
+    "demandsWants": "{names} wants {stats}.",
+    "demandsWant": "{names} want {stats}.",
+    "demandsDepends": "{name} depends on the {label}",
+    "demandsEach": "What each {label} needs",
+    "demandsNeeds": "{name} needs {list}.",
+    "numbersMean": "What the numbers mean:",
+    "primaryStats": "Primary Stats:",
+    "skillLineRead": "Beside each Skill: its Primary Stat, then its Synergy Bonus (syn), which counts once you've trained it.",
+    "statModifier": "Modifier",
+    "whyTitle": "Not right now",
+    "whyName": "Why {name} can't go up",
+    "lockFile": "Look for {file} in your browser's downloads. That file is your character: keep it, and send a copy to your GM.",
+    "lockAgain": "Save it again",
+    "lockGotIt": "Got it",
+    "lockSavedAgain": "Saved again as {file}.",
     "showFewerOptions": "Show fewer",
     "cpNoneTaken": "None taken.",
     "statusLabel": {
@@ -5466,6 +5501,134 @@ window.SHADOWS_DATA = {
       "helpless": true, "counter": { "max": 3, "label": "Death Marks", "atMax": "Three Death Marks. You're dead, and your options are seriously limited." } }
   ],
 
+  // SM4 (Decision 393): Help in the wizard, read by wizard.js's host. One context per step, Review included: `title`, `for`, `words` (references, as in
+  // sheetGuide), `wordsBy` (added for the chosen archetype's id) and `tips`. `ui` overrides two of sheetGuide.ui's labels.
+  "wizardGuide": {
+    "ui": {
+      "pageTab": "This step",
+      "wordsLabel": "On this step"
+    },
+    "contexts": {
+      "power-level": {
+        "title": "Power Level",
+        "for": "How strong a character the campaign starts with. Your GM names it. It sets how many points you have to spend on the steps ahead.",
+        "words": [
+          "stat-points",
+          "character-points",
+          "boost-cap",
+          "max-skill-rank",
+          {
+            "resource": "credits"
+          }
+        ],
+        "tips": [
+          "Not sure? Ask your GM before you go on."
+        ]
+      },
+      "concept": {
+        "title": "Concept",
+        "for": "Who your character is, before the numbers. Only the name is needed to go on. The rest can wait, and you can come back to it.",
+        "words": [
+          "tag"
+        ],
+        "tips": []
+      },
+      "stats": {
+        "title": "Stats",
+        "for": "Spend your Stat Points on your eight Stats. Each Stat sets a Modifier for the Skills built on it. The lines above the list say what each Archetype wants, so you can plan for the next step.",
+        "words": [
+          "stat-points",
+          "modifier",
+          "TOL",
+          "WILL",
+          "SAN",
+          "health-levels"
+        ],
+        "tips": [
+          "Press a Stat's short name, like **BOD**, to read what it does.",
+          "You can come back and change these on any step before you lock."
+        ]
+      },
+      "archetype": {
+        "title": "Archetype",
+        "for": "What you are, and what you can do that others can't. Pick one and its own choices open below the cards. Changing it later clears those choices. **Undo** can bring them back until you change something else.",
+        "words": [
+          "essence-check",
+          "tn",
+          "th",
+          "kicker-die",
+          "take-x"
+        ],
+        "wordsBy": {
+          "arcanist": [
+            "evocation",
+            "glyph",
+            "domain",
+            "rupture",
+            "cascade",
+            "spell-power"
+          ],
+          "professional": [
+            "focused-skill"
+          ]
+        },
+        "tips": []
+      },
+      "history": {
+        "title": "History",
+        "for": "Where your character comes from. Write as much or as little as you like. Nothing here changes a number.",
+        "words": [],
+        "tips": []
+      },
+      "skills": {
+        "title": "Skills",
+        "for": "Spend Skill Points to train Skills. A trained Skill adds its Synergy Bonus to your check. You can still try a Skill you leave at 0, untrained.",
+        "words": [
+          "skill-check",
+          "difficulty",
+          "max-skill-rank"
+        ],
+        "wordsBy": {
+          "professional": [
+            "focused-skill"
+          ]
+        },
+        "tips": []
+      },
+      "character-points": {
+        "title": "Character Points",
+        "for": "Character Points buy Advantages. Disadvantages give you more to spend. What's left can boost a Stat, a Skill, LUCK or a power.",
+        "words": [
+          "character-points",
+          "boost-cap",
+          "LUCK"
+        ],
+        "wordsBy": {
+          "arcanist": [
+            "evocation",
+            "spell-power"
+          ]
+        },
+        "tips": []
+      },
+      "review": {
+        "title": "Review",
+        "for": "A last look before you lock. Anything left to fix is listed here. Locking downloads your character's file and opens the sheet you play from.",
+        "words": [
+          "TOL",
+          "WILL",
+          "SAN",
+          "health-levels",
+          "LUCK",
+          {
+            "resource": "credits"
+          }
+        ],
+        "tips": []
+      }
+    }
+  },
+
   // K1: Help on the sheet, read by shared.js's panel through sheet.js's host (Decision 289). One context per sheet tab and one for Admin.
   // `intro` is the tab's guide line, `for` what it's for, `when` a subset of ui.when, `words` references, read through Engine.word for the open
   // character: a gameTerms id, or `{ stat | derived | condition | tag | feature | mod | armorFeature | upgrade | spellTag | damageType | resource | term: id }` (Decision 291), `tips` at most two. **bold** is a button or label as the screen has it. Introductions that state a rule stay in appCopy.
@@ -5597,7 +5760,9 @@ window.SHADOWS_DATA = {
       "undoOlder": "To fix an older mistake, switch on Admin mode (⋮ menu) and edit the value directly; that edit is logged here too and is itself undoable.",
       "luckOnTrackers": "Current LUCK during play is tracked on {tab:trackers}.",
       "crankJobsWhere": "Jobs done and abandoned are on {tab:main} and {tab:trackers}.",
-      "burnedRemove": "Remove it on Admin."
+      "burnedRemove": "Remove it on Admin.",
+      "lockedSpend": "Next, spend your {credits} on {tab:loadout}.",
+      "lockedCarry": "Next, see what you carry on {tab:loadout}."
     },
     // A seat's copy (KQ20): the rule line that tells the player to act, said to the GM. Keyed by the line's appCopy key.
     "seat": {

@@ -328,6 +328,7 @@ const MAPS = [/\.byPowerLevel$/, /^statRules\.(modifiers|raiseCost)$/, /^spells\
   /\.sp(\.\*)?$/, // W32: keyed by the text an amount sits beside, read by spAmounts
   /^gmGuide\.(contexts|words|empty|ui\.when)$/, // keyed by a page, a word, a section's empty state and a part of a night, read by gm.js's Help (Decision 278)
   /^sheetGuide\.(contexts|lines|seat|ui\.when|ui\.kinds)$/, // keyed by a sheet tab, a guide line and a rule line a seat words differently, read by sheet.js (K1, K3)
+  /^wizardGuide\.contexts(\.\*\.wordsBy)?$/, // keyed by a step id, and its `wordsBy` by an archetype id, read by wizard.js's Help (Decision 393)
   /^appCopy\.statusLabel$/, // keyed by an archetype's `status`, read by statusLabel()
   /^skillRowText$/, // keyed by what a Skill's row says (a Take X, a die face, a light level), read by skillLine and attackNotes (Decision 233)
   /\.grants\[\]\.(shift|mod)$/, // a `visibility` row's maps, keyed by a light level's id, read by visShifts and visModText (Decision 237)
@@ -13943,7 +13944,7 @@ test("K2: Engine.words lists each meaning once, A to Z", () => {
 });
 
 test("K2: the data a word reads is shaped", () => {
-  const roots = ["armorRules", "weaponRules", "spellcraftRules", "skillCheckRules", "resources", "tag", "ip", "damageRules", "recoveryRules"];
+  const roots = ["armorRules", "weaponRules", "spellcraftRules", "skillCheckRules", "resources", "tag", "ip", "damageRules", "recoveryRules", "statRules"];
   let rules = 0;
   for (const r of D.gameTerms) {
     if (r.from && r.from.rule !== undefined) {

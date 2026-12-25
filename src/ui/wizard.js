@@ -42,7 +42,7 @@ const wizNote = (e, sel) => {
   const key = c ? dataKey(c) : null;
   wizTap = key ? { key, top: c.getBoundingClientRect().top } : null;
 };
-document.addEventListener("click", e => wizNote(e, "#main button"), true);
+document.addEventListener("click", e => wizNote(e, "#main button:not([data-tip])"), true);
 document.addEventListener("click", () => { wizTap=null; });
 const wizBox = e => !!e.target && e.target.type==="checkbox";
 document.addEventListener("change", e => { if (wizBox(e)) wizNote(e, "#main input"); }, true);
@@ -617,11 +617,13 @@ function wizardRailHtml(ch){
   h += `<div class="vgroup">` + D.stats.map(s=>
     lit(s.id, unset ? dash : nums[s.id].v+" ("+modText(t[s.id].mod)+")", "", s.id)).join("") + `</div>`;
   h += `<div class="vgroup">`;
-  h += lit("TOL", unset?dash:nums.TOL.v, "", "TOL") + lit("WILL", unset?dash:nums.WILL.v, "", "WILL");
+  // Decision 393: each of these names a word, so its label opens the rule (the rail and the Vitals drawer).
+  const named = (id, label, v, cls="", ico="") => vrow(soloTermHtml(id, label), v, cls, ico, "", { vit:label });
+  h += named("TOL", "TOL", unset?dash:nums.TOL.v, "", "TOL") + named("WILL", "WILL", unset?dash:nums.WILL.v, "", "WILL");
   if (!locked){
-    h += lit("SAN", unset?dash:nums.SAN.v+"%", "", "SAN");
-    h += lit("Health", unset?dash:hp.levels+" HL · "+nums.Health.v+" HP", "hp");
-    h += lit("LUCK", nums.LUCK.v);
+    h += named("SAN", "SAN", unset?dash:nums.SAN.v+"%", "", "SAN");
+    h += named("health-levels", "Health", unset?dash:hp.levels+" HL · "+nums.Health.v+" HP", "hp");
+    h += named("LUCK", "LUCK", nums.LUCK.v);
     const sfr = Engine.sfr(ch);
     if (nums.SFR) h += lit("SFR", nums.SFR.v+(sfr.rou!=null ? " · RoU "+sfr.rou : ""));
   }
@@ -765,7 +767,8 @@ function stepHeader(st){
 
 function renderPowerLevel(){
   const ch=S.ch, rolled = ch.creation.statMethod==="rolled";
-  let h = "";
+  let h = `<div class="numbers-mean"><span>${esc(copy("numbersMean"))}</span> ${["stat-points","character-points","max-skill-rank","boost-cap"].map(id=>{
+    const w=Engine.word(id, ch); return w ? soloTermHtml(id, w.title) : ""; }).join(" ")}</div>`;
   h += `<div class="cards two" data-todo="power-level">` + D.powerLevels.map(p=>`
     <button class="card ${ch.creation.powerLevel===p.id?"selected":""}" data-pl="${p.id}" aria-pressed="${ch.creation.powerLevel===p.id}">
       <h3>${esc(p.name)}</h3>
@@ -815,44 +818,62 @@ function renderStats(){
     <span class="pool" data-float="wz:stats">Pool <b data-count="wz:stats:max">${pool.total==null?"—":pool.total}</b> · Remaining <b data-count="wz:stats">${pool.total==null?"—":numText(left)}</b></span>
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
     <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
-  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}<div class="alloc" data-todo="pool|stats">`;
+  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc" data-todo="pool|stats">
+    <div class="alloc-cap"><span></span><span></span><span class="cap-mod">${soloTermHtml("modifier", copy("statModifier"))}</span></div>`;
   for (const s of D.stats){
     const v = ch.stats[s.id].base, m = Engine.statMod(Engine.statValue(ch,s.id));
     const atCap = Engine.statAtCap(ch, s.id), capText = Engine.statMaxText(ch, s.id);
     const next = atCap ? null : Engine.nextStatCost(ch, s.id);
     h += `<div class="alloc-row">
-      <div class="name">${esc(s.name)}${foldBtn("stat|"+s.id, s.name)} <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
+      <div class="name">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)} <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
       ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name)}
       <span class="mod ${m>0?"pos":m<0?"neg":""}">${modText(m)}</span>
     </div>`;
   }
-  return h + `</div>` + demandsHtml(ch);
+  return h + `</div>`;
 }
 
-// Decision 276: what each archetype's choices ask of the stats, read from the data (`requires.stats` on a
-// specialization option), marked met or not against the stats as they stand. With an archetype chosen, only its
-// options; before one, every archetype's that has any. Browser state (S.demandsOpen) keeps it open through a redraw.
-function specDemands(a){
-  const opts = ((a.specialization||{}).options||[]).filter(o=>o.requires && o.requires.stats && Object.keys(o.requires.stats).length);
-  return opts.map(o=>({ a, o }));
-}
+// Decision 394: what each archetype's choices ask of the stats, above the stats. The line names an archetype's Focus Stats, or
+// the chosen Subtype's minimums, met or short; before an archetype it groups them by Focus Stats. The fold lists every
+// Subtype's minimums (`requires.stats` in the data), closed until an archetype with minimums is chosen without a Subtype.
+// Browser state (S.demandsOpen) keeps what was pressed through a redraw.
+const demandsOf = a => ((a.specialization||{}).options||[]).filter(o=>o.requires && o.requires.stats && Object.keys(o.requires.stats).length);
+const focusStatsOf = a => (a.campaignPowerScaling||{}).focusStats || [];
 function demandsHtml(ch){
   const sel = Engine.archetype(ch);
   const archs = sel ? [sel] : D.archetypes.filter(a=>!a.retired);
-  const specRows = archs.flatMap(specDemands);
-  // Decision 333: an archetype with Focus Stats names them beside the minimums; there is no demand to meet there.
-  const focusRows = archs.filter(a=>((a.campaignPowerScaling||{}).focusStats||[]).length);
-  if (!specRows.length && !focusRows.length) return "";
-  const open = S.demandsOpen!=null ? S.demandsOpen : !!sel;
-  const line = ({a, o}) => {
-    const parts = Object.entries(o.requires.stats).map(([sid, need])=>{
-      const have = Engine.statValue(ch, sid), ok = have>=need;
-      return `<span class="${ok?"met":"short"}">${esc(sid)} ${need} ${ok?"✓":`(you have ${have})`}</span>`;
-    });
-    return `<li><b>${esc(sel ? o.name : a.name+" · "+o.name)}</b> — ${parts.join(", ")}</li>`;
-  };
-  const focusLine = a => `<p class="focus-line"><b>${esc(a.name)}</b> · Focus Stats ${a.campaignPowerScaling.focusStats.map(esc).join(", ")}: ${esc(copy("demandsFocus"))}</p>`;
-  return `<details class="demands" data-demands ${open?"open":""}><summary>${esc(copy("demandsTitle"))}</summary>${specRows.length?`<ul>${specRows.map(line).join("")}</ul>`:""}${focusRows.map(focusLine).join("")}</details>`;
+  const withMins = archs.filter(a=>demandsOf(a).length);
+  const bold = n => `<b>${esc(n)}</b>`;
+  const needs = o => Object.entries(o.requires.stats).map(([sid, need])=>{
+    const have = Engine.statValue(ch, sid), ok = have>=need;
+    return `<span class="${ok?"met":"short"}">${esc(sid)} ${need} ${ok?"✓":`(you have ${have})`}</span>`;
+  }).join(", ");
+  const ids = Engine.specializationIds(ch);
+  let line = "";
+  if (!sel){
+    const groups = [];
+    for (const a of archs){
+      const stats = focusStatsOf(a); if (!stats.length) continue;
+      let g = groups.find(x=>x.key===stats.join("|"));
+      if (!g) groups.push(g = { key:stats.join("|"), stats, names:[] });
+      g.names.push(a.name);
+    }
+    line = groups.map(g=>copyFill(g.names.length>1 ? "demandsWant" : "demandsWants", { names:joinAnd(g.names.map(bold)), stats:esc(g.stats.join(", ")) })).join(" ");
+  } else {
+    const chosen = demandsOf(sel).filter(o=>ids.includes(o.id));
+    const focus = focusStatsOf(sel);
+    if (chosen.length) line = chosen.map(o=>copyFill("demandsNeeds", { name:bold(o.name), list:needs(o) })).join(" ");
+    else if (focus.length) line = `${bold(sel.name)}: ${copyFill("demandsFocusStats", { stats:esc(focus.join(", ")), focus:esc(copy("demandsFocus")) })}`;
+  }
+  let fold = "";
+  if (withMins.length){
+    const open = S.demandsOpen!=null ? S.demandsOpen : (!!sel && !ids.length);
+    const label = withMins[0].specialization.label;
+    const title = sel ? copyFill("demandsEach", { label }) : copyFill("demandsDepends", { name:joinAnd(withMins.map(a=>a.name)), label });
+    const rows = withMins.flatMap(a=>demandsOf(a).map(o=>`<li><b>${esc(sel ? o.name : a.name+" · "+o.name)}</b> — ${needs(o)}</li>`));
+    fold = `<details class="demands" data-demands ${open?"open":""}><summary>${esc(title)}</summary><ul>${rows.join("")}</ul></details>`;
+  }
+  return (line ? `<p class="wants" data-wants>${line}</p>` : "") + fold;
 }
 // A card's demand, naming each stat that's short: "requires BOD 8 (you have 7), COOL 7". A short stat takes the
 // problem style, a met one stays as it was (Decision 333).
@@ -871,7 +892,7 @@ function renderArchetype(){
     <button class="card ${ch.identity.archetype===a.id?"selected":""}" data-arch="${a.id}" aria-pressed="${ch.identity.archetype===a.id}">
       ${showsStatus(a)?`<span class="badge ${a.status}">${esc(statusLabel(a.status))}</span>`:""}
       <h3>${esc(a.name)}</h3>
-      <div class="sub">${(a.primaryStats||[]).join(" · ")||""}</div>
+      ${(a.primaryStats||[]).length ? `<div class="sub">${esc(copy("primaryStats"))} ${esc(a.primaryStats.join(", "))}</div>` : ""}
       <p${foldAttr("arch|"+a.id)}>${esc(a.summary||"")}</p>
     </button>`;
     // A ? can't sit inside the card's button, so it sits beside it (Expert mode only).
@@ -983,7 +1004,7 @@ function renderArchetype(){
     const step = D.creationFlow.steps.find(s=>s.id==="character-points");
     starts.push(`You choose your starting spells (${ssRule.countFrom||"TOL"} + ${row.startingSpellsRoll}) in Step ${step?step.n:""}, once your ${disc?disc.name:""} rank is set.`);
   }
-  if (starts.length) h += `<p class="step-note">${esc(copy("applyFromText"))} ${esc(starts.join(" "))}</p>`;
+  if (starts.length) h += `<p class="step-note">${esc(starts.join(" "))}</p>`;
 
   if (row && row.statBonusRoll){
     h += `<div class="sect" role="heading" aria-level="2" data-todo="stat-bonus-roll">Stat Bonus</div>
@@ -1087,7 +1108,7 @@ function basePowersHtml(ch, sel, creating = true){
     const why = r.learned ? Engine.placeBasePower(clone(ch), r.id, 1).why : "";
     return `<div class="pick ${r.placed?"selected":""}"><div class="head"><h2>${esc(r.name)}</h2>
       ${p.cost?`<span class="cost">${esc(p.cost)}</span>`:""}<span class="cost grant">${r.ranked?"rank 1":"no ranks"}</span>
-      <div class="controls">${stepper(r.placed, "bp|"+esc(r.id), r.placed>0, up, "Base Powers in "+r.name)}${why?`<span class="mod" title="${esc(why)}">⛔</span>`:""}</div></div>
+      <div class="controls">${stepper(r.placed, "bp|"+esc(r.id), r.placed>0, up, "Base Powers in "+r.name)}${creating ? whyHtml(why, r.name) : why?`<span class="mod" title="${esc(why)}">⛔</span>`:""}</div></div>
       ${p.flagged?flagHtml(p):""}
       <div class="desc">${esc(p.effect||"")}${p.perRank&&r.ranked?"\nPer rank: "+esc(p.perRank):""}</div></div>`; };
   groups.filter(([, rows])=>rows.length).forEach(([title, rows], i)=>{ h += `<h3 class="sub-sect"${i?"":at}>${esc(title)}</h3>` + rows.map(row).join(""); });
@@ -1166,7 +1187,8 @@ function renderSkills(){
   const fCap = focused.length ? Engine.skillRankCap(ch, focused[0]) : null;
   const sum = [pool.base, ...pool.stats.map(x=>`${x.id} ${x.value}`), ...(pool.granted?[`${pool.granted} from Advantages`]:[])].join(" + ");
   let h = `<div class="roll-entry">
-    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · Max Rank <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · Focused <b>${fCap}</b>`:""}</span>
+    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · ${termButtonHtml("max-skill-rank", "Max Rank")} <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · ${termButtonHtml("focused-skill", "Focused")} <b>${fCap}</b>`:""}</span>
+    <span class="dice-note">${termsHtml(copy("skillLineRead"))}</span>
     <span class="dice-note">Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
     <span class="dice-note rank-hint">Tap a skill's number to pick its rank.</span>
   </div>`;
@@ -1268,8 +1290,8 @@ function renderCP(){
   if (luck.flagged) h += flagHtml(luck);
   const luckCan = Engine.canBoost(ch, "luck", "LUCK");
   h += `<div class="pick"><div class="head"><h2>Buy up LUCK</h2>${foldBtn("luck", "LUCK")}
-    <span class="cost">${luck.cpCostPerPoint} CP a point · up to ${pl.maxBoost} (Max Character Point Boost)</span>
-    <div class="controls"><small class="luck-now">LUCK ${luck.startingValue+ch.trackers.luck.bonus}</small>${stepper(ch.trackers.luck.bonus, "luck|x", ch.trackers.luck.bonus>0, luckCan.ok, "boosts to LUCK")}<span class="mod" title="${esc(luckCan.ok?"":luckCan.why)}">${luckCan.ok?"":"⛔"}</span></div></div>
+    <span class="cost">${luck.cpCostPerPoint} CP a point · up to ${pl.maxBoost} (${termButtonHtml("boost-cap", "Max Character Point Boost")})</span>
+    <div class="controls"><small class="luck-now">LUCK ${luck.startingValue+ch.trackers.luck.bonus}</small>${stepper(ch.trackers.luck.bonus, "luck|x", ch.trackers.luck.bonus>0, luckCan.ok, "boosts to LUCK")}${whyHtml(luckCan.ok?"":luckCan.why, "LUCK")}</div></div>
     <div class="desc"${foldAttr("luck")}>Everyone starts at ${luck.startingValue}. ${esc(luck.refresh)}</div></div>`;
 
   // Disciplines: price, starting ranks and prerequisites are the data's (Decision 135); each CP rank is a
@@ -1285,7 +1307,7 @@ function renderCP(){
       return `<div class="pick ${d.rank>0?"selected":""}"><div class="head"><h2>${esc(d.name)}</h2>${d.description?foldBtn("disc|"+d.id, d.name):""}
         <span class="cost">${d.base?`starts at ${d.base} · `:""}rank ${d.rank}${d.cap==null?"":` · up to ${d.cap}`}</span>
         ${locked?`<span class="cost">needs ${esc(d.needs.name)} ${d.needs.rank}</span>`:""}
-        <div class="controls">${stepper(d.rank,"disc|"+d.id, d.bought>0, !why, d.name)}${why?`<span class="mod" title="${esc(why)}">⛔</span>`:""}</div></div>
+        <div class="controls">${stepper(d.rank,"disc|"+d.id, d.bought>0, !why, d.name)}${whyHtml(why, d.name)}</div></div>
         <div class="desc"${foldAttr("disc|"+d.id)}>${esc(d.description)}</div></div>`; }).join("");
   }
 
@@ -1301,7 +1323,7 @@ function renderCP(){
       const p = defs.find(x=>x && x.id===r.id) || {};
       return `<div class="pick ${r.cp>0?"selected":""}"><div class="head"><h2>${esc(r.name)}</h2>${p.effect?foldBtn("apow|"+r.id, r.name):""}
         <span class="cost">${r.learned?"learned with CP · ":r.start>1||(r.cp&&!r.learned)?`starts at ${r.start} · `:""}rank ${r.rank}${r.cap==null?"":` · cap ${r.cap}`}</span>
-        <div class="controls">${stepper(r.rank,"apow|"+r.id, r.cp>0, !why, r.name+" with CP", r.held ? "Raise" : "Learn")}${why?`<span class="mod" title="${esc(why)}">⛔</span>`:""}</div></div>
+        <div class="controls">${stepper(r.rank,"apow|"+r.id, r.cp>0, !why, r.name+" with CP", r.held ? "Raise" : "Learn")}${whyHtml(why, r.name)}</div></div>
         ${p.flagged?flagHtml(p):""}
         <div class="desc"${foldAttr("apow|"+r.id)}>${esc(p.effect||"")}${p.perRank&&r.ranked?"\nPer rank: "+esc(p.perRank):""}</div></div>`; };
     h += secs.sect("Powers", `Powers — ${per} CP per rank`);
@@ -1381,7 +1403,7 @@ function renderCP(){
     const times = Engine.boostsFor(ch,"stat",s.id);
     const can = Engine.canBoost(ch,"stat",s.id);
     h += `<div class="alloc-row"><div class="name">${s.id} <small>value ${Engine.statValue(ch,s.id)}</small></div>
-      ${stepper(times,"boost|stat|"+s.id, times>0, can.ok, "boosts to "+s.name)}<span class="mod" title="${esc(can.ok?"":can.why)}">${can.ok?"":"⛔"}</span></div>`;
+      ${stepper(times,"boost|stat|"+s.id, times>0, can.ok, "boosts to "+s.name)}${whyHtml(can.ok?"":can.why, s.name)}</div>`;
   }
   h += `</div><div class="alloc" style="margin-top:14px">`;
   for (const id of Object.keys(ch.skills)){
@@ -1389,7 +1411,7 @@ function renderCP(){
     const times = Engine.boostsFor(ch,"skill",id);
     const can = Engine.canBoost(ch,"skill",id);
     h += `<div class="alloc-row"><div class="name">${esc(def.name)} <small>rank ${Engine.skillLine(ch,id).rank}</small></div>
-      ${stepper(times,"boost|skill|"+id, times>0, can.ok, "boosts to "+def.name)}<span class="mod" title="${esc(can.ok?"":can.why)}">${can.ok?"":"⛔"}</span></div>`;
+      ${stepper(times,"boost|skill|"+id, times>0, can.ok, "boosts to "+def.name)}${whyHtml(can.ok?"":can.why, def.name)}</div>`;
   }
   if (!Object.keys(ch.skills).length) h += `<p class="step-note">Train skills in Step 6 to boost them here.</p>`;
   h += `</div>`;
@@ -1609,6 +1631,56 @@ const RENDER = { "power-level":renderPowerLevel, "concept":renderConcept, "stats
   "archetype":renderArchetype, "history":renderHistory, "skills":renderSkills,
   "character-points":renderCP, "review":renderReview };
 
+// ── A press while a number is half typed (Decision 393) ──────────────
+// The field that holds the keyboard, if it is one of the step's fields; and a stepper's field whose typed number isn't saved.
+const wizField = () => { const a=document.activeElement, main=$("main"); return a && main && main.contains(a) && a.matches("input:not([type=checkbox],[type=radio]), textarea") ? a : null; };
+const wizDirty = main => [...main.querySelectorAll("[data-val]")].find(f => f.value !== f.defaultValue) || null;
+// One owner for the presses outside the page's own controls: a tip, a ⛔, the fold's summary and the header's buttons keep
+// the field's focus, so no blur redraws them from under the press. Registered once, so no redraw ever adds a second.
+document.addEventListener("mousedown", e=>{
+  if (S.screen!=="wizard" || !wizField()) return;
+  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, header.top button")) e.preventDefault();
+});
+// A header button saves the number first; the save redraws the header, so the press goes on to the new button.
+document.addEventListener("click", e=>{
+  if (S.screen!=="wizard" || !wizField()) return;
+  const b = e.target.closest && e.target.closest("header.top button"); if (!b) return;
+  const main = $("main"), dirty = wizDirty(main);
+  if (!dirty){ b.focus({ preventScroll:true }); return; }
+  const key = b.isConnected ? (b.id ? "#"+b.id : dataKey(b)) : null;
+  commitTyped(dirty);
+  e.preventDefault(); e.stopPropagation();
+  const now = key && document.querySelector("header.top " + key);
+  if (now && !now.disabled){ now.focus({ preventScroll:true }); now.click(); }
+}, true);
+
+// ── Help in the wizard (Decision 393) ────────────────────────────────
+// A third host of shared.js's Help: its head, list and Vocab are the sheet's, its words and text `wizardGuide`'s, one context
+// per step. It starts closed; from 1280px it is a column in the rail's place, narrower a flyout that a change of step shuts.
+const wizUi = () => Object.assign({}, sheetGuide().ui, D.wizardGuide.ui);
+const wizHelpContext = () => { const st=STEPS[S.step]; return st && D.wizardGuide.contexts[st.id] ? st.id : "power-level"; };
+function wizHelpHtml(id){
+  const u=wizUi(), c=D.wizardGuide.contexts[id], by=c.wordsBy||{}, arch=S.ch.identity.archetype;
+  const words=sheetHelpWordsHtml([...c.words, ...(Object.prototype.hasOwnProperty.call(by, arch) ? by[arch] : [])]);
+  const head = helpHeadHtml(c.title, [{ view:null, attr:"data-hpage", label:u.pageTab }, { view:"words", attr:"data-hwords", label:u.wordsLink }], u);
+  return head + `<h3 class="ref-sub dos-l">${esc(u.forLabel)}</h3><p class="dos-p">${helpMd(c.for)}</p>
+    ${words ? `<h3 class="ref-sub dos-l">${esc(u.wordsLabel)}</h3>${words}` : ""}
+    ${c.tips.length ? `<h3 class="ref-sub dos-l">${esc(u.tipsLabel)}</h3><ul class="help-tips">${c.tips.map(t=>`<li>${helpMd(t)}</li>`).join("")}</ul>` : ""}`;
+}
+const wizPanelHtml = id => S.helpView==="words" ? sheetWordsHtml() : wizHelpHtml(id);
+const wizPanelKey = id => S.helpView==="words" ? sheetPanelKey(id) : wizHelpHtml(id);
+HELP_HOSTS.wizard = {
+  id:"wizard", btn:"[data-whelp]",
+  open:()=>!!S.wizHelpOpen,
+  setOpen(on){ S.wizHelpOpen=on; },
+  // One flyout at a time (Decision 166): below 1280px an open vitals flyout gives way.
+  opened(){ if (!helpPinRoom() && S.vitalsOpen) closeVitals(); },
+  left(){ S.wizHelpOpen=false; },
+  context:wizHelpContext,
+  keepView:view=>view==="words",
+  key:wizPanelKey, bodyHtml:wizPanelHtml, bind(){},
+};
+
 // ── Wizard event wiring ──────────────────────────────────────────────
 // Runs on the sheet too, for what both screens share: Home, the load notice.
 function bindMain(){
@@ -1716,7 +1788,7 @@ function bindMain(){
   // no blur and no redraw land between the press and its click); the click commits the typed value first, then presses.
   // Any stepper's field in #main, not only the pressed button's own: a field left with a typed value (even another
   // stepper's) would otherwise blur on the press, and its deferred commit would run after the press's redraw.
-  const dirtyField = () => [...main.querySelectorAll("[data-val]")].find(f => f.value !== f.defaultValue) || null;
+  const dirtyField = () => wizDirty(main);
   main.querySelectorAll("[data-step]").forEach(b=>b.onmousedown=e=>{ if (dirtyField()) e.preventDefault(); });
   main.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{
     // A typed value commits first, then the press is taken on the button as the commit left it: a value that greys
@@ -1796,7 +1868,6 @@ function bindMain(){
   // PT50: a press on the bar or the step list straight after typing. Leaving the field moved the bar on a phone and redrew it
   // under the press, so Continue did nothing, or went on without the number. The mousedown keeps focus where it is, and the
   // click saves first; a value that greys the button out stops the press.
-  const heldField = () => { const a=document.activeElement; return a && main.contains(a) && a.matches("input:not([type=checkbox],[type=radio]), textarea") ? a : null; };
   const saveFirst = (e, root) => {
     const b = e.target.closest && e.target.closest("[data-nav],[data-lock],[data-goto]"), key = b && ["nav","lock","goto"].find(k=>k in b.dataset);
     if (dirtyField()){
@@ -1804,14 +1875,14 @@ function bindMain(){
       const twin = key && root().querySelector(attrSel("data-"+key, b.dataset[key]));
       if (b && (!twin || twin.disabled)){ e.preventDefault(); e.stopPropagation(); return; }
     }
-    const f = heldField(); if (f && !f.matches("[data-val]")) f.blur();   // a field that saves on change saves now
+    const f = wizField(); if (f && !f.matches("[data-val]")) f.blur();   // a field that saves on change saves now
   };
   const bar = main.querySelector(".wiznav"), steps = $("ledger");
   if (S.screen==="wizard" && bar){
-    bar.onmousedown = e=>{ if (heldField()) e.preventDefault(); };
+    bar.onmousedown = e=>{ if (wizField()) e.preventDefault(); };
     bar.addEventListener("click", e=>saveFirst(e, ()=>main), true);
     // One pair on the step list, which outlives the page's redraws.
-    steps.onmousedown = e=>{ if (S.screen==="wizard" && heldField()) e.preventDefault(); };
+    steps.onmousedown = e=>{ if (S.screen==="wizard" && wizField()) e.preventDefault(); };
     if (steps._saveFirst) steps.removeEventListener("click", steps._saveFirst, true);
     steps._saveFirst = e=>{ if (S.screen==="wizard") saveFirst(e, ()=>steps); };
     steps.addEventListener("click", steps._saveFirst, true);
@@ -1959,6 +2030,8 @@ function bindMain(){
     Engine.installIssued(ch);
     S.ch=Engine.migrate(Engine.buildExport(ch, { lock:true }));
     S.screen="sheet"; S.section="main"; S.issued=true;
+    // Decision 395: the line under the name says which file is theirs, until Got it or a reload (nothing is stored).
+    lockedNow = { id:S.ch.meta.id, file:exportFileName(S.ch) };
     scrollPageTop(); update();
     // W46 (Decision 163): the export stays in this click, so the download
     // keeps its permission; the TAG prints alongside it, never in front.

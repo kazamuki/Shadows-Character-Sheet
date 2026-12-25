@@ -1111,6 +1111,8 @@ const signedFill = m => m.signed ? m.text.replace(/\{(\w+)\}/g, (x, k)=> k in m.
 const TIPS = {
   tag: term => { const g=Engine.glossary(term); return g && { title:g.term, text:g.text, note:g.note }; },
   spelltag: term => { const g=Engine.glossary(term, "spell"); return g && { title:g.term, text:g.text, note:g.note }; },
+  // Decision 393: a ⛔'s reason. The words are the term itself: what the press that's greyed out would say.
+  why: term => term ? { title:copy("whyTitle"), text:term } : null,
   stat: id => {
     const r = tipChar() && Engine.statReading(tipChar(), id); if (!r) return null;
     return { title:`${r.name} ${r.value}`, text:r.description, more:statLines(r) };
@@ -1142,6 +1144,10 @@ function tagChipsHtml(tags, kind="tag"){
 // (the data lists them); everything between them is escaped, so a sentence is text whether or not it holds a term. This is
 // the only place a sentence's terms become markup (termButtonHtml is the one trigger; a line that names a word with no `forms` calls it). A trigger is a button of its own, set in the line: it's never inside another one.
 const termButtonHtml = (key, label) => `<button type="button" class="term" data-tip="term" data-term="${esc(key)}">${esc(label)}</button>`;
+// A trigger that stands alone, not set in a sentence: it gets a press area of its own (Decision 393, CSS).
+const soloTermHtml = (key, label) => `<button type="button" class="term solo" data-tip="term" data-term="${esc(key)}">${esc(label)}</button>`;
+// A ⛔ that says why on a tap; an empty span when there's nothing to say, so the columns hold.
+const whyHtml = (why, name) => why ? `<button type="button" class="mod why" data-tip="why" data-why="${esc(name)}" data-term="${esc(why)}" aria-label="${esc(copyFill("whyName", { name }))}">⛔</button>` : `<span class="mod"></span>`;
 function termsHtml(text){
   if (typeof text!=="string" || !text) return "";
   let h = "", at = 0;
@@ -1526,6 +1532,8 @@ function applyPickFilter(root, q, { held=false, fold=null }={}){
 // ── Vitals row — the one visual atom the creation rail and the sheet's
 // flyout drawer both render (vrow lives here so both can call it). ────────
 let lastVitals = {};
+// Decision 395: the character this visit locked and the file it saved, for the line on Main. Page state: never stored.
+let lockedNow = null;
 // `pop`, when given, makes the row a button that opens that vital's popover
 // (the pinned vitals panel, Decision 160).
 // `wiz`, from the wizard's rail: no glow that stays (its numbers light by its own beats), and what a beat finds the value by.
@@ -1919,8 +1927,8 @@ function pageScrollTo(top, calm){
 // Where the page's top edge is in the viewport's coordinates, and how far it is scrolled (the jump's reach).
 const pageScrollTop = () => { const box=pageScroller(); return box===document.getElementById("app") ? box.scrollTop : (window.scrollY||0); };
 /*PAGE-SCROLL:END*/
-// The host of the screen that's up, or null: a table's, a locked sheet's. A seat's read-only sheet is a table screen.
-const helpHost = () => S.screen==="table" ? HELP_HOSTS.table : S.screen==="sheet" && S.ch ? HELP_HOSTS.sheet : null;
+// The host of the screen that's up, or null: a table's, a locked sheet's, the wizard's. A seat's read-only sheet is a table screen.
+const helpHost = () => S.screen==="table" ? HELP_HOSTS.table : S.screen==="sheet" && S.ch ? HELP_HOSTS.sheet : S.screen==="wizard" && S.ch ? HELP_HOSTS.wizard : null;
 let helpKey=null, helpHostId=null, helpPainted=null, helpPaintedCtx=null;
 // The data's marks: **bold** is a button or label as the screen has it, `code` is a file name.
 const helpMd = s => esc(String(s||"")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
@@ -1959,7 +1967,7 @@ function syncHelp(){
   if (id!==helpHostId){
     const prev=HELP_HOSTS[helpHostId]; if (prev && prev.left) prev.left();
     el.innerHTML=""; helpKey=null;
-    if (id==="sheet" || helpHostId==="sheet"){ S.helpFrom=null; S.helpCtx=null; S.helpView=null; S.helpQ=""; }   // the sheet's Help never carries into another screen's
+    if ((id && id!=="table") || (helpHostId && helpHostId!=="table")){ S.helpFrom=null; S.helpCtx=null; S.helpView=null; S.helpQ=""; }   // a character's Help never carries into another screen's
     helpHostId=id;
   }
 }

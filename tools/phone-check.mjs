@@ -117,6 +117,14 @@ function lockedCharacter(archetype = "arcanist", milestonePoints = 0, held = [],
   return JSON.parse(JSON.stringify(ch));   // out of the engine's vm realm
 }
 
+// Decision 393: below 480px the wizard's Expert mode and Home are in ⋮; press them where a player would.
+async function pressWiz(page, what) {
+  if (await page.isVisible(`header .hdr-actions > [data-${what}]`)) return page.click(`header .hdr-actions > [data-${what}]`);
+  await page.click("header [data-menu-toggle]");
+  await page.click(what === "expert" ? '#hdrmenu [data-menu-switch="expert"]' : "#hdrmenu [data-home]");
+  if (what === "expert") await page.keyboard.press("Escape");
+}
+
 // S18 (L9): the frame fixture. The boxes of the header, the rail, `main`, the vitals column and `main`'s direct
 // children on Home, every wizard step and every sheet tab, recorded before the table got its own frame. A table's
 // rules are scoped to `.table-mode`, so any difference here is a rule that reached a screen it shouldn't.
@@ -214,7 +222,7 @@ async function recordFrames(browser, file, seed, sizes = FIXTURE_SIZES) {
       frames[`wizard: ${id} @${z.width}`] = await snap(page);
     }
     await goStep("stats");
-    await page.click("header [data-expert]");
+    await pressWiz(page, "expert");
     for (const id of expertSteps) { await goStep(id); frames[`wizard: ${id}, Expert @${z.width}`] = await snap(page); }
     await c.close();
   }
@@ -3249,12 +3257,12 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
     await page.waitForTimeout(260);   // WZ2: the glide, measured at rest
     await measure("wizard: stats");
     // P19 (Decision 234): Expert mode folds Stats too, and the toggle is in the header on every step.
-    await page.click("header [data-expert]");
+    await pressWiz(page, "expert");
     await measure("wizard: stats, Expert mode", "header.top, .alloc-row .name, .skill-q");
     // P20a (Decision 235): a Dwarf past its cap says so on the Stats step ("Max 3 (Dwarf).") and on its card on the Points step.
     await page.evaluate(() => { S.ch.disadvantages.push({ id: "dwarf", rank: 1, notes: "" }); S.ch.stats.MOB.base = 5; update(); });
     await measure("wizard: stats, Dwarf held, Expert mode", "header.top, .alloc-row .name, .stat-max");
-    await page.click("header [data-expert]");
+    await pressWiz(page, "expert");
     // P13: Expert mode on the three steps it changes. Steps are reached as the player would reach
     // them; the toggle is pressed once, in the header, and stays on across them.
     await page.evaluate(() => { S.maxReached = STEPS.length - 1; });
@@ -3262,7 +3270,7 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
     await goStep("archetype");
     await page.click('[data-arch="professional"]');
     await page.click('[data-spec="cleaner"]');
-    await page.click("header [data-expert]");
+    await pressWiz(page, "expert");
     const NEW = "header.top, .jumpbar, .skill-q, .card-fold, .effects";
     await measure("wizard: archetype, Expert mode", NEW);
     await goStep("skills");
@@ -3270,9 +3278,9 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
     await goStep("character-points");
     await measure("wizard: points, Expert mode", NEW);
     await measure("wizard: points, a cap passed (Dwarf, MOB 5)", ".effects, .etag.over");
-    await page.click("header [data-expert]");                 // off, so the next run starts as a new player
+    await pressWiz(page, "expert");                 // off, so the next run starts as a new player
     if (w.width < 640) await rankStripFloors(page, w, rows);
-    await page.click("header [data-home]");
+    await pressWiz(page, "home");
     await page.waitForSelector("#btn-new");
     await ctx.close();
     // Progression with a Major to pick: its list opens, prerequisite chips and all.
@@ -3618,6 +3626,107 @@ async function takeHit(browser, file, rows, sizes = TAKE_HIT_SIZES) {
   }
 }
 
+// SM4 (Decisions 393 to 395): the wizard's header on a phone, a press while a number is half typed, Help's column at 1280 and
+// the line after the lock. Real presses: a touch screen's tap blurs a field in a way jsdom can't show.
+const EXPLAIN_SIZES = [
+  ...[320, 360, 375, 390, 479].map(width => ({ name: `${width}, touch`, width, height: 780, touch: true })),
+  { name: "1280", width: 1280, height: 900 },
+];
+async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    const page = await c.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    const press = sel => (w.touch ? page.tap(sel) : page.click(sel));
+    const row = (screen, bad) => rows.push({ width: w.name, screen, header: "", overflow: "", name: "", targets: bad.join(", ") || "ok", text: "", fold: "", ok: !bad.length });
+    await page.goto(pathToFileURL(file).href);
+    await press("#btn-new");
+    await press('[data-pl="heroic"]');
+    await page.evaluate(() => { S.ch.identity.name = "Mara Voss"; S.maxReached = STEPS.length - 1; S.step = STEPS.findIndex(s => s.id === "stats"); update(); });
+    await page.waitForTimeout(260);
+
+    row("SM4: the wizard's header is one row, ? and ⋮ are fingers' size and the name fits", await page.evaluate(([touch, narrow]) => {
+      const bad = [], shown = [...document.querySelectorAll("#hdractions > button")].filter(b => getComputedStyle(b).display !== "none");
+      const mids = shown.map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+      if (Math.max(...mids) - Math.min(...mids) > 4) bad.push("the header's buttons are on two rows");
+      for (const sel of ["[data-whelp]", narrow ? "[data-menu-toggle]" : "[data-expert]"]) {
+        const el = document.querySelector("#hdractions " + sel), r = el.getBoundingClientRect(), a = getComputedStyle(el, "::after");
+        // The box stays its drawn size; the press area is its ::after.
+        const wide = Math.max(r.width, parseFloat(a.width) || 0), tall = Math.max(r.height, parseFloat(a.height) || 0);
+        if (touch && (wide < 44 || tall < 44)) bad.push(`${sel} is ${Math.round(wide)}x${Math.round(tall)}`);
+      }
+      const n = document.querySelector("header .brand");
+      if (n.scrollWidth > n.clientWidth + 1) bad.push(`the name is cut (${n.scrollWidth}/${n.clientWidth})`);
+      return bad;
+    }, [!!w.touch, w.width < 480]));
+
+    // A number half typed: a word, the fold and the header's buttons.
+    const field = '#main [data-val$="INT"], #main [data-val*="INT"]';
+    const typeNumber = async n => { await press(field); await page.keyboard.press("Control+a"); await page.keyboard.type(n); };
+    const state = () => page.evaluate(() => { const a = document.activeElement; return { typed: a && a.matches("[data-val]") ? a.value : null, stored: S.ch.stats.INT.base }; });
+    const bad = [];
+    await typeNumber("7");
+    const before = (await state()).stored;
+    await press('#main [data-tip="stat"][data-term="INT"]');
+    let st = await state();
+    if (!(await page.isVisible("#tip"))) bad.push("a tap on INT opened no tip");
+    if (st.typed !== "7" || st.stored !== before) bad.push(`a word's tap: the box ${st.typed}, stored ${st.stored}`);
+    await press('#main [data-tip="stat"][data-term="INT"]');
+    const fold = "#main [data-demands] > summary";
+    const was = await page.evaluate(() => document.querySelector("#main [data-demands]").open);
+    await press(fold);
+    st = await state();
+    if ((await page.evaluate(() => document.querySelector("#main [data-demands]").open)) === was) bad.push("the fold didn't turn");
+    if (st.typed !== "7" || st.stored !== before) bad.push(`the fold's tap: the box ${st.typed}, stored ${st.stored}`);
+    await press("#hdractions [data-whelp]");
+    await page.waitForTimeout(260);
+    if ((await state()).stored !== 7) bad.push("? didn't save the number");
+    if (!(await page.evaluate(() => document.querySelector("#ghelp").classList.contains("open")))) bad.push("? opened no Help");
+    if (w.width >= 1280) {
+      const over = await page.evaluate(() => { const h = document.querySelector("#ghelp").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect();
+        return h.width && m.right > h.left + 0.5 ? `Help from ${Math.round(h.left)} over main to ${Math.round(m.right)}` : ""; });
+      if (over) bad.push(over);
+      if (await page.isVisible("aside.vitals")) bad.push("the vitals rail shows beside Help's column");
+    }
+    await press("#ghelp [data-help-close]");
+    await page.waitForTimeout(260);
+    await typeNumber("8");
+    const expert = () => page.evaluate(() => expertOn());
+    const wasExpert = await expert();
+    if (w.width < 480) { await press("#hdractions [data-menu-toggle]"); await press('#hdrmenu [data-menu-switch="expert"]'); await page.keyboard.press("Escape"); }
+    else await press("#hdractions > [data-expert]");
+    st = await state();
+    if ((await expert()) === wasExpert) bad.push("Expert mode's press was lost");
+    if ((await page.evaluate(() => S.ch.stats.INT.base)) !== 8) bad.push("Expert mode didn't save the number");
+    await typeNumber("6");
+    const id = await page.evaluate(() => S.ch.meta.id);
+    if (w.width < 480) { await press("#hdractions [data-menu-toggle]"); await press("#hdrmenu [data-home]"); }
+    else await press("#hdractions > [data-home]");
+    const d = await page.evaluate(k => [S.screen, (JSON.parse(localStorage.getItem(charKey(k)) || "{}").ch || {}).stats?.INT?.base], id);
+    if (d[0] !== "home" || d[1] !== 6) bad.push(`Home: screen ${d[0]}, stored ${d[1]}`);
+    row("SM4: a press while a number is half typed does what it says, once", bad.concat(errors));
+    await c.close();
+
+    // The line after the lock, with a long file name.
+    const k = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await k.addInitScript(([seed]) => { try { localStorage.setItem("shadows.active.v1", seed); } catch (e) {} }, [JSON.stringify({ ch: floorChar(), section: "main" })]);
+    const p = await k.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(pathToFileURL(file).href);
+    await p.click("[data-open]");
+    await p.waitForSelector("#topnav [data-sec]");
+    await p.evaluate(() => { lockedNow = { id: S.ch.meta.id, file: "Seraphina_Vossington_Delacroix_Montgomery_Villanueva_the_Third.shadows.json" }; update(); });
+    row("SM4: the line after the lock wraps a long file name, and its buttons are fingers' size", await p.evaluate(touch => {
+      const bad = [], box = document.querySelector("#main [data-lockednext]");
+      if (box.scrollWidth > box.clientWidth + 1) bad.push(`the line is ${box.scrollWidth} wide in ${box.clientWidth}`);
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) bad.push("the page scrolls sideways");
+      for (const b of box.querySelectorAll(".locked-acts button")) { const r = b.getBoundingClientRect(); if (touch && r.height < 44) bad.push(`"${b.textContent}" is ${Math.round(r.height)}px`); }
+      return bad;
+    }, !!w.touch));
+    await k.close();
+  }
+}
+
 // What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
@@ -3626,6 +3735,7 @@ const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
   { name: "wizardPicks", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardPicks(browser, file, o.rows, [z]) },
+  { name: "wizardExplains", parts: EXPLAIN_SIZES, secs: 6, run: (o, z) => wizardExplains(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "grenadeFloors", secs: 4, run: o => grenadeFloors(browser, file, o.rows) },

@@ -743,6 +743,23 @@ function poolCardsOf(ch){
     return t && t.max!=null ? { panel, t } : null;
   }).filter(Boolean);
 }
+// Decision 395: after the lock, Main says which file is yours, what to do with it and what's next, until Got it or a reload.
+// Never on a seat's copy (a table screen) or in print. The Next sentences are guide lines, so Guide lines Off hides them.
+function lockedNextHtml(ch){
+  if (!lockedNow || S.screen!=="sheet" || lockedNow.id!==ch.meta.id) return "";
+  const credits = Number(ch.trackers.credits.current)||0;
+  const next = credits>0 ? sheetLine("lockedSpend", { credits:numText(credits)+Engine.creditSymbol() }) : sheetLine("lockedCarry");
+  return `<div class="locked-next" data-lockednext><p>${esc(copy("lockFile")).replace("{file}", ()=>`<b>${esc(lockedNow.file)}</b>`)}</p> ${next}
+    <p class="locked-acts"><button type="button" class="btn sm primary" data-lockagain>${esc(copy("lockAgain"))}</button> <button type="button" class="btn sm" data-lockgotit>${esc(copy("lockGotIt"))}</button></p></div>`;
+}
+function bindLockedNext(main){
+  const box = main.querySelector("[data-lockednext]"); if (!box) return;
+  const nameFocus = () => { const h=main.querySelector("h1.step-title"); if (h){ h.tabIndex=-1; h.focus({ preventScroll:true }); } };
+  box.querySelector("[data-lockagain]").onclick=()=>{ notice(copy("lockSavedAgain").replace("{file}", ()=>exportChar())); };
+  box.querySelector("[data-lockgotit]").onclick=()=>{ lockedNow=null; update(); nameFocus(); };
+  // Loadout's heading takes the keyboard: the line's link goes with the page it was on.
+  box.querySelectorAll("[data-gotab]").forEach(b=>b.onclick=()=>{ S.section=normSection(b.dataset.gotab); scrollPageTop(); update(); nameFocus(); });
+}
 function renderShMain(){
   const ch=S.ch, pl=Engine.powerLevel(ch), a=Engine.archetype(ch);
   const hp=Engine.health(ch), pain=Engine.painState(ch), held=Engine.heldSpells(ch);
@@ -751,7 +768,7 @@ function renderShMain(){
   // The specialization is derived (schema 0.5, Decision 79). This line read
   // the removed identity.specialization and never showed it.
   const spec=Engine.archetypeLine(ch);   // the Origin first, then the Aberrations (Decision 342)
-  let h = sheetHeader(charName(ch, "Unnamed"), `${a?esc(Engine.archetypeContent(ch).name):"—"}${spec?" · "+esc(spec):""} · ${pl?esc(pl.name):"—"}`, intakeHtml(ch));
+  let h = sheetHeader(charName(ch, "Unnamed"), `${a?esc(Engine.archetypeContent(ch).name):"—"}${spec?" · "+esc(spec):""} · ${pl?esc(pl.name):"—"}`, intakeHtml(ch) + lockedNextHtml(ch));
 
   // Condition strip — replaces the Vitals rail on this tab (full width)
   const pct = (n,d)=> d>0 ? Math.max(0,Math.min(100,Math.round(n/d*100))) : 0;
@@ -6576,6 +6593,7 @@ function bindSheet(){
   main.querySelectorAll("[data-vitals-pin-main]").forEach(b=>b.onclick=()=>{
     setVitalsPinned(true); takeFocus($("vdrawer").querySelector("[data-vitals-pin]")); });
   bindSheetReaders(main, id=>{ S.section=normSection(id); scrollPageTop(); update(); });
+  bindLockedNext(main);
   main.querySelectorAll("[data-vpop]").forEach(b=>bindVital(b, "#main", b.classList.contains("cond")));
   // Character: Expand all / Collapse all opens or closes every Advantage and
   // Disadvantage card in place, and remembers the choice in this browser.
