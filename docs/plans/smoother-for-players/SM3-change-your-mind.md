@@ -1,7 +1,7 @@
 # Work order SM3: Change your mind
 
 **Plan:** [`../smoother-for-players.md`](../smoother-for-players.md), session SM3. It closes PT25 and PT51.
-**Status:** drafted 2026-12-25 by Claude (Opus). **Waiting on Ken's approval**, with SM3Q1–SM3Q4 (§4). Not ready to build.
+**Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken 2026-12-25** ("Approve, defaults"), with SM3Q1–SM3Q4 all Default (§4). Ready to build.
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `wizard.js` (SM4, SM6).
 **Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM3 build** (Sonnet), then a fresh **SM3 review** (Opus).
 
@@ -96,14 +96,14 @@ N+1. **The step list marks every step you've reached, a press that reopens one s
 
 ## 4. Questions for Ken
 
-Leaving one blank means its default.
+Ken answered all four on 2026-12-25: "Approve, defaults".
 
 | # | Question | Default, and my recommendation | Ken |
 |---|---|---|---|
-| **SM3Q1** | You try Vampire, read for a minute, and want your Arcanist back. The toast went after six seconds. Is there still a way? | **Yes.** A line under the archetype cards keeps an Undo button until you change something on another step. The other choice is the toast alone, which is simpler but asks for a decision in six seconds | |
-| **SM3Q2** | You go back to step 2 to fix your name, with Skills half spent. Should Skills show **!** in the list, though you broke nothing? | **Yes.** ✓ means finished and ! means look again, on every step you've reached. The other choice is to mark only steps a change broke | |
-| **SM3Q3** | You raise INT with a Character Point and gain a Skill Point. Should a note say so? | **Yes,** once, when Skills goes from finished to unfinished: "Skills needs another look: 1 Skill Point unspent. Spend it before you lock." with **Go there**. More INT after that says nothing new | |
-| **SM3Q4** | Are these the words? Toast: "Arcanist cleared: 3 spells, 1 bought rank, 2 rolls and more. **Undo**". Line: "Set aside from Arcanist: 3 spells, 1 bought rank, 2 rolls and more. Kept until you change another step. **Undo**" | **Yes.** They name the old choice, and list what takes longest to redo first | |
+| **SM3Q1** | You try Vampire, read for a minute, and want your Arcanist back. The toast went after six seconds. Is there still a way? | **Yes.** A line under the archetype cards keeps an Undo button until you change something on another step. The other choice is the toast alone, which is simpler but asks for a decision in six seconds | **Default** |
+| **SM3Q2** | You go back to step 2 to fix your name, with Skills half spent. Should Skills show **!** in the list, though you broke nothing? | **Yes.** ✓ means finished and ! means look again, on every step you've reached. The other choice is to mark only steps a change broke | **Default** |
+| **SM3Q3** | You raise INT with a Character Point and gain a Skill Point. Should a note say so? | **Yes,** once, when Skills goes from finished to unfinished: "Skills needs another look: 1 Skill Point unspent. Spend it before you lock." with **Go there**. More INT after that says nothing new | **Default** |
+| **SM3Q4** | Are these the words? Toast: "Arcanist cleared: 3 spells, 1 bought rank, 2 rolls and more. **Undo**". Line: "Set aside from Arcanist: 3 spells, 1 bought rank, 2 rolls and more. Kept until you change another step. **Undo**" | **Yes.** They name the old choice, and list what takes longest to redo first | **Default** |
 
 **Settled here, so not asked:** Custom's Classification is covered too, since it takes Advantages the same way. Undo drops what you'd since
 picked for the new archetype, as an undo does.
