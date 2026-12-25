@@ -403,3 +403,76 @@ test("SM3: a press that reopens two steps names both", () => {
   press(app, '#main [data-step="boost|stat|INT|1"]');
   assert.equal(toast(app), "History and Skills need another look.");
 });
+
+// ── Review findings ───────────────────────────────────────────────────
+test("SM3: a Go there goes with its page, its character and its problem", () => {
+  const home = boosting();
+  press(home, '#main [data-step="boost|stat|INT|1"]');
+  const stale = toastButton(home);
+  press(home, "[data-home]");
+  assert.equal(toastButton(home), null, "Go there stayed up on Home");
+  press(home, "#btn-new");
+  const step = stepNow(home);
+  stale.onclick();
+  assert.equal(stepNow(home), step, "an old Go there moved another character");
+  assert.deepEqual(home.errors, []);
+
+  const mended = boosting();
+  press(mended, '#main [data-step="boost|stat|INT|1"]');
+  press(mended, '#main [data-step="boost|stat|INT|-1"]');
+  assert.equal(mark(mended, "skills"), "✓");
+  assert.equal(toast(mended), "", "the toast outlived the problem");
+});
+
+const onButton = app => app.window.document.activeElement;
+const type = (app, key, value, change = false) => {
+  const f = app.$(`#main [data-val="${key}"]`); assert.ok(f, `no ${key}`);
+  f.focus(); f.value = value;
+  if (change) f.dispatchEvent(new app.window.Event("change", { bubbles: true }));
+};
+const focusKey = app => app.$('#main [data-val^="focus|"]').dataset.val;
+
+test("SM3: the toast's Undo saves a number still being typed, then answers it", async () => {
+  // On another step: the number is a later edit, so the way back ends, as it does when the field's own commit gets there first.
+  const app = filled("arcanist");
+  arch(app, "vampire");
+  goto(app, "stats");
+  type(app, "stat|BOD", "7", true);
+  undoToast(app);
+  await settle(app);
+  assert.equal(draft(app).stats.BOD.base, 7, "the typed number was lost");
+  assert.equal(draft(app).identity.archetype, "vampire");
+
+  // Among the archetype's own choices: Undo goes ahead, and the field's late commit writes nothing on the restored page.
+  // (Vampire and Werewolf share their Focus fields, so a late commit would have somewhere to land.)
+  const own = filled("vampire"), was = page(own);
+  arch(own, "werewolf");
+  own.window.eval("S.ch.archetypeChoices.rolls.focusStatBonus = 4; update();");
+  type(own, "focus|BOD", "1", true);
+  undoToast(own);
+  await settle(own);
+  exactly(own, was, "after the field's late commit");
+  assert.deepEqual(own.errors, []);
+});
+
+test("SM3: the line's Undo takes one press after a typed number", () => {
+  const app = filled("arcanist"), was = page(app);
+  arch(app, "vampire");
+  app.window.eval("S.ch.archetypeChoices.rolls.focusStatBonus = 4; update();");
+  type(app, focusKey(app), "2");
+  const b = app.$("#main [data-wizback]");
+  const down = new app.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  b.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, true, "the press would blur the field, and the redraw take the button away");
+  undoLine(app);
+  exactly(app, was, "one press");
+});
+
+test("SM3: focus stays on the page after the toast's Undo", () => {
+  const app = filled("arcanist");
+  arch(app, "vampire");
+  toastButton(app).focus();
+  undoToast(app);
+  assert.notEqual(onButton(app), app.window.document.body);
+  assert.ok(app.$("#main").contains(onButton(app)), `focus on ${onButton(app).outerHTML.slice(0, 60)}`);
+});

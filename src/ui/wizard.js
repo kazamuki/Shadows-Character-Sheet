@@ -25,7 +25,7 @@ let wizMove=null, wizWas=null, wizDraw=null, wizTyped=false, wizKey=null, wizTap
 function wizForget(){
   wizMove=wizWas=wizDraw=wizKey=wizTap=null; wizLight=[]; wizUnwatch();
   wizBacks=[]; wizMarks=wizHeld=null;
-  if (wizToast && wizToast.el.isConnected) hideUndoToast();   // its Undo ends with the way back
+  if (wizToast && wizToast.el.isConnected) hideUndoToast();   // it goes with its page and its character
   wizToast=null;
 }
 // A redraw that starts with the keyboard in a text field is typing: nothing plays (a committed number is wizAction's). A click on a
@@ -241,7 +241,8 @@ function printReview(block){
 // ── Change your mind (Decision 391) ─────────────────────────────────────
 // A change of Archetype, Subtype or Classification keeps the whole character as it was, in the page only: never in S or the
 // character. Newest last: { ch, json, name, words, rest }. `rest` is the character after the change without the archetype's
-// own choices, so a later edit anywhere else ends the way back. wizToast is the toast's Undo button and the entry it is for.
+// own choices, so a later edit anywhere else ends the way back. wizToast is the wizard's toast and what it is about: an Undo's
+// entry, or a Go there's steps. It goes when they do.
 let wizBacks=[], wizToast=null;
 const wzCopy = () => (D.appCopy||{}).changeMind || {};
 const wizFill = (s, vars) => String(s||"").replace(/\{(\w+)\}/g, (m, k)=>vars && vars[k]!=null ? String(vars[k]) : m);
@@ -318,11 +319,18 @@ function wizChange(name, fn){
   const note=wizRedraw();
   if (!entry){ if (note) wizSayNote(note); return; }
   const C=wzCopy();
-  notice(wizSay("cleared", name, { list:entry.words }) + (note ? " "+note.words : ""), { label:C.undo, run:()=>wizUndo(entry) });
-  wizToast={ el:document.querySelector("#undotoast [data-toastact]"), entry };
+  wizToastShow(wizSay("cleared", name, { list:entry.words }) + (note ? " "+note.words : ""), { label:C.undo, run:()=>wizUndo(entry, true) }, entry);
+}
+function wizToastShow(msg, act, entry, steps){
+  notice(msg, act);
+  wizToast={ el:document.querySelector("#undotoast .toast-msg"), entry, steps };
 }
 // Last in, first out, and the whole character. The object is emptied and refilled in place: the handlers hold it.
-function wizUndo(entry){
+function wizUndo(entry, fromToast){
+  // A number still in its field is saved first. A finger's tap reaches here before the field's own commit, which a mouse's
+  // press lets run: a number on another step ends the way back either way.
+  const typed=[...$("main").querySelectorAll("[data-val]")].find(f=>f.value!==f.defaultValue);
+  if (typed) commitTyped(typed);
   if (wizBackNow()!==entry) return;
   wizBacks.pop();
   const ch=S.ch, old=JSON.parse(entry.json);
@@ -330,7 +338,10 @@ function wizUndo(entry){
   Object.assign(ch, old);
   S.natAll=false; S.specAll=false;
   const note=wizRedraw(), C=wzCopy();
-  notice(wizSay("undone", entry.name) + (note ? " "+note.words : ""), note ? { label:C.goThere, run:()=>goStep(note.step) } : undefined);
+  wizToastShow(wizSay("undone", entry.name) + (note ? " "+note.words : ""), note ? wizGo(note) : undefined, null, note && note.steps);
+  // The toast's own button has gone, and the redraw took the heading focus landed on (W47).
+  const at=document.activeElement;
+  if (fromToast && (!at || at===document.body)) toastLanding();
 }
 // The way back under the archetype cards, while there is one.
 function wizBackHtml(){
@@ -356,9 +367,14 @@ function wizBroke(steps){
   const words = steps.length===1
     ? wizFill(C.broke, { step:STEPS[steps[0]].short, problem:Engine.validate(STEPS[steps[0]].id, S.ch).find(x=>x.level==="error"||x.level==="warn").msg })
     : wizFill(C.brokeMany, { steps:joinAnd(steps.map(i=>STEPS[i].short)) });
-  return { words, step:steps[0] };
+  return { words, step:steps[0], steps };
 }
-const wizSayNote = note => notice(note.words, { label:wzCopy().goThere, run:()=>goStep(note.step) });
+// Go there belongs to the character it was said about.
+function wizGo(note){
+  const ch=S.ch;
+  return { label:wzCopy().goThere, run:()=>{ if (S.ch===ch && S.screen==="wizard") goStep(note.step); } };
+}
+const wizSayNote = note => wizToastShow(note.words, wizGo(note), null, note.steps);
 
 // ── The bar names what's next (Decision 381) ──
 // The first to-do whose place is on the page, in the page's order; with none there, the first that names another step.
@@ -516,11 +532,12 @@ function renderLedger(){
   if (plays && (d.move || d.press) && d.was && d.was.states)
     states.forEach((st, i)=>{ if (st && st!==d.was.states[i]) list[i].querySelector(".n").classList.add("beat-stamp"); });
   if (wizWas) wizWas.states = states;
-  // A way back that has ended takes its toast with it, before this press says anything of its own.
+  // A way back that has ended, or a step that is mended, takes its toast with it, before this press says anything of its own.
   const back = wizBackNow();
-  if (wizToast && wizToast.el.isConnected && back!==wizToast.entry) hideUndoToast();
+  if (wizToast && wizToast.el.isConnected && ((wizToast.entry && back!==wizToast.entry) || (wizToast.steps && wizToast.steps.some(i=>states[i]!=="attn")))) hideUndoToast();
   wizMarked(states);
   showActiveStep(el, plays && !!d.move);
+  toastAboveFoot();   // the redraw may have moved the bar from under a toast
 }
 
 // ── Vitals rail ──────────────────────────────────────────────────────
@@ -1610,6 +1627,8 @@ function bindMain(){
       S.specAll=false;   // Decision 276: Show all was for the last archetype's options; a new one's complete set folds
     });
   });
+  // The press keeps focus in a typed field, so no redraw takes the button from under it (as a stepper's does, J3).
+  main.querySelectorAll("[data-wizback]").forEach(b=>b.onmousedown=e=>{ if ([...main.querySelectorAll("[data-val]")].some(f=>f.value!==f.defaultValue)) e.preventDefault(); });
   main.querySelectorAll("[data-wizback]").forEach(b=>b.onclick=()=>{
     const e=wizBackNow(); if (!e){ update(); return; }
     wizUndo(e);

@@ -1697,8 +1697,6 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   border:1px solid var(--frame); border-left:3px solid var(--violet-hi); border-radius:4px;
   box-shadow:0 6px 24px rgba(5,10,22,.45); font-size:.86rem; animation:toastIn .18s ease-out}
 .toast[hidden]{display:none}
-/* Decision 391: in the wizard every toast sits above the bar, which would otherwise be under it. */
-body:has(#main .wiznav) .toast{bottom:calc(var(--ftr-live, 0px) + 84px)}
 .toast .toast-msg{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 /* A wrapping message makes the toast as wide as its words, up to its max: at left:50% it would otherwise shrink to a sliver. */
 .toast .toast-msg.wrap{white-space:pre-line}

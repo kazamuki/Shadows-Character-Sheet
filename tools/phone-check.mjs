@@ -2923,6 +2923,36 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
       }, [moved, over]));
     }
 
+    // The bar is sticky: it rises at the end of a page and on a short one, and the toast goes with it. Each of its buttons is
+    // still the thing a finger lands on.
+    for (const [screen, step, size] of [["the end of the Archetype step", "archetype"], ["History", "history"], ["the end of Review", "review"], ["Review on a desktop", "review", { width: 1280, height: 900 }]]) {
+      await page.setViewportSize(size || { width: w.width, height: w.height });
+      await page.evaluate(step => {
+        S.ch = Engine.newCharacter(); S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss"; S.ch.identity.archetype = "arcanist";
+        S.ch.archetypeChoices.rolls = { focusStatBonus: 4 };
+        S.step = STEPS.findIndex(s => s.id === "archetype"); S.maxReached = STEPS.length - 1; update();
+        document.querySelector('#main [data-arch="vampire"]').click();
+        if (step !== "archetype") goStep(STEPS.findIndex(s => s.id === step));
+      }, step);
+      await page.waitForTimeout(400);
+      if (step !== "history") await page.evaluate(() => pageScrollBy(1e6));
+      await page.waitForTimeout(150);
+      row(`wizard: the toast covers no button of the bar at ${screen}`, await page.evaluate(() => {
+        const bad = [], toast = document.querySelector("#undotoast"), nav = document.querySelector("#main .wiznav");
+        if (toast.hidden) return ["no toast"];
+        for (const el of nav.querySelectorAll("button, a")) {
+          const r = el.getBoundingClientRect(); if (!r.width) continue;
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (at && toast.contains(at)) bad.push(`the toast covers "${el.textContent.trim().slice(0, 20)}"`);
+        }
+        const t = toast.getBoundingClientRect(), n = nav.getBoundingClientRect();
+        if (t.bottom > n.top && t.top < n.bottom) bad.push(`the toast (${Math.round(t.top)}–${Math.round(t.bottom)}) is over the bar (${Math.round(n.top)}–${Math.round(n.bottom)})`);
+        if (t.top < 0) bad.push("the toast is off the top");
+        document.querySelector("#undotoast [data-toastclose]").click();
+        return bad;
+      }));
+    }
+
     if (errors.length) row("wizard: between steps, errors", errors);
     await c.close();
   }
