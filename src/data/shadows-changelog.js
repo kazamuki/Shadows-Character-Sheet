@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.121.0",
+    "version": "0.122.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -41,6 +41,10 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "Character Creation",
         "items": [
+          "**Change your archetype or subtype and the app says what was cleared, with an Undo that brings it all back.**",
+          "**The step list marks every step you've reached that needs another look, not only the ones behind you.**",
+          "**A choice that reopens a finished step says so, and takes you there.**",
+          "**Points left over say you need to spend or place them before you lock.**",
           "**Screen readers can jump between a step's sections.**",
           "**The steps ahead of you in the list are easy to read.**",
           "**Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.",
@@ -48,6 +52,10 @@ window.SHADOWS_CHANGELOG = [
           "**\"To fix first\" takes the keyboard to the list of what's wrong.**"
         ],
         "types": [
+          "new",
+          "improved",
+          "improved",
+          "improved",
           "improved",
           "look",
           "fixed",

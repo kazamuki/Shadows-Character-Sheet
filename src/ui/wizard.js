@@ -22,7 +22,12 @@ function goStep(i, cont){
 // WZ3: wizKey is the row applyStep last changed, wizTap the control a click landed on and where it was, wizGroup true while
 // wizAction's presses redraw, wizWatch the watcher for an Archetype's choices.
 let wizMove=null, wizWas=null, wizDraw=null, wizTyped=false, wizKey=null, wizTap=null, wizGroup=false, wizWatch=null, wizLight=[];
-function wizForget(){ wizMove=wizWas=wizDraw=wizKey=wizTap=null; wizLight=[]; wizUnwatch(); }
+function wizForget(){
+  wizMove=wizWas=wizDraw=wizKey=wizTap=null; wizLight=[]; wizUnwatch();
+  wizBacks=[]; wizMarks=wizHeld=null;
+  if (wizToast && wizToast.el.isConnected) hideUndoToast();   // it goes with its page and its character
+  wizToast=null;
+}
 // A redraw that starts with the keyboard in a text field is typing: nothing plays (a committed number is wizAction's). A click on a
 // button is a press wherever the keyboard is (a + keeps it in a field holding a typed number, and its own part still plays).
 const wizTyping = main => {
@@ -56,7 +61,7 @@ function wizAction(fn){
   wizGroup = true;
   try { did = fn(); } finally { wizGroup = false; }
   if (did && !wizTyped && was){ wizWas = was; update(); }
-  else wizKey = null;
+  else { wizKey = null; if (did) renderLedger(); }   // no last redraw, so the marks are compared here, once (Decision 392)
   return did;
 }
 // Before the page is swapped: the move to play, or whether a press made this redraw.
@@ -233,6 +238,145 @@ function printReview(block){
   block.querySelectorAll(".kv > span").forEach((el, i)=>{ el.style.animationDelay = (.42 + Math.floor(i/2)*.07).toFixed(2)+"s"; });
 }
 
+// ── Change your mind (Decision 391) ─────────────────────────────────────
+// A change of Archetype, Subtype or Classification keeps the whole character as it was, in the page only: never in S or the
+// character. Newest last: { ch, json, name, words, rest }. `rest` is the character after the change without the archetype's
+// own choices, so a later edit anywhere else ends the way back. wizToast is the wizard's toast and what it is about: an Undo's
+// entry, or a Go there's steps. It goes when they do.
+let wizBacks=[], wizToast=null;
+const wzCopy = () => (D.appCopy||{}).changeMind || {};
+const wizFill = (s, vars) => String(s||"").replace(/\{(\w+)\}/g, (m, k)=>vars && vars[k]!=null ? String(vars[k]) : m);
+function wizRest(ch){
+  const c=clone(ch);
+  delete c.meta; delete c.identity.archetype; delete c.archetypeChoices; delete c.powers; delete c.trackers.panel;
+  c.advantages=c.advantages.filter(a=>a.source!=="natural");
+  return JSON.stringify(c);
+}
+function wizBackNow(){
+  const e=wizBacks[wizBacks.length-1];
+  if (e && e.ch===S.ch && e.rest===wizRest(S.ch)) return e;
+  wizBacks=[]; return null;
+}
+// What the old choice is called, to say what went. No archetype, or a Custom with no Classification yet, has no name:
+// changeMind.none holds its three whole lines.
+function wizOldName(kind){
+  const ch=S.ch, a=Engine.archetype(ch), own=a ? Engine.archetypeContent(ch).name : "";
+  if (kind==="spec"){ const o=((a||{}).specialization||{}).options; const was=(o||[]).find(x=>x.id===ch.archetypeChoices.specialization[0]); return was ? was.name : own; }
+  if (kind==="cls"){ const c=Engine.classification(ch); return c ? c.name : ""; }
+  return own;
+}
+const wizWrote = ch => {
+  const w=ch.archetypeChoices.writeIn||{};
+  return !!(w.name || w.description || w.classification || w.classificationText || (w.mechanics||[]).length
+    || [w.pools, w.traits, w.vulnerabilities, ch.powers].some(rows=>(rows||[]).length));
+};
+const wizSay = (key, name, vars) => wizFill((name ? wzCopy() : wzCopy().none||{})[key], { name, ...vars });
+// What a change took, in words, what takes longest to redo first.
+function wizLost(before, after){
+  const C=wzCopy(), b=before.archetypeChoices, a=after.archetypeChoices, words=[];
+  const count=(key, n, label)=>{ if (n>0) words.push(wizFill(C[key][n===1 ? 0 : 1], { n, label })); };
+  const sum=o=>Object.values(o||{}).reduce((t,v)=>t+(Number(v)||0), 0);
+  const rows=c=>Object.values(c.panelData||{}).reduce((t,r)=>t+(Array.isArray(r) ? r.length : 0), 0);
+  const rolled=c=>Object.values(c.archetypeChoices.rolls).filter(v=>v!=null).length;
+  const free=c=>c.archetypeChoices.naturalAdvantages.reduce((t,n)=>t+n.rank, 0);
+  const bought=c=>c.advantages.filter(x=>x.source!=="natural").map(x=>x.id);
+  const picked=o=>Object.values(o||{}).filter(v=>v && (typeof v!=="object" || Object.values(v).some(Boolean))).length;
+  const kept=new Set(bought(after));
+  count("spells", rows(before)-rows(after));
+  if (wizWrote(before) && !wizWrote(after)) words.push(C.wrote);
+  count("basePowers", sum(b.basePowers)-sum(a.basePowers));
+  count("boughtRanks", sum(b.powerCp)+sum(b.disciplines)-sum(a.powerCp)-sum(a.disciplines));
+  count("rolls", rolled(before)-rolled(after));
+  count("focusPoints", sum(b.focusAllocation)-sum(a.focusAllocation));
+  count("statBonusPoints", sum(b.statBonusAllocation)-sum(a.statBonusAllocation));
+  count("freeRanks", free(before)-free(after));
+  count("advantages", bought(before).filter(id=>!kept.has(id)).length);
+  count("focusedSkills", b.focusedSkillPicks.length-a.focusedSkillPicks.length);
+  count("choices", picked(b.optionPicks)-picked(a.optionPicks));
+  const old=D.archetypes.find(x=>x.id===before.identity.archetype)||{};
+  if (b.origin && !a.origin) words.push(wizFill(C.origin, { label:(old.origin||{}).label||"Origin" }));
+  // A new Subtype in place of the old one isn't a loss; a new Archetype is.
+  if (before.identity.archetype!==after.identity.archetype && b.specialization.length){
+    const n=b.specialization.length, label=(old.specialization||{}).label;
+    words.push(wizFill(C.subtype[n>1 ? 1 : 0], { n, label }));
+  }
+  return words;
+}
+const wizList = words => words.length>3 ? words.slice(0,3).join(", ")+wzCopy().more : joinAnd(words);
+// update() with any note about a reopened step held back, so the press says one thing.
+function wizRedraw(){
+  wizHolding=true;
+  try { update(); } finally { wizHolding=false; }
+  const note=wizHeld; wizHeld=null; return note;
+}
+// A press that can clear picks. The dead list goes first, so a change that drops a bought Advantage can't be taken for an edit.
+function wizChange(name, fn){
+  const ch=S.ch; wizBackNow();
+  const json=JSON.stringify(ch);
+  fn();
+  const lost=wizLost(JSON.parse(json), ch);
+  const entry=lost.length ? { ch, json, name, words:wizList(lost), rest:wizRest(ch) } : null;
+  if (entry) wizBacks.push(entry);
+  const note=wizRedraw();
+  if (!entry){ if (note) wizSayNote(note); return; }
+  const C=wzCopy();
+  wizToastShow(wizSay("cleared", name, { list:entry.words }) + (note ? " "+note.words : ""), { label:C.undo, run:()=>wizUndo(entry, true) }, entry);
+}
+function wizToastShow(msg, act, entry, steps){
+  notice(msg, act);
+  wizToast={ el:document.querySelector("#undotoast .toast-msg"), entry, steps };
+}
+// Last in, first out, and the whole character. The object is emptied and refilled in place: the handlers hold it.
+function wizUndo(entry, fromToast){
+  // A number still in its field is saved first. A finger's tap reaches here before the field's own commit, which a mouse's
+  // press lets run: a number on another step ends the way back either way.
+  const typed=[...$("main").querySelectorAll("[data-val]")].find(f=>f.value!==f.defaultValue);
+  if (typed) commitTyped(typed);
+  if (wizBackNow()!==entry) return;
+  wizBacks.pop();
+  const ch=S.ch, old=JSON.parse(entry.json);
+  Object.keys(ch).forEach(k=>delete ch[k]);
+  Object.assign(ch, old);
+  S.natAll=false; S.specAll=false;
+  const note=wizRedraw(), C=wzCopy();
+  wizToastShow(wizSay("undone", entry.name) + (note ? " "+note.words : ""), note ? wizGo(note) : undefined, null, note && note.steps);
+  // The toast's own button has gone, and the redraw took the heading focus landed on (W47).
+  const at=document.activeElement;
+  if (fromToast && (!at || at===document.body)) toastLanding();
+}
+// The way back under the archetype cards, while there is one.
+function wizBackHtml(){
+  const e=wizBackNow(), C=wzCopy();
+  return e ? `<div class="wiz-back"><p>${esc(wizSay("setAside", e.name, { list:e.words }))}</p><button type="button" class="btn sm" data-wizback>${esc(C.undo)}</button></div>` : "";
+}
+
+// ── A step reopened says so (Decision 392) ──
+// The marks last drawn, for this character on this step. A ✓ that is now a ! was broken by the press that redrew it.
+let wizMarks=null, wizHeld=null, wizHolding=false;
+const wizInText = () => wizTyping($("main")) && !document.activeElement.matches("[data-val]");
+function wizMarked(states){
+  if (wizGroup) return;   // a chip's presses are compared once, after the last
+  const was=wizMarks; wizMarks={ ch:S.ch, step:S.step, states };
+  if (!was || was.ch!==S.ch || was.step!==S.step || (!wizTyped && wizInText())) return;
+  const broke=states.flatMap((st, i)=>st==="attn" && was.states[i]==="done" ? [i] : []);
+  if (!broke.length) return;
+  const note=wizBroke(broke);
+  if (wizHolding) wizHeld=note; else wizSayNote(note);
+}
+function wizBroke(steps){
+  const C=wzCopy();
+  const words = steps.length===1
+    ? wizFill(C.broke, { step:STEPS[steps[0]].short, problem:Engine.validate(STEPS[steps[0]].id, S.ch).find(x=>x.level==="error"||x.level==="warn").msg })
+    : wizFill(C.brokeMany, { steps:joinAnd(steps.map(i=>STEPS[i].short)) });
+  return { words, step:steps[0], steps };
+}
+// Go there belongs to the character it was said about.
+function wizGo(note){
+  const ch=S.ch;
+  return { label:wzCopy().goThere, run:()=>{ if (S.ch===ch && S.screen==="wizard") goStep(note.step); } };
+}
+const wizSayNote = note => wizToastShow(note.words, wizGo(note), null, note.steps);
+
 // ── The bar names what's next (Decision 381) ──
 // The first to-do whose place is on the page, in the page's order; with none there, the first that names another step.
 function nextTodo(issues){
@@ -352,8 +496,10 @@ function slideMark(rows, from){
 }
 // A passed step with open warnings (e.g. unspent Skill Points) used
 // to render the same ✓ as one with nothing left to fix. "done" now means no
-// errors AND no warnings; a passed step that still has warnings is its own
-// "attn" state, and the callout jumps back to the first one.
+// errors AND no warnings; a reached step that still has warnings is its own
+// "attn" state, and the callout jumps back to the first one. Every step up to the
+// furthest reached is marked, ahead as well as behind, except the current one and
+// Review, which repeats every other step's problems (Decision 392).
 function renderLedger(){
   const el = $("ledger");
   const d = wizDraw; wizDraw = null;   // taken once: a redraw of the list alone plays nothing
@@ -364,7 +510,7 @@ function renderLedger(){
   const states = [];
   const rows = STEPS.map((st,i)=>{
     let state = "";
-    if (i < S.step){
+    if (i <= S.maxReached && i !== S.step && st.id !== "review"){
       const flagged = Engine.validate(st.id,S.ch).some(x=>x.level==="error"||x.level==="warn");
       state = flagged ? "attn" : "done";
       if (flagged){ attnCount++; if (firstAttn<0) firstAttn=i; }
@@ -374,7 +520,8 @@ function renderLedger(){
     const cls = ["step-row", i===S.step?"active":"", state].join(" ");
     const dis = i>S.maxReached ? "disabled":"";
     const mark = i===S.step ? `<i class="ledger-mark" aria-hidden="true"></i>` : "";
-    return `<button class="${cls}" data-goto="${i}" ${dis}><span class="n">${icon}</span>${esc(st.short)}${mark}</button>`;
+    const said = state ? `<span class="sr-only"> ${esc(state==="done" ? wzCopy().finished : wzCopy().again)}</span>` : "";
+    return `<button class="${cls}" data-goto="${i}" ${dis}><span class="n">${icon}</span>${esc(st.short)}${said}${mark}</button>`;
   }).join("");
   const callout = attnCount ? `<button class="ledger-callout" data-goto="${firstAttn}">
     ⚠ ${attnCount} step${attnCount>1?"s":""} could still use a second look</button>` : "";
@@ -386,7 +533,12 @@ function renderLedger(){
   if (plays && (d.move || d.press) && d.was && d.was.states)
     states.forEach((st, i)=>{ if (st && st!==d.was.states[i]) list[i].querySelector(".n").classList.add("beat-stamp"); });
   if (wizWas) wizWas.states = states;
+  // A way back that has ended, or a step that is mended, takes its toast with it, before this press says anything of its own.
+  const back = wizBackNow();
+  if (wizToast && wizToast.el.isConnected && ((wizToast.entry && back!==wizToast.entry) || (wizToast.steps && wizToast.steps.some(i=>states[i]!=="attn")))) hideUndoToast();
+  wizMarked(states);
   showActiveStep(el, plays && !!d.move);
+  toastAboveFoot();   // the redraw may have moved the bar from under a toast
 }
 
 // ── Vitals rail ──────────────────────────────────────────────────────
@@ -725,6 +877,7 @@ function renderArchetype(){
     // A ? can't sit inside the card's button, so it sits beside it (Expert mode only).
     return expertOn() ? `<div class="card-fold">${card}${foldBtn("arch|"+a.id, a.name)}</div>` : card;
   }).join("") + `</div>`;
+  h += wizBackHtml();
   if (!sel) return h;
   // A write-in archetype (Decision 153) is the player's to describe.
   const wi = Engine.writeInOptions(ch);
@@ -1467,13 +1620,20 @@ function bindMain(){
   main.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{ ch.creation.powerLevel=b.dataset.pl; update(); });
   main.querySelectorAll("[data-stat-rolled]").forEach(b=>b.onchange=()=>{ ch.creation.statMethod=b.checked?"rolled":"flat"; update(); });
   main.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{
-    if (ch.identity.archetype!==b.dataset.arch){
+    if (ch.identity.archetype===b.dataset.arch){ update(); return; }
+    wizChange(wizOldName("arch"), ()=>{
       ch.identity.archetype=b.dataset.arch;
       resetArchetypeChoices(ch);
       S.natAll=false;
       S.specAll=false;   // Decision 276: Show all was for the last archetype's options; a new one's complete set folds
-    }
-    update();
+    });
+  });
+  // The press keeps focus in a typed field, so no redraw takes the button from under it (as a stepper's does, J3).
+  main.querySelectorAll("[data-wizback]").forEach(b=>b.onmousedown=e=>{ if ([...main.querySelectorAll("[data-val]")].some(f=>f.value!==f.defaultValue)) e.preventDefault(); });
+  main.querySelectorAll("[data-wizback]").forEach(b=>b.onclick=()=>{
+    const e=wizBackNow(); if (!e){ update(); return; }
+    wizUndo(e);
+    const card=main.querySelector(attrSel("data-arch", S.ch.identity.archetype)); if (card) card.focus({ preventScroll:true });
   });
   // One handler for every archetype's specialization (A3). Single-select
   // replaces; multi-select toggles. Over-picking is deliberately allowed —
@@ -1498,7 +1658,8 @@ function bindMain(){
   main.querySelectorAll("[data-spec]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.spec, ac=ch.archetypeChoices;
     if (!Array.isArray(ac.specialization)) ac.specialization=[];
-    const before = ac.specialization[0];
+    const before = ac.specialization[0], name = wizOldName("spec");
+    wizChange(name, ()=>{
     if (Engine.specializationNeed(ch) <= 1) ac.specialization=[id];
     else {
       const i=ac.specialization.indexOf(id);
@@ -1519,7 +1680,7 @@ function bindMain(){
       for (const id of Object.keys(ac.basePowers||{})) if (!pool.has(id)) delete ac.basePowers[id];
       for (const id of Object.keys(ac.powerCp||{})) if (!pool.has(id)) delete ac.powerCp[id];
     }
-    update();
+    });
   });
   // A specialization's creation choices (Decision 200). Picking redraws;
   // typing a tenet saves without one, so focus stays put.
@@ -1821,12 +1982,11 @@ function bindWriteIn(main, ch){
     w[k] = k==="description" && inp.value==="" ? null : inp.value;
     typed();
   });
-  main.querySelectorAll("[data-wicls]").forEach(b=>b.onclick=()=>{
+  main.querySelectorAll("[data-wicls]").forEach(b=>b.onclick=()=>wizChange(wizOldName("cls"), ()=>{
     w.classification = b.dataset.wicls;
     // Decision 152: a classification that can't buy an Advantage drops it.
     ch.advantages = ch.advantages.filter(x=>x.source==="natural" || Engine.canBuyAdvantage(ch, x.id));
-    update();
-  });
+  }));
   main.querySelectorAll("[data-wimech]").forEach(box=>box.onchange=()=>{
     const id = box.dataset.wimech, on = new Set(Array.isArray(w.mechanics) ? w.mechanics : []);
     box.checked ? on.add(id) : on.delete(id);

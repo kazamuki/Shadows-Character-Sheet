@@ -204,6 +204,21 @@ test(`a hostile ${archetype} draft renders as text on every wizard step (R9)`, (
   assert.deepEqual(app.errors, [], "the hostile draft threw while rendering");
 });
 
+test("SM3: a written-in name can't reach the toast or the line as markup", () => {
+  const ch = Engine.newCharacter();
+  ch.identity.name = "Probe";
+  ch.identity.archetype = WRITE_IN;
+  ch.creation.powerLevel = D.powerLevels[0].id;
+  Object.assign(ch.archetypeChoices.writeIn, { name: P("written-name"), classification: "other" });
+  const at = D.creationFlow.steps.findIndex(s => s.id === "archetype");
+  const app = boot({ storage: { "shadows.draft.v1": { ch, step: at, maxReached: at } } });
+  app.click("[data-open]");
+  app.click('#main [data-arch="vampire"]');
+  for (const sel of ["#undotoast", "#main .wiz-back"])
+    assert.match(app.$(sel).textContent, /data-pwn="written-name"/, `${sel} doesn't name the old choice`);
+  assert.deepEqual(injected(app, "the toast and the line"), []);
+});
+
 test("migrate() reads every stored number as a number, and drops an undo entry that walks off the character (B16)", () => {
   const c = Engine.migrate(hostileCharacter());
   const numbers = {

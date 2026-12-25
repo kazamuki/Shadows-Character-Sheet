@@ -2908,7 +2908,7 @@ test("Decision 150: the climbing cost is what overspends, and the + stops where 
   assert.equal(Engine.statSpent(ch), 44);
   assert.equal(Engine.nextStatCost(ch, "BOD"), 2);
   assert.equal(Engine.nextStatCost(ch, "TECH"), 1);
-  assert.ok(Engine.validate("stats", ch).some(i => i.level === "warn" && /1 Stat Points unspent/.test(i.msg)));
+  assert.ok(Engine.validate("stats", ch).some(i => i.level === "warn" && /1 Stat Point unspent/.test(i.msg)));
   ch.stats.BOD.base = 7;                                               // 1:1 would read 45 of 45
   assert.ok(Engine.validate("stats", ch).some(i => i.level === "error" && /overspent by 1/.test(i.msg)), "a 7 cost 1");
 });
@@ -2990,7 +2990,7 @@ test("Decision 150: Skill Points count INT and REF with the archetype's bonus an
   assert.equal(Engine.validate("skills", ch).some(i => /unspent/.test(i.msg)), false);
   ch.creation.boosts.push({ targetType: "stat", targetId: "REF", times: 1 });
   assert.equal(Engine.skillPool(ch).total, base + 2, "a Boost to REF didn't raise Skill Points");
-  assert.ok(Engine.validate("skills", ch).some(i => i.level === "warn" && /1 Skill Points unspent/.test(i.msg)),
+  assert.ok(Engine.validate("skills", ch).some(i => i.level === "warn" && /1 Skill Point unspent/.test(i.msg)),
     "the Skills step doesn't say the Boost left a point to spend");
 });
 
@@ -3446,8 +3446,8 @@ test("Decision 162: points left only warn on their step, block the lock while th
   for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base;
   const stats = Engine.statPool(ch).total - Engine.statSpent(ch), skills = Engine.skillPool(ch).total;
   assert.ok(stats > 0 && skills > 0, "the subject has no points left to test with");
-  same(at(ch, "skills"), [`warn: ${skills} Skill Points unspent.`], "the Skills step blocked Continue on points left");
-  same(at(ch, "stats"), [`warn: ${stats} Stat Points unspent.`], "the Stats step blocked Continue on points left");
+  same(at(ch, "skills"), [`warn: ${skills} Skill Points unspent. Spend them before you lock.`], "the Skills step blocked Continue on points left");
+  same(at(ch, "stats"), [`warn: ${stats} Stat Points unspent. Spend them before you lock.`], "the Stats step blocked Continue on points left");
   const review = at(ch, "review");
   assert.ok(review.includes(`error: ${skills} Skill Points unspent. Spend them before you lock.`), review.join(" | "));
   assert.ok(review.includes(`error: ${stats} Stat Points unspent. Spend them before you lock.`), review.join(" | "));
@@ -3463,6 +3463,57 @@ test("Decision 162: points left only warn on their step, block the lock while th
     assert.ok(at(ch, "review").every(x => /and nothing left they can buy\.$/.test(x)));
   } finally { D.statRules.raiseCost = rc; pl.maxSkillRank = cap; }
   assert.equal(Engine.spendable(ch, "nonsense"), false);
+});
+
+test("SM3: a step's points say they hold the lock", () => {
+  const RE = /unspent|unallocated|unplaced/;
+  const lines = (ch, step) => Engine.validate(step, ch).filter(i => RE.test(i.msg));
+  const base = () => { const ch = subject(); ch.creation.locked = false; ch.skills = {}; return ch; };
+  // Each of the six pools with 5 and then 1 left, built from what it spends.
+  const pools = {
+    stats: [() => base(), "stats", ch => Engine.statPool(ch).total - Engine.statSpent(ch), (ch, n) => {
+      for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base;
+      let over = Engine.statPool(ch).total - Engine.statSpent(ch) - n;
+      for (const id of Object.keys(ch.stats)) while (over > 0 && Engine.nextStatCost(ch, id) <= over && !Engine.statAtCap(ch, id)) { over -= Engine.nextStatCost(ch, id); ch.stats[id].base++; }
+    }, "Stat Point", "unspent"],
+    skills: [base, "skills", null, (ch, n) => { ch.skills = { stealth: { rank: Engine.skillPool(ch).total - n, ipe: 0 } }; }, "Skill Point", "unspent"],
+    cp: [base, "character-points", null, (ch, n) => { spendCp(ch, n); }, "Character Point", "unspent"],
+    focusBonus: [base, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.focusStatBonus = n; ch.archetypeChoices.focusAllocation = {}; }, "Focus Stat bonus point", "unallocated"],
+    statBonus: [() => { const ch = base(); ch.identity.archetype = "werewolf"; ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.statBonus = n; ch.archetypeChoices.statBonusAllocation = {}; }, "Stat Bonus point", "unallocated"],
+    basePowers: [() => vampire("draugur", { pl: "heroic", locked: false }), "archetype", null, (ch, n) => {
+      const need = Engine.basePowerState(ch).count - n;
+      ch.archetypeChoices.basePowers = Object.fromEntries(Engine.basePowerState(ch).rows.slice(0, need).map(r => [r.id, 1]));
+    }, "Base Power", "unplaced"],
+  };
+  function spendCp(ch, n) {
+    const bal = () => Engine.cp(ch).left;
+    ch.creation.boosts = [];
+    for (const s of D.skills) while (bal() > n && Engine.canBoost(ch, "skill", s.id).ok) { Engine.addBoost(ch, "skill", s.id, 1); if (bal() < n) { Engine.addBoost(ch, "skill", s.id, -1); break; } }
+  }
+  // No archetype rolls a Stat Bonus in today's data, so this gives Werewolf's row one for the test.
+  const row = D.archetypes.find(a => a.id === "werewolf").campaignPowerScaling.byPowerLevel.heroic;
+  row.statBonusRoll = "1d4+4";
+  try {
+  for (const [pool, [make, step, , set, noun, verb]] of Object.entries(pools)) {
+    for (const n of pool === "basePowers" ? [2, 1] : [5, 1]) {
+      const ch = make(); set(ch, n);
+      const got = lines(ch, step).filter(i => i.pool === pool);
+      assert.equal(got.length, 1, `${pool} ${n}: ${JSON.stringify(got)}`);
+      const word = n === 1 ? noun : noun + "s", it = n === 1 ? "it" : "them";
+      assert.equal(got[0].msg, `${n} ${word} ${verb}. ${pool === "basePowers" ? "Place" : "Spend"} ${it} before you lock.`, pool);
+      assert.ok(Engine.validate("review", ch).some(i => i.msg === got[0].msg && i.level === "error"), `${pool}: Review says it differently`);
+    }
+  }
+  } finally { delete row.statBonusRoll; }
+  // Nothing they can buy: the step and Review say the same, and neither asks for the spend.
+  const ch = base(), rc = D.statRules.raiseCost;
+  for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base;
+  try {
+    D.statRules.raiseCost = Object.fromEntries(Object.keys(rc).map(k => [k, 999]));
+    const [stepLine] = lines(ch, "stats"), n = Engine.statPool(ch).total - Engine.statSpent(ch);
+    assert.equal(stepLine.msg, `${n} Stat Points unspent, and nothing left they can buy.`);
+    assert.ok(Engine.validate("review", ch).some(i => i.msg === stepLine.msg && i.level === "warn"));
+  } finally { D.statRules.raiseCost = rc; }
 });
 
 // ── CRANK reputation (Decision 169) ───────────────────────────────────
@@ -5656,9 +5707,9 @@ test("Decisions 200, 215, 240: Base Powers take each of the Bloodline's powers o
 test("Decisions 200, 215, 240: validate warns of unplaced Base Powers, blocks over and out of reach, and the lock waits while one can still go", () => {
   const ch = vampire("draugur", { pl: "heroic", locked: false });   // 3 Base Powers, rank 2
   const warn = () => Engine.validate("archetype", ch).filter(i => i.pool === "basePowers").map(i => i.msg);
-  same(warn(), ["3 Base Powers unplaced."]);
+  same(warn(), ["3 Base Powers unplaced. Place them before you lock."]);
   assert.equal(Engine.spendable(ch, "basePowers"), true);
-  assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && /Base Powers unplaced\. Spend them before you lock/.test(i.msg)));
+  assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && /Base Powers unplaced\. Place them before you lock/.test(i.msg)));
   ch.archetypeChoices.basePowers = { "battleborn-instinct": 3, "shadow-play": 1, "no-such": 1, "bestial-blessings": 1 };
   const errs = vErrors(ch);
   assert.ok(errs.includes("Base Powers overspent by 3."), errs.join(" | "));

@@ -2875,6 +2875,84 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
       return bad;
     }));
 
+    // Decision 391: after a change of Archetype the tapped card holds still, the toast (the longest one too) sits clear of the bar,
+    // the line's button takes a finger and nothing scrolls sideways.
+    for (const [screen, arch, to, over] of [["an Arcanist to Vampire", "arcanist", "vampire", false], ["the longest toast", "professional", "vampire", true]]) {
+      await page.evaluate(([from, over]) => {
+        S.ch = Engine.newCharacter(); S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss"; S.ch.identity.archetype = from;
+        const ac = S.ch.archetypeChoices;
+        if (from === "arcanist") {
+          ac.specialization = D.archetypes.find(a => a.id === from).specialization.options.slice(0, 2).map(o => o.id);
+          ac.rolls = { focusStatBonus: 5, startingSpells: 2 }; ac.focusAllocation = { INT: 2 };
+          let got = 0; for (const s of D.spells) if (got < 3 && Engine.canAddStartingSpell(S.ch, s.id).ok !== false && Engine.addSpell(S.ch, s.id).ok) got++;
+          S.ch.advantages.push({ id: "ambidextrous", rank: 1, notes: "" });
+        } else {
+          ac.specialization = ["enforcer"];
+          ac.naturalAdvantages = [{ id: "educated", rank: 1 }]; S.ch.advantages.push({ id: "educated", rank: 1, notes: "", source: "natural" });
+          let left = Engine.skillPool(S.ch).total;
+          for (const s of D.skills) { const n = Math.min(left, Engine.skillRankCap(S.ch, s.id) || 0); if (n > 0) S.ch.skills[s.id] = { rank: n, ipe: 0 }; left -= n; }
+        }
+        S.step = STEPS.findIndex(s => s.id === "archetype"); S.maxReached = STEPS.length - 1; update(); scrollPageTop();
+        document.querySelector("#undotoast [data-toastclose]")?.click();
+      }, [arch, over]);
+      const card = `#main [data-arch="${to}"]`;
+      await page.locator(card).evaluate(el => el.scrollIntoView({ block: "center" }));
+      const top = () => page.$eval(card, el => el.getBoundingClientRect().top), before = await top();
+      await page.click(card);
+      await page.waitForTimeout(400);
+      const moved = await top() - before;
+      row(`wizard: ${screen} moves nothing, keeps the bar clear and gives Undo a finger's room`, await page.evaluate(([moved, over]) => {
+        const bad = [], toast = document.querySelector("#undotoast"), nav = document.querySelector("#main .wiznav"), btn = document.querySelector("#main [data-wizback]");
+        if (Math.abs(moved) > 0.5) bad.push(`the card moved ${Math.round(moved)}px`);
+        if (toast.hidden) return ["no toast"];
+        if (over && !/Look at .+ again/.test(toast.textContent)) bad.push("not the longest toast: " + toast.textContent.slice(0, 40));
+        const t = toast.getBoundingClientRect(), n = nav.getBoundingClientRect();
+        if (t.bottom > n.top) bad.push(`the toast is ${Math.round(t.bottom - n.top)}px over the bar`);
+        if (t.left < 0 || t.right > innerWidth) bad.push("the toast runs off the side");
+        if (!btn) bad.push("no line");
+        else {
+          const line = btn.closest(".wiz-back"), box = line.getBoundingClientRect(), words = line.querySelector("p").getBoundingClientRect(), b = btn.getBoundingClientRect();
+          const above = box.top - line.previousElementSibling.getBoundingClientRect().bottom, below = line.nextElementSibling.getBoundingClientRect().top - box.bottom;
+          if (b.height < 44) bad.push(`the line's button is ${b.height}px`);
+          if (b.top - words.bottom < 4) bad.push("the line's button crowds its words");
+          if (above < 12) bad.push(`the line is ${Math.round(above)}px under the cards`);
+          if (below < 12) bad.push(`the line is ${Math.round(below)}px above the choices`);
+        }
+        if (document.documentElement.scrollWidth > innerWidth) bad.push("the page widened");
+        return bad;
+      }, [moved, over]));
+    }
+
+    // The bar is sticky: it rises at the end of a page and on a short one, and the toast goes with it. Each of its buttons is
+    // still the thing a finger lands on.
+    for (const [screen, step, size] of [["the end of the Archetype step", "archetype"], ["History", "history"], ["the end of Review", "review"], ["Review on a desktop", "review", { width: 1280, height: 900 }]]) {
+      await page.setViewportSize(size || { width: w.width, height: w.height });
+      await page.evaluate(step => {
+        S.ch = Engine.newCharacter(); S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss"; S.ch.identity.archetype = "arcanist";
+        S.ch.archetypeChoices.rolls = { focusStatBonus: 4 };
+        S.step = STEPS.findIndex(s => s.id === "archetype"); S.maxReached = STEPS.length - 1; update();
+        document.querySelector('#main [data-arch="vampire"]').click();
+        if (step !== "archetype") goStep(STEPS.findIndex(s => s.id === step));
+      }, step);
+      await page.waitForTimeout(400);
+      if (step !== "history") await page.evaluate(() => pageScrollBy(1e6));
+      await page.waitForTimeout(150);
+      row(`wizard: the toast covers no button of the bar at ${screen}`, await page.evaluate(() => {
+        const bad = [], toast = document.querySelector("#undotoast"), nav = document.querySelector("#main .wiznav");
+        if (toast.hidden) return ["no toast"];
+        for (const el of nav.querySelectorAll("button, a")) {
+          const r = el.getBoundingClientRect(); if (!r.width) continue;
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (at && toast.contains(at)) bad.push(`the toast covers "${el.textContent.trim().slice(0, 20)}"`);
+        }
+        const t = toast.getBoundingClientRect(), n = nav.getBoundingClientRect();
+        if (t.bottom > n.top && t.top < n.bottom) bad.push(`the toast (${Math.round(t.top)}–${Math.round(t.bottom)}) is over the bar (${Math.round(n.top)}–${Math.round(n.bottom)})`);
+        if (t.top < 0) bad.push("the toast is off the top");
+        document.querySelector("#undotoast [data-toastclose]").click();
+        return bad;
+      }));
+    }
+
     if (errors.length) row("wizard: between steps, errors", errors);
     await c.close();
   }

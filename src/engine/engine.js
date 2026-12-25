@@ -9849,6 +9849,11 @@ const Engine = (() => {
     return false;
   }
 
+  // Decision 392: a pool line ends the same on its step and at Review, by whether any of the points can still buy something.
+  // Base Powers are placed, not spent.
+  const poolTail = (ch, pool, n) => spendable(ch, pool)
+    ? `. ${pool==="basePowers" ? "Place" : "Spend"} ${n===1 ? "it" : "them"} before you lock.`
+    : `, and nothing left ${n===1 ? "it" : "they"} can buy.`;
   // What the bar says to do about each pool still unspent at Review.
   const poolShort = { stats:"Spend your Stat Points", skills:"Spend your Skill Points", cp:"Spend your Character Points",
     focusBonus:"Spend your Focus Stat points", statBonus:"Spend your Stat Bonus points", basePowers:"Place your Base Powers" };
@@ -9859,6 +9864,8 @@ const Engine = (() => {
     // page it is (`at`, the wizard's data-todo) and in a few words what to do (`short`, the bar's); `step` names the
     // step its place is on, when that isn't this one.
     const E=(m)=>out.push({level:"error",msg:m}), T=(m, at, short, step)=>out.push(step ? {level:"error",msg:m,todo:true,at,short,step} : {level:"error",msg:m,todo:true,at,short}), W=(m, pool)=>out.push(pool ? {level:"warn",msg:m,pool} : {level:"warn",msg:m});
+    // A pool line with points left: "3 Skill Points unspent. Spend them before you lock."
+    const P=(n, one, many, verb, pool)=>W(`${n} ${n===1 ? one : many} ${verb}${poolTail(ch, pool, n)}`, pool);
     // The starting cap (Decision 134): the stepper and canBoost refuse to pass
     // it, but changing Subtype after assigning ranks can leave a skill over.
     // The skills step reports a rank over the cap; Character Points reports
@@ -9903,7 +9910,7 @@ const Engine = (() => {
       else {
         const left = p.total - statSpent(ch);
         if (left < 0) E(`Stat Points overspent by ${-left}.`);
-        else if (left > 0) W(`${left} Stat Points unspent.`, "stats");
+        else if (left > 0) P(left, "Stat Point", "Stat Points", "unspent", "stats");
       }
     }
     if (stepId==="archetype"){
@@ -9955,7 +9962,7 @@ const Engine = (() => {
         else {
           const used = Object.values(ch.archetypeChoices.focusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Focus Stat bonus overspent by ${used-r}.`);
-          else if (used < r) W(`${r-used} Focus Stat bonus points unallocated.`, "focusBonus");
+          else if (used < r) P(r-used, "Focus Stat bonus point", "Focus Stat bonus points", "unallocated", "focusBonus");
         }
       }
       if (row && row.statBonusRoll){
@@ -9964,7 +9971,7 @@ const Engine = (() => {
         else {
           const used = Object.values(ch.archetypeChoices.statBonusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Stat Bonus overspent by ${used-r}.`);
-          else if (used < r) W(`${r-used} Stat Bonus points unallocated.`, "statBonus");
+          else if (used < r) P(r-used, "Stat Bonus point", "Stat Bonus points", "unallocated", "statBonus");
         }
       }
       // Decision 91: a specialization's gate is `requires` data, read by
@@ -9995,7 +10002,7 @@ const Engine = (() => {
       if (bps && specializationIds(ch).length){
         if (bps.count==null) T("Choose a Campaign Power Level before placing Base Powers.", "power-level", "Choose a Power Level", "power-level");
         else if (bps.left < 0) E(`Base Powers overspent by ${-bps.left}.`);
-        else if (bps.left > 0) W(`${bps.left} Base Power${bps.left>1?"s":""} unplaced.`, "basePowers");
+        else if (bps.left > 0) P(bps.left, "Base Power", "Base Powers", "unplaced", "basePowers");
         for (const r of bps.rows) if (r.placed > r.cap)
           E(r.ranked ? `${r.name} has ${r.placed} Base Powers. One takes it at rank 1: take ${r.placed-1} back${bps.cap>1 ? ", and raise it with CP" : ""}.` : `${r.name} has no ranks. Place one Base Power in it.`);
         for (const r of bps.stray) E(`${r.name} isn't one of your powers. Take back its Base Power${r.placed>1?"s":""}.`);
@@ -10025,7 +10032,7 @@ const Engine = (() => {
       else {
         const left = p.total - skillSpent(ch);
         if (left < 0) E(`Skill Points overspent by ${-left}.`);
-        else if (left > 0) W(`${left} Skill Points unspent.`, "skills");
+        else if (left > 0) P(left, "Skill Point", "Skill Points", "unspent", "skills");
       }
       overCap(false);
       // Skills host picks too (Martial Arts styles). Same rule, same voice.
@@ -10042,7 +10049,7 @@ const Engine = (() => {
       const bal = cp(ch);
       if (!bal) T("Choose a Campaign Power Level before spending Character Points.", "power-level", "Choose a Power Level", "power-level");
       else if (bal.left < 0) E(`Character Points overspent by ${-bal.left}.`);
-      else if (bal.left > 0) W(`${bal.left} Character Points unspent.`, "cp");
+      else if (bal.left > 0) P(bal.left, "Character Point", "Character Points", "unspent", "cp");
       overCap(true);
       overBoost();
       // Decision 152. A Professional's free Advantages are the archetype's, not bought.
@@ -10119,11 +10126,12 @@ const Engine = (() => {
       }
       // Decision 162: a step only warns of points left, so the player can
       // move freely; the lock needs them spent while any can still buy.
+      // Decision 392: the step's words already end as the lock's rule does.
       for (const s of ["power-level","concept","stats","archetype","skills","character-points"])
         for (const i of validate(s,ch)){
           if (!i.pool) out.push(Object.assign({}, i, { step: i.step || s }));
-          else if (spendable(ch, i.pool)) T(`${i.msg.replace(/\.$/, "")}. Spend them before you lock.`, "pool|"+i.pool, poolShort[i.pool] || "Spend your points", s);
-          else out.push({level:"warn", msg:`${i.msg.replace(/\.$/, "")}, and nothing left they can buy.`, step:s});
+          else if (spendable(ch, i.pool)) T(i.msg, "pool|"+i.pool, poolShort[i.pool] || "Spend your points", s);
+          else out.push({level:"warn", msg:i.msg, step:s});
         }
       // At lock, a written-in archetype is the GM's call (Decision 153). Copy
       // from appCopy, so the voice stays a data edit (Decision 71).

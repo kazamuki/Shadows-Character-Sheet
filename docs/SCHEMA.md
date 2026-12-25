@@ -2238,6 +2238,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     the warnings `validate()` already produced and stops discarding them at the
     row level. Guard: `tests/smoke.test.mjs`, confirmed failing against the
     pre-fix renderer before being kept. (Ken + Claude, 2026-09-04)
+    → **Superseded in part by Decision 392** — the marks reach steps ahead too, up to the furthest reached.
 
 84. **(Docs)** **Nine CRB v4 chapters are mirrored into `docs/reference/crb/`,
     following the pattern Decision 69 set for the Voice & Style Guide.** Same
@@ -3378,6 +3379,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     Game data **0.13 → 0.14** (new choices at creation, Decision 68).
     Character schema unchanged at **0.9**. App **0.18.0 → 0.19.0**. (Ken +
     Claude, 2026-09-23)
+    → **Superseded in part by Decision 391** — an old Arcanist's picks can come back, by Undo only.
 
 112. **(Modals, the skill line and Trackers' layout — wishlist pass, app)**
     **Three wishlist passes ship as one UI decision: the modal pass (W6,
@@ -4281,6 +4283,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the CRB lets creation points carry into play, or a pool gains a sink `spendable` doesn't know.
      - **Built:** app 0.36.0; `engine.test.mjs` and `smoke.test.mjs`, each mutation-tested. Log 2026-10-01.
      → **Superseded in part by Decision 334** — the Çredits roll holds the lock too.
+     → **Superseded in part by Decision 392** — a step's line about points left ends as Review's does; what blocks is unchanged.
 
 163. **Locking prints the TAG once: the barcode draws in, the number takes a stamp, a toast names the file, and focus lands on the name.**
      *2026-10-01 · Ken + Claude · Touches: Lock & Export, data-lock, intake, intakeHtml, intake-bars, issued, S.issued, issuedNow, exportChar, exportCharacter, notice, toast, appCopy.lockIssued, appCopy.lockIssuedTagless, Off grid, TAGless, Ghost TAG, focus, prefers-reduced-motion, W46*
@@ -7203,6 +7206,40 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        still only says it. Extends 224.
      - **Revisit if:** the book rules that Pain from a hit counts at once, or gives a held spell a floor.
      - **Built:** app 0.121.0, `docs/log/2026.md` (SM2).
+
+391. **A change in the wizard that clears picks says what went, and one tap puts the whole character back.**
+     *2026-12-25 · Ken + Claude · Touches: data-arch, data-spec, data-wicls, resetArchetypeChoices, archetypeChoices, panelData, natural advantages, wizChange, wizBacks, wizLost, undotoast, notice, Undo, Archetype step, appCopy.changeMind, PT25, Decisions 49, 81, 111, 152, 200*
+     - **Decided:** Changing Archetype, Subtype or a Custom archetype's Classification keeps the whole character as it was, in the page only.
+       If the change cleared anything, a toast names up to three things and offers Undo. The Archetype step offers it too, until something
+       outside the archetype's own choices changes. Undo is last in, first out, and puts back the whole character. A change that clears
+       nothing leaves an earlier way back standing. A reload, Home or another character ends it. The line says it's kept until you change
+       anything but your archetype's choices; with no old choice to name, the words name none ("Cleared: …", "Set aside: …").
+     - **Why:** one tap could take up to 14 spells, two rolls and an Origin without a word (PT25), and six seconds isn't long enough to
+       read a new archetype and decide against it.
+     - **Rejected:**
+       - Asking first: it slows everyone who meant it (SMQ5).
+       - Tapping the old archetype's card to bring its picks back: a fresh start is what that tap means (111).
+       - Putting back only the archetype's fields after other edits: the result is a character nobody made, and can't be proved right.
+       - Saving the way back in the character file: a schema move for something only the open page needs.
+     - **Replaces:** Decision 111 in part (an old Arcanist's picks can now come back, by Undo only).
+     - **Revisit if:** players lose picks because an edit on another step ended the way back.
+     - **Built:** app 0.122.0, `docs/log/2026.md` (SM3).
+
+392. **The step list marks every step you've reached, a press that reopens one says so, and unspent points say they hold the lock.**
+     *2026-12-25 · Ken + Claude · Touches: renderLedger, step-row, attn, ledger-callout, maxReached, validate, pool, spendable, unspent, unallocated, unplaced, notice, Character Points boosts, PT51, Decisions 83, 162, 381*
+     - **Decided:** Each step up to the furthest reached shows ✓ or !, except the current one and Review. When a press turns another step's ✓
+       to !, a note says "Look at {step} again:" and its first problem, with a button that goes there; several steps are named together. A
+       step's line about points left ends as Review's does: "Spend them before you lock." (Base Powers: "Place them…"), or "and nothing left
+       they can buy."
+     - **Why:** a step broken from behind looked untouched, a boost to INT reopened Skills in silence, and the lock's rule showed only at the
+       end (PT51).
+     - **Rejected:**
+       - Marking only what the last change broke: the mark would need a memory, and would go out while the problem stayed.
+       - Marking Review: it repeats every other step's problems.
+       - Holding Continue on unspent points: 162 settled it.
+     - **Replaces:** Decision 83 in part (marks reach steps ahead); Decision 162 in part (the step's words; what blocks is unchanged).
+     - **Revisit if:** the notes nag while players tune stats.
+     - **Built:** app 0.122.0, `docs/log/2026.md` (SM3).
 
 ## 5. Open Flags
 

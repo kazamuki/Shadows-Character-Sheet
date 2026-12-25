@@ -783,7 +783,8 @@ function toastAboveFoot(){
   // Decision 382: over the encounter panel's bar while it's a bottom sheet. By the bar's height, not where it is mid-slide. A toast in a dialog rides with it.
   const bar=el.hidden || el.closest("dialog") || vitalsColumn() ? null : document.querySelector("#vdrawer.encounter.open .encp-bar");
   if (bar && (parseFloat(getComputedStyle(el).bottom) || 0) < bar.offsetHeight + 8) el.style.bottom=`${bar.offsetHeight + 8}px`;
-  const foot=el.hidden ? null : document.querySelector("#main .enc-hit-foot"), root=document.documentElement.style;
+  // Decision 391: the wizard's bar too, which is sticky and so is not always at the foot.
+  const foot=el.hidden || el.closest("dialog") ? null : document.querySelector("#main .enc-hit-foot, #main .wiznav"), root=document.documentElement.style;
   if (!foot){ root.removeProperty("--toast-lift"); return; }
   root.setProperty("--toast-lift", `${el.offsetHeight + 8}px`);
   const at=foot.getBoundingClientRect(), rest=window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
