@@ -42,7 +42,7 @@ and that Goes with is mutual.
 ### Wizard
 
 **W215 — Pick a stat's number in two taps on a phone.** *Claude, when the wizard motion plan closed, 2026-12-23 · 💡 · Rule or shape*\
-**Plan:** none yet
+**Plan:** [smoother-for-players SM6](plans/smoother-for-players.md)
 
 A skill's number opens its ranks on a phone (Decision 378); a stat's still opens the keyboard, or takes a press of + for
 each point. The [wizard motion plan](plans/archive/wizard-motion.md) held this back (WZQ4: "Not yet"; Stats has eight rows,
@@ -105,7 +105,7 @@ setting, remembered in the browser, never in the character.
 *2026-10-16, the effects sign-off:* Deighton, on Danger Sense: "should be meters" (Ken asked the same). Its 5, 50 and 500 feet, Aura Sight's 30 and True Faith's 10 are this entry's to convert; the numbers aren't picked yet (`reference/rulings-2026-10-16.md`).
 
 **W117 — A Talented Advantage asks for its pick.** *Claude, from P12a · 💡 · Fix · raised 2026-10-16*\
-**Plan:** none yet · **Goes with:** W118
+**Plan:** [smoother-for-players SM7](plans/smoother-for-players.md) · **Goes with:** W118
 
 A locked sheet has nowhere to make a pick. Talented's new Favored Skill, Refined Skill or Common Sense lands with no skill chosen, and does nothing until
 someone finds the Admin edit. The IP buy asks for the pick in the same purchase (Decision 227); Talented's chooser could do the same.
@@ -144,7 +144,7 @@ Use on the Chrome panel bills a strike or a shot's Energy (Decision 358) but a c
 A head Frame has no side, and since Decision 365 the head takes one Cyber Oculus and one Hyper Sonix, each read as the pair. A `sided` key on the part would ask left or right at install, as an arm's Frame does, and so allow one an eye. (`"max": 2` on the part would allow two without saying which is which.)
 
 **W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2 · 💡 · Fix · raised 2026-12-22*\
-**Plan:** none yet
+**Plan:** [smoother-for-players SM1](plans/smoother-for-players.md)
 
 A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1
 in the light one (3:1 wanted). The emptied segment passes, and the HP number beside the bar says the same in words. It
@@ -192,6 +192,7 @@ A second way to cast beside **Cast**, going into the book. Ken's rule as of 2026
 *the encounter-mode plan (closed 2026-12-22, in the archive) set this aside: attacks and actions show in both places until a playtest says it's cluttered.*
 
 An option to hide Main's attacks and action buttons while the encounter panel has them, leaving Main as pure reference.
+*2026-12-24 (SMQ7):* a critique counted about ten things shown in both places at 1280px. Ken dislikes the repeats, but not as much as a screen that changes on the player without feedback; a Main that morphs in an encounter was weighed, and the side panel won because it's in reach on every tab. Claude's suggestion: a switch the player presses, off by default, so Main only changes when they ask.
 
 **W209 — Battleborn Instinct and the NanoFactory count their rounds.** *Ken, with EN3's order (ENQ48), 2026-12-22 · 💡 · Rule or shape*\
 **Plan:** none yet
@@ -1116,7 +1117,7 @@ A GM who wants to post jobs, see which the crew has taken and keep the ones nobo
 A Known spell you typed in yourself has no Master button: the IP journal keys Mastery by `spellId`, and an own row has none. Mastery that survives reordering and removing rows needs an id minted on own rows, which is a shape of its own, and AE6's builder is giving own spells structured numbers anyway. Then Mastery's price reads the typed TH (and the Origin's IP, Decision 342), and the row's TH comes down by one as a book spell's does.
 
 **W188 — An own spell's top line shows its adjusted TN and TH.** *Ken, on AE5's review (PR #472, [his answer](https://github.com/kazamuki/Shadows-Character-Sheet/pull/472#issuecomment-7636933564)), 2026-12-11 · 💡 · Fix*\
-**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
+**Plan:** [smoother-for-players SM7](plans/smoother-for-players.md); also listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
 
@@ -1131,7 +1132,7 @@ AE8 says what a Talisman holds (its charges by material, Blood's +1) and writes 
 Tremor says "−1 die on Enchantment and Alchemy rolls" and is description text today, with no grant. AE8's prepared pool (Evocation + the form's rank) doesn't take it. A grant that lowers a prepared pool by a die, read by `castingPool(ch, form)`, would. It needs a grant type of its own and a ruling on whether it stacks with a held spell's die.
 
 **W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix*\
-**Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
+**Plan:** [smoother-for-players SM7](plans/smoother-for-players.md); also listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
 
@@ -1153,7 +1154,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
 
 **W214 — The header strip still scrolls a phone sideways for a character with chrome and SFR.** *Claude, from EN5 part B's review (PR #522), 2026-12-23; Ken: wishlist it · 💡 · Fix · raised 2026-12-23*\
-**Plan:** none yet
+**Plan:** [smoother-for-players SM6](plans/smoother-for-players.md)
 
 A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
 

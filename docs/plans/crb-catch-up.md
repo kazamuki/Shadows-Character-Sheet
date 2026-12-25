@@ -208,6 +208,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0540_Conditions_and_Recovery
 
+- ☐ **Shock: Pain from the hit itself doesn't count** (SMQ4, Ken 2026-12-24). "Pain is applied after effects have landed, not during." `0540` takes a die off Essence Checks for each Pain Level and exempts only the check at zero, so a reader can't tell whether the Pain a hit has just caused cuts that hit's own Shock Check. Say it doesn't, and that Pain you already had does.
 - ☐ ⚖ **Nine Lives** (ENQ50, Ken 2026-12-22). `0540` gives a free pass on the check at zero, nine times; `0432` gives up to nine extra rolls. Say one. *The sheet plays `0540`'s free pass (Decision 370), and since the launch its rule line says so (Decision 375); its description is cut to the flavor line, so `0432`'s rolls no longer show.*
 - ☐ ⚖ **Dying › ongoing damage** (F24) (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). When Bleeding or Burning ticks on a Dying character, they make **the WILL check as usual, plus** take a Death Mark per ticking source. Say both. *The sheet has this built (Decision 220); the book still needs to say it.*
 - ☐ ⚖ **Healing past zero** (F36) (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). **Healing counts from 0 HP**; damage taken past zero only shows how bad things are while Dying. A GM can keep it for grittier play, as an optional rule. *The sheet has this built (Decision 220, an Admin option); the book still needs to say it.*

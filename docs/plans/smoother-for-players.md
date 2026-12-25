@@ -1,0 +1,131 @@
+# Plan — Smoother for players: the sheet and the wizard
+
+**Status:** **approved 2026-12-24** by Ken, all seven sessions in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
+for our players") and two critiques run that day. Nothing here is a decision until the session that
+builds it numbers it in `SCHEMA.md` §4. Its sessions are `SM`_n_ (SM for smooth) and its questions `SMQ`_n_ (§5).
+**Covers:** PT14, PT15, PT18, PT25 and PT36, held since the first playtest; PT38–PT53, new here (§2); and the wishes W117,
+W188, W191, W213, W214 and W215.
+**Sources:** the critiques, in `../../.impeccable/critique/`: `2026-12-25T04-43-52Z__src-ui-sheet-js.md` and
+`2026-12-25T04-43-52Z__src-ui-wizard-js.md` (stamped in UTC); `../audits/2026-12-07_playtest-feedback-audit.md`; `PRODUCT.md`, *The
+usability yardstick*; the CRB's `0300` (Essence Checks) and `0540` (Pain, Shock, At Zero). App 0.120.0.
+**Tier:** SM1 and SM7 are *Fix*. The rest are *Rule or shape*.
+**Out of scope:** GM mode (Ken), new rules, new features.
+
+---
+
+## 1. Where things stand
+
+| Surface | 2026-12-04 | 2026-12-07 | 2026-12-24 | P1s now |
+|---|---|---|---|---|
+| The play sheet | 24/40 | 28/40 | **29/40** | 3 |
+| The creation wizard | 25/40 | 29/40 | **24/40** | 2 |
+
+**The wizard didn't get worse.** Every job timed again is as fast or faster: a veteran's Mercenary went from about 35 clicks
+and 44 keys to 32 and 33. A fresh reviewer marked harder on things that were there on 2026-12-07 and are still there: an
+archetype change that wipes your choices, and words nobody explains. A score moves a few points with the reviewer; the timed
+jobs and the findings are what to steer by.
+
+| Job | 2026-12-07 | 2026-12-24 |
+|---|---|---|
+| HP, from anywhere | glance | glance |
+| What a hit did, after the toast | 2 taps | 2 taps and a swipe (PT18) |
+| Shoot, on a phone | ≈1.8 screens down | ≈1 screen, or at hand in the encounter panel |
+| Record a cast | nowhere | 7 taps + 2 keys |
+| A veteran's Mercenary | ≈35 clicks + 44 keys | 32 clicks + 33 keys |
+| Skills, with a mouse | 20 clicks | 14 clicks |
+
+**What's fine, and stays alone:** no sideways page scroll at any width in the sheet's seeds or the wizard, no press over
+about 200ms on a slowed phone but one (PT49), and motion that never blocks a press.
+
+## 2. The findings, ranked
+
+**Rank** is by how often a player meets it and what it costs them. *Checked* means Claude re-ran it or read the code after the
+reviewers did; the rest is one reviewer's measurement, for the order's pre-flight to repeat.
+
+| Rank | Id | Surface | What a player meets | Sev | Session |
+|---|---|---|---|---|---|
+| 1 | `PT38` | Sheet | **Take a hit hides its question.** On a 375×740 phone the check starts below the fold and Apply is grey for a reason you can't see. Enter does nothing. *Checked* | P1 | SM2 |
+| 2 | `PT39` | Sheet | **An Essence Check is demanded and never explained.** "TN 8 TH 2 · your BOD 4": no dice, no tappable term, no entry in Vocab. The book takes a die off for each Pain Level (`0540`), and the check doesn't say so beside the score. *Checked* | P1 | SM2 |
+| 3 | `PT25` | Wizard | **Changing archetype or subtype wipes your choices without a word.** An Arcanist loses the Origin, Aberration, both rolls and up to 14 spells to one tap. No Undo. *Checked* | P1 | SM3 |
+| 4 | `PT15` | Wizard | **The wizard explains none of its words.** The sheet has Help, Vocab and tips on terms; `wizard.js` draws none. The learner is the one in the wizard. *Checked* | P1 | SM4 |
+| 5 | `PT40` | Sheet | **The encounter panel has no defence.** No Dodge, no Parry, no armor. On a phone the panel covers the sheet that has them. *Checked* | P1 | SM5 |
+| 6 | `PT18` | Sheet | **The last hit can't be recalled in one tap**, after about 6 seconds | P2 | SM5 |
+| 7 | `PT42` | Sheet | **Find a skill doesn't know what players say.** Sneak, hide, hack, fight, notice, drive and perception find nothing. *Checked* | P2 | SM5 |
+| 8 | `PT41` | Sheet | **A cast that works says little and leaves no trace:** "Manifest", no damage, no toast | P2 | SM5 |
+| 9 | `PT49` | Wizard | **On a phone the pinned bars take 29 to 50% of the screen**, and Skills and Character Points show no choice above the fold. Setting a rank from the strip redraws once a rank: 336 to 432ms on a slowed phone | P2 | SM6 |
+| 10 | `PT44` | Both | **Focus falls to the page body:** Cancel on 6 of 7 Trackers forms, Remove on Loadout, "4 to fix first". *Checked for the first* | P2 | SM1 |
+| 11 | `PT50` | Wizard | **The bottom bar gets in the way.** At 1280, 14 of 72 Tab stops on Skills are hidden behind it. On a phone in Expert mode, a tap on Continue missed as the bar moved (2 of 2, touch emulation) | P2 | SM1 |
+| 12 | `PT46` | Sheet | **Words that say less than is true.** End encounter says "Nothing is running." while Bleeding runs; the Activity Log's times are UTC; Helpless on the strip is a colour alone; Undo last action says nothing. *Checked for the first three, in the code* | P2 | SM1 |
+| 13 | `PT14` | Wizard | **The lock doesn't say where the file went, or what's next.** Six seconds, then nothing | P2 | SM4 |
+| 14 | `PT52` | Wizard | **Stats are spent before you see what they're for.** What each archetype asks sits closed below all eight | P2 | SM4 |
+| 15 | `PT51` | Wizard | **What's undone isn't said.** A later step you broke stays plain in the list; a CP Boost reopens Skills unannounced; "5 Stat Points unspent" doesn't say you can't lock with them | P2 | SM3 |
+| 16 | `PT43` | Sheet | **Loadout's weapon rows scroll sideways on a phone.** Fire, Reload and Remove start past the edge | P2 | SM6 |
+| 17 | `PT47` | Both | **Text too faint to read:** locked Milestones (2.7 to 3.8:1), spells you can't take yet (2.3 to 3.05), step numbers ahead (1.3 to 1.6), a skill's unused Synergy (3.5, light), a partly emptied Health Level (W213) | P2 | SM1 |
+| 18 | `PT48` | Both | **Small targets, repeated names.** Close buttons are 28px and 22px where the rule is 44; up to 136 buttons are named only "Add" or "Buy"; section titles aren't headings | P2 | SM1 |
+| 19 | `PT53` | Wizard | **Descriptions are small:** 11.84px on Stats and Skills, 10.67px in the pool's note | P2 | SM6 |
+| 20 | `PT36` | All | **On iPhone and iPad, Cancel in a confirm loses focus** | P2 | SM1 |
+| 21 | `PT45` | Both | **A shadow down the right edge** below 1280, from the closed Vitals drawer. Plain in the light theme. *Checked in the code* | P3 | SM1 |
+
+## 3. The sessions
+
+In the order to build them. SM1 comes first because it's small, certain and needs no answers. SM2 and SM3 fix what hurts most.
+
+| # | Session | What a player gets | Findings and wishes | Tier | `/impeccable` |
+|---|---|---|---|---|---|
+| **SM1** | **Rough edges** | Nothing loses your place, close buttons are easy to hit, faint text reads, and the sheet's small lies are gone. Two PRs: the sheet, then the wizard | PT36, PT44–PT48, PT50, W213 | Fix | `harden`, `polish` |
+| **SM2** | **Take a hit, on a phone** | The question, the result and Apply are on screen together. The check says what to roll, in words | PT38, PT39 | Rule or shape | `adapt`, `clarify` |
+| **SM3** | **Change your mind** | Try another archetype and one tap brings everything back. The step list marks what a change broke, and says what must be spent before you lock | PT25, PT51 | Rule or shape | `harden` |
+| **SM4** | **The wizard explains itself** | Tap a word, get its rule, as on the sheet. Help is in the header. Stats says what each archetype wants before you spend. The lock says where your file is and what to do next | PT15, PT14, PT52 | Rule or shape | `clarify`, `onboard` |
+| **SM5** | **What do I roll?** | Dodge, Parry and armor in the encounter panel; the last hit in HP's popover; "sneak" finds Stealth; a cast says what it did | PT40, PT18, PT42, PT41 | Rule or shape | `layout`, `clarify` |
+| **SM6** | **Room on a phone** | Smaller pinned bars, a choice in view on every step, stats in two taps, bigger descriptions, weapon rows as cards, a header that fits | PT43, PT49, PT53, W214, W215 | Rule or shape | `adapt`, `typeset` |
+| **SM7** | **Loose ends** | Talented asks for its pick; your own spell's top line shows the numbers you'll cast at; Master warns when it won't lower anything | W117, W188, W191 | Fix | `clarify` |
+
+**Then measure:** the same two critiques and the same jobs, and the plan closes on what moved.
+
+**One at a time.** SM1, SM2 and SM5 share `sheet.js`; SM3, SM4 and SM6 share `wizard.js`. A sheet session and a wizard session
+can run side by side only if neither touches `shared.js` or `shadows.css`, and most do.
+
+## 4. What constrains them
+
+- **SM2 reopens two of Ken's answers,** so it needs his yes. HFQ6 kept the player's hit form as it was, because Apply was
+  already in the foot (Decision 374 rebuilt only the GM's). What's new: the check above that foot is off screen on a phone. And
+  QQ51 showed the stat, not the dice, because a computed pool was a decision and the playtest was days away. That deadline has
+  passed. **Ken said yes to both** (SMQ2, SMQ3).
+- **SM3 keeps the clear** (Decision 111): the old picks still go. It adds the way back. No confirm dialog, so a veteran isn't
+  slowed. Decision 162 keeps Continue open on unspent points; only the words change. Decision 83's step states would reach
+  steps ahead of you.
+- **SM4 keeps the book's order** (276 and 333 turned down Archetype before Stats) and uses the tips the sheet has (139, 287,
+  291), so nothing is written twice. Decision 234 limits the wizard's header. The lock's line sits on Main and blocks nothing
+  (163 turned down a full-screen card).
+- **SM5 amends the panel's contents** (361, 382); neither weighed defence. The last hit is read from the audit trail, never
+  stored. A cast log stays rejected (340), and so do spells on Main (158).
+- **SM6 keeps** the pinned bars letting go while you type (161), no chips on a phone (332) and the rank strip (378), which W215
+  extends to stats. A stat's next point costs 2 from 6 and 10, so its strip has to show the price.
+
+## 5. Questions for Ken
+
+**Answered by Ken, 2026-12-24.** The defaults stand, with what he added.
+
+| # | Question | Default | Ken |
+|---|---|---|---|
+| **SMQ1** | Build all seven, in this order? | **Yes.** If you want less, SM1 to SM4 hold four of the five P1s and everything that loses a player's work or place | **Yes** |
+| **SMQ2** | Reopen the player's Take a hit (HFQ6)? | **Yes:** the GM form's idea, with the unanswered check as a button in the foot, beside the result | **Yes** |
+| **SMQ3** | Reopen what the check line shows (QQ51)? | **Yes, in words:** "Roll 4d10, one fewer for each Pain Level. An 8 or more is a Hit, a 1 cancels one, a 10 rolls again. You need 2." No computed pool until SMQ4 is ruled | **Yes.** SMQ4's answer adds: each Pain Level you had *before* the hit |
+| **SMQ4** | Does the Pain from the hit itself cut that hit's Shock Check, or only the Pain you already had? `0540` takes a die per Pain Level and exempts only the check at zero | **Ask Deighton** | **Only the Pain you already had:** "Pain is applied after effects have landed, not during." So no flag. The book doesn't say it yet: `crb-catch-up.md`, 0540. With this answered, SM2's order can weigh showing the number of dice itself |
+| **SMQ5** | Changing archetype: a toast with **Undo**, or ask first? | **Undo.** Asking slows everyone who meant it | **Default** |
+| **SMQ6** | Should each archetype offer a suggested stat spread for a new player? | **Not here.** It's Deighton's to write | **Agreed,** not in this plan |
+| **SMQ7** | At 1280, Main and the encounter panel show about ten things twice. Hide Main's (W205)? | **Wait for a playtest,** as Decision 361 says. This is a reviewer's opinion, not a table's | **Undecided.** He dislikes the repeats, and dislikes the screen changing on a player without feedback more. A Main that morphs in an encounter was weighed; the side panel won because it's in reach on every tab. The default holds, and W205 keeps his reasons |
+
+## 6. Left out, and why
+
+- **GM mode:** Ken's call. PT19, PT20, PT32, PT33, PT34 and PT37 stay where they are.
+- **A line when a typed number is clamped:** Ken said no (QQ13), and nothing new has come up.
+- **Spells on Main, a "More" menu for the tabs, dice rolled in the app:** settled (158, 140, 11).
+- **The rest of PT21,** heading order aside: small, and mostly GM mode's or Reference's.
+- **Minor notes** (unlabelled boxes in the HP and SAN popovers, the toast over the panel's last row on a phone, a grenade's
+  missing radius, the Body Shop closing after each part) are in the snapshots. A session on that screen can take them.
+
+## 7. What this can't tell you
+
+No real player, real phone keyboard or screen reader was used. The characters were Dead Air's, and only a Professional and an
+Arcanist went through the wizard. If a table has played since 2026-12-07, what it got stuck on outranks this list.
