@@ -626,7 +626,7 @@ function panelDefenseHtml(ch){
     else if (r.none) h += say(r.id, r.name, esc(r.none));
     else h += `<div class="encp-atk" data-encdef="${esc(r.id)}"><div class="encp-atk-head"><b>${esc(r.name)}${r.with ? ` <span class="encp-def-with">${esc(r.with)}</span>` : ""}</b> <span class="num"><span class="atk">${esc(checkText(r, " "))}</span>${!r.trained && !r.with ? ` <span class="sub">untrained</span>` : ""}</span></div>${skillFxHtml(r)}</div>`;
   }
-  h += conditionTotalsNote(ch, true);
+  if (!d.helpless.length) h += conditionTotalsNote(ch, true);   // no roll to total while one replaces them all
   const a = d.armor, nat = naturalArmorText(ch);
   if (a){
     const res = a.resAgainst.map(titleCase).join(", "), cover = ((D.armorRules||{}).coverageNames||{})[a.coverageName] || titleCase(a.coverageName);
@@ -5724,14 +5724,14 @@ function castLabel(ch, st, c){
   const made = castMade(c.fi);
   return `${d.name}${made && made.noun ? ` ${made.noun}` : ""}: ${parts.join(" · ")}`;
 }
-// SM5 (Decision 398): the one Overflow tier a cast reached, the tier listed for exactly x or else the highest below it
-// ("2x+" reads as 2). null when x is 0 or the spell lists none.
-function castTier(line, x){
-  if (!(x>=1) || !line || !line.overflow) return null;
-  const k = Object.keys(line.overflow).filter(t=>parseInt(t, 10)<=x).sort((a, b)=>parseInt(b, 10)-parseInt(a, 10))[0];
-  return k ? { key:k, text:line.overflow[k] } : null;
+// SM5 (Decision 398): the Overflow tiers a cast reached, 1x first: every listed tier up to x ("2x+" reads as 2), because
+// a higher tier's words often lean on the one below it. Empty when x is 0 or the spell lists none.
+function castTiers(line, x){
+  if (!(x>=1) || !line || !line.overflow) return [];
+  return Object.keys(line.overflow).filter(t=>parseInt(t, 10)<=x).sort((a, b)=>parseInt(a, 10)-parseInt(b, 10))
+    .map(k=>({ key:k, text:line.overflow[k] }));
 }
-// What a working cast of a Grimoire row did: the effect with Spell Power worked out, the one tier it reached, the Spell
+// What a working cast of a Grimoire row did: the effect with Spell Power worked out, the tiers it reached, the Spell
 // Attack to roll and what the target defends with. Nothing for Something else, a prepared form, a Rupture, a Cascade or
 // a Fizzle: `x` is null for those. Your own spell gives what you typed and no more.
 function castDoesHtml(ch, st, c, x){
@@ -5744,16 +5744,22 @@ function castDoesHtml(ch, st, c, x){
     const cols = (g.panel.columns||[]), val = i => cols[i] ? String(line.row[cols[i]]==null ? "" : line.row[cols[i]]).trim() : "";
     const effect = val(4), over = val(5), tier = x>=1 && over;
     if (effect) h += p("casteffect", `<b>${tier ? "Base effect" : "What it does"}:</b> ${esc(effect)}`);
-    if (tier) h += p("casttier", `<b>${x}x</b> ${esc(over)}`);
+    if (tier) h += p("casttier", `<b>Overflow:</b> ${esc(over)}`);
   } else {
-    const tier = castTier(line, x), sp = line.sp;
-    if (line.effect) h += p("casteffect", `<b>${tier ? "Base effect" : "What it does"}:</b> ${spText(sp && sp.effect, line.effect, power)}`);
-    if (tier) h += p("casttier", `<b>${esc(tier.key)}</b> ${spText(sp && sp.overflow && sp.overflow[tier.key], tier.text, power)}`);
+    const tiers = castTiers(line, x), sp = line.sp;
+    if (line.effect) h += p("casteffect", `<b>${tiers.length ? "Base effect" : "What it does"}:</b> ${spText(sp && sp.effect, line.effect, power)}`);
+    for (const t of tiers) h += p("casttier", `<b>${esc(t.key)}</b> ${spText(sp && sp.overflow && sp.overflow[t.key], t.text, power)}`);
     const atk = g.spellAttack, defending = String(line.defending||"");
     if (atk && line.spellType==="offensive" && defending.startsWith("Dodge")){
       h += p("castattack", `<b>Spell Attack</b> ${attackText(atk.value)}`);
       const note = ((D.spellcraftRules||{}).spellAttack||{}).playerNote;
       if (note && Engine.painState(ch).level>0) h += `<p class="hitnote" data-castpain>${esc(note)}</p>`;
+      // Nor are Conditions: name the ones that take from all rolls or from attacks, a situational one last with its own
+      // words, and leave the number as it is (F64).
+      const st2 = Engine.conditionState(ch), off = st2.active.map(a=>{ const d = a.def||{}, v = typeof d.rollPenalty==="number" ? d.rollPenalty : d.attackDefense;
+        return typeof v==="number" ? `${d.name} ${signed(v)}` : ""; }).filter(Boolean)
+        .concat(st2.conditional.map(c=>`${c.name} ${signed(c.amount)} ${c.when}`));
+      if (off.length) h += `<p class="hitnote" data-castcond>${esc(`Conditions aren't in this number: ${off.join(", ")}.`)}</p>`;
     }
     if (defending && defending!=="None") h += p("castdefend", `<b>Defending:</b> ${spText(sp && sp.defending, defending, power)}`);
     h += spellFlagHtml(Engine.spellById(line.id));
@@ -5763,7 +5769,7 @@ function castDoesHtml(ch, st, c, x){
 // The toast: the log's line, plus a book spell's amount when the cast works and reached no tier (a tier can replace it).
 function castToast(c, label, x){
   const line = c.line, a = line && !line.custom && line.sp && line.sp.effect;
-  return x!==null && !c.fi.prep && a && !castTier(line, x) ? `${label} · ${a.adds ? "+" : ""}${a.value} (${line.effect})` : label;
+  return x!==null && !c.fi.prep && a && !castTiers(line, x).length ? `${label} · ${a.adds ? "+" : ""}${a.value} (${line.effect})` : label;
 }
 // What the x of a cast that works is: 0 when there's no roll, null when nothing worked (a Fizzle, a Rupture, a Cascade).
 const castWorkedX = c => c.numbers && c.need===0 ? 0 : c.sc.ok && !c.blank && (c.sc.outcome==="manifest" || c.sc.outcome==="overflow") ? c.sc.x : null;

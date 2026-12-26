@@ -2064,7 +2064,10 @@ test("AE3: an Overflow shows the card's own Overflow lines", () => {
   app.click('[data-castopen="0"]');
   setCast(app, "hits", "6"); setCast(app, "duds", "0");
   assert.equal(app.$("[data-castout]").dataset.castout, "overflow", "6 Hits against TH 2 isn't an Overflow");
-  assert.match(app.$("#modal [data-casttier]").textContent, /^2x\+ Damage increases, and the target is Burning\./);
+  const tiers = app.$$("#modal [data-casttier]").map(el => el.textContent);
+  assert.equal(tiers.length, 2);
+  assert.match(tiers[0], /^1x /);
+  assert.match(tiers[1], /^2x\+ Damage increases, and the target is Burning\./);
   setCast(app, "hits", "2");
   assert.equal(app.$("#modal [data-casttier]"), null, "an Overflow line under a Manifest");
   assert.deepEqual(app.errors, []);
@@ -2960,24 +2963,26 @@ test("SM5 13: a cast that works says what it does, and the toast adds the amount
   assert.deepEqual(app.errors, []);
 });
 
-test("SM5 13: 1x, and past 2x+, show the one tier reached, the label says Base effect, and the toast has no amount", () => {
+const sm5Tiers = app => app.$$("#modal [data-casttier]").map(el => sm5Flat(el).split(" ")[0]);
+
+test("SM5 13: 1x, then each tier up to the one reached, the label says Base effect, and the toast has no amount", () => {
   const need = th(["firebolt"], "firebolt");
-  for (const [over, key] of [[1, "1x"], [3, "2x+"]]) {
+  for (const [over, keys] of [[1, ["1x"]], [3, ["1x", "2x+"]]]) {
     const app = sm5Cast(["firebolt"], { hits: String(need + over) });
     assert.match(doesOne(app, "casteffect"), /^Base effect: /);
-    assert.match(doesOne(app, "casttier"), new RegExp(`^${key.replace("+", "\\+")} `));
-    assert.equal(app.$$("#modal [data-casttier]").length, 1);
+    assert.deepEqual(sm5Tiers(app), keys, `at ${over}x`);
     app.click("#modal [data-castapply]");
     assert.equal(sm5Toast(app), `Firebolt: Overflow ${over}x`);
   }
 });
 
-test("SM5 13: Chain Lightning and Ice Barrage list 1x, 2x and 3x, and 4x shows 3x", () => {
+test("SM5 13: Chain Lightning and Ice Barrage show 1x to the x reached, each with its own amount", () => {
   for (const id of ["chain-lightning", "ice-barrage"]) {
-    const need = th([id], id);
-    for (const [over, key] of [[2, "2x"], [3, "3x"], [4, "3x"]]) {
+    const need = th([id], id), sp = spAmount(castFixture([id]), id).overflow;
+    for (const [over, keys] of [[2, ["1x", "2x"]], [3, ["1x", "2x", "3x"]], [4, ["1x", "2x", "3x"]]]) {
       const app = sm5Cast([id], { hits: String(need + over) });
-      assert.match(doesOne(app, "casttier"), new RegExp(`^${key} `), `${id} at ${over}x`);
+      assert.deepEqual(sm5Tiers(app), keys, `${id} at ${over}x`);
+      app.$$("#modal [data-casttier]").forEach((el, i) => { const a = sp[keys[i]]; if (a) assert.ok(sm5Flat(el).includes(String(a.value)), `${id} ${keys[i]} lost its ${a.value}`); });
     }
   }
 });
@@ -3000,7 +3005,7 @@ test("SM5 13: your own spell shows what you typed, whole, and no attack or defen
   const plain = sm5Cast([own], { hits: "2" });
   assert.deepEqual(does(plain), ["What it does: Burns the door down"]);
   const over = sm5Cast([own], { hits: "4" });
-  assert.deepEqual(does(over), ["Base effect: Burns the door down", "2x Burns the wall too"]);
+  assert.deepEqual(does(over), ["Base effect: Burns the door down", "Overflow: Burns the wall too"]);
   const bare = sm5Cast([ownSpell()], { hits: "4" });
   assert.deepEqual(does(bare), []);
 });
@@ -3049,6 +3054,19 @@ test("SM5 14: a Dodge spell gives the Spell Attack; a mind spell, an area spell 
   }
   const hurt = sm5Cast(["firebolt"], { hits: "2", mutate: ch => { ch.trackers.damage = 20; } });
   assert.equal(sm5Flat(hurt.$("#modal [data-castpain]")), "Your Pain isn't in this number. Ask your GM whether it counts.");
+});
+
+test("SM5 14: Conditions that take from all rolls or attacks are named under the Spell Attack, and only those", () => {
+  const value = Engine.grimoire(castFixture(["firebolt"])).spellAttack.value;
+  const hold = ids => ch => { for (const id of ids) assert.equal(Engine.addCondition(ch, { id, location: "torso" }).ok, true, id); };
+  const said = ids => { const app = sm5Cast(["firebolt"], { hits: "2", mutate: hold(ids) });
+    assert.equal(doesOne(app, "castattack"), `Spell Attack 1d10 + ${value}`, ids.join()); return sm5Flat(app.$("#modal [data-castcond]")); };
+  assert.equal(said(["burning"]), "Conditions aren't in this number: Burning −1.");
+  assert.equal(said(["prone"]), "Conditions aren't in this number: Prone −3.");
+  assert.equal(said(["frightened"]), "Conditions aren't in this number: Frightened −1 while the source is present.");
+  assert.equal(said(["frightened", "burning", "prone", "deafened", "bleeding"]), "Conditions aren't in this number: Burning −1, Prone −3, Frightened −1 while the source is present.");
+  for (const ids of [[], ["deafened", "bleeding", "grappled"]]) assert.equal(sm5Cast(["firebolt"], { hits: "2", mutate: hold(ids) }).$("#modal [data-castcond]"), null, ids.join());
+  assert.equal(sm5Cast(["command"], { hits: "6", mutate: hold(["prone"]) }).$("#modal [data-castcond]"), null, "no Spell Attack to qualify");
 });
 
 test("SM5 14: every defending in the book is said behind its label, and None isn't", () => {

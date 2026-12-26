@@ -6816,7 +6816,7 @@ window.SHADOWS_DATA = {
     "spellAttack": { "discipline": "evocation", "stats": ["REF", "WILL"],
       "text": "Spell Attack is Evocation rank + REF + WILL, the scores themselves and not their bonuses. Offensive spells aimed at a target roll it against the target's defenses.",
       "flagged": true,
-      "flagNote": "F64: does Pain lower a Spell Attack? Pain takes from Skill Checks, and 0480 gives a Spell Attack as Evocation rank + REF + WILL with no word on Pain. The sheet leaves Pain out. Deighton's to rule.",
+      "flagNote": "F64: do Pain and Conditions lower a Spell Attack? Pain takes from Skill Checks, a Condition's penalty comes off Skill Checks, and 0480 gives a Spell Attack as Evocation rank + REF + WILL with no word on either. The sheet leaves both out. Grappled's -5 to sophisticated movement has no number here; whether casting counts is part of the question. Deighton's to rule.",
       "playerNote": "Your Pain isn't in this number. Ask your GM whether it counts." },
     "startingSpells": { "countFrom": "TOL", "discipline": "evocation",
       "text": "A new Arcanist starts with TOL + the power level's roll of Known spells from the book, plus or minus their Origin's. At creation, a spell's TH can't be higher than your Evocation rank. After that, you can learn any spell." },

@@ -126,7 +126,7 @@ economics) are in `plans/archive/`.
 **Ken alone:** F12 and F32, and the print plan (`plans/print-sheet-scotts-look.md`).
 
 **Waiting on others:**
-- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **F64**: whether Pain lowers a Spell Attack. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
+- **Deighton:** what a rank of Educated bought in play gives (F44: the IP buy refuses it until then), the held spell's WILL check (F43), and whether a Supernatural's Skills and Powers share its stats' headroom past 10. **F64**: whether Pain or a Condition lowers a Spell Attack. **One ruling on kickers may clear F46 and F47 together:** do dice stack, and which one is "your Kicker Die". F45 is Concierge's appraising Skill. Burned's buy-off against `0450` and Redeemed waits on the book.
 - **Deighton, on vehicles (W91, off the plan):** 17 of the 28 follow-up questions
   (`reference/rulings-2026-10-23.md`), SH3, VK1b, and his in-person talk on
   vehicles without PROT and RES. The loadout plan's §6 lists the rest.

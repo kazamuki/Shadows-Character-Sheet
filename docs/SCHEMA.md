@@ -7292,8 +7292,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Decided:** A section, "When you're attacked", sits under Actions. It has Dodge's check, a Parry line for each different Melee or
        Martial Arts weapon carried (the weapon's own skill plus its Parry Bonus; the Ancient Weapon too, while it answers), Scramble's dice
        (MOB Essence, less Pain and held spells, as 390 has it) with TN 8, TH 2 unless the attack says otherwise, and worn armor with PROT,
-       RES and Integrity. A Condition that rules a defense out names itself; a Helpless one replaces the rolls. Attack and Defense
-       penalties are named, never added in.
+       RES and Integrity. A Condition that rules a defense out names itself; a Helpless one replaces the rolls, and the line about what
+       Conditions do to totals goes with them. Attack and Defense penalties are named, never added in.
      - **Why:** on a phone the panel covers Main, so an attack sent the player out of the panel to find a roll (PT40).
      - **Rejected:**
        - One Defense number: Decision 122, still right. No rule has one.
@@ -7318,13 +7318,17 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 398. **The cast panel says what the spell did, and every cast ends by saying so.**
      *2026-12-25 · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castTier, castToast, castLabel, notice, commit toast, spAmounts, overflow, data-casttier, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, F64, Decisions 158, 340*
-     - **Decided:** A spell that works shows its effect with Spell Power worked out, the one x-tier it reached, and the Spell Attack to roll
-       if it's an offensive spell its target Dodges, and what the target defends with. The tier shows for a Manifest with 10s too.
-       Every cast ends in a toast, a Fizzle and a TH 0 cast included. One that changes nothing still writes no log line.
+     - **Decided:** A spell that works shows its effect with Spell Power worked out, 1x and each listed x-tier up to the one reached, the
+       Spell Attack to roll if it's an offensive spell its target Dodges, and what the target defends with. Tiers show for a Manifest with
+       10s too. Under the Spell Attack, the Conditions that take from all rolls or from attacks are named and left out of the number, as
+       Pain is (F64), a situational one last with its own words. Your own spell's Overflow text is labelled "Overflow:". Every cast ends in a toast, a Fizzle and a TH 0 cast
+       included. One that changes nothing still writes no log line.
      - **Why:** the panel knew the spell and said only "Manifest" (PT41).
      - **Rejected:**
        - A cast log: 340, nothing would read it.
        - Adding the tier's damage to the base: the tiers are written as sentences, and some replace the base.
+       - Only the highest tier reached: a later one often leans on an earlier one ("Both, and targets are Prone", Ken 2026-12-25).
+       - Taking Conditions off the Spell Attack: no rule says they count (F64).
      - **Replaces:** Decision 340 in part (what the panel says, and "nothing written" now comes with a message).
      - **Revisit if:** Overflow tiers become numbers in the data.
      - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
@@ -7379,6 +7383,6 @@ here are in `log/archive.md`.
 | F61 | **Which of the book's two Body Shop worksheet tabs is right for a part where they disagree?** The book's worksheet has two tabs, List and Cybertech, and they give different numbers, effects or categories for sixteen parts (Gear v2's Flags column). The sheet shows Gear v2's value (an attack's numbers are the List tab's, CHQ102) and flags the part on `cyberware` with a `playerNote` that the numbers may change. Stubbed (CH6): flagged on each such part | Deighton |
 | F62 | **Are the team-filled parts in the book's Body Shop?** Some parts' numbers are the team's fill-in for a gap, or the part isn't in the chapter's table. The sheet carries them as written in the workbook, flagged on `cyberware` with a `playerNote`. Stubbed (CH6) | Deighton, Ken |
 | F63 | **Which Skill fires ranged chrome?** The book names none for the Laz Cannon, Plasma Ejector, PopShot, Wrist Rockets or Micro Missile Pod. The sheet gives each a line on Main with range, rate of fire and damage, but no attack total; the line says the GM names the Skill. Stubbed (CH6): flagged on each part's `attack` | Deighton |
-| F64 | **Does Pain lower a Spell Attack?** Pain takes from Skill Checks, and 0480 gives a Spell Attack as Evocation Rank + REF + WILL with no word on Pain. The sheet leaves it out, and the cast panel says so while a Pain Level applies. Stubbed (SM5): flagged on `spellcraftRules.spellAttack` with a `playerNote` | Deighton |
+| F64 | **Do Pain and Conditions lower a Spell Attack?** Pain takes from Skill Checks, a Condition's penalty comes off Skill Checks, and 0480 gives a Spell Attack as Evocation Rank + REF + WILL with no word on either. The sheet leaves both out, and the cast panel says so while a Pain Level or such a Condition applies. Grappled's −5 to "anything requiring sophisticated movement" has no number in the data and isn't named: whether casting counts is part of this question. Stubbed (SM5): flagged on `spellcraftRules.spellAttack` with a `playerNote` | Deighton |
 F42 and F43 go to Deighton.
 

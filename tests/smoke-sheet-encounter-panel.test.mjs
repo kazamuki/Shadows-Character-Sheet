@@ -709,8 +709,9 @@ test("SM5 9: a power that helps you Dodge says so as it does on the Skills tab",
 
 test("SM5 9: a Helpless Condition names itself in place of every roll, and the armor stays", () => {
   for (const c of D.conditions.filter(x => x.helpless)) {
-    const app = defOpen(ch => { cond(c.id)(ch); Engine.addLoadout(ch, "armor", "kevlar-vest"); });
+    const app = defOpen(ch => { cond(c.id)(ch); cond("prone")(ch); cond("burning")(ch); Engine.addLoadout(ch, "armor", "kevlar-vest"); });
     assert.deepEqual(defLines(app, "helpless"), [`You can't defend while you're ${c.name}.`], c.id);
+    assert.equal(app.$(`${DEF} .cond-note-line`), null, `${c.id}: a totals line with no totals`);
     assert.equal(app.$$(`${DEF} [data-encdef]`).length, 1, `${c.id}: a roll stayed`);
     assert.ok(app.$(`${DEF} [data-encarmor]`), `${c.id}: the armor went`);
   }
