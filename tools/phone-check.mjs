@@ -1864,7 +1864,7 @@ async function sm6Floors(browser, file, rows) {
     }
   }
   for (const width of [320, 360, 390, 412]) {
-    for (const [what, msgs] of [["one line", ["One short warning."]], ["several lines", ["A warning long enough to wrap: the character file named an Advantage these rules don't have, so it was kept as written.", 'Weapon "gone-weapon-from-another-edition-of-the-rules-entirely-x" isn\'t in the current rules.', "A third."]]]) {
+    for (const [what, msgs] of [["one line", ["One short warning."]], ["several lines", ["A warning long enough to wrap: the character file named an Advantage these rules don't have, so it was kept as written.", 'Weapon "gone_weapon_from_another_edition_of_the_rules_entirely" isn\'t in the current rules.', "A third."]]]) {
       const { c, page } = await open(lockedCharacter("professional"), "main", width, { touch: true });
       await page.evaluate(list => { S.importIssues = list; S.importSticky = true; update(); }, msgs);
       const m = await page.evaluate(() => { const b = document.querySelector("[data-importdismiss]"), r = b.getBoundingClientRect(), rg = document.createRange();
