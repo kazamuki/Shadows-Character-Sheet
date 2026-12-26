@@ -4422,7 +4422,7 @@ window.SHADOWS_DATA = {
     "railEmpty": "Your numbers fill in as you build.",
     "stepMore": "More about this step",
     "stepLess": "Less about this step",
-    "statHint": "Tap a stat's number to pick a new one.",
+    "statHint": "Tap a stat's number to pick its score.",
     "stepOneIntro": "Character Creation takes time. Pause when you need to. Nothing locks in until you're ready.",
     "stepOneGm": "If your GM hasn't named one yet, ask before you go on.",
     "leftToDo": "{n} left to do",

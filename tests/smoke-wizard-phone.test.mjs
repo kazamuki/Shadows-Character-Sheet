@@ -66,8 +66,8 @@ test("SM6 6: every state of a score has its label", () => {
   // A roll not entered: every higher score is disabled and says why, naming no number.
   const roll = stats(base(3, c => { c.creation.statMethod = "rolled"; c.creation.rolls.statPoints = null; }));
   open(roll, "stat|BOD");
-  assert.equal(label(roll, "stat|BOD|4"), "Enter your Stat Point roll first");
-  assert.ok(chips(roll).filter(c => Number(c.firstChild.textContent) > 3).every(c => c.disabled && c.getAttribute("aria-label") === "Enter your Stat Point roll first"));
+  assert.equal(label(roll, "stat|BOD|4"), "Body to 4: enter your Stat Point roll first");
+  assert.ok(chips(roll).filter(c => Number(c.firstChild.textContent) > 3).every(c => c.disabled && c.getAttribute("aria-label") === `Body to ${c.firstChild.textContent}: enter your Stat Point roll first`));
   assert.ok(chips(roll).filter(c => Number(c.firstChild.textContent) < 3).every(c => !c.disabled));
   // Over the pool already: nothing higher, everything lower.
   const over = stats(base(8));
@@ -191,7 +191,7 @@ test("SM6 9: a stat's line stays when the rest folds, and the rolled pool keeps 
   const app = onStep("professional", "heroic", "stats", c => { c.creation.statMethod = "rolled"; }, {}, PHONE);
   const roll = app.$$("#main .roll-entry .dice-note").map(n => n.textContent);
   assert.ok(roll.some(t => t.includes("Roll your dice at the table")));
-  assert.ok(app.$$("#main .roll-entry .rank-hint").some(n => n.textContent === "Tap a stat's number to pick a new one." && !n.closest("[data-stepfold]")));
+  assert.ok(app.$$("#main .roll-entry .rank-hint").some(n => n.textContent === "Tap a stat's number to pick its score." && !n.closest("[data-stepfold]")));
 });
 
 test("SM6 10: Professional with no Subtype: the minimums start closed on a phone, open on a wide screen", () => {

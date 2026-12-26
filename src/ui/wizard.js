@@ -680,7 +680,7 @@ function statStrip(ch, stat, value, left){
   const points = k => `${k} Stat Point${k===1?"":"s"}`;
   return `<div class="ranks" role="group" aria-label="${n}: pick a score">${Array.from({length:cap-floor+1}, (_,i)=>{
     const v=floor+i, cost=Engine.statCost(v)-Engine.statCost(value), noRoll=v>value && pool.total==null, out=v>value && (noRoll || cost>left);
-    const label = v===value ? `${n} is at ${v}` : noRoll ? "Enter your Stat Point roll first" : out ? `${n} to ${v}: ${cost-left} more Stat Point${cost-left===1?"":"s"} needed`
+    const label = v===value ? `${n} is at ${v}` : noRoll ? `${n} to ${v}: enter your Stat Point roll first` : out ? `${n} to ${v}: ${cost-left} more Stat Point${cost-left===1?"":"s"} needed`
       : `Set ${n} to ${v}, ${cost>0 ? "costs "+points(cost) : "gives back "+points(-cost)}`;
     const price = v===value ? "now" : cost>0 ? "−"+cost : "+"+(-cost);
     return `<button type="button" class="rchip schip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===value}" aria-label="${label}"${out?" disabled":""}>${v}<small aria-hidden="true">${price}</small></button>`;
