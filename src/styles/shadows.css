@@ -264,7 +264,11 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .rchip:disabled{opacity:.3; cursor:default}
 .rchip:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 /* 639.98: a zoomed browser can be 639.2px wide, where 639 and 640 both miss and the field would show beside the number. */
-@media (max-width:639.98px){ .alloc.skills .stepper .val{display:none} }
+@media (max-width:639.98px){ .alloc.skills .stepper .val, .alloc.stats .stepper .val{display:none} }
+/* A stat's score carries its price under it (Decision 404). */
+.rchip.schip{display:flex; flex-direction:column; align-items:center; justify-content:center; height:48px; line-height:1.15}
+.rchip.schip small{font-size:.7rem; color:var(--dim)}
+.rchip.schip[aria-pressed="true"] small{color:var(--cyan)}
 @media (min-width:640px){ .stepper button.rankbtn, .ranks, .rank-hint{display:none} }
 /* W19: a picks block (Martial Arts styles) inside the grid spans every column.
    As one plain grid child it took one cell and shifted every later row over. */

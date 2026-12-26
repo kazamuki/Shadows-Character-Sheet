@@ -655,10 +655,10 @@ function quickSet(key, name, rank, cap){
   return `<div class="qset" role="group" aria-label="Set ${n}">${quickValues(cap).map(v=>
     `<button type="button" class="qchip" tabindex="-1" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
 }
-// WZ4 (Decision 378): on a phone a skill's number is a button (CSS shows it below 640px and hides the field, which stays
+// WZ4 (Decisions 378 and 404): on a phone a skill's and a stat's number is a button (CSS shows it below 640px and hides the field, which stays
 // in the page for stepTo, pressKey and announceField). It opens a strip of every rank from 0 to the row's cap.
-function rankButton(key, name, rank){
-  return `<button type="button" class="rankbtn" data-ranks="${esc(key)}" aria-expanded="${S.rankOpen===key}" aria-label="${esc(name)}, rank ${rank}. Pick a rank">${rank}</button>`;
+function rankButton(key, name, rank, what = "rank"){
+  return `<button type="button" class="rankbtn" data-ranks="${esc(key)}" aria-expanded="${S.rankOpen===key}" aria-label="${esc(name)}, ${what} ${rank}. Pick a ${what}">${rank}</button>`;
 }
 // The open row's strip. A rank is out of reach when it costs more than the pool holds; a rank over the cap (a Power Level
 // lowered after spending) draws 0 to the cap, none pressed.
@@ -669,6 +669,20 @@ function rankStrip(key, name, rank, cap, left){
     const out = v>rank && v>rank+Math.max(0,left), short = v-rank-left;
     const label = v===rank ? `${n} is at ${v}` : out ? `${n} to ${v}: ${short} more Skill Point${short===1?"":"s"} needed` : `Set ${n} to ${v}`;
     return `<button type="button" class="rchip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="${label}"${out?" disabled":""}>${v}</button>`;
+  }).join("")}</div>`;
+}
+// The open stat's strip (Decision 404): every score from the floor to the stat's cap, each with what it does to the pool: "−2" costs,
+// "+1" gives back, "now" is where it is. A score the pool can't pay for is disabled, and says how many more points it needs.
+function statStrip(ch, stat, value, left){
+  const key="stat|"+stat.id; if (S.rankOpen!==key) return "";
+  const pool=Engine.statPool(ch), cap=Engine.statMax(ch, stat.id).max, floor=D.statRules.base, n=esc(stat.name);
+  const points = k => `${k} Stat Point${k===1?"":"s"}`;
+  return `<div class="ranks" role="group" aria-label="${n}: pick a score">${Array.from({length:cap-floor+1}, (_,i)=>{
+    const v=floor+i, cost=Engine.statCost(v)-Engine.statCost(value), noRoll=v>value && pool.total==null, out=v>value && (noRoll || cost>left);
+    const label = v===value ? `${n} is at ${v}` : noRoll ? "Enter your Stat Point roll first" : out ? `${n} to ${v}: ${cost-left} more Stat Point${cost-left===1?"":"s"} needed`
+      : `Set ${n} to ${v}, ${cost>0 ? "costs "+points(cost) : "gives back "+points(-cost)}`;
+    const price = v===value ? "now" : cost>0 ? "−"+cost : "+"+(-cost);
+    return `<button type="button" class="rchip schip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===value}" aria-label="${label}"${out?" disabled":""}>${v}<small aria-hidden="true">${price}</small></button>`;
   }).join("")}</div>`;
 }
 // A stat a trait caps says so under its name, a price-like line Expert mode never folds (Decision 235).
@@ -836,8 +850,9 @@ function renderStats(){
     const next = atCap ? null : Engine.nextStatCost(ch, s.id);
     h += `<div class="alloc-row">
       <div class="name"><span class="name-line">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)}</span> <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
-      ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name)}
+      ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name, "Raise", rankButton("stat|"+s.id, s.name, v, "score"))}
       <span class="mod ${m>0?"pos":m<0?"neg":""}">${modText(m)}</span>
+      ${statStrip(ch, s, v, left)}
     </div>`;
   }
   return h + `</div>`;
@@ -1941,8 +1956,8 @@ function bindMain(){
     if (!chip || chip.disabled) return;
     const same = chip.getAttribute("aria-pressed")==="true";
     rankNumber(key).focus({ preventScroll:true });   // keepPlace holds it through every press's redraw
-    S.rankOpen = null;                               // before stepTo, or the strip is drawn again at every rank
-    if (same) update(); else { stepTo(key, target); announceField(key); }
+    S.rankOpen = null;                               // before the draw, which would open the strip again
+    if (same) update(); else { rankTo(key, target); announceField(key); }
     holdNumber(key, was);
   });
   // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
@@ -2297,6 +2312,21 @@ function stepEach(key, target){
     const g=field(); if (!g || Number(g.defaultValue)===cur) break;   // the press changed nothing: refused
   }
   return pressed;
+}
+// SM6 (Decision 404): a strip's pick takes its presses and draws once. Returns how many it applied, which wizAction reads to
+// draw and play them. applyStep checks a cap, not the pool: the strip's disabled scores are what stop an overspend.
+const rankAt = key => { const [kind, ...rest]=key.split("|"), id=rest.join("|"); return kind==="stat" ? S.ch.stats[id].base : (S.ch.skills[id]||{}).rank || 0; };
+function rankTo(key, target){
+  return wizAction(()=>{
+    let n=0;
+    while (n<200){
+      const was=rankAt(key); if (was===target) break;
+      applyStep(key, target>was ? 1 : -1);
+      if (rankAt(key)===was) break;   // refused: a cap
+      n++;
+    }
+    return n;
+  });
 }
 // The announcement for a stepper's value after a typed commit or an arrow press: "<name> <value>", once (W59).
 function announceField(key){
