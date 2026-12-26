@@ -15,6 +15,10 @@ what the app does now, the decision named in the pointer is the authority.
 
 ### Trackers & vitals
 
+**W214 — The header strip still scrolls a phone sideways for a character with chrome and SFR.** *Claude, from EN5 part B's review (PR #522), 2026-12-23; Ken: wishlist it · Fix · raised 2026-12-23 → built 2026-12-26, app 0.125.0, Decision 401 (SM6 part A)*
+
+A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
+
 **W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2, 2026-12-22 → SM1, app 0.120.1, no decision: the fill is solid magenta in the bars, and on Trackers a solid strip under the number, for the player's sheet and the GM's rows alike*
 
 A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1

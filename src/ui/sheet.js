@@ -457,7 +457,8 @@ function vpillHtml(cls, ui, k, v, pop, label){
 // TOL left for a caster (Decisions 335, 340) is `Engine.tolLeft`, the one reader the strip, Main's card, the popover and the
 // cast panel all draw from. A negative count is written with the sheet's minus.
 const tolText = n => n<0 ? "−"+(-n) : String(n);
-// The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row. `vmax`
+// The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row, or two under 640px
+// with seven pills (Decision 401). `vmax`
 // is the part a phone drops first (QQ35); the popover has it.
 function sheetStripHtml(ch){
   const hp=Engine.health(ch), pain=Engine.painState(ch), luck=Engine.luckState(ch), san=Engine.sanState(ch), sf=Engine.sfr(ch);
@@ -476,7 +477,7 @@ function sheetStripHtml(ch){
   return h+`</div>`;
 }
 
-// Decision 361: what the strip ends with, outside its sideways row: Start encounter, or Round n while one is open.
+// Decision 361: what the strip ends with: Start encounter, or Round n while one is open. Under 640px it shares the pills' last row.
 function stripEncounterHtml(ch){
   if (!featureOn("encounter")) return "";
   const e=Engine.encounterState(ch);
@@ -3438,14 +3439,21 @@ function weaponModsHtml(ch, l){
 // An open written-in weapon: its typed fields (keystrokes, unaudited) and the
 // four picks that change its numbers, each one audited (Decision 247). The old
 // free-text `type` shows as a hint until a type is picked.
+// The column words. Each header is drawn from its list, and each cell carries its column's word from the same list (`data-k`), which
+// labels it where the row is a card (under 900px). A cell with nothing to say is `data-blank`, and a card leaves it out.
+const WEAPON_HEAD = ["Weapon","Attack","Damage","Range","RoF","Cap.","Notes",""];
+const WEAPON_OPEN_HEAD = [...WEAPON_COLS, "rounds", ""];
+const weaponCellHtml = (word, html, cls) => `<td role="cell"${cls?` class="${cls}"`:""} data-k="${esc(word)}"${html==="—"||html===""?" data-blank":""}>${html}</td>`;
 function weaponOpenRowHtml(ch, l){
   const r = ch.weapons[l.index], i = l.index;
   const pick = (field, label, opts, cur) => `<label class="field"><span>${label}</span><select data-weaponpick="${i}|${field}"><option value="">—</option>${
     opts.map(o=>`<option value="${esc(o.id)}" ${o.id===cur?"selected":""}>${esc(o.name)}</option>`).join("")}</select></label>`;
   const bands = ((D.weaponRules||{}).rangeBands||[]).map(b=>({ id:b, name:b }));
-  return `<tbody data-weaponrow="${i}"><tr>` + WEAPON_COLS.map(c=>`<td><input type="text" data-cell="weapons|${i}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}"></td>`).join("") +
-    `<td class="num lo-rounds">${roundsHtml(l, "", true)}</td><td class="rm lo-btns">${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove" aria-label="Remove ${esc(loName("weapons", i))}">✕</button></td></tr>` +
-    `<tr class="lo-picks"><td colspan="${WEAPON_COLS.length+2}"><div class="hitrow">` +
+  const k = WEAPON_OPEN_HEAD;
+  return `<tbody data-weaponrow="${i}"><tr role="row">` + WEAPON_COLS.map((c,n)=>weaponCellHtml(k[n], `<input type="text" data-cell="weapons|${i}|${esc(c)}" value="${esc(r[c]||"")}" aria-label="${esc(c)}">`)).join("") +
+    weaponCellHtml(k[WEAPON_COLS.length], roundsHtml(l, "", true), "num lo-rounds") +
+    weaponCellHtml(k[WEAPON_COLS.length+1], `${loDoneHtml("weapons", i, r)}<button class="x" data-lorm="weapons|${i}" title="Remove" aria-label="Remove ${esc(loName("weapons", i))}">✕</button>`, "rm lo-btns") + `</tr>` +
+    `<tr role="row" class="lo-picks"><td role="cell" colspan="${WEAPON_OPEN_HEAD.length}"><div class="hitrow">` +
     pick("category", "Type", D.weaponCategories||[], l.category) +
     pick("damageType", "Damage type", (D.damageTypes||[]).filter(t=>!t.magical), r.damageType) +
     pick("range", "Range", bands, l.range) +
@@ -3463,39 +3471,46 @@ function weaponRowsHtml(ch){
   const cat = lines.filter(l=>!l.custom), mine = lines.filter(l=>l.custom);
   const custom = mine.filter(l=>loOpen(ch.weapons[l.index])), folded = mine.filter(l=>!custom.includes(l));
   let h = "";
+  const [W, AT, DM, RG, RF, CP, NT, RM] = WEAPON_HEAD;
+  const rm = (l, cls, extra) => weaponCellHtml(RM, `${extra||""}<button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button>`, cls);
+  const note = (l, label) => weaponCellHtml(NT, `<input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="${label}">`);
+  const under = html => html ? `<tr role="row" class="lo-modrow"><td role="cell" colspan="${WEAPON_HEAD.length}">${html}</td></tr>` : "";
+  const damage = (l, mods) => `${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="lo-sub lo-formula">${esc(l.damageFormula)}</div>`:""}${
+    mods&&l.damageBonus?`<div class="lo-sub">+${l.damageBonus} from mods</div>`:""}${bonusLinesHtml(l, "damage")}`;
   if (cat.length || folded.length){
-    h += `<div class="lo-scroll"><table class="ref lo-weapons"><thead><tr><th>Weapon</th><th>Attack</th><th>Damage</th><th>Range</th><th>RoF</th><th>Cap.</th><th>Notes</th><th></th></tr></thead><tbody>` +
+    h += `<div class="lo-scroll lo-wscroll"><table role="table" class="ref lo-weapons"><thead><tr>${WEAPON_HEAD.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
       cat.map(l=>{
-        if (l.missing) return `<tr><td><b>${esc(l.name)}</b> <span class="chip pain">${esc(copy("orphanChip"))}</span></td><td colspan="5"></td>
-          <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="notes"></td>
-          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>`;
+        if (l.missing) return `<tr role="row">${weaponCellHtml(W, `<b>${esc(l.name)}</b> <span class="chip pain">${esc(copy("orphanChip"))}</span>`)}<td role="cell" colspan="5" data-k="${AT}" data-blank></td>
+          ${note(l, "notes")}
+          ${rm(l, "rm")}</tr>`;
         const sub = [l.skill&&l.skill.name, l.style, l.damageType && l.damageType!=="Normal" ? l.damageType : null].filter(Boolean);
         const range = [l.reach ? `Reach ${l.reach}` : l.range, l.radius ? `Radius ${l.radius}` : null, l.parry ? `Parry ${l.parry}` : null].filter(Boolean).join(" · ");
         const def = (D.weapons||[]).find(w=>w.id===l.id);
         const mods = weaponModsHtml(ch, l) + (def && def.flagged ? flagHtml(def) : "") + majorsLineHtml(ch, "weapons", l.index);
-        return `<tr data-weaponrow="${l.index}"><td><b>${esc(l.name)}</b><div class="lo-sub">${esc(sub.join(" · "))}</div>${(l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...(l.tags||[]), ...(l.features||[])])}</div>`:""}${condLinesHtml(l)}</td>
-          <td class="num">${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}${aimedHtml(l)}</td>
-          <td class="num">${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="lo-sub">${esc(l.damageFormula)}</div>`:""}${
-            l.damageBonus?`<div class="lo-sub">+${l.damageBonus} from mods</div>`:""}${bonusLinesHtml(l, "damage")}</td>
-          <td>${esc(range||"—")}${l.defense?`<div class="lo-sub">${esc(defenseText(l))}</div>`:""}${l.escalation?`<div class="lo-sub">${esc(escalationText(l))}</div>`:""}</td><td class="num">${esc(l.rof||"—")}</td><td class="num lo-rounds">${roundsHtml(l, l.capacity, true)}</td>
-          <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="notes"></td>
-          <td class="rm"><button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>${
-          mods?`<tr class="lo-modrow"><td colspan="8">${mods}</td></tr>`:""}`;
+        return `<tr role="row" data-weaponrow="${l.index}">${
+          weaponCellHtml(W, `<b>${esc(l.name)}</b><div class="lo-sub">${esc(sub.join(" · "))}</div>${(l.tags||[]).length+(l.features||[]).length?`<div class="tags">${tagChipsHtml([...(l.tags||[]), ...(l.features||[])])}</div>`:""}${condLinesHtml(l)}`)}${
+          weaponCellHtml(AT, `${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}${aimedHtml(l)}`, "num")}${
+          weaponCellHtml(DM, damage(l, true), "num")}${
+          weaponCellHtml(RG, `${esc(range||"—")}${l.defense?`<div class="lo-sub">${esc(defenseText(l))}</div>`:""}${l.escalation?`<div class="lo-sub">${esc(escalationText(l))}</div>`:""}`)}${
+          weaponCellHtml(RF, esc(l.rof||"—"), "num")}${
+          weaponCellHtml(CP, roundsHtml(l, l.capacity, true), "num lo-rounds")}
+          ${note(l, "notes")}
+          ${rm(l, "rm")}</tr>${under(mods)}`;
       }).join("") + folded.map(l=>{ const r=ch.weapons[l.index], t=c=>String(r[c]||"");
         const sub = [l.skill ? l.skill.name : l.typeText, l.damageType].filter(Boolean);
-        return `<tr data-weaponrow="${l.index}"><td><b>${esc(l.name)}</b>${sub.length?`<div class="lo-sub">${esc(sub.join(" · "))}</div>`:""}${t("features")?`<div class="lo-sub">${esc(t("features"))}</div>`:""}${condLinesHtml(l)}</td>
-          <td class="num">${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}</td>
-          <td class="num">${l.damage!=null?l.damage:esc(l.damageFormula||"—")}${l.damage!=null&&l.damageFormula?`<div class="lo-sub">${esc(l.damageFormula)}</div>`:""}${bonusLinesHtml(l, "damage")}</td>
-          <td>${esc(l.range||"—")}</td><td class="num">${esc(l.rof||"—")}</td>
-          <td class="num lo-rounds">${roundsHtml(l, t("capacity"), true)}${t("ammo")?`<div class="lo-sub">${esc(t("ammo"))}</div>`:""}</td>
-          <td><input type="text" data-lonote="weapons|${l.index}" value="${esc(l.notes)}" aria-label="${esc(l.name)} notes"></td>
-          <td class="rm lo-btns">${loEditHtml("weapons", l.index, l.name)}<button class="x" data-lorm="weapons|${l.index}" title="Remove" aria-label="Remove ${esc(l.name)}">✕</button></td></tr>${
-          majorsLineHtml(ch, "weapons", l.index) ? `<tr class="lo-modrow"><td colspan="8">${majorsLineHtml(ch, "weapons", l.index)}</td></tr>` : ""}`; }).join("") + `</tbody></table></div>`;
+        return `<tr role="row" class="lo-has-edit" data-weaponrow="${l.index}">${
+          weaponCellHtml(W, `<b>${esc(l.name)}</b>${sub.length?`<div class="lo-sub">${esc(sub.join(" · "))}</div>`:""}${t("features")?`<div class="lo-sub">${esc(t("features"))}</div>`:""}${condLinesHtml(l)}`)}${
+          weaponCellHtml(AT, `${attackWithKicker(l)}${l.acc?`<div class="lo-sub">+${l.acc} ACC on Single</div>`:""}${bonusLinesHtml(l, "acc")}${kickerLinesHtml(l)}`, "num")}${
+          weaponCellHtml(DM, damage(l, false), "num")}${
+          weaponCellHtml(RG, esc(l.range||"—"))}${weaponCellHtml(RF, esc(l.rof||"—"), "num")}${
+          weaponCellHtml(CP, `${roundsHtml(l, t("capacity"), true)}${t("ammo")?`<div class="lo-sub">${esc(t("ammo"))}</div>`:""}`, "num lo-rounds")}
+          ${note(l, `${esc(l.name)} notes`)}
+          ${rm(l, "rm lo-btns", loEditHtml("weapons", l.index, l.name))}</tr>${under(majorsLineHtml(ch, "weapons", l.index))}`; }).join("") + `</tbody></table></div>`;
     const pain = Engine.painState(ch);
     if (lines.some(l=>l.attack!=null)) h += `<p class="step-note">Attack is 1d10 + the weapon's skill${pain.level?", with Pain and Conditions already in it":""}. Single fire adds the weapon's ACC.</p>`;
   }
   if (custom.length){
-    h += `<div class="lo-scroll"><table class="edit"><thead><tr>${WEAPON_COLS.map(c=>`<th>${esc(c)}</th>`).join("")}<th>rounds</th><th></th></tr></thead>` +
+    h += `<div class="lo-scroll lo-wscroll"><table role="table" class="edit lo-wopen"><thead><tr>${WEAPON_OPEN_HEAD.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead>` +
       custom.map(l=>weaponOpenRowHtml(ch, l)).join("") + `</table></div>`;
   }
   if (!lines.length) h += `<p class="step-note">Nothing carried yet.</p>`;

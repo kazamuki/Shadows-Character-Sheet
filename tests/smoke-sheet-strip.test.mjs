@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, GM_ON, lockedCharacter, openSheet, focused, sheetHome, tableCard } from "./smokekit.mjs";
+import { Engine, GM_ON, lockedCharacter, openSheet, focused, sheetHome, tableCard, wizCss } from "./smokekit.mjs";
 
 const SECTIONS = ["main", "skills", "character", "trackers", "progression", "loadout", "notes"];
 const PIN = "shadows.ui.vitalsPinned";
@@ -301,4 +301,23 @@ test("CH2a: an NCI holder works TOL on the card, the pill, the popover and Track
   assert.ok(!p.$$("#main .sect").some(s => /Aberration/.test(s.textContent)), "no Aberrations section");
   assert.match(p.$("#main [data-toltrk]").textContent, /Exhausted\./);
   assert.deepEqual([app.errors, p.errors].flat(), []);
+});
+
+test("SM6 4: seven pills and Start are in one group, in the order they had, and Round takes Start's place", () => {
+  const ch = lockedCharacter();
+  ch.identity.archetype = "custom";
+  ch.archetypeChoices.writeIn = Object.assign({}, ch.archetypeChoices.writeIn, { name: "Wired Seer", mechanics: ["sfr"] });
+  ch.trackers.panel.sfr = { max: 12 };
+  ch.stats.INT.base = 7; ch.stats.BOD.base = 8; ch.stats.COOL.base = 7;
+  assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok, true);
+  assert.equal(Engine.addCondition(ch, { id: "blinded" }).ok, true);
+  const app = openSheet(ch, "main", { width: 375 });
+  const group = () => [...app.$(STRIP).querySelectorAll("[data-vpop], .vpill.ro, .enc-pill")]
+    .map(e => e.matches(".enc-pill") ? e.textContent : e.querySelector(".vk").textContent);
+  assert.deepEqual(group(), ["HP", "Pain", "Cond", "SAN", "LUCK", "TOL", "SFR", "Start encounter"]);
+  press(app, "header.top [data-encstart]");
+  assert.deepEqual(group().slice(-2), ["SFR", "Round 1"]);
+  // The pills' row is no box of its own on a phone, so Start wraps with them.
+  assert.match(wizCss(), /@media \(max-width:639px\)\{[^@]*\.hdr-strip \.vstrip-row\{display:contents\}/);
+  assert.deepEqual(app.errors, []);
 });
