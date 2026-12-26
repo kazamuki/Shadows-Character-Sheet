@@ -1134,6 +1134,41 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .ammo-opt .tags{margin-top:4px}
 tr.lo-modrow td{border-top:0; padding-top:0}
 .main-combat .lo-rounds{white-space:normal} .main-combat .lo-rounds .fire{margin-top:3px}
+/* PT43 (Decision NNN): under 900px a weapon on Loadout is a card, the same table laid out by CSS: the name, then what you press
+   (rounds move up), then its numbers with their labels, notes, and the row under it. Remove is at the top right. From 900px it's a
+   table. A media query can't see the pinned vitals column, but there's none under 900px. Every rule here names a weapon table:
+   Gear's open row is a table.edit too. */
+@media (max-width:899px){
+  .lo-wscroll{overflow:visible}
+  table.lo-weapons, table.lo-weapons > tbody, table.lo-wopen, table.lo-wopen > tbody{display:block}
+  table.lo-weapons thead, table.lo-wopen thead{display:none}
+  table.lo-weapons tr, table.lo-wopen tr{display:flex; flex-wrap:wrap; gap:6px 14px; position:relative; padding:8px 0; border-top:1px solid var(--frame)}
+  table.lo-weapons td, table.lo-wopen td{display:block; order:2; min-width:0; border:0; padding:0}
+  table.lo-weapons td[data-blank], table.lo-wopen td[data-blank]{display:none}
+  table.lo-weapons td:first-child, table.lo-wopen td:first-child{order:0; flex:1 0 100%; min-height:44px; padding-right:52px; overflow-wrap:anywhere}
+  table.lo-weapons tr.lo-has-edit td:first-child, table.lo-wopen td:first-child{padding-right:112px}
+  table.lo-weapons td.lo-rounds, table.lo-wopen td.lo-rounds{order:1; flex:1 0 100%; white-space:normal}
+  table.lo-weapons td.rm, table.lo-wopen td.rm{position:absolute; top:6px; right:0; width:auto; padding:0; white-space:nowrap}
+  table.lo-weapons td[data-k="Attack"]::before, table.lo-weapons td[data-k="Damage"]::before,
+  table.lo-weapons td[data-k="Range"]::before, table.lo-weapons td[data-k="RoF"]::before,
+  table.lo-wopen td[data-k]:not(.lo-rounds):not(.rm)::before{content:attr(data-k); display:block; font-family:var(--mono); font-size:.7rem;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+  table.lo-weapons td[data-k="Notes"]{order:3; flex:1 0 100%}
+  table.lo-weapons td[data-k="Notes"] input{width:100%}
+  table.lo-weapons .lo-formula{display:inline; margin-left:6px}
+  table.lo-weapons .tags{row-gap:8px}
+  table.lo-weapons .tags .tag{position:relative; min-height:28px}
+  table.lo-weapons tr.lo-modrow{display:block; border-top:0; padding-top:0}
+  table.lo-weapons tr.lo-modrow td{display:block}
+  table.lo-wopen td{flex:1 1 calc(50% - 7px)}
+  table.lo-wopen td input[type=text]{width:100%; min-width:0}
+  table.lo-wopen .lo-rounds .fire{flex-wrap:wrap}
+  table.lo-wopen tr.lo-picks{display:block; border-top:0; padding-top:0}
+  table.lo-wopen tr.lo-picks td{display:block}
+}
+@media (max-width:899px) and (pointer:coarse){
+  table.lo-weapons .tags .tag::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+}
 /* Gear (Decision 121): catalog rows count what's carried. */
 .lo-gear{display:flex; flex-direction:column; gap:0; margin-bottom:8px}
 .lo-gear-row{display:grid; grid-template-columns:minmax(180px,1.4fr) auto minmax(120px,1fr) auto; gap:6px 12px; align-items:center;

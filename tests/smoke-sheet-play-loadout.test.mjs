@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
-import { castFixture, Engine, D, tipShown, lockedCharacter, openSheet, activeChar, clickIn, writtenInCharacter, focused, lockedVampire, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf } from "./smokekit.mjs";
+import { castFixture, Engine, D, tipShown, lockedCharacter, openSheet, activeChar, clickIn, writtenInCharacter, focused, lockedVampire, type, setHit, press, tick, streetVampire, l2Character, l2Typed, rowOf, cellsOf, wizCss } from "./smokekit.mjs";
 
 // ── L3: worn armor and gear in use carry modifiers ──────────────────────
 
@@ -2169,4 +2169,107 @@ test("PT29: a grenade with words for a capacity counts, and the words stay on Ma
   const rows = [...app.$$("#printSheet tr")].map(r => r.textContent);
   assert.match(rows.find(t => t.includes("Belt bomb")), /×1 one use \(frag\)/);
   assert.match(rows.find(t => t.includes("Dud")), /×1 0 \(frag\)/);
+});
+
+// ── SM6: a weapon is a card under 900px (PT43) ──────────────────────────
+
+// Every state a weapon row can be in (SM6 §8.1) on one character: a gun with a mod row, a gun out of rounds, melee, counted grenades
+// (one at zero, one "Not settled yet"), a row the rules no longer hold, a written-in gun with a capacity and ammo note, a written-in
+// melee row, and names of 60 characters. The open written-in row is SM6 2's.
+function sm6Weapons() {
+  const ch = lockedCharacter();
+  ch.skills.handguns = { rank: 8, ipe: 0 };
+  const add = id => { assert.equal(Engine.addLoadout(ch, "weapons", id).ok, true, id); return ch.weapons.length - 1; };
+  const gun = add("ap7-sentry");
+  assert.equal(Engine.addWeaponMod(ch, gun, Engine.weaponModOptions(ch, gun).options.find(o => o.ok).id).ok, true);
+  const empty = add("ads-lp9-viper");
+  ch.weapons[empty].roundsSpent = 16;
+  add("combat-knife");
+  const held = add("fg1-thunderclap");
+  ch.weapons[held].qty = 12;
+  const none = add("eg3-blackout");
+  ch.weapons[none].qty = 0;
+  ch.weapons.push({ id: "gone-weapon-from-another-edition-of-the-rules-entirely-x", notes: "old" });
+  const custom = fields => { Engine.addCustomLoadout(ch, "weapons"); Object.assign(ch.weapons[ch.weapons.length - 1], fields); };
+  custom({ name: "Grandmother's Homemade Coffee-Can Nail Launcher, Mark IV", category: "handguns", capacity: "belt fed, as many as you carry", ammo: "nails, assorted", features: "Loud, illegal" });
+  custom({ name: "Sharpened Rebar", category: "melee", features: "Heavy" });
+  return ch;
+}
+const SM6_WORDS = ["Weapon", "Attack", "Damage", "Range", "RoF", "Cap.", "Notes", ""];
+const sm6Rows = app => app.$$("#main table.lo-weapons tbody tr:not(.lo-modrow)");
+
+test("SM6 1: every weapon cell carries its column's word, and no blank cell is unmarked", () => {
+  const app = openSheet(sm6Weapons(), "loadout");
+  assert.deepEqual(app.$$("#main table.lo-weapons thead th").map(t => t.textContent), SM6_WORDS);
+  const rows = sm6Rows(app);
+  assert.equal(rows.length, 8, "a row is missing");
+  for (const tr of rows) {
+    const cells = [...tr.cells], name = cells[0].querySelector("b").textContent;
+    // The row the rules no longer hold has one cell across the five numbers, so its words jump from Attack to Notes.
+    const want = cells.length === 4 ? [SM6_WORDS[0], SM6_WORDS[1], SM6_WORDS[6], SM6_WORDS[7]] : SM6_WORDS;
+    assert.deepEqual(cells.map(td => td.getAttribute("data-k")), want, name);
+    for (const td of cells) {
+      const blank = ["", "—"].includes(td.textContent.trim()) && !td.querySelector("input,button,select");
+      assert.equal(td.hasAttribute("data-blank"), blank, name + ", " + (td.getAttribute("data-k") || "buttons") + ": " + JSON.stringify(td.textContent.trim()));
+      assert.equal(td.getAttribute("role"), "cell");
+    }
+    assert.equal(tr.getAttribute("role"), "row");
+  }
+  assert.equal(app.$("#main table.lo-weapons").getAttribute("role"), "table");
+  const knife = rows.find(r => r.cells[0].textContent.startsWith("Combat Knife"));
+  assert.deepEqual([...knife.cells].filter(td => td.hasAttribute("data-blank")).map(td => td.getAttribute("data-k")), ["RoF", "Cap."], "a melee weapon's empty cells");
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM6 1: Ken's case, a Draugur's two melee weapons, keep the power's line in its own card, running or not", () => {
+  const ch = lockedVampire("draugur");
+  ch.archetypeChoices.basePowers = { "blood-of-valhalla": 1 };
+  for (const id of ["combat-knife", "shock-knucks"]) assert.equal(Engine.addLoadout(ch, "weapons", id).ok, true);
+  for (const running of [false, true]) {
+    if (running) assert.equal(Engine.startPower(ch, "blood-of-valhalla").ok, true);
+    const rows = sm6Rows(openSheet(ch, "loadout"));
+    assert.equal(rows.length, 2);
+    // Stopped, it's a line under the name; running, it's part of the Damage number, with where it came from under it.
+    for (const tr of rows) assert.match(tr.cells[running ? 2 : 0].textContent, running ? /from Blood of Valhalla/ : /while Blood of Valhalla runs/);
+  }
+});
+
+test("SM6 2: an open written-in weapon's fields carry their words, and an open gear row's don't", () => {
+  const ch = lockedCharacter();
+  Engine.addCustomLoadout(ch, "weapons");
+  ch.gear.push({ name: "", type: "", notes: "" });   // Gear's own row, as + Add your own makes it
+  const app = openSheet(ch, "loadout");
+  const open = app.$("#main table.lo-wopen"), words = ["name", "damage", "capacity", "ammo", "features", "notes", "rounds", ""];
+  assert.deepEqual([...open.querySelectorAll("thead th")].map(t => t.textContent), words);
+  assert.deepEqual([...open.querySelector("tbody tr").cells].map(td => td.getAttribute("data-k")), words);
+  assert.ok(open.querySelector('tbody tr td[data-k="rounds"]').hasAttribute("data-blank"), "no rounds yet, and the cell isn't marked blank");
+  const gear = app.$$("#main table.edit").filter(t => !t.classList.contains("lo-wopen"));
+  assert.equal(gear.length, 1, "no open gear row");
+  assert.equal(gear[0].querySelector("[data-k], [data-blank]"), null, "a gear row changed");
+  assert.deepEqual([...gear[0].querySelector("tbody tr").cells].map(td => td.getAttribute("role")), [null, null, null, null]);
+  // A card rule that reached every table.edit would restyle Gear's row: under 900px, every table rule names a weapon table.
+  const css = wizCss().replace(/\/\*[\s\S]*?\*\//g, "");
+  const blocks = [...css.matchAll(/@media \(max-width:899px\)\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map(m => m[1]);
+  const sels = (blocks.join("").match(/[^{}]+(?=\{)/g) || []).flatMap(s => s.split(",")).map(s => s.trim());
+  assert.ok(sels.some(s => s.includes("lo-wopen")), "no card rules for the open row");
+  for (const s of sels)
+    if (/table|\btd\b|\btr\b|tbody|thead/.test(s)) assert.match(s, /lo-weapons|lo-wopen|lo-wscroll/, s + " reaches other tables");
+});
+
+test("SM6 3: Fire, Throw, Reload and Remove do what they did", () => {
+  const app = openSheet(sm6Weapons(), "loadout", { width: 360 });
+  const w = () => activeChar(app).weapons;
+  app.click('[data-fire^="0|"]');
+  assert.ok(w()[0].roundsSpent > 0, "Fire spent nothing");
+  app.click('[data-reload="0"]');
+  if (app.$("[data-askyes]")) app.click("[data-askyes]");   // nothing to reload from on this sheet, so it asks
+  assert.equal(w()[0].roundsSpent || 0, 0, "Reload didn't fill it");
+  app.click('[data-throw="3"]');
+  assert.equal(w()[3].qty, 11);
+  app.click('[data-restock="3"]');
+  assert.equal(w()[3].qty, 12);
+  const n = w().length;
+  app.click('[data-lorm="weapons|2"]');
+  assert.equal(w().length, n - 1);
+  assert.deepEqual(app.errors, []);
 });
