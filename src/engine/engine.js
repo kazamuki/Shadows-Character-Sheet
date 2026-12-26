@@ -414,6 +414,13 @@ const Engine = (() => {
     const m = statMax(ch, id);
     return m.by ? statValue(ch, id) >= m.max : !pastHuman && ch.stats[id].base >= m.max;
   }
+  // The highest Base score the Stats step can set: under a trait's cap, that cap less what already counts toward it
+  // (Focus and bonus points, boosts), exactly where statAtCap stops the +. With no trait it's the human maximum, and a
+  // Focus point may carry the value past it.
+  function statBaseTop(ch, id){
+    const m = statMax(ch, id);
+    return m.by ? Math.max(D().statRules.base, m.max - (statValue(ch, id) - ch.stats[id].base)) : m.max;
+  }
   // What a stat tops out at with no trait in the way, for the Stats step's words about Focus and bonus points.
   const humanMax = () => statMax(null, (D().stats[0]||{}).id).max;
   // Basic Stats past the cap a trait set. Only creation has one to be past (Ken, PQ2); the engine reports it and
@@ -14600,7 +14607,7 @@ const Engine = (() => {
     powerPool, basePowerState, placeBasePower, powerCpOf, powerCpSpent, powerCpState, buyPowerRank, buyDisciplineRank, optionChoices, setOptionPick, archetypeWeapons, painImmunity,
     feedView, feedGain, feed, goUnfed, goUnrested,
     // Creation: pools, costs, grants and the wizard's checks
-    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statFloor, belowFloor, raiseStatsToFloor, raiseStatsToRequirements, powerShortWhy, skillPool, skillSpent,
+    boostsFor, addBoost, canBoost, spendable, statPool, statSpent, statCost, nextStatCost, statBaseTop, statFloor, belowFloor, raiseStatsToFloor, raiseStatsToRequirements, powerShortWhy, skillPool, skillSpent,
     advSpent, disGranted, luckSpent, boostSpent, disciplineSpent, powerRankCost, cp, grants, effectTagsFor, validate,
     // Focused Skills and natural advantages (Decision 134)
     focusedSkillIds, focusedSkillSpec, focusedPicks, toggleFocusedPick, focusedPrice,

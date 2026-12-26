@@ -671,11 +671,12 @@ function rankStrip(key, name, rank, cap, left){
     return `<button type="button" class="rchip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="${label}"${out?" disabled":""}>${v}</button>`;
   }).join("")}</div>`;
 }
-// The open stat's strip (Decision 404): every score from the floor to the stat's cap, each with what it does to the pool: "−2" costs,
+// The open stat's strip (Decision 404): every score from the floor to the stat's cap (under a trait's cap, less its Focus and
+// bonus points, where + stops), each with what it does to the pool: "−2" costs,
 // "+1" gives back, "now" is where it is. A score the pool can't pay for is disabled, and says how many more points it needs.
 function statStrip(ch, stat, value, left){
   const key="stat|"+stat.id; if (S.rankOpen!==key) return "";
-  const pool=Engine.statPool(ch), cap=Engine.statMax(ch, stat.id).max, floor=D.statRules.base, n=esc(stat.name);
+  const pool=Engine.statPool(ch), cap=Engine.statBaseTop(ch, stat.id), floor=D.statRules.base, n=esc(stat.name);
   const points = k => `${k} Stat Point${k===1?"":"s"}`;
   return `<div class="ranks" role="group" aria-label="${n}: pick a score">${Array.from({length:cap-floor+1}, (_,i)=>{
     const v=floor+i, cost=Engine.statCost(v)-Engine.statCost(value), noRoll=v>value && pool.total==null, out=v>value && (noRoll || cost>left);
