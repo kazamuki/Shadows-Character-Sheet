@@ -4121,6 +4121,56 @@ async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
   }
   // Once per run, whichever size is first: the rows by width, the landing under a chip, and large text.
   if (sizes[0] !== SM6W_SIZES[0]) { if (errors.length) row(sizes[0].name, "wizard: errors", errors); return; }
+  // The pool's sum, at a phone's width with More open and at 640px.
+  for (const width of [360, 640]) {
+    const { c, page } = await open(width, 780);
+    await page.evaluate(() => __step("skills"));
+    await page.waitForTimeout(260);
+    if (width < 640) await page.click("#main .step-more");
+    const px = await page.evaluate(() => { const s = document.querySelector("#main .roll-entry .pool small"); return s && s.getClientRects().length ? parseFloat(getComputedStyle(s).fontSize) : 0; });
+    row(width, "PT53: the pool's sum is 12.8px or more", px >= 12.8 ? [] : [px ? `it is ${px}px` : "the sum isn't drawn"], `ok (${px}px)`);
+    await c.close();
+  }
+  // Vitals' press area, scrolled: the pinned header covers whatever stands above the strip.
+  {
+    const { c, page } = await open(360, 640);
+    await page.evaluate(() => __step("stats"));
+    await page.waitForTimeout(260);
+    await page.evaluate(() => { __pg().scrollTop = 700; });
+    const tall = await page.evaluate(() => {
+      const b = document.querySelector("#vitals .vstrip .toggle"), r = b.getBoundingClientRect(), x = r.left + r.width / 2;
+      let n = 0;
+      for (let y = 0; y < r.bottom + 40; y++) if (document.elementFromPoint(x, y + 0.5) === b) n++;
+      return n;
+    });
+    row(360, "PT49: Vitals has 44px to press once the page is scrolled", tall >= 44 ? [] : [`${tall}px`], `ok (${tall}px)`);
+    await c.close();
+  }
+  // Tab through two long steps at 200%: nothing that fits above Continue's bar is left under it.
+  for (const step of ["archetype", "review"]) {
+    const { c, page } = await open(360, 640, false);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.evaluate(s => __step(s), step);
+    await page.waitForTimeout(260);
+    const bad = [];
+    let tried = 0;
+    for (let i = 0; i < 160; i++) {
+      await page.keyboard.press("Tab");
+      const got = await page.evaluate(() => {
+        const e = document.activeElement, nav = document.querySelector("#main .wiznav");
+        if (!e || !e.closest("#main") || nav.contains(e) || e.dataset.tabbed) return null;
+        e.dataset.tabbed = "1";
+        const r = e.getBoundingClientRect(), head = Math.max(0, document.querySelector("header.top").getBoundingClientRect().bottom), top = nav.getBoundingClientRect().top;
+        return { name: (e.textContent || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 30), under: Math.round(r.bottom - top), fits: r.height <= top - head };
+      });
+      if (!got) continue;
+      tried++;
+      if (got.fits && got.under > 1) bad.push(`"${got.name}" ${got.under}px under the bar`);
+    }
+    if (tried < 3) bad.push(`only ${tried} controls reached`);
+    row(360, `PT53: at 200%, Tab leaves nothing under Continue's bar on ${step}`, bad.slice(0, 4), `ok (${tried} controls)`);
+    await c.close();
+  }
   let overflowing = 0;
   for (const width of SM6W_ROW_WIDTHS) {
     const { c, page } = await open(width, 780);

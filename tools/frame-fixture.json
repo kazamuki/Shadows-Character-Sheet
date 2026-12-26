@@ -1419,7 +1419,7 @@
    "11 div 16,3068.4,736,20.3",
    "12 div.wiznav 16,929,736,95"
   ],
-  "deep": "872 boxes, 25a8a9e4"
+  "deep": "872 boxes, 57b2279d"
  },
  "wizard: character-points @768": {
   "header": [
@@ -1650,7 +1650,7 @@
    "10 div 16,2128.7,736,20.3",
    "11 div.wiznav 16,929,736,95"
   ],
-  "deep": "871 boxes, 8f832ed4"
+  "deep": "871 boxes, 2afa931d"
  },
  "wizard: character-points, Expert @768": {
   "header": [
@@ -2555,7 +2555,7 @@
    "11 div 248,2839.7,774,20.3",
    "12 div.wiznav 248,805,774,95"
   ],
-  "deep": "872 boxes, e7471ad5"
+  "deep": "872 boxes, 65a22d15"
  },
  "wizard: character-points @1300": {
   "header": [
@@ -2786,7 +2786,7 @@
    "10 div 248,2026.3,774,20.3",
    "11 div.wiznav 248,805,774,95"
   ],
-  "deep": "871 boxes, 57414acf"
+  "deep": "871 boxes, 8cfed07c"
  },
  "wizard: character-points, Expert @1300": {
   "header": [
@@ -3691,7 +3691,7 @@
    "11 div 248,2692.2,860,20.3",
    "12 div.wiznav 248,985,860,95"
   ],
-  "deep": "872 boxes, eddd019b"
+  "deep": "872 boxes, 52e34af1"
  },
  "wizard: character-points @1980": {
   "header": [
@@ -3922,7 +3922,7 @@
    "10 div 248,2026.3,860,20.3",
    "11 div.wiznav 248,985,860,95"
   ],
-  "deep": "871 boxes, 4a1c8a5a"
+  "deep": "871 boxes, 2dd0d4a3"
  },
  "wizard: character-points, Expert @1980": {
   "header": [

@@ -1712,6 +1712,16 @@ HELP_HOSTS.wizard = {
 
 // SM6: the chips' row scrolls sideways, and the sticky bar's `top` goes up by the row's height, so the row slides under the header
 // while the filter and the count stay. The height is measured (the filter's place in the bar), not written: text can be large.
+// SM6: how tall Continue's bar is, for the focus margin on a phone: large text makes it two or three rows.
+let navWatch = null;
+function bindNavHeight(main){
+  if (navWatch){ navWatch.disconnect(); navWatch=null; }
+  const nav=main.querySelector(".wiznav"); if (!nav) return;
+  const set=()=>main.style.setProperty("--nav-live", nav.offsetHeight+"px");
+  set();
+  if (window.ResizeObserver){ navWatch=new ResizeObserver(set); navWatch.observe(nav, { box:"border-box" }); }
+}
+
 let chipRowWatch = null;
 function bindChipRow(main){
   if (chipRowWatch){ chipRowWatch.disconnect(); chipRowWatch=null; }
@@ -2054,7 +2064,7 @@ function bindMain(){
     if (heldBtn) heldBtn.onclick=()=>{ S.cpHeld=!S.cpHeld; heldBtn.setAttribute("aria-pressed", String(!!S.cpHeld)); run(); };
     run();
   }
-  if (S.screen==="wizard") bindChipRow(main);
+  if (S.screen==="wizard"){ bindChipRow(main); bindNavHeight(main); }
   bindFolds(main);
   // The book's spell picker, a modal on the sheet and in the wizard (Decision 111)
   main.querySelectorAll("[data-spellpickopen]").forEach(b=>b.onclick=()=>openSpellPicker(b.dataset.spellpickopen));

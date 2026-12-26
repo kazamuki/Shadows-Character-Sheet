@@ -234,6 +234,7 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .roll-entry .die{font-family:var(--mono); font-size:1rem; color:var(--gold)}
 .roll-entry input{width:90px; font-size:1.1rem; text-align:center}
 .roll-entry .pool{margin-left:auto; font-family:var(--mono); font-size:.8rem; color:var(--dim)}
+.app.wizard-mode .roll-entry .pool small{font-size:inherit}   /* 12.8px: a `small` inside it was 10.67px (PT53) */
 .roll-entry .pool b{color:var(--cyan); font-size:1.05rem; font-weight:500}
 .dice-note{font-size:.74rem; color:var(--dim); width:100%}
 
@@ -1916,10 +1917,14 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app.wizard-mode .vstrip .vk{letter-spacing:.04em}
   .app.wizard-mode .vstrip .vv{white-space:nowrap}
   .app.wizard-mode .vstrip .vv small, .app.wizard-mode .vstrip .vv-word{display:none}
-  /* Drawn small; a finger still has 44px. The strip clips what hangs over it, so the press area is given room inside it. */
-  .app.wizard-mode .vstrip{padding-block:8px; margin-block:-8px}
+  /* Drawn small; a finger still has 44px. Once pinned, the header covers what stands above the strip, so the press area
+     starts at the strip's top and hangs below it. The strip clips what hangs over it, so it's given that room inside. */
+  .app.wizard-mode .vstrip{padding-block:4px 16px; margin-block:-4px -16px}
   .app.wizard-mode .vstrip .toggle{position:relative}
-  .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+  .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:-4px; width:max(100%, 44px); height:44px; transform:translateX(-50%)}
+  /* Focus lands clear of Continue's bar, however tall large text makes it (--nav-live, measured). */
+  .app.wizard-mode #main:has(.wiznav) :is(button, input, select, textarea, summary, a){scroll-margin-bottom:calc(var(--nav-live, 72px) + 12px)}
+  .app.wizard-mode #main .wiznav :is(button, a){scroll-margin-bottom:0}
   /* The app's footer waits at the page's end, so Continue's bar isn't lifted over it. */
   .app.wizard-mode{--ftr-live:0px}
   .app.wizard-mode ~ .footer{position:static}
