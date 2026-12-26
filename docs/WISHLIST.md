@@ -49,7 +49,7 @@ other controls on a step (a card, a Select button) may do the same on Archetype 
 each in Chromium with a real mouse and a quick tap, and if it's there, `saveFirst` in `wizard.js` is the fix to widen.
 
 **W215 — Pick a stat's number in two taps on a phone.** *Claude, when the wizard motion plan closed, 2026-12-23 · 💡 · Rule or shape*\
-**Plan:** [smoother-for-players SM6](plans/smoother-for-players.md)
+**Plan:** [SM6, part B](plans/smoother-for-players/SM6-room-on-a-phone.md)
 
 A skill's number opens its ranks on a phone (Decision 378); a stat's still opens the keyboard, or takes a press of + for
 each point. The [wizard motion plan](plans/archive/wizard-motion.md) held this back (WZQ4: "Not yet"; Stats has eight rows,
@@ -1156,7 +1156,7 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
 
 **W214 — The header strip still scrolls a phone sideways for a character with chrome and SFR.** *Claude, from EN5 part B's review (PR #522), 2026-12-23; Ken: wishlist it · 💡 · Fix · raised 2026-12-23*\
-**Plan:** [smoother-for-players SM6](plans/smoother-for-players.md)
+**Plan:** [SM6, part A](plans/smoother-for-players/SM6-room-on-a-phone.md)
 
 A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
 
