@@ -1912,6 +1912,15 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app.wizard-mode .vstrip{padding-block:8px; margin-block:-8px}
   .app.wizard-mode .vstrip .toggle{position:relative}
   .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+  /* The app's footer waits at the page's end, so Continue's bar isn't lifted over it. */
+  .app.wizard-mode{--ftr-live:0px}
+  .app.wizard-mode ~ .footer{position:static}
+  .app.wizard-mode main{padding-bottom:16px}
+  .app.wizard-mode .wiznav{padding-block:8px}
+  /* Review's three buttons share a row, and its reason has a line of its own, of one height, in both its forms. */
+  .app.wizard-mode .wiznav:has([data-lock]){gap:8px}
+  .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:10px}
+  .app.wizard-mode .wiznav:has([data-lock]) .wiznav-why{order:-1; flex:1 1 100%; min-height:44px; height:44px; margin-block:-6px -2px; display:flex; align-items:center}
 }
 @media (max-width:359.98px){ .app.wizard-mode header.top{padding-inline:16px} }
 /* A short screen (a phone on its side) pins only what it must: the header

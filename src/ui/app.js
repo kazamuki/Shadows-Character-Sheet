@@ -606,7 +606,8 @@ function boot(){
   if (hdr){
     const setH=()=>{ document.documentElement.style.setProperty("--hdr-live", hdr.offsetHeight+"px"); if (nav) tabRowFades(nav); };
     setH();
-    if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr);
+    // border-box: the wizard's header is padded less than Home's on a phone, which leaves the content box as it was.
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr, { box:"border-box" });
   }
   // The wizard's narrow rail line and the fixed footer are measured the same
   // way: step 7's jump bar sticks under the line, and Back/Continue sit clear
@@ -615,7 +616,7 @@ function boot(){
     const el=$(id); if (!el) return;
     const set=()=>document.documentElement.style.setProperty(prop, el.offsetHeight+"px");
     set();
-    if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+    if (window.ResizeObserver) new ResizeObserver(set).observe(el, { box:"border-box" });
   });
   // A GM's open hit form pins its result at the bottom, so the undo toast is placed again as the page or the form moves (HF1).
   let toastDue=0;
