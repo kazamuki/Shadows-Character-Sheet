@@ -78,7 +78,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `AEQ`_n_, `AE`_n_ | A question the magic glow-up plan raised for Ken, and its sessions AE1–AE8 with AE5b (AE for Aether) | AEQ1–AEQ84 and the built sessions: `plans/archive/magic-glow-up.md` §6 and §3 · AE7, still waiting: `plans/magic-glow-up-v2.md` §1 |
 | `TMQ`_n_, `TM`_n_ | A question the GM motion plan (closed) raised for Ken, and its sessions TM1–TM4 (TM for the table's motion: `T`, `M` and `G` were taken) | `plans/archive/gm-motion.md` §6 and §4; TMQ8–TMQ10 in `plans/archive/gm-motion/TM1-the-strip.md` §4; TMQ11–TMQ13 (answered at their defaults) in `plans/archive/gm-motion/TM2-hits-you-can-see.md` §4; TMQ14–TMQ17 (answered at their defaults) in `plans/archive/gm-motion/TM3-waves.md` §4; TMQ18–TMQ21 (answered at their defaults) in `plans/archive/gm-motion/TM4-endings.md` §4; all four are built |
 | `WZQ`_n_, `WZ`_n_ | A question the wizard motion plan (closed) raised for Ken, and its sessions WZ1–WZ4 (WZ for wizard) | `plans/archive/wizard-motion.md` §6 and §5; WZQ7 in `plans/archive/wizard-motion/WZ4-ranks-in-two-taps.md` §4; WZQ8 and WZQ9 in `plans/archive/wizard-motion/WZ2-step-to-step.md` §4; WZQ10–WZQ12 in `plans/archive/wizard-motion/WZ3-picks-and-points.md` §4 |
-| `SMQ`_n_, `SM`_n_, `SM2Q`_n_, `SM3Q`_n_, `SM4Q`_n_ | A question the smoother-for-players plan raised for Ken (all answered), its sessions SM1–SM7 (SM for smooth), a question SM2's work order raised (all answered), one SM3's raised (all answered), and one SM4's raised (all answered) | `plans/smoother-for-players.md` §5 and §3 · `plans/smoother-for-players/SM2-take-a-hit-on-a-phone.md` §4 · `plans/smoother-for-players/SM3-change-your-mind.md` §4 · `plans/smoother-for-players/SM4-the-wizard-explains-itself.md` §4 |
+| `SMQ`_n_, `SM`_n_, `SM2Q`_n_, `SM3Q`_n_, `SM4Q`_n_, `SM5Q`_n_ | A question the smoother-for-players plan raised for Ken (all answered), its sessions SM1–SM7 (SM for smooth), a question SM2's work order raised (all answered), one SM3's raised (all answered), one SM4's raised (all answered), and one SM5's raised (all answered) | `plans/smoother-for-players.md` §5 and §3 · `plans/smoother-for-players/SM2-take-a-hit-on-a-phone.md` §4 · `plans/smoother-for-players/SM3-change-your-mind.md` §4 · `plans/smoother-for-players/SM4-the-wizard-explains-itself.md` §4 · `plans/smoother-for-players/SM5-what-do-i-roll.md` §4 |
 | `HFQ`_n_, `HF1` | A question the GM's hit form order raises for Ken, and its one session (HF for hit form) | `plans/archive/hit-form.md` §4 |
 | `WNQ`_n_, `WN1` | A question the What's new order raised for Ken, and its one session (WN for What's new), built | `plans/archive/whats-new.md` §4 |
 | `SKQ`_n_, `SK`_n_ | A question the CRANK skims plan (a hacking game between jobs) raises for Ken, and its sessions SK0–SK5 (SK for skim) | `plans/crank-skims.md` §7 and §6 |
@@ -175,7 +175,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT15` | Explanation is all-or-nothing: summary-first rows and term tips | **closed** | SM4 · D393 |
 | `PT16` | TOL counts up as Spent beside "left" (narrowed: a weapon's rounds now show) | **closed** | AE3 · D340 |
 | `PT17` | A caster's Main shows only a TOL tile | **closed** (a TOL card, and Cast a spell from it) | AE3 · D340 |
-| `PT18` | A "Last hit" line under the Health card | after the open playtest | re-ranked 2026-12-07 · Rule or shape · SM5 |
+| `PT18` | A "Last hit" line under the Health card | after the open playtest | re-ranked 2026-12-07 · Rule or shape · SM5 · `plans/smoother-for-players/SM5-what-do-i-roll.md` |
 | `PT19` | GM mode on a phone: 207px of sticky chrome (narrowed: rows ≈2.2 a screen) | after the open playtest | re-ranked 2026-12-07 |
 | `PT20` | GM leftovers: "not a piece the book lists", seating from this browser, the plan on a fight's page (narrowed) | after the open playtest | re-ranked 2026-12-07 |
 | `PT21` | Detector items: heading order, small prose, caps rules, violet name, the ⋮ shadow, Reference's line length (narrowed) | after the open playtest | re-ranked 2026-12-07 |
@@ -202,9 +202,9 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT37` | Opening a planned encounter focuses its Name field, raising a phone's keyboard (Q12's review) | open, after | Fix |
 | `PT38` | On a phone, Take a hit's check starts below the fold and Apply is grey for a reason off screen | **closed** | SM2 · D389 |
 | `PT39` | An Essence Check is demanded and never explained: no dice, no term, no Pain | **closed** | SM2 · D390 |
-| `PT40` | The encounter panel has no Dodge, Parry or armor | open | SM5 · `plans/smoother-for-players.md` |
-| `PT41` | A cast that works says little and leaves no trace | open | SM5 · `plans/smoother-for-players.md` |
-| `PT42` | Find a skill misses the words players use (sneak, hide, hack, fight) | open | SM5 · `plans/smoother-for-players.md` |
+| `PT40` | The encounter panel has no Dodge, Parry or armor | open | SM5 · `plans/smoother-for-players/SM5-what-do-i-roll.md` |
+| `PT41` | A cast that works says little and leaves no trace | open | SM5 · `plans/smoother-for-players/SM5-what-do-i-roll.md` |
+| `PT42` | Find a skill misses the words players use (sneak, hide, hack, fight) | open | SM5 · `plans/smoother-for-players/SM5-what-do-i-roll.md` |
 | `PT43` | Loadout's weapon rows scroll sideways on a phone | open | SM6 · `plans/smoother-for-players.md` |
 | `PT44` | Focus falls to the page body: Trackers' Cancels, Loadout's Remove, "4 to fix first" | **closed** | SM1, the sheet and the wizard · `plans/smoother-for-players.md` |
 | `PT45` | The closed Vitals drawer's shadow darkens the right edge below 1280 | **closed** | SM1, the sheet · `plans/smoother-for-players.md` |
