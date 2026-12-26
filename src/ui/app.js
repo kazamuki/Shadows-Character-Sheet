@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.125.0";
+const APP_VERSION = "0.126.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -369,11 +369,11 @@ function renderMain(){
   // Decision 316: a beat is taken on every screen, so a commit made where nothing plays it can't replay on the next sheet.
   const beat=S.beats||null; S.beats=null; beatsNow=S.screen==="sheet" ? beat : null;
   const app=$("app");
-  if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); }
+  if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); app.classList.toggle("wizard-mode", S.screen==="wizard"); }
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);
   if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");
-  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; }   // Decision 276: browser state, gone when the step is left
+  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; S.stepMore=null; }   // Decision 276: browser state, gone when the step is left
   // Decision 393: below 1280px the wizard's Help is a look from the step it opened on, as the sheet's is from its tab.
   if (S.screen==="wizard" && S.wizHelpOpen && !helpPinRoom() && S.helpFrom && S.helpFrom!==wizHelpContext()) S.wizHelpOpen=false;
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }
@@ -597,6 +597,9 @@ function boot(){
   // Crossing 1280px moves a pinned panel in or out of the page.
   if (window.matchMedia){ const mq=window.matchMedia(PIN_MEDIA), re=()=>{ if (S.screen==="sheet") renderDrawer(); };
     if (mq.addEventListener) mq.addEventListener("change", re); else if (mq.addListener) mq.addListener(re); }
+  // A turned phone crosses 640px: the wizard's filter hint follows.
+  if (window.matchMedia){ const mq=window.matchMedia("(min-width:640px)"), re=()=>document.querySelectorAll("#main [data-longhint]").forEach(i=>{ i.placeholder=filterHint(i.dataset.longhint); });
+    if (mq.addEventListener) mq.addEventListener("change", re); else if (mq.addListener) mq.addListener(re); }
   renderFooter();
   wireThemeToggle();
   bindPinEdge();
@@ -606,7 +609,8 @@ function boot(){
   if (hdr){
     const setH=()=>{ document.documentElement.style.setProperty("--hdr-live", hdr.offsetHeight+"px"); if (nav) tabRowFades(nav); };
     setH();
-    if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr);
+    // border-box: the wizard's header is padded less than Home's on a phone, which leaves the content box as it was.
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr, { box:"border-box" });
   }
   // The wizard's narrow rail line and the fixed footer are measured the same
   // way: step 7's jump bar sticks under the line, and Back/Continue sit clear
@@ -615,7 +619,7 @@ function boot(){
     const el=$(id); if (!el) return;
     const set=()=>document.documentElement.style.setProperty(prop, el.offsetHeight+"px");
     set();
-    if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+    if (window.ResizeObserver) new ResizeObserver(set).observe(el, { box:"border-box" });
   });
   // A GM's open hit form pins its result at the bottom, so the undo toast is placed again as the page or the form moves (HF1).
   let toastDue=0;

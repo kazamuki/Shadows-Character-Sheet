@@ -246,7 +246,7 @@ test("P13 9: the Skills step's bar keeps Remaining in view and finds a skill by 
   app.click('[data-step="skill|handguns|1"]');
   assert.equal(Number(/Remaining (\d+)/.exec(app.$("#main .jumpbar.sticky").textContent)[1]), before - 1, "Remaining didn't follow a rank press");
   assert.deepEqual(app.$$("#main .jumpbar [data-jump]").map(b => b.textContent), ["Combat", "Utility", "General"]);
-  const names = () => app.$$("#main .alloc-row").filter(r => !r.hidden).map(r => r.querySelector(".name").firstChild.textContent.trim());
+  const names = () => app.$$("#main .alloc-row").filter(r => !r.hidden).map(r => r.querySelector(".name-line").firstChild.textContent.trim());
   const f = app.$("#main [data-jumpfilter]"); f.value = "Handguns"; f.dispatchEvent(new app.window.Event("input"));
   assert.deepEqual(names(), ["Handguns"]);
   app.click('[data-step="skill|handguns|1"]');
@@ -1786,17 +1786,18 @@ test("WZ4: the field or the number shows, never both, at a zoomed browser's frac
   }
 });
 
-test("WZ4: only a skill's stepper has a rank number", () => {
-  for (const step of ["stats", "character-points"]) {
+// SM6 (Decision 404) covers stats as well as skills; a Character Points stepper still has no number to press.
+test("WZ4: a skill's and a stat's stepper have a rank number, Character Points' don't", () => {
+  for (const [step, numbers] of [["skills", D.skills.length], ["stats", D.stats.length], ["character-points", 0]]) {
     const app = onStep("professional", "heroic", step, () => {});
     assert.ok(app.$$("#main .stepper").length, `${step} has no stepper to check`);
-    assert.equal(app.$$("#main [data-ranks]").length, 0, step);
+    assert.equal(app.$$("#main [data-ranks]").length, numbers, step);
   }
 });
 
 test("SM5 16: the Skills step's filter knows sneak, and the other steps' filters are unchanged", () => {
   const app = onStep("professional", "street", "skills");
-  const names = () => app.$$("#main .alloc-row").filter(r => !r.hidden).map(r => r.querySelector(".name").firstChild.textContent.trim());
+  const names = () => app.$$("#main .alloc-row").filter(r => !r.hidden).map(r => r.querySelector(".name-line").firstChild.textContent.trim());
   const type = v => typeFilter(app, v);
   for (const [word, want] of [["sneak", ["Stealth"]], ["hide", ["Stealth"]], ["hack", ["Interface"]], ["lie", ["Deception"]]]) {
     type(word);

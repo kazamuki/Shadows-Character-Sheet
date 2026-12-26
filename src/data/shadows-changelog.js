@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.125.0",
+    "version": "0.126.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -61,9 +61,11 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "Character Creation",
         "items": [
+          "**On a phone, tap a stat's number to pick a new score.** Each one shows what it does to your points.",
           "**Change your archetype or subtype and the app says what was cleared, with an Undo that brings it all back.**",
           "**Help on every step of character creation** says what the step is for and what its words mean.",
           "**Tap a game word, or a ⛔,** to read its rule or why you can't raise something.",
+          "**Every step on a phone opens with something to choose in view.** Tap \"More about this step\" for the rest.",
           "**The step list marks every step you've reached that needs another look, not only the ones behind you.**",
           "**A choice that reopens a finished step says so, and takes you there.**",
           "**Points left over say you need to spend or place them before you lock.**",
@@ -71,8 +73,11 @@ window.SHADOWS_CHANGELOG = [
           "**The Stats step shows what each archetype wants** before you spend.",
           "**After you lock, a note on Main says which file is yours** and what to do next, and stays until you close it.",
           "**Finding a skill knows everyday words too.**",
+          "**On a phone, the section buttons on Skills and Character Points stay in one tidy row.**",
+          "**Descriptions are bigger, and the bars at the top and bottom of a phone are smaller.**",
           "**The steps ahead of you in the list are easy to read.**",
           "**On a phone, Expert mode and Home are in ⋮** during character creation, so your name has room.",
+          "**Large text no longer makes the page slide sideways** during character creation.",
           "**Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.",
           "**Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.",
           "**\"To fix first\" takes the keyboard to the list of what's wrong.**",
@@ -82,6 +87,8 @@ window.SHADOWS_CHANGELOG = [
           "new",
           "new",
           "new",
+          "new",
+          "improved",
           "improved",
           "improved",
           "improved",
@@ -91,6 +98,9 @@ window.SHADOWS_CHANGELOG = [
           "improved",
           "look",
           "look",
+          "look",
+          "look",
+          "fixed",
           "fixed",
           "fixed",
           "fixed",

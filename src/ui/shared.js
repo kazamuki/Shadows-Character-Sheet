@@ -1363,10 +1363,10 @@ function askFirst({ title, text, yes, then, danger=true }){
 const EXPERT_KEY = "shadows.ui.expert", EXPERT_SEEN_KEY = "shadows.ui.expertSeen", EXPERT_STEPS = ["stats","archetype","skills","character-points"];
 let expertMem = null, expertSeen = false;
 // The hint under a step's title, until the toggle has been pressed once in this browser.
-function expertHintHtml(){
+function expertHintHtml(cls=""){
   if (!expertStep() || expertOn() || expertSeen) return "";
   try{ if (localStorage.getItem(EXPERT_SEEN_KEY)==="1") return ""; }catch(e){}
-  return `<p class="step-note expert-hint">${esc(copy("expertHint"))}</p>`;
+  return `<p class="step-note expert-hint${cls}" data-stepfold>${esc(copy("expertHint"))}</p>`;
 }
 function expertOn(){
   if (expertMem!==null) return expertMem;
@@ -1431,7 +1431,7 @@ function effectsHtml(ch, kind, id){
 // from what's being read. The anchor is the first entry (or heading) below the header.
 function anchorKept(draw){
   const hdr=document.querySelector("header.top"), top=(hdr ? hdr.getBoundingClientRect().bottom : 0) + 1;
-  const sel=".pick, .alloc-row .name, .sect, .card";
+  const sel=".pick, .alloc-row .name, .alloc-row .name-line, .sect, .card";   // on a phone the .name has no box
   let list=[...document.querySelectorAll("#main "+sel)], i=list.findIndex(e=>e.getClientRects().length && e.getBoundingClientRect().top>=top);
   const was = i>=0 ? list[i].getBoundingClientRect().top : 0;
   draw();
@@ -1458,11 +1458,15 @@ function sectionList(prefix){
 // the chips to one line that scrolls sideways, with `extra` outside it.
 // `wrap` (Decision 209) keeps them in their own box too, but every chip in
 // view: the box takes a line of its own and wraps.
-function jumpBarHtml(list, { sticky=false, filter=null, extra="", row=false, wrap=false }={}){
+// `chipRow` names the wizard's row of chips (SM6): below 640px one row that scrolls sideways above the filter, whose hint is then
+// short; from 640px up the box has no layout of its own and the bar is as it was.
+const narrowScreen = () => !!window.matchMedia && !window.matchMedia("(min-width:640px)").matches;
+const filterHint = long => narrowScreen() ? "Filter" : long;
+function jumpBarHtml(list, { sticky=false, filter=null, extra="", row=false, wrap=false, chipRow="" }={}){
   const chips = list.map(s=>`<button class="jump" data-jump="${esc(s.id)}">${esc(s.label)}</button>`).join("");
-  return `<nav class="jumpbar${sticky?" sticky":""}${row?" row":""}${wrap?" wrap":""}" aria-label="Jump to a section">${
-    filter?`<input type="search" data-jumpfilter value="${esc(filter.value||"")}" placeholder="${esc(filter.placeholder)}" aria-label="${esc(filter.placeholder)}"><span class="jump-count" data-jumpcount aria-live="polite"></span>`:""}${
-    wrap ? `<div class="jump-row jump-wrap">${chips}</div>` : row ? `<div class="jump-row scroll-row" data-row="jump">${chips}</div>` : chips}${extra}</nav>`;
+  return `<nav class="jumpbar${sticky?" sticky":""}${row?" row":""}${wrap?" wrap":""}${chipRow?" chiprow":""}" aria-label="Jump to a section">${
+    filter?`<input type="search" data-jumpfilter value="${esc(filter.value||"")}" placeholder="${esc(chipRow ? filterHint(filter.placeholder) : filter.placeholder)}"${chipRow?` data-longhint="${esc(filter.placeholder)}"`:""} aria-label="${esc(filter.placeholder)}"><span class="jump-count" data-jumpcount aria-live="polite"></span>`:""}${
+    wrap ? `<div class="jump-row jump-wrap">${chips}</div>` : row ? `<div class="jump-row scroll-row" data-row="jump">${chips}</div>` : chipRow ? `<div class="jump-chips scroll-row" data-row="${esc(chipRow)}">${chips}</div>` : chips}${extra}</nav>`;
 }
 // W45: a row that scrolls sideways (the vitals bar, a sheet's jump bar)
 // fades on the side with more, as the header's tabs do, and keeps its place

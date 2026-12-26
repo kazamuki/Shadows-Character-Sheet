@@ -232,7 +232,11 @@ const mouse = (app, el) => {
   return down;
 };
 const ref = app => app.window.eval("S.ch.stats.REF.base");
-const five = (arch = "arcanist") => onStep(arch, "heroic", "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = 4; ch.stats.REF.base = 5; }, {}, PHONE);
+const five = (arch = "arcanist") => onStep(arch, "heroic", "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = 4; ch.stats.REF.base = 5; }, {}, NARROW);
+// SM6 (Decision 404): a stat takes no typing on a phone, so the phone's cases type in LUCK's box on Character Points.
+const onLuck = () => onStep("arcanist", "heroic", "character-points", ch => { ch.archetypeChoices.rolls.startingSpells = 3; }, {}, PHONE);
+const typeLuck = (app, v) => { const f = app.$('#main [data-val="luck|x"]'); assert.ok(f, "no LUCK field"); f.focus(); f.value = v; return f; };
+const luckNow = app => app.window.eval("S.ch.trackers.luck.bonus");
 
 test("SM4: a half-typed number keeps the press", () => {
   const cases = [
@@ -259,9 +263,30 @@ test("SM4: a half-typed number keeps the press", () => {
   }
 });
 
+test("SM4: a half-typed number keeps the press on a phone's header buttons", () => {
+  for (const [name, sel, worked] of [
+    ["?", "#hdractions [data-whelp]", app => assert.ok(helpOpen(app), "Help")],
+    ["⋮", "#hdractions [data-menu-toggle]", app => assert.equal(app.$("#hdrmenu").hidden, false, "the menu")],
+    ["Expert mode", "#hdractions [data-expert]", app => assert.equal(app.$("#hdractions [data-expert]").getAttribute("aria-pressed"), "true", "Expert")],
+    ["Home", "#hdractions [data-home]", app => assert.equal(app.window.eval("S.screen"), "home", "Home")],
+  ]) {
+    const app = onLuck();
+    typeLuck(app, "1");
+    assert.ok(mouse(app, app.$(sel)).defaultPrevented, `${name}: the press takes focus from the field`);
+    worked(app);
+    assert.equal(name === "Home" ? stored(app, { locked: false }).trackers.luck.bonus : luckNow(app), 1, `${name}: the number`);
+  }
+});
+
 test("SM4: a half-typed number keeps the press on Vitals, Show all and the spell picker", () => {
   const typed = (app, key, v) => { const f = app.$(`#main [data-val="${key}"]`); assert.ok(f, `no field ${key}`); f.focus(); f.value = v; return f; };
-  const luck = app => app.window.eval("S.ch.trackers.luck.bonus");
+  const luck = luckNow;
+  // Vitals on a phone, from LUCK's box.
+  const pv = onLuck();
+  typeLuck(pv, "1");
+  assert.ok(mouse(pv, pv.$("#vitals [data-wiz-vitals]")).defaultPrevented, "Vitals: the press takes focus from the field");
+  assert.equal(luck(pv), 1, "Vitals: the number");
+  assert.ok(pv.$("#vdrawer").classList.contains("open"), "Vitals: the drawer");
   // Vitals: the drawer opens, and the number is saved.
   const v = five();
   typeREF(v, "7");
@@ -284,6 +309,12 @@ test("SM4: a half-typed number keeps the press on Vitals, Show all and the spell
 });
 
 test("SM4: a header press with no number held is as before, and the listeners don't pile up", () => {
+  const phone = onLuck();
+  for (let i = 0; i < 10; i++) phone.window.eval("update()");
+  typeLuck(phone, "1");
+  mouse(phone, phone.$("#hdractions [data-expert]"));
+  assert.equal(luckNow(phone), 1);
+  assert.equal(phone.$("#hdractions [data-expert]").getAttribute("aria-pressed"), "true", "one press, one flip");
   const app = five();
   for (let i = 0; i < 10; i++) app.window.eval("update()");
   typeREF(app, "7");
