@@ -5205,6 +5205,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 232 in part (Expert mode folds four creation steps, not three). It also reverses P13's PQ4 answer (the toggle only where it changes something), which 232 didn't record.
      - **Revisit if:** players press it on Concept or History and expect something to change, or Expert mode reaches a fifth step.
      - **Built:** app 0.49.0, with P19, PR #213. Log 2026-10-17 (P19).
+     → **Superseded in part by Decision 393** — below 480px the Expert toggle is in the wizard's ⋮, still on every step.
 
 235. **A trait's cut or bonus to a derived stat, its cap on a Basic Stat, and Wealthy's starting Çredits are computed: max SAN, TOL, the stats a character can buy, and the lock's Çredits follow them.**
      *2026-10-17 · Ken + Claude · Touches: derived, derivedParts, sanState, statMax, statAtCap, statRules.max, grants derivedMod, statMax, startingCredits, buildExport, optionLock, excludes, modFloor, Minor Insanity, Arcane Fortitude, Age, Dwarf, Giant, Wealthy, Honed*
@@ -5720,6 +5721,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. (Decisions 91 and 134 are kept: the gate is still `requires` data checked by `checkPrereqs`.)
      - **Revisit if:** demands come to depend on something other than stats (a skill, an advantage), which the panel would then have to read too.
      - **Built:** app 0.66.2 (patch), no schema bump, PR #320, log 2026-11-11 (E1b).
+     → **Superseded in part by Decision 394** — the line and the fold sit between the pool and the first stat, and the line shows while the fold is closed.
 
 277. **The Cyborg is retired in place: a new character can't choose it, and one that has it keeps it.**
      *2026-11-11 · Ken + Claude · Touches: cyborg, retired, archetypes, renderArchetype, the Admin archetype select, F6, F19, W61, Decision 143, E1b*
@@ -5860,6 +5862,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.70.0 (minor), no game-data or schema bump, PR #351, log 2026-11-15 (K1).
      → **Superseded in part by Decisions 291 and 298** — a context's `words` are references (a gameTerms id or `{ kind: id }`) read through `Engine.word`, and Help gains *Every word* (291); a seat draws no sheet guide line, and the switch reaches every guide line (`sheetGuide.lines`), not only the tab intros (298).
      → **Superseded in part by Decision 306** — the sheet's *Every word* is the **Vocab** tab beside **This tab**, Back is gone, and the Guide lines and **The ? key** switches are in ⋮.
+     → **Superseded in part by Decision 393** — the wizard has Help too.
 
 290. **Natural attacks are one group with one count: two a round from two different natural weapons, plus one a rank of Melee Master. Every character has Fists, and a natural line has a kind.**
      *2026-11-15 · Ken + Deighton + Scott + Claude · Touches: weaponRules.naturalAttacks, naturalAttacks, kind, fist, claw, bite, Fists, Melee Master, Death Touch, attackTag, naturalWeapons, archetypeWeapons, formView, weaponDamage, weaponBonus, Main's Weapons table, pWeaponRows*
@@ -5948,6 +5951,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 289 in part (the switch reaches every guide line, and a seat draws none). Decision 278 in part (the table's `character` context names a seat's tab and lists its words).
      - **Revisit if:** players want a guide line back while the others stay off (one switch per line), or the wizard joins Help (KQ7).
      - **Built:** app 0.73.0, no game-data or schema move, PR #365, log 2026-11-18 (K3).
+     → **Superseded in part by Decision 393** — the wizard has Help.
 
 299. **At an encounter's Reset, Finish the round takes Next's place in the bar, and N presses it.**
      *2026-11-18 · Ken + Claude · Touches: encounter Reset, Finish the round, Next, the N key, encResetHtml, the encounter bar, data-efinish, aria-keyshortcuts, keyHints, the Keys list, Decision 272*
@@ -7240,6 +7244,44 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 83 in part (marks reach steps ahead); Decision 162 in part (the step's words; what blocks is unchanged).
      - **Revisit if:** the notes nag while players tune stats.
      - **Built:** app 0.122.0, `docs/log/2026.md` (SM3).
+
+393. **The wizard's game words are tips, its ⛔ is a button that says why, and Help covers every step.**
+     *2026-12-25 · Ken + Claude · Touches: gameTerms, termButtonHtml, TIPS, TIPS.why, whyHtml, ⛔, RULE_ROOTS, wizardGuide, HELP_HOSTS, helpHost, syncHelp, Vocab, wizard header, data-whelp, Expert mode, expertHint, hdrmenu, applyFromText, heldField, PT15, Decisions 139, 234, 287, 289, 291, 298*
+     - **Decided:** A term in the wizard is a trigger at its label, never in the book's descriptions. New words are `gameTerms` rows with no
+       `forms`, so the sheet's sentences don't change. Help is a third host, `wizard`, with one context per step in `wizardGuide`; it's a column
+       in the rail's place from 1280 and a flyout below. Below 480px the header holds ? and ⋮, and ⋮ holds Expert mode and Home. A press on
+       the header or a tip while a number is half typed keeps both the number and the press.
+     - **Why:** explanation was all or nothing (PT15): long descriptions, or terms with no meaning, and a reason a phone couldn't open.
+     - **Rejected:**
+       - Linking terms inside the book's descriptions: about 70 more tab stops on Character Points, and the sheet doesn't do it either.
+       - A ? beside Expert mode and Home on a phone: the name shrinks from 106px to 50px at 320.
+       - A glossary step or a first-run tour: it asks a new player to read before they have a question.
+       - The ? key in the wizard: its off switch is in the sheet's menu.
+     - **Replaces:** Decision 234 in part (below 480px the Expert toggle is in ⋮, still on every step); 289 and 298 in part (the wizard has Help).
+     - **Revisit if:** players miss Expert mode in ⋮, or ask for the ? key here.
+     - **Built:** app 0.123.0, game data 0.77, `docs/log/2026.md` (SM4).
+
+394. **Stats says what each archetype wants in a line above the stats, and only the Subtypes' minimums fold.**
+     *2026-12-25 · Ken + Claude · Touches: demandsHtml, demandsTitle, demandsFocus, data-demands, S.demandsOpen, focusStats, requires.stats, renderStats, PT52, Decisions 276, 333*
+     - **Decided:** The line and its fold sit between the pool and the first stat. With no archetype, the line groups archetypes by Focus Stats.
+       With one, it names that archetype's Focus Stats, or the chosen Subtype's minimums, met or short. The fold lists every Subtype's
+       minimums, closed until an archetype with minimums is chosen without a Subtype.
+     - **Why:** the panel was closed and below all eight stats, so players spent first and found out after (PT52).
+     - **Rejected:** opening the old panel by default: 296px on a phone, before the first stat. Archetype before Stats: settled twice.
+     - **Replaces:** Decision 276 in part (where the panel sits, and what shows while it's closed).
+     - **Revisit if:** an archetype gains demands that aren't stats.
+     - **Built:** app 0.123.0, game data 0.77, `docs/log/2026.md` (SM4).
+
+395. **After the lock, a line on Main says where the file is and what's next, until you close it.**
+     *2026-12-25 · Ken + Claude · Touches: data-lock, lockedNow, data-lockednext, exportChar, exportCharacter, renderShMain, sheetGuide.lines, Çredits, Loadout, toast, PT14, Decision 163*
+     - **Decided:** The line names the file, says to keep it and send the GM a copy, and points at Loadout. It can save the file again. It's page
+       state: Got it or a reload ends it, and nothing is stored. The toast and the focus stay as Decision 163 has them.
+     - **Why:** the only words about the player's one file went after six seconds (PT14).
+     - **Rejected:** a toast that stays: it covers what's under it. A full-screen card: settled (163). Saving that it was read: a schema move for
+       a line needed once.
+     - **Replaces:** nothing.
+     - **Revisit if:** players reload before reading it and lose the file.
+     - **Built:** app 0.123.0, game data 0.77, `docs/log/2026.md` (SM4).
 
 ## 5. Open Flags
 

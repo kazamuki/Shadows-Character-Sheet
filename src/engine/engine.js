@@ -3039,7 +3039,7 @@ const Engine = (() => {
   const WORD_LISTS = { tag:"weaponTagGlossary", feature:"weaponFeatureGlossary", mod:"weaponModGlossary", armorFeature:"armorFeatureGlossary", upgrade:"armorUpgradeGlossary", spellTag:"spellTagGlossary" };
   // `from.rule` roots: the data's own rules a word may point at. The path ends at a non-empty string, or an object with a
   // `description` or a `text`.
-  const RULE_ROOTS = ["armorRules", "weaponRules", "spellcraftRules", "skillCheckRules", "resources", "tag", "ip", "damageRules", "recoveryRules"];
+  const RULE_ROOTS = ["armorRules", "weaponRules", "spellcraftRules", "skillCheckRules", "resources", "tag", "ip", "damageRules", "recoveryRules", "statRules"];
   function ruleAt(path){
     if (typeof path!=="string" || !path) return null;
     const segs = path.split("."); if (!RULE_ROOTS.includes(segs[0])) return null;

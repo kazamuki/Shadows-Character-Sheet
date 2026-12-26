@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.122.0
+## [Unreleased] — app 0.123.0
 
 ### The Sheet
 
@@ -58,6 +58,8 @@ own in the footer.
 #### New
 
 - **Change your archetype or subtype and the app says what was cleared, with an Undo that brings it all back.**
+- **Help on every step of character creation** says what the step is for and what its words mean.
+- **Tap a game word, or a ⛔,** to read its rule or why you can't raise something.
 
 #### Improved
 
@@ -65,16 +67,20 @@ own in the footer.
 - **A choice that reopens a finished step says so, and takes you there.**
 - **Points left over say you need to spend or place them before you lock.**
 - **Screen readers can jump between a step's sections.**
+- **The Stats step shows what each archetype wants** before you spend.
+- **After you lock, a note on Main says which file is yours** and what to do next, and stays until you close it.
 
 #### Look and feel
 
 - **The steps ahead of you in the list are easy to read.**
+- **On a phone, Expert mode and Home are in ⋮** during character creation, so your name has room.
 
 #### Fixed
 
 - **Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.
 - **Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.
 - **"To fix first" takes the keyboard to the list of what's wrong.**
+- **Pressing Home, Expert mode, Vitals, Show all or Choose from the book right after typing a number works,** and keeps the number.
 
 ### Shadows Character App
 

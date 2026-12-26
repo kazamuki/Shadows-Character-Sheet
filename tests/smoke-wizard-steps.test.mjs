@@ -1043,7 +1043,7 @@ test("P7: a Street character's LUCK + goes off after 2 with its reason, and the 
   const cap = D.powerLevels.find(p => p.id === "street").maxBoost;
   for (let i = 0; i < cap; i++) { assert.ok(!plus().disabled, `+ is off after ${i}`); app.click('#main [data-step="luck|x|1"]'); }
   assert.ok(plus().disabled, "+ stays on past the cap");
-  assert.match(luckRow().querySelector(".mod").title, /Max Character Point Boost reached: 2 each at Street Level\./);
+  assert.match(luckRow().querySelector("button.why").dataset.term, /Max Character Point Boost reached: 2 each at Street Level\./);
   assert.match(luckRow().textContent, /up to 2 \(Max Character Point Boost\)/);
   assert.ok(!luckRow().querySelector('[data-step="luck|x|-1"]').disabled, "− must always work");
   assert.equal(app.$$("#main .jumpbar [data-jump]").some(b => b.textContent === "CP Boosts"), true);

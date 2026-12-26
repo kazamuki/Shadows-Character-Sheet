@@ -103,6 +103,21 @@ test("K3: Guide lines off takes exactly the guide lines", () => {
     assert.equal(t.includes(lineSaid(lines.trainLearnFirst || "?")), !off, `trainLearnFirst ${off ? "shows" : "is missing"}`);
     if (!off) drawn.add("trainLearnFirst");
   }
+  // The line after the lock (Decision 395) is up for one visit only: its two sentences, with Çredits and without.
+  for (const [key, credits] of [["lockedSpend", 500], ["lockedCarry", 0]]) for (const off of [false, true]) {
+    const ch = k3Char("professional", false); ch.trackers.credits.current = credits;
+    const app = openSheet(ch, "main", off ? { storage: { [SGUIDE]: "off" } } : {});
+    app.window.eval(`lockedNow={ id:S.ch.meta.id, file:"x.shadows.json" }; update()`);
+    const el = app.$("#main [data-lockednext]");
+    assert.ok(el && el.textContent.includes("x.shadows.json"), "the lock line left with the guide line");
+    const g = el.querySelector("[data-guide-line]");
+    assert.equal(!!g, !off, `${key} ${off ? "shows" : "is missing"}`);
+    if (!off) {
+      assert.equal(g.getAttribute("data-guide-line"), key);
+      assert.equal(norm(g.textContent), lineSaid(lines[key]).replace("{credits}", app.window.eval(`numText(${credits})+Engine.creditSymbol()`)));
+      drawn.add(key);
+    }
+  }
   assert.deepEqual(Object.keys(lines).filter(k => !drawn.has(k)).sort(), [], "a guide line the matrix never draws");
   assert.deepEqual(KEPT.map(k => k[0]).filter(x => !keptSeen.has(x)), [], "a kept sentence the matrix never reads");
 });

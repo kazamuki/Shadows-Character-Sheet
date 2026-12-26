@@ -586,7 +586,7 @@ test("Decision 265: the Power Level card has no Power cap chip, and the Discipli
   const ench = cp.$('[data-step="disc|enchantment|1"]');
   assert.equal(ench.disabled, true);
   assert.match(ench.closest(".pick").textContent, /needs Evocation 3/);
-  assert.match(ench.closest(".controls").querySelector(".mod").title, /^Enchantment needs Evocation 3\.$/);
+  assert.match(ench.closest(".controls").querySelector("button.why").dataset.term, /^Enchantment needs Evocation 3\.$/);
   // Bought, then Evocation lowered under it (BQ7): the row still says what it needs.
   cp.click('[data-step="disc|evocation|1"]'); cp.click('[data-step="disc|enchantment|1"]'); cp.click('[data-step="disc|evocation|-1"]');
   const ench2 = cp.$('[data-step="disc|enchantment|1"]').closest(".pick");
@@ -1385,24 +1385,21 @@ const enforcerDraft = (set = {}, stepId = "archetype") => onStep("professional",
 const whyText = app => (app.$(".wiznav-why") || { textContent: "" }).textContent;
 const q2Base = (app, id) => stored(app, { locked: false }).stats[id].base;
 
-test("Q2 7: the Stats panel names every archetype's focus stats beside the subtypes' minimums", () => {
+test("Q2 7: the Stats step names every archetype's focus stats beside the subtypes' minimums", () => {
   const withReq = D.archetypes.flatMap(a => ((a.specialization || {}).options || []).filter(o => o.requires && o.requires.stats));
   const app = onStep("", D.powerLevels[0].id, "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; });
   const panel = () => app.$("[data-demands]");
   assert.equal(panel().open, false, "QQ19: before an archetype the panel stays closed");
   assert.equal(panel().querySelectorAll("li").length, withReq.length);
-  const lines = [...panel().querySelectorAll(".focus-line")];
-  assert.deepEqual(lines.map(l => l.querySelector("b").textContent), Array.from(focusArchs(), a => a.name));
+  // Decision 394: the line above the stats names them, archetypes with the same ones together.
+  const wants = app.$("#main [data-wants]").textContent;
+  for (const a of focusArchs()) assert.ok([...app.$$("#main [data-wants] b")].some(b => b.textContent === a.name), a.name);
   assert.ok(focusArchs().length >= 3);
-  assert.match(lines.find(l => l.textContent.includes("Arcanist")).textContent, /Focus Stats INT, COOL, EMP/);
-  // Vampire chosen: a panel with its one line, open.
+  assert.match(wants, /Arcanist wants? [^.]*INT, COOL, EMP|Arcanist[^.]*wants? INT, COOL, EMP/);
+  // Vampire chosen: its one line, and no fold, since it has no minimums.
   const v = onStep("vampire", "street", "stats", ch => { for (const id of Object.keys(ch.stats)) ch.stats[id].base = D.statRules.base; });
-  const p = v.$("[data-demands]");
-  assert.ok(p, "a Vampire gets no panel");
-  assert.equal(p.open, true);
-  assert.equal(p.querySelectorAll(".focus-line").length, 1);
-  assert.match(p.textContent, /Vampire · Focus Stats BOD, REF, MOB/);
-  assert.equal(p.querySelectorAll("li").length, 0);
+  assert.equal(v.$("[data-demands]"), null);
+  assert.match(v.$("#main [data-wants]").textContent, /^Vampire: Focus Stats BOD, REF, MOB, /);
   assert.deepEqual(app.errors.concat(v.errors), []);
 });
 
@@ -1509,7 +1506,7 @@ test("Q2 12: Select, Choose and Remove toggles say what they pick", () => {
 });
 
 test("Q2 13: the Expert hint says what Expert mode does", () => {
-  assert.equal(D.appCopy.expertHint, "Expert mode folds each entry to its name and cost; tap ? to read one.");
+  assert.equal(D.appCopy.expertHint, "Expert mode folds each entry to its name and cost; tap the ? beside one to read it.");
   const app = cpExpert(() => {}, {});
   const hint = app.$("#main .expert-hint");
   assert.ok(hint, "no hint while Expert mode is off");

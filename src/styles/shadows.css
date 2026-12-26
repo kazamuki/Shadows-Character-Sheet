@@ -1500,6 +1500,14 @@ button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text);
   .app.table-mode.help-pinned .roster-list{grid-template-columns:repeat(2, minmax(0, 1fr))}
   .app.table-mode.help-pinned .roster-list.sess-list{grid-template-columns:minmax(0, 1fr)}
 }
+/* The wizard's Help (Decision 393) takes the rail's place from 1280px, as the sheet's takes the pinned vitals'. */
+@media (min-width:1280px){
+  .app.help-pinned:not(.sheet-mode):not(.table-mode):not(.home-mode){grid-template-columns:var(--rail-w) 1fr}
+  .app.help-pinned:not(.sheet-mode):not(.table-mode):not(.home-mode) aside.vitals{display:none}
+}
+/* The wizard's header: from 480px ?, Expert mode and Home; below, ? and ⋮, which holds the other two, so the name keeps its room. */
+.hdr-actions .wiz-narrow{display:none}
+@media (max-width:479px){ .hdr-actions .wiz-wide{display:none} .hdr-actions .wiz-narrow{display:inline-block} }
 /* Below 480px the sheet's ? is in ⋮ as Help: the character's name keeps its room in the header (K1, KQ1's fallback). */
 .hdr-menu [data-shelp-menu]{display:none}
 @media (max-width:479px){ .hdr-actions [data-shelp]{display:none} .hdr-menu [data-shelp-menu]{display:block} }
@@ -2656,3 +2664,25 @@ h2.city-name{font-size:1.15rem}
 .cy-down-opts, .cy-rejlist{display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:6px 0}
 .cy-rejlist{margin-left:20px}
 .cy-rejlist[hidden]{display:none}   /* its own display would show it anyway */
+
+/* ── The wizard explains itself (Decisions 393 to 395) ──────────────── */
+/* A tip that stands alone gets a press area of its own; a term set in a sentence keeps the line's. */
+.term.solo{display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px; vertical-align:middle}
+@media (pointer:coarse){ .term.solo{min-width:44px; min-height:44px} }
+/* ⛔ is a button that says why, in the box the reason's mark always had. */
+button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; min-width:24px; min-height:24px}
+@media (pointer:coarse){ button.mod.why{min-width:44px; min-height:44px; text-align:center} }
+.numbers-mean{display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0 0 12px; font-size:.82rem; color:var(--dim)}
+.alloc-cap{display:contents}
+/* No width of its own: the caption hangs left over the empty cell, so it never widens the column the names give way to. */
+.alloc-cap .cap-mod{justify-self:end; display:flex; justify-content:flex-end; width:0; white-space:nowrap; font-size:.72rem; color:var(--dim)}
+.alloc-cap .cap-mod .term{flex:none}   /* or it shrinks to its smallest press area and its text hangs past the column */
+/* What each archetype wants, above the stats. */
+.wants{margin:0 0 4px; font-size:.86rem; max-width:62ch}
+.wants .met{color:var(--green)}
+.wants .short{color:var(--gold)}
+/* After the lock: which file is yours, on Main, until Got it or a reload. */
+.locked-next{border:1px solid var(--cyan); border-radius:6px; background:var(--panel); padding:12px 14px; margin:10px 0 14px; max-width:62ch; overflow-wrap:anywhere}
+.locked-next p{margin:0 0 8px}
+.locked-next .step-note{margin-bottom:8px}
+.locked-next .locked-acts{display:flex; flex-wrap:wrap; gap:8px; margin:0}

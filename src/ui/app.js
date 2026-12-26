@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.122.0";
+const APP_VERSION = "0.123.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -45,8 +45,7 @@ function renderTopChrome(){
           <button data-whatsnew="1">What's new</button>
           <button data-home="1">Home</button>
         </div>`;
-      const menu=$("hdrmenu"), kb=act.querySelector("[data-menu-toggle]");
-      kb.onclick=(e)=>{ e.stopPropagation(); const willOpen=menu.hidden; menu.hidden=!willOpen; kb.setAttribute("aria-expanded", willOpen?"true":"false"); };
+      const { menu, kb } = bindKebab(act);
       act.querySelector("[data-shelp]").onclick=()=>toggleHelp();
       // Below 480px the ? gives its room to the name and Help is in ⋮ (K1's fallback); focus comes back to ⋮.
       act.querySelector("[data-shelp-menu]").onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); toggleHelp({ returnTo:kb }); };
@@ -68,14 +67,32 @@ function renderTopChrome(){
     if (act){
       // Decision 234: Expert mode is the browser's setting, in the header on every step of creation, so the header
       // doesn't change under a player. The title says where it works; on a step it doesn't fold, a press moves nothing else.
-      const ex = `<button class="hdr-btn" data-expert aria-pressed="${expertOn()}" aria-label="Expert mode" title="${esc(copy("expertTitle"))}">Expert<span class="long"> mode</span></button>`;
-      act.innerHTML = `${ex}<button class="hdr-btn" data-home="1">Home</button>`;
-      act.querySelector("[data-home]").onclick=goHome;
-      act.querySelector("[data-expert]").onclick=()=>{ setExpert(!expertOn()); anchorKept(()=>update()); };
+      // Decision 393: Help's ? sits first; below 480px the name keeps its room, so Expert mode and Home are in ⋮ (CSS).
+      const ex = `<button class="hdr-btn wiz-wide" data-expert aria-pressed="${expertOn()}" aria-label="Expert mode" title="${esc(copy("expertTitle"))}">Expert<span class="long"> mode</span></button>`;
+      act.innerHTML = `<button type="button" class="hdr-act" data-whelp aria-label="Help" aria-controls="ghelp" aria-expanded="${helpShown()}">?</button>
+        ${ex}<button class="hdr-btn wiz-wide" data-home="1">Home</button>
+        <button class="kebab wiz-narrow" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="Creation actions">⋮</button>
+        <div class="hdr-menu" id="hdrmenu" hidden>
+          ${menuSwitchHtml("expert", "Expert mode", expertOn(), sheetGuide().ui)}
+          <button data-home="1">Home</button>
+        </div>`;
+      bindKebab(act);
+      act.querySelector("[data-whelp]").onclick=()=>toggleHelp();
+      act.querySelectorAll("[data-home]").forEach(b=>b.onclick=goHome);
+      const expert = on => { setExpert(on); anchorKept(()=>update()); };
+      act.querySelector("[data-expert]").onclick=()=>expert(!expertOn());
+      bindMenuSwitch(act, "expert", expertOn, expert, sheetGuide().ui);
     }
   } else {
     ctx.textContent = "Character Intake"; nav.innerHTML = ""; if (act) act.innerHTML = "";
   }
+}
+
+// ⋮ opens and shuts its menu; the sheet's and the wizard's both use the id the click-away and Escape look for.
+function bindKebab(act){
+  const menu=$("hdrmenu"), kb=act.querySelector("[data-menu-toggle]");
+  kb.onclick=(e)=>{ e.stopPropagation(); const willOpen=menu.hidden; menu.hidden=!willOpen; kb.setAttribute("aria-expanded", willOpen?"true":"false"); };
+  return { menu, kb };
 }
 
 // The tab row scrolls sideways where it doesn't fit (Decision 140): keep the
@@ -246,7 +263,7 @@ function syncVitals(){
   toastAboveFoot();   // Decision 382: the panel's bar may have just opened under the Undo message
 }
 function openVitals(){
-  if (S.sheetHelpOpen && !helpPinRoom()) closeHelp();   // one flyout at a time (K1): Help's own setter does the closing
+  if ((S.sheetHelpOpen || S.wizHelpOpen) && !helpPinRoom()) closeHelp();   // one flyout at a time (K1): Help's own setter does the closing
   S.vitalsOpen=true; S.vitalsFrom=S.section;
   syncVitals();
   const x=$("vdrawer") && $("vdrawer").querySelector("[data-vitals-close]"); if (x) x.focus();
@@ -357,6 +374,8 @@ function renderMain(){
   if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");
   if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; }   // Decision 276: browser state, gone when the step is left
+  // Decision 393: below 1280px the wizard's Help is a look from the step it opened on, as the sheet's is from its tab.
+  if (S.screen==="wizard" && S.wizHelpOpen && !helpPinRoom() && S.helpFrom && S.helpFrom!==wizHelpContext()) S.wizHelpOpen=false;
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }
   if (S.screen!=="wizard") wizForget();
   const fill = html => same ? keepPlace(main, ()=>{ main.innerHTML=html; }) : (main.innerHTML=html);
@@ -394,6 +413,7 @@ function renderMain(){
   if (same) keepPlace(main, draw); else draw();
   bindMain();
   wizPlay(main, beats);
+  syncHelp(); paintHelp();
 }
 
 // Populates the print-only container (hidden on screen, styled by print.css)
@@ -425,17 +445,18 @@ window.addEventListener("beforeprint", ()=>{
 });
 
 function exportChar(){ return exportCharacter(S.ch, true); }
+// The file a character saves as. A name with nothing a file can use is "character".
+const exportFileName = c => (String(c.identity.name||"character").trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")||"character") + ".shadows.json";
 // Any character, not only the open one: the replace guard exports the saved
 // character it's about to overwrite (B18).
 // `open`: the file is the open tab's own copy (markExported leaves the entry alone when this tab isn't holding the newest).
 function exportCharacter(ch, open){
   const c=Engine.buildExport(ch);
   markExported(intakeOf(c), open);
-  const name=(c.identity.name||"character").trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")||"character";
   const blob=new Blob([JSON.stringify(c,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
-  a.href=url; a.download=name+".shadows.json"; a.click();
+  a.href=url; a.download=exportFileName(c); a.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
   return a.download;
 }
