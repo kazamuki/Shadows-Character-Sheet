@@ -20828,6 +20828,14 @@ test("SM5: Scramble's dice are essenceRoll's", () => {
     ch.stats.MOB.base = 7;
     same(sm5Row(ch, "scramble").roll, Engine.essenceRoll(ch, action.roll), JSON.stringify(o));
   }
+  // And they are the dice themselves: MOB 7, less a die for each Pain Level, less a die for each spell held.
+  for (const [o, dice] of [[{}, 7], [{ damage: 20 }, 6], [{ damage: 30 }, 5], [{ held: 1 }, 6]]) {
+    const ch = sm2Subject(o);
+    ch.stats.MOB.base = 7;
+    const level = Engine.painState(ch).level, held = o.held || 0;
+    assert.equal(sm5Row(ch, "scramble").roll.dice, 7 - level - held, JSON.stringify(o));
+    assert.equal(7 - level - held, dice, `the fixture's Pain at ${JSON.stringify(o)}`);
+  }
   const big = subject(); big.stats.MOB.base = 14;
   assert.equal(sm5Row(big, "scramble").roll.dice, D.diceRules.essenceMaxDice);
   const spent = sm2Subject({ held: 2 }); spent.stats.MOB.base = 2;
