@@ -68,8 +68,9 @@ const LEAD_MIN = 120;   // px: "Round 2 · Reclai…" (U2)
 // the floor is that the strip's HP pill is inside the header's box once the page is scrolled to its bottom, on every sheet tab.
 // (It replaced W45's "Main's Health card within 30% of the screen", which a scroll defeated.) The strip is one line of pills with
 // none past its edge, and the header with it stays inside HEADER_MAX_SHARE.
-// P13: the sticky bar on the Skills and Points steps may take this share of the screen's height.
-const BAR_MAX_SHARE = 0.34;
+// P13: the sticky bar on the Skills and Points steps may take this share of the screen's height. Under 640px it's a filter and
+// one row of chips (PT49, Decision 402), so a phone is held to less.
+const BAR_MAX_SHARE = 0.34, PHONE_BAR_MAX_SHARE = 0.14;
 const LONG = "a long name";
 // P16: the Character tab's widths. `pinned` seeds the vitals panel pinned, which takes its columns back.
 const LAYOUT_WIDTHS = [
@@ -3362,6 +3363,8 @@ async function wizardPicks(browser, file, rows, sizes = STEP_WIDTHS) {
     // A + pressed while a number waits in its box, typed and tapped for real: the box's change fires inside the tap.
     if (w.width <= 375) {
       const bad = [], plus = '#main [data-step="stat|BOD|1"]';
+      // Under 640px a stat has no box to type in (Decision 404), so this row is pressed at 900px.
+      await page.setViewportSize({ width: 900, height: w.height });
       await page.evaluate(() => __wz.open("stats", ch => { ch.stats.BOD.base = 5; }));
       await page.tap('#main [data-val="stat|BOD"]');
       await page.keyboard.press("Control+A");
@@ -3375,7 +3378,8 @@ async function wizardPicks(browser, file, rows, sizes = STEP_WIDTHS) {
       if (got.bod !== 7) bad.push(`BOD is ${got.bod}, not 7`);
       if (Math.abs(moved) > 1) bad.push(`moved ${moved}px`);
       if (got.print !== "+1 TOL · +1 WILL · +5 HP") bad.push(`printed ${got.print}`);
-      row("wizard: a + pressed while a number waits in its box stays put and prints its own part", bad);
+      row("wizard: a + pressed while a number waits in its box stays put and prints its own part (at 900px)", bad);
+      await page.setViewportSize({ width: w.width, height: w.height });
     }
 
     console.log(`wizard prints @${w.name}: ${[...said].sort().join(" | ")}`);
@@ -3463,7 +3467,7 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
           nameCut: brand.scrollWidth > brand.clientWidth, small: [...small], tiny: [...tiny], inline, bars };
       }, [w.touch ? 44 : 24, scope, INLINE_TERM]);
       const share = m.header / w.height;
-      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * BAR_MAX_SHARE), st = b.strip, hpOk = !b.onSheet || (b.column ? !st : (!!st && st.hpIn && st.rows <= (st.pills >= 7 ? 2 : 1) && !st.past && !st.wide));   // pinned with room, the panel is the column and there is no strip; seven pills may take a second row (W214)
+      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * (w.width < 640 ? PHONE_BAR_MAX_SHARE : BAR_MAX_SHARE)), st = b.strip, hpOk = !b.onSheet || (b.column ? !st : (!!st && st.hpIn && st.rows <= (st.pills >= 7 ? 2 : 1) && !st.past && !st.wide));   // pinned with room, the panel is the column and there is no strip; seven pills may take a second row (W214)
       rows.push({ width: w.name, screen, header: `${m.header}px (${Math.round(share * 100)}%)`,
         overflow: m.overflow ? `${m.overflow}px` : m.overflowOpen > 0 ? `${m.overflowOpen}px with the folds open` : "none",
         name: screen === "home" ? "" : m.nameCut ? "cut" : "fits",
@@ -3930,7 +3934,7 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
     await page.evaluate(() => { S.ch.identity.name = "Mara Voss"; S.maxReached = STEPS.length - 1; S.step = STEPS.findIndex(s => s.id === "stats"); update(); });
     await page.waitForTimeout(260);
 
-    row("SM4: the wizard's header is one row, ? and ⋮ are fingers' size and the name fits", await page.evaluate(([touch, narrow]) => {
+    row("SM4: the wizard's header is one row, ? and ⋮ are fingers' size and the name fits", await page.evaluate(([touch, narrow, width]) => {
       const bad = [], shown = [...document.querySelectorAll("#hdractions > button")].filter(b => getComputedStyle(b).display !== "none");
       const mids = shown.map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
       if (Math.max(...mids) - Math.min(...mids) > 4) bad.push("the header's buttons are on two rows");
@@ -3942,34 +3946,41 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
       }
       const n = document.querySelector("header .brand");
       if (n.scrollWidth > n.clientWidth + 1) bad.push(`the name is cut (${n.scrollWidth}/${n.clientWidth})`);
+      if (document.documentElement.scrollWidth > width) bad.push(`the page is ${document.documentElement.scrollWidth}px wide`);
       // The Modifier caption ends where its column does: its text, not only its box.
       const rg = document.createRange(); rg.selectNodeContents(document.querySelector("#main .cap-mod .term"));
       const over = rg.getBoundingClientRect().right - document.querySelector("#main .alloc-row .mod").getBoundingClientRect().right;
       if (over > 1) bad.push(`Modifier hangs ${Math.round(over)}px past its column`);
       return bad;
-    }, [!!w.touch, w.width < 480]));
+    }, [!!w.touch, w.width < 480, w.width]));
 
     // A number half typed: a word, the fold and the header's buttons.
-    const field = '#main [data-val$="INT"], #main [data-val*="INT"]';
-    const typeNumber = async n => { await press(field); await page.keyboard.press("Control+a"); await page.keyboard.type(n); };
-    const state = () => page.evaluate(() => { const a = document.activeElement; return { typed: a && a.matches("[data-val]") ? a.value : null, stored: S.ch.stats.INT.base }; });
+    const boxed = w.width >= 640, [first, second, third] = boxed ? [7, 8, 6] : [1, 2, 3];
+    const field = boxed ? '#main [data-val="stat|INT"]' : '#main [data-val="luck|x"]';
+    if (!boxed) { await page.evaluate(() => { S.step = STEPS.findIndex(s => s.id === "character-points"); update(); }); await page.waitForTimeout(260); }
+    const typeNumber = async n => { await press(field); await page.keyboard.press("Control+a"); await page.keyboard.type(String(n)); };
+    const stored = () => page.evaluate(boxed => (boxed ? S.ch.stats.INT.base : S.ch.trackers.luck.bonus), boxed);
+    const state = async () => ({ typed: await page.evaluate(() => { const a = document.activeElement; return a && a.matches("[data-val]") ? a.value : null; }), stored: await stored() });
     const bad = [];
-    await typeNumber("7");
+    await typeNumber(first);
     const before = (await state()).stored;
-    await press('#main [data-tip="stat"][data-term="INT"]');
-    let st = await state();
-    if (!(await page.isVisible("#tip"))) bad.push("a tap on INT opened no tip");
-    if (st.typed !== "7" || st.stored !== before) bad.push(`a word's tap: the box ${st.typed}, stored ${st.stored}`);
-    await press('#main [data-tip="stat"][data-term="INT"]');
-    const fold = "#main [data-demands] > summary";
-    const was = await page.evaluate(() => document.querySelector("#main [data-demands]").open);
-    await press(fold);
-    st = await state();
-    if ((await page.evaluate(() => document.querySelector("#main [data-demands]").open)) === was) bad.push("the fold didn't turn");
-    if (st.typed !== "7" || st.stored !== before) bad.push(`the fold's tap: the box ${st.typed}, stored ${st.stored}`);
+    let st;
+    if (boxed) {
+      await press('#main [data-tip="stat"][data-term="INT"]');
+      st = await state();
+      if (!(await page.isVisible("#tip"))) bad.push("a tap on INT opened no tip");
+      if (st.typed !== String(first) || st.stored !== before) bad.push(`a word's tap: the box ${st.typed}, stored ${st.stored}`);
+      await press('#main [data-tip="stat"][data-term="INT"]');
+      const fold = "#main [data-demands] > summary";
+      const was = await page.evaluate(() => document.querySelector("#main [data-demands]").open);
+      await press(fold);
+      st = await state();
+      if ((await page.evaluate(() => document.querySelector("#main [data-demands]").open)) === was) bad.push("the fold didn't turn");
+      if (st.typed !== String(first) || st.stored !== before) bad.push(`the fold's tap: the box ${st.typed}, stored ${st.stored}`);
+    }
     await press("#hdractions [data-whelp]");
     await page.waitForTimeout(260);
-    if ((await state()).stored !== 7) bad.push("? didn't save the number");
+    if ((await state()).stored !== first) bad.push("? didn't save the number");
     if (!(await page.evaluate(() => document.querySelector("#ghelp").classList.contains("open")))) bad.push("? opened no Help");
     if (w.width >= 1280) {
       const over = await page.evaluate(() => { const h = document.querySelector("#ghelp").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect();
@@ -3979,20 +3990,21 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
     }
     await press("#ghelp [data-help-close]");
     await page.waitForTimeout(260);
-    await typeNumber("8");
+    await typeNumber(second);
     const expert = () => page.evaluate(() => expertOn());
     const wasExpert = await expert();
     if (w.width < 480) { await press("#hdractions [data-menu-toggle]"); await press('#hdrmenu [data-menu-switch="expert"]'); await page.keyboard.press("Escape"); }
     else await press("#hdractions > [data-expert]");
     st = await state();
     if ((await expert()) === wasExpert) bad.push("Expert mode's press was lost");
-    if ((await page.evaluate(() => S.ch.stats.INT.base)) !== 8) bad.push("Expert mode didn't save the number");
-    await typeNumber("6");
+    if ((await stored()) !== second) bad.push("Expert mode didn't save the number");
+    await typeNumber(third);
     const id = await page.evaluate(() => S.ch.meta.id);
     if (w.width < 480) { await press("#hdractions [data-menu-toggle]"); await press("#hdrmenu [data-home]"); }
     else await press("#hdractions > [data-home]");
-    const d = await page.evaluate(k => [S.screen, (JSON.parse(localStorage.getItem(charKey(k)) || "{}").ch || {}).stats?.INT?.base], id);
-    if (d[0] !== "home" || d[1] !== 6) bad.push(`Home: screen ${d[0]}, stored ${d[1]}`);
+    const d = await page.evaluate(([k, boxed]) => { const c = JSON.parse(localStorage.getItem(charKey(k)) || "{}").ch || {};
+      return [S.screen, boxed ? c.stats?.INT?.base : c.trackers?.luck?.bonus]; }, [id, boxed]);
+    if (d[0] !== "home" || d[1] !== third) bad.push(`Home: screen ${d[0]}, stored ${d[1]}`);
     row("SM4: a press while a number is half typed does what it says, once", bad.concat(errors));
 
     // Vitals, Show all and the spell picker (below 1280, where Vitals is a button). An 80ms press: an instant click beats
@@ -4045,6 +4057,202 @@ async function wizardExplains(browser, file, rows, sizes = EXPLAIN_SIZES) {
   }
 }
 
+// SM6 B (PT49, PT53; Decisions 402 to 404): the wizard on a phone. Every step opens with its first choice wholly above
+// Continue's bar, the bars pinned once scrolled take a set share at most, the Skills and Points bars are a filter and one row
+// of chips whose hint is never cut, and at 200% text no step scrolls sideways.
+const SM6W_SIZES = [{ name: "360x640", width: 360, height: 640 }, { name: "360x740", width: 360, height: 740 }, { name: "375x812", width: 375, height: 812 }];
+const SM6W_ROW_WIDTHS = [360, 390, 412];
+// What a step's first choice is. A rolled Stats step starts with its roll box.
+const SM6W_FIRST = { "power-level": "#main [data-pl]", concept: '#main [data-id="name"]', stats: "#main .alloc.stats .alloc-row .stepper",
+  archetype: "#main [data-arch]", history: "#main textarea", skills: "#main .alloc.skills .alloc-row .stepper",
+  "character-points": "#main [data-cp-all]", review: "#main [data-roll]" };
+async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
+  const errors = [];
+  const row = (width, screen, bad, info = "ok") => rows.push({ width: String(width), screen, layout: bad.length ? [...new Set(bad)].join("; ") : info, ok: !bad.length });
+  const open = async (width, height, mobile = true) => {
+    const c = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: mobile, reducedMotion: "reduce" });
+    const page = await c.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("#btn-new");
+    await page.click('[data-pl="heroic"]');
+    await page.evaluate(() => {
+      window.__step = (step, kind) => {
+        S.ch = Engine.newCharacter(); S.ch.meta.id = "TAG-AAAA-BBBB-CCCC";
+        S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss"; S.ch.identity.archetype = "professional";
+        if (kind !== "no Subtype") S.ch.archetypeChoices.specialization = ["enforcer"];
+        if (kind === "rolled") S.ch.creation.statMethod = "rolled";
+        S.maxReached = STEPS.length - 1; S.step = STEPS.findIndex(s => s.id === step); update(); __pg().scrollTop = 0;
+      };
+    });
+    return { c, page };
+  };
+  const stepIds = async page => page.evaluate(() => STEPS.map(s => s.id));
+  for (const z of sizes) {
+    const { c, page } = await open(z.width, z.height);
+    const shown = [...(await stepIds(page)).map(id => [id]), ["stats", "rolled"], ["stats", "no Subtype"]];
+    for (const [id, kind] of shown) {
+      await page.evaluate(([i, k]) => __step(i, k), [id, kind]);
+      await page.waitForTimeout(260);
+      const sel = kind === "rolled" ? "#main .roll-entry" : SM6W_FIRST[id];
+      const m = await page.evaluate(sel => {
+        const first = sel && document.querySelector(sel), nav = document.querySelector("#main .wiznav");
+        const f = first && first.getBoundingClientRect();
+        const inView = !!f && f.top >= 0 && f.bottom <= nav.getBoundingClientRect().top + 0.5;
+        // Padded so even a short step scrolls far enough for everything sticky to stick; `top` is the lowest pinned edge.
+        const main = document.getElementById("main"), pad = main.style.paddingBottom;
+        main.style.paddingBottom = "3000px"; __pg().scrollTop = 700;
+        const bottomOf = el => (el && ["sticky", "fixed"].includes(getComputedStyle(el).position) && el.getClientRects().length ? el.getBoundingClientRect().bottom : 0);
+        const top = Math.max(0, bottomOf(document.querySelector("header.top")), bottomOf(document.querySelector("aside.vitals")), bottomOf(document.querySelector("#main .jumpbar.sticky")));
+        const bottom = getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().height : 0;
+        main.style.paddingBottom = pad;
+        const foot = getComputedStyle(document.getElementById("footer")).position;
+        return { found: !!f, inView, foot, first: f ? `${Math.round(f.top)}-${Math.round(f.bottom)}` : "none", share: (top + bottom) / innerHeight, wide: document.documentElement.scrollWidth };
+      }, sel);
+      const limit = id === "review" ? 0.30 : id === "skills" || id === "character-points" ? 0.28 : 0.23;
+      const bad = [];
+      if (!m.found) bad.push(`nothing matches ${sel}`); else if (!m.inView) bad.push(`the first choice is at ${m.first}, not above Continue's bar`);
+      if (m.share > limit) bad.push(`the bars are ${Math.round(m.share * 100)}% of the screen, ${Math.round(limit * 100)}% at most`);
+      if (m.foot !== "static") bad.push(`the app's footer is ${m.foot}, over Continue's bar`);
+      if (m.wide > z.width) bad.push(`the page is ${m.wide}px wide`);
+      row(z.name, `PT49: wizard: ${id}${kind ? ", " + kind : ""}`, bad, `ok (first at ${m.first}, bars ${Math.round(m.share * 100)}%)`);
+    }
+    await c.close();
+  }
+  // Once per run, whichever size is first: the rows by width, the landing under a chip, and large text.
+  if (sizes[0] !== SM6W_SIZES[0]) { if (errors.length) row(sizes[0].name, "wizard: errors", errors); return; }
+  // The pool's sum, at a phone's width with More open and at 640px.
+  for (const width of [360, 640]) {
+    const { c, page } = await open(width, 780);
+    await page.evaluate(() => __step("skills"));
+    await page.waitForTimeout(260);
+    if (width < 640) await page.click("#main .step-more");
+    const px = await page.evaluate(() => { const s = document.querySelector("#main .roll-entry .pool small"); return s && s.getClientRects().length ? parseFloat(getComputedStyle(s).fontSize) : 0; });
+    row(width, "PT53: the pool's sum is 12.8px or more", px >= 12.8 ? [] : [px ? `it is ${px}px` : "the sum isn't drawn"], `ok (${px}px)`);
+    await c.close();
+  }
+  // Vitals' press area, scrolled: the pinned header covers whatever stands above the strip.
+  {
+    const { c, page } = await open(360, 640);
+    await page.evaluate(() => __step("stats"));
+    await page.waitForTimeout(260);
+    await page.evaluate(() => { __pg().scrollTop = 700; });
+    const tall = await page.evaluate(() => {
+      const b = document.querySelector("#vitals .vstrip .toggle"), r = b.getBoundingClientRect(), x = r.left + r.width / 2;
+      let n = 0;
+      for (let y = 0; y < r.bottom + 40; y++) if (document.elementFromPoint(x, y + 0.5) === b) n++;
+      return n;
+    });
+    row(360, "PT49: Vitals has 44px to press once the page is scrolled", tall >= 44 ? [] : [`${tall}px`], `ok (${tall}px)`);
+    await c.close();
+  }
+  // Tab through two long steps at 200%: nothing that fits above Continue's bar is left under it.
+  for (const step of ["archetype", "review"]) {
+    const { c, page } = await open(360, 640, false);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.evaluate(s => __step(s), step);
+    await page.waitForTimeout(260);
+    const bad = [];
+    let tried = 0;
+    for (let i = 0; i < 160; i++) {
+      await page.keyboard.press("Tab");
+      const got = await page.evaluate(() => {
+        const e = document.activeElement, nav = document.querySelector("#main .wiznav");
+        if (!e || !e.closest("#main") || nav.contains(e) || e.dataset.tabbed) return null;
+        e.dataset.tabbed = "1";
+        const r = e.getBoundingClientRect(), head = Math.max(0, document.querySelector("header.top").getBoundingClientRect().bottom), top = nav.getBoundingClientRect().top;
+        return { name: (e.textContent || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 30), under: Math.round(r.bottom - top), fits: r.height <= top - head };
+      });
+      if (!got) continue;
+      tried++;
+      if (got.fits && got.under > 1) bad.push(`"${got.name}" ${got.under}px under the bar`);
+    }
+    if (tried < 3) bad.push(`only ${tried} controls reached`);
+    row(360, `PT53: at 200%, Tab leaves nothing under Continue's bar on ${step}`, bad.slice(0, 4), `ok (${tried} controls)`);
+    await c.close();
+  }
+  let overflowing = 0;
+  for (const width of SM6W_ROW_WIDTHS) {
+    const { c, page } = await open(width, 780);
+    for (const step of ["skills", "character-points"]) {
+      await page.evaluate(s => __step(s), step);
+      await page.waitForTimeout(260);
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector("#main .jumpbar.sticky"), chips = bar.querySelector(".jump-chips"), box = bar.querySelector("input");
+        const tops = els => new Set([...els].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().top))).size;
+        const paint = document.createElement("canvas").getContext("2d"), cs = getComputedStyle(box);
+        paint.font = cs.font;
+        const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const parts = [chips, box].map(e => e.getBoundingClientRect());
+        return { chipRows: tops(chips.children), barRows: parts[1].top >= parts[0].bottom - 0.5 || parts[0].top >= parts[1].bottom - 0.5 ? 2 : 1,
+          hint: Math.ceil(paint.measureText(box.placeholder).width), room: Math.floor(room), text: box.placeholder,
+          over: chips.scrollWidth > chips.clientWidth + 1, fade: chips.classList.contains("more-r") };
+      });
+      const bad = [];
+      if (m.chipRows !== 1) bad.push(`chips on ${m.chipRows} rows`);
+      if (m.barRows !== 2) bad.push(`the bar is ${m.barRows} rows, 2 wanted`);
+      if (m.hint > m.room) bad.push(`"${m.text}" is ${m.hint}px in ${m.room}px`);
+      if (m.over) { overflowing++; if (!m.fade) bad.push("chips run past the edge with no fade"); }
+      // A chip lands its section clear of the pinned bar.
+      await page.click("#main .jumpbar.sticky [data-jump] >> nth=-1");
+      await page.waitForTimeout(500);
+      const under = await page.evaluate(() => {
+        const bar = document.querySelector("#main .jumpbar.sticky"), jumps = bar.querySelectorAll("[data-jump]");
+        const to = document.getElementById(jumps[jumps.length - 1].dataset.jump);
+        return Math.round(bar.getBoundingClientRect().bottom - to.getBoundingClientRect().top);
+      });
+      if (under > 1) bad.push(`the last section lands ${under}px under the bar`);
+      row(width, `PT49: the ${step} bar is a filter and one row of chips`, bad, `ok (hint ${m.hint}px in ${m.room}px${m.over ? ", faded" : ""})`);
+    }
+    await c.close();
+  }
+  if (!overflowing) row(360, "PT49: the chips' fade", ["no row of chips ran past its edge, so the fade row proves nothing"]);
+  // 320px, the narrowest: no step is wider than the screen, and Review's buttons still share a row. Not a mobile context either.
+  {
+    const { c, page } = await open(320, 640, false), bad = [];
+    for (const id of await stepIds(page)) {
+      await page.evaluate(i => __step(i), id);
+      await page.waitForTimeout(100);
+      const m = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, tops: new Set([...document.querySelectorAll("#main .wiznav .btn")].map(b => Math.round(b.getBoundingClientRect().top))).size }));
+      if (m.wide > 320) bad.push(`${id}: the page is ${m.wide}px wide`);
+      if (m.tops > 1) bad.push(`${id}: the bar's buttons are on ${m.tops} rows`);
+    }
+    row(320, "PT49: every wizard step fits, and its buttons share a row", bad);
+    await c.close();
+  }
+  // 200% text. Not a mobile context, which would widen its own layout and hide the sideways scroll.
+  for (const width of [360, 375]) {
+    const { c, page } = await open(width, 780, false);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const bad = [];
+    for (const [id, kind] of [...(await stepIds(page)).map(id => [id]), ["stats", "rolled"]]) {
+      await page.evaluate(([i, k]) => __step(i, k), [id, kind]);
+      await page.waitForTimeout(260);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) bad.push(`${id}${kind ? ", " + kind : ""}: ${over}px sideways`);
+    }
+    // Each Archetype's own words, on the four steps that print them.
+    bad.push(...await page.evaluate(async () => {
+      const found = [], frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const a of D.archetypes.filter(x => !x.retired)) {
+        for (const step of ["archetype", "skills", "character-points", "review"]) {
+          __step(step);
+          S.ch.identity.archetype = a.id; S.ch.archetypeChoices = Engine.newCharacter().archetypeChoices;
+          const first = ((a.specialization || {}).options || [])[0];
+          if (first) S.ch.archetypeChoices.specialization = [first.id];
+          update(); await frame();
+          const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          if (over > 0) found.push(`${a.id}, ${step}: ${over}px sideways`);
+        }
+      }
+      return found;
+    }));
+    row(width, "PT53: at 200% text no wizard step scrolls sideways", bad);
+    await c.close();
+  }
+  if (errors.length) row(sizes[0].name, "wizard: errors", errors);
+}
+
 // What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
@@ -4057,6 +4265,7 @@ const PASSES = [
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
+  { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
   { name: "grenadeFloors", secs: 4, run: o => grenadeFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },

@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.125.0
+## [Unreleased] — app 0.126.0
 
 ### The Sheet
 
@@ -67,12 +67,14 @@ own in the footer.
 
 #### New
 
+- **On a phone, tap a stat's number to pick a new score.** Each one shows what it does to your points.
 - **Change your archetype or subtype and the app says what was cleared, with an Undo that brings it all back.**
 - **Help on every step of character creation** says what the step is for and what its words mean.
 - **Tap a game word, or a ⛔,** to read its rule or why you can't raise something.
 
 #### Improved
 
+- **Every step on a phone opens with something to choose in view.** Tap "More about this step" for the rest.
 - **The step list marks every step you've reached that needs another look, not only the ones behind you.**
 - **A choice that reopens a finished step says so, and takes you there.**
 - **Points left over say you need to spend or place them before you lock.**
@@ -83,11 +85,14 @@ own in the footer.
 
 #### Look and feel
 
+- **On a phone, the section buttons on Skills and Character Points stay in one tidy row.**
+- **Descriptions are bigger, and the bars at the top and bottom of a phone are smaller.**
 - **The steps ahead of you in the list are easy to read.**
 - **On a phone, Expert mode and Home are in ⋮** during character creation, so your name has room.
 
 #### Fixed
 
+- **Large text no longer makes the page slide sideways** during character creation.
 - **Type a number, then press Continue or Back, and both count.** The press could do nothing, or move on and lose the number.
 - **Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.
 - **"To fix first" takes the keyboard to the list of what's wrong.**

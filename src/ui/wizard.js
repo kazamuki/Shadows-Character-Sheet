@@ -170,7 +170,9 @@ function wizRow(main, key){
   const b=main.querySelector(attrSel("data-step", key+"|1")), st=b && b.closest(".stepper");
   if (!st) return null;
   const row=st.closest(".alloc-row");
-  return { st, cell: st.closest(".pick") ? st.parentElement : row && row.querySelector(".name") };
+  // On a phone the name has no box (its description spans the row), so the print goes in the name's own line.
+  const name = row && row.querySelector(".name");
+  return { st, cell: st.closest(".pick") ? st.parentElement : name && (name.getClientRects().length ? name : name.querySelector(".name-line") || name) };
 }
 function wizTick(st, i=0){
   for (const el of st.querySelectorAll(".val, .rankbtn")){ el.classList.add("beat-tick"); el.style.animationDelay = (i*35)+"ms"; }
@@ -569,7 +571,7 @@ function wizardStripHtml(ch){
     h += pill("Skills", count("skills", pools.skills), pools.skills.left<0);
     h += pill("CP", count("cp", pools.cp), pools.cp.left<0);
   }
-  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv">View ▸</span></span></button></div></div>`;
+  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv"><span class="vv-word">View </span>▸</span></span></button></div></div>`;
 }
 // Everything the rail shows, for the rail beside the step and for the flyout.
 function wizardRailHtml(ch){
@@ -653,10 +655,10 @@ function quickSet(key, name, rank, cap){
   return `<div class="qset" role="group" aria-label="Set ${n}">${quickValues(cap).map(v=>
     `<button type="button" class="qchip" tabindex="-1" data-qset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="Set ${n} to ${v}">${v}</button>`).join("")}</div>`;
 }
-// WZ4 (Decision 378): on a phone a skill's number is a button (CSS shows it below 640px and hides the field, which stays
+// WZ4 (Decisions 378 and 404): on a phone a skill's and a stat's number is a button (CSS shows it below 640px and hides the field, which stays
 // in the page for stepTo, pressKey and announceField). It opens a strip of every rank from 0 to the row's cap.
-function rankButton(key, name, rank){
-  return `<button type="button" class="rankbtn" data-ranks="${esc(key)}" aria-expanded="${S.rankOpen===key}" aria-label="${esc(name)}, rank ${rank}. Pick a rank">${rank}</button>`;
+function rankButton(key, name, rank, what = "rank"){
+  return `<button type="button" class="rankbtn" data-ranks="${esc(key)}" aria-expanded="${S.rankOpen===key}" aria-label="${esc(name)}, ${what} ${rank}. Pick a ${what}">${rank}</button>`;
 }
 // The open row's strip. A rank is out of reach when it costs more than the pool holds; a rank over the cap (a Power Level
 // lowered after spending) draws 0 to the cap, none pressed.
@@ -667,6 +669,21 @@ function rankStrip(key, name, rank, cap, left){
     const out = v>rank && v>rank+Math.max(0,left), short = v-rank-left;
     const label = v===rank ? `${n} is at ${v}` : out ? `${n} to ${v}: ${short} more Skill Point${short===1?"":"s"} needed` : `Set ${n} to ${v}`;
     return `<button type="button" class="rchip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===rank}" aria-label="${label}"${out?" disabled":""}>${v}</button>`;
+  }).join("")}</div>`;
+}
+// The open stat's strip (Decision 404): every score from the floor to the stat's cap (under a trait's cap, less its Focus and
+// bonus points, where + stops), each with what it does to the pool: "−2" costs,
+// "+1" gives back, "now" is where it is. A score the pool can't pay for is disabled, and says how many more points it needs.
+function statStrip(ch, stat, value, left){
+  const key="stat|"+stat.id; if (S.rankOpen!==key) return "";
+  const pool=Engine.statPool(ch), cap=Engine.statBaseTop(ch, stat.id), floor=D.statRules.base, n=esc(stat.name);
+  const points = k => `${k} Stat Point${k===1?"":"s"}`;
+  return `<div class="ranks" role="group" aria-label="${n}: pick a score">${Array.from({length:cap-floor+1}, (_,i)=>{
+    const v=floor+i, cost=Engine.statCost(v)-Engine.statCost(value), noRoll=v>value && pool.total==null, out=v>value && (noRoll || cost>left);
+    const label = v===value ? `${n} is at ${v}` : noRoll ? `${n} to ${v}: enter your Stat Point roll first` : out ? `${n} to ${v}: ${cost-left} more Stat Point${cost-left===1?"":"s"} needed`
+      : `Set ${n} to ${v}, ${cost>0 ? "costs "+points(cost) : "gives back "+points(-cost)}`;
+    const price = v===value ? "now" : cost>0 ? "−"+cost : "+"+(-cost);
+    return `<button type="button" class="rchip schip" data-rankset="${esc(key)}|${v}" aria-pressed="${v===value}" aria-label="${label}"${out?" disabled":""}>${v}<small aria-hidden="true">${price}</small></button>`;
   }).join("")}</div>`;
 }
 // A stat a trait caps says so under its name, a price-like line Expert mode never folds (Decision 235).
@@ -756,18 +773,25 @@ function wizNav(stepId){
 // The label is a sentence whether or not the data ends it with one (W60:
 // "…assign your Base Stats Explosions do not happen…").
 const sentence = s => /[.?!…]$/.test(s) ? s : s+".";
+// SM6: below 640px a step's longer explanation waits behind a button at the end of its sentence. What folds is marked
+// data-stepfold and takes .step-fold while closed (the CSS reads it on a phone only). S.stepMore is browser state.
+const moreCls = id => S.stepMore===id ? "" : " step-fold";
+const STEP_FOLDS = ["power-level", "stats", "skills"];   // what folds there whatever the Expert line does
 function stepHeader(st){
   // A step can word itself for a rolled Stat Point pool (Stats: roll, or point buy).
   const v = st.byStatMethod && S.ch && st.byStatMethod[S.ch.creation.statMethod==="rolled" ? "rolled" : "flat"];
   if (v) st = Object.assign({}, st, v);
-  return importIssuesHtml() + `<div class="eyebrow">Step ${st.n} of ${STEPS.length}</div>
-    <h1 class="step-title">${esc(st.short)}</h1>
-    <p class="step-note">${esc(sentence(st.label))}${st.note?` <em>${esc(st.note)}</em>`:""}</p>${st.id==="power-level"?`<p class="step-note">${esc(copy("stepOneIntro"))}<br>${esc(copy("stepOneGm"))}</p>`:""}${expertHintHtml()}`;
+  const hint = expertHintHtml(moreCls(st.id)), open = S.stepMore===st.id;
+  const more = STEP_FOLDS.includes(st.id) || st.note || hint
+    ? ` <button type="button" class="step-more" data-stepmore="${st.id}" aria-expanded="${open}">${esc(copy(open ? "stepLess" : "stepMore"))}</button>` : "";
+  return importIssuesHtml() + `<div class="step-head"><div class="eyebrow">Step ${st.n} of ${STEPS.length}</div>
+    <h1 class="step-title">${esc(st.short)}</h1></div>
+    <p class="step-note">${esc(sentence(st.label))}${st.note?` <em data-stepfold class="${moreCls(st.id).trim()}">${esc(st.note)}</em>`:""}${more}</p>${st.id==="power-level"?`<p class="step-note${moreCls(st.id)}" data-stepfold>${esc(copy("stepOneIntro"))}<br>${esc(copy("stepOneGm"))}</p>`:""}${hint}`;
 }
 
 function renderPowerLevel(){
   const ch=S.ch, rolled = ch.creation.statMethod==="rolled";
-  let h = `<div class="numbers-mean"><span>${esc(copy("numbersMean"))}</span> ${["stat-points","character-points","max-skill-rank","boost-cap"].map(id=>{
+  let h = `<div class="numbers-mean${moreCls("power-level")}" data-stepfold><span>${esc(copy("numbersMean"))}</span> ${["stat-points","character-points","max-skill-rank","boost-cap"].map(id=>{
     const w=Engine.word(id, ch); return w ? soloTermHtml(id, w.title) : ""; }).join(" ")}</div>`;
   h += `<div class="cards two" data-todo="power-level">` + D.powerLevels.map(p=>`
     <button class="card ${ch.creation.powerLevel===p.id?"selected":""}" data-pl="${p.id}" aria-pressed="${ch.creation.powerLevel===p.id}">
@@ -817,17 +841,19 @@ function renderStats(){
     <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" data-todo="stat-roll" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
     <span class="pool" data-float="wz:stats">Pool <b data-count="wz:stats:max">${pool.total==null?"—":pool.total}</b> · Remaining <b data-count="wz:stats">${pool.total==null?"—":numText(left)}</b></span>
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
-    <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
-  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc" data-todo="pool|stats">
+    ${rolled ? `<span class="dice-note"><span class="${moreCls("stats").trim()}" data-stepfold>${esc(D.statRules.buyText)}</span> Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.</span>` : `<span class="dice-note${moreCls("stats")}" data-stepfold>${esc(D.statRules.buyText)}</span>`}
+    <span class="dice-note rank-hint">${esc(copy("statHint"))}</span>
+  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc stats" data-todo="pool|stats">
     <div class="alloc-cap"><span></span><span></span><span class="cap-mod">${soloTermHtml("modifier", copy("statModifier"))}</span></div>`;
   for (const s of D.stats){
     const v = ch.stats[s.id].base, m = Engine.statMod(Engine.statValue(ch,s.id));
     const atCap = Engine.statAtCap(ch, s.id), capText = Engine.statMaxText(ch, s.id);
     const next = atCap ? null : Engine.nextStatCost(ch, s.id);
     h += `<div class="alloc-row">
-      <div class="name">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)} <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
-      ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name)}
+      <div class="name"><span class="name-line">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)}</span> <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
+      ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name, "Raise", rankButton("stat|"+s.id, s.name, v, "score"))}
       <span class="mod ${m>0?"pos":m<0?"neg":""}">${modText(m)}</span>
+      ${statStrip(ch, s, v, left)}
     </div>`;
   }
   return h + `</div>`;
@@ -867,7 +893,7 @@ function demandsHtml(ch){
   }
   let fold = "";
   if (withMins.length){
-    const open = S.demandsOpen!=null ? S.demandsOpen : (!!sel && !ids.length);
+    const open = S.demandsOpen!=null ? S.demandsOpen : (!!sel && !ids.length && !narrowScreen());   // SM6: closed on a phone, where open it hides the first stat
     const label = withMins[0].specialization.label;
     const title = sel ? copyFill("demandsEach", { label }) : copyFill("demandsDepends", { name:joinAnd(withMins.map(a=>a.name)), label });
     const rows = withMins.flatMap(a=>demandsOf(a).map(o=>`<li><b>${esc(sel ? o.name : a.name+" · "+o.name)}</b> — ${needs(o)}</li>`));
@@ -1187,9 +1213,9 @@ function renderSkills(){
   const fCap = focused.length ? Engine.skillRankCap(ch, focused[0]) : null;
   const sum = [pool.base, ...pool.stats.map(x=>`${x.id} ${x.value}`), ...(pool.granted?[`${pool.granted} from Advantages`]:[])].join(" + ");
   let h = `<div class="roll-entry">
-    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · ${termButtonHtml("max-skill-rank", "Max Rank")} <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · ${termButtonHtml("focused-skill", "Focused")} <b>${fCap}</b>`:""}</span>
-    <span class="dice-note">${termsHtml(copy("skillLineRead"))}</span>
-    <span class="dice-note">Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
+    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small class="${moreCls("skills").trim()}" data-stepfold>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · ${termButtonHtml("max-skill-rank", "Max Rank")} <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · ${termButtonHtml("focused-skill", "Focused")} <b>${fCap}</b>`:""}</span>
+    <span class="dice-note${moreCls("skills")}" data-stepfold>${termsHtml(copy("skillLineRead"))}</span>
+    <span class="dice-note${moreCls("skills")}" data-stepfold>Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
     <span class="dice-note rank-hint">Tap a skill's number to pick its rank.</span>
   </div>`;
   const dataWarns = D.skills.map(s=>Engine.skillLine(ch,s.id).dataWarning).filter(Boolean);
@@ -1202,7 +1228,7 @@ function renderSkills(){
       const rank = ch.skills[s.id]?ch.skills[s.id].rank:0;
       const line = Engine.skillLine(ch, s.id), cap = Engine.skillRankCap(ch, s.id);
       h += `<div class="alloc-row" data-skillrow="${esc(s.id)}">
-        <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
+        <div class="name"><span class="name-line">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}</span><small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
         ${quickSet("skill|"+s.id, s.name, rank, cap)}
         ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name, "Raise", rankButton("skill|"+s.id, s.name, rank))}
         <span class="mod ${line.trained?"pos":""}" title="check bonus">${modText(line.checkBonus)}</span>
@@ -1215,7 +1241,7 @@ function renderSkills(){
     h += `</div>`;
   }
   // P13: the CP step's sticky bar comes here: Remaining in view, a filter, and a jump to each group.
-  const bar = jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.skillFilter, placeholder:"Filter skills" },
+  const bar = jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.skillFilter, placeholder:"Filter skills" }, chipRow:"wiz-skills",
     extra:`<span class="jump-cp ${left<0?"over":""}">Remaining <b data-count="wz:skills">${numText(left)}</b> Skill Points</span>` });
   // A function, so a "$&" or "$'" typed in the filter is text, not a replacement pattern.
   return h.replace("@@BAR@@BAR", ()=>bar);
@@ -1419,7 +1445,7 @@ function renderCP(){
   // header with a filter over the picks, a jump to each section, and the CP
   // still to spend.
   const left = `<button class="jump" type="button" data-heldonly aria-pressed="${!!S.cpHeld}">Held only</button><span class="jump-cp ${bal.left<0?"over":""}" data-float="wz:cp">Remaining <b data-count="wz:cp">${numText(bal.left)}</b> CP</span>`;
-  return top + jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.cpFilter, placeholder:"Filter Advantages and Disadvantages" }, extra:left }) + h;
+  return top + jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.cpFilter, placeholder:"Filter Advantages and Disadvantages" }, extra:left, chipRow:"wiz-cp" }) + h;
 }
 
 // "Starting Ç: 12,000 + 10,000 Wealthy = 22,000": the roll times the multiplier, and what a trait adds at the start.
@@ -1641,7 +1667,7 @@ const wizDirty = main => [...main.querySelectorAll("[data-val]")].find(f => f.va
 const WIZ_SAVE_FIRST = "header.top button, [data-wiz-vitals], [data-cp-all], [data-spellpickopen]";
 document.addEventListener("mousedown", e=>{
   if (S.screen!=="wizard" || !wizField()) return;
-  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, " + WIZ_SAVE_FIRST)) e.preventDefault();
+  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, [data-stepmore], " + WIZ_SAVE_FIRST)) e.preventDefault();
 });
 // Those buttons save the number first; the save redraws them, so the press goes on to the new button.
 document.addEventListener("click", e=>{
@@ -1684,6 +1710,29 @@ HELP_HOSTS.wizard = {
   key:wizPanelKey, bodyHtml:wizPanelHtml, bind(){},
 };
 
+// SM6: the chips' row scrolls sideways, and the sticky bar's `top` goes up by the row's height, so the row slides under the header
+// while the filter and the count stay. The height is measured (the filter's place in the bar), not written: text can be large.
+// SM6: how tall Continue's bar is, for the focus margin on a phone: large text makes it two or three rows.
+let navWatch = null;
+function bindNavHeight(main){
+  if (navWatch){ navWatch.disconnect(); navWatch=null; }
+  const nav=main.querySelector(".wiznav"); if (!nav) return;
+  const set=()=>main.style.setProperty("--nav-live", nav.offsetHeight+"px");
+  set();
+  if (window.ResizeObserver){ navWatch=new ResizeObserver(set); navWatch.observe(nav, { box:"border-box" }); }
+}
+
+let chipRowWatch = null;
+function bindChipRow(main){
+  if (chipRowWatch){ chipRowWatch.disconnect(); chipRowWatch=null; }
+  const bar=main.querySelector(".jumpbar.chiprow"); if (!bar) return;
+  bindScrollRows(bar);
+  const input=bar.querySelector("input");
+  const set=()=>bar.style.setProperty("--chips-live", Math.max(0, input.offsetTop - (parseFloat(getComputedStyle(bar).paddingTop)||0))+"px");
+  set();
+  if (window.ResizeObserver){ chipRowWatch=new ResizeObserver(set); chipRowWatch.observe(bar); }
+}
+
 // ── Wizard event wiring ──────────────────────────────────────────────
 // Runs on the sheet too, for what both screens share: Home, the load notice.
 function bindMain(){
@@ -1722,6 +1771,12 @@ function bindMain(){
     const again=main.querySelector(`[data-cp-all="${k}"]`); if (again) again.focus({ preventScroll:true });
   });
   main.querySelectorAll("[data-demands]").forEach(d=>d.ontoggle=()=>{ S.demandsOpen=d.open; });
+  // In place, so a half-typed number keeps its field and what's in it (the mousedown, below, keeps the focus).
+  main.querySelectorAll("[data-stepmore]").forEach(b=>b.onclick=()=>{
+    const open = S.stepMore!==b.dataset.stepmore; S.stepMore = open ? b.dataset.stepmore : null;
+    main.querySelectorAll("[data-stepfold]").forEach(el=>el.classList.toggle("step-fold", !open));
+    b.setAttribute("aria-expanded", String(open)); b.textContent = copy(open ? "stepLess" : "stepMore");
+  });
   // Decision 342: the Origin. One choice; the chosen one again clears it. The Origin isn't a specialization, so nothing
   // of its pools changes with it, and no spell already chosen is removed (AEQ49).
   main.querySelectorAll("[data-origin]").forEach(b=>b.onclick=()=>{
@@ -1912,8 +1967,8 @@ function bindMain(){
     if (!chip || chip.disabled) return;
     const same = chip.getAttribute("aria-pressed")==="true";
     rankNumber(key).focus({ preventScroll:true });   // keepPlace holds it through every press's redraw
-    S.rankOpen = null;                               // before stepTo, or the strip is drawn again at every rank
-    if (same) update(); else { stepTo(key, target); announceField(key); }
+    S.rankOpen = null;                               // before the draw, which would open the strip again
+    if (same) update(); else { rankTo(key, target); announceField(key); }
     holdNumber(key, was);
   });
   // Q1: Enter in a single-line text field of a step moves on, as Continue does (a stepper's field has its own, above).
@@ -2009,6 +2064,7 @@ function bindMain(){
     if (heldBtn) heldBtn.onclick=()=>{ S.cpHeld=!S.cpHeld; heldBtn.setAttribute("aria-pressed", String(!!S.cpHeld)); run(); };
     run();
   }
+  if (S.screen==="wizard"){ bindChipRow(main); bindNavHeight(main); }
   bindFolds(main);
   // The book's spell picker, a modal on the sheet and in the wizard (Decision 111)
   main.querySelectorAll("[data-spellpickopen]").forEach(b=>b.onclick=()=>openSpellPicker(b.dataset.spellpickopen));
@@ -2267,6 +2323,21 @@ function stepEach(key, target){
     const g=field(); if (!g || Number(g.defaultValue)===cur) break;   // the press changed nothing: refused
   }
   return pressed;
+}
+// SM6 (Decision 404): a strip's pick takes its presses and draws once. Returns how many it applied, which wizAction reads to
+// draw and play them. applyStep checks a cap, not the pool: the strip's disabled scores are what stop an overspend.
+const rankAt = key => { const [kind, ...rest]=key.split("|"), id=rest.join("|"); return kind==="stat" ? S.ch.stats[id].base : (S.ch.skills[id]||{}).rank || 0; };
+function rankTo(key, target){
+  return wizAction(()=>{
+    let n=0;
+    while (n<200){
+      const was=rankAt(key); if (was===target) break;
+      applyStep(key, target>was ? 1 : -1);
+      if (rankAt(key)===was) break;   // refused: a cap
+      n++;
+    }
+    return n;
+  });
 }
 // The announcement for a stepper's value after a typed commit or an arrow press: "<name> <value>", once (W59).
 function announceField(key){

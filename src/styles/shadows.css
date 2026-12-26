@@ -169,7 +169,7 @@ h1.step-title{font-family:var(--display); font-weight:600; font-size:1.7rem; let
 
 /* cards */
 .cards{display:grid; gap:12px}
-.cards.two{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.cards.two{grid-template-columns:repeat(auto-fill,minmax(min(330px, 100%),1fr))}
 .cards.three{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 /* A write-in archetype's editors (Decision 153) */
 .wi-mechanics{display:grid; gap:8px; margin-bottom:6px}
@@ -234,6 +234,7 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .roll-entry .die{font-family:var(--mono); font-size:1rem; color:var(--gold)}
 .roll-entry input{width:90px; font-size:1.1rem; text-align:center}
 .roll-entry .pool{margin-left:auto; font-family:var(--mono); font-size:.8rem; color:var(--dim)}
+.app.wizard-mode .roll-entry .pool small{font-size:inherit}   /* 12.8px: a `small` inside it was 10.67px (PT53) */
 .roll-entry .pool b{color:var(--cyan); font-size:1.05rem; font-weight:500}
 .dice-note{font-size:.74rem; color:var(--dim); width:100%}
 
@@ -264,7 +265,11 @@ textarea{min-height:150px; resize:vertical; line-height:1.6}
 .rchip:disabled{opacity:.3; cursor:default}
 .rchip:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 /* 639.98: a zoomed browser can be 639.2px wide, where 639 and 640 both miss and the field would show beside the number. */
-@media (max-width:639.98px){ .alloc.skills .stepper .val{display:none} }
+@media (max-width:639.98px){ .alloc.skills .stepper .val, .alloc.stats .stepper .val{display:none} }
+/* A stat's score carries its price under it (Decision 404). */
+.rchip.schip{display:flex; flex-direction:column; align-items:center; justify-content:center; height:48px; line-height:1.15}
+.rchip.schip small{font-size:.7rem; color:var(--dim)}
+.rchip.schip[aria-pressed="true"] small{color:var(--cyan)}
 @media (min-width:640px){ .stepper button.rankbtn, .ranks, .rank-hint{display:none} }
 /* W19: a picks block (Martial Arts styles) inside the grid spans every column.
    As one plain grid child it took one cell and shifted every later row over. */
@@ -1878,7 +1883,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 @media (max-width:1060px){
   .app:not(.sheet-mode){--strip-off:var(--vstrip-live, 0px)}
   .app:not(.sheet-mode) main{order:2}
-  aside.vitals{order:1; position:sticky; top:var(--hdr-off); z-index:25; max-height:none; overflow:visible;
+  aside.vitals{order:1; position:sticky; top:var(--hdr-off); z-index:25; max-height:none; overflow:visible; min-width:0;
     border-left:0; border-bottom:1px solid var(--frame); padding:8px 16px; background:var(--ground)}
   .vitals .vfull{display:none}
   /* The strip is one line: the "second look" callout keeps to it, at its end,
@@ -1894,6 +1899,59 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus){--strip-off:0px}
   .app:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) aside.vitals,
   .app:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) .wiznav{position:static}
+}
+/* SM6 B (Decisions 402 to 404): below 640px the wizard's pinned bars are one line each, so a small phone shows a choice. */
+@media (max-width:639.98px){
+  .app.wizard-mode header.top{padding-block:6px}
+  .app.wizard-mode .step-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; margin-bottom:6px}
+  .app.wizard-mode .step-head h1.step-title{order:-1; font-size:1.2rem; margin-bottom:0}
+  .app.wizard-mode .step-head .eyebrow{margin-bottom:0; letter-spacing:.1em}
+  /* Less air above the first choice (PT49). */
+  .app.wizard-mode main{--main-top:12px}
+  .app.wizard-mode main > .step-note{margin-bottom:12px}
+  .app.wizard-mode .roll-entry{padding:8px 12px; margin-bottom:10px; gap:6px 14px}
+  .app.wizard-mode aside.vitals{padding:4px 12px}
+  .app.wizard-mode .vstrip{gap:6px}
+  .app.wizard-mode .vstrip .vpill{padding:3px 7px; min-height:0}
+  .app.wizard-mode .vstrip .vtext{flex-direction:row; align-items:baseline; gap:4px}
+  .app.wizard-mode .vstrip .vk{letter-spacing:.04em}
+  .app.wizard-mode .vstrip .vv{white-space:nowrap}
+  .app.wizard-mode .vstrip .vv small, .app.wizard-mode .vstrip .vv-word{display:none}
+  /* Drawn small; a finger still has 44px. Once pinned, the header covers what stands above the strip, so the press area
+     starts at the strip's top and hangs below it. The strip clips what hangs over it, so it's given that room inside. */
+  .app.wizard-mode .vstrip{padding-block:4px 16px; margin-block:-4px -16px}
+  .app.wizard-mode .vstrip .toggle{position:relative}
+  .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:-4px; width:max(100%, 44px); height:44px; transform:translateX(-50%)}
+  /* Focus lands clear of Continue's bar, however tall large text makes it (--nav-live, measured). */
+  .app.wizard-mode #main:has(.wiznav) :is(button, input, select, textarea, summary, a){scroll-margin-bottom:calc(var(--nav-live, 72px) + 12px)}
+  .app.wizard-mode #main .wiznav :is(button, a){scroll-margin-bottom:0}
+  /* The app's footer waits at the page's end, so Continue's bar isn't lifted over it. */
+  .app.wizard-mode{--ftr-live:0px}
+  .app.wizard-mode ~ .footer{position:static}
+  .app.wizard-mode main{padding-bottom:16px}
+  .app.wizard-mode .wiznav{padding-block:8px}
+  /* The chips are one row above the filter. The bar's top goes up by that row's height (measured, --chips-live), so the row
+     slides under the header while the filter and the count stay; a chip with keyboard focus brings it back. */
+  .app.wizard-mode .jumpbar.sticky.chiprow{top:calc(var(--hdr-off) - var(--chips-live, 0px)); padding:6px 0}
+  .app.wizard-mode .jumpbar.sticky.chiprow:has(.jump-chips :focus-visible){top:var(--hdr-off)}
+  .app.wizard-mode .jumpbar.chiprow .jump-chips{display:flex; gap:6px; order:-1; flex:1 0 100%; min-width:0}
+  .app.wizard-mode .jumpbar.chiprow .jump-chips .jump{flex:none}
+  .app.wizard-mode .jumpbar.chiprow input[type=search]{flex:1 1 4rem; min-width:4rem}
+  /* At 200% text the points left and Review's table wrap: neither is wider than the page. */
+  .app.wizard-mode .jumpbar.chiprow .jump-cp{white-space:normal; min-width:0}
+  .app.wizard-mode .review-block .kv{grid-template-columns:auto minmax(0,1fr)}
+  .app.wizard-mode .review-block .kv .v{overflow-wrap:anywhere}
+  /* Bound's interventions table scrolls inside its card when its columns can't fit, rather than widen the page. */
+  .app.wizard-mode .pick .origin-table{display:block; overflow-x:auto}
+  /* Review's three buttons share a row, and its reason has a line of its own, of one height, in both its forms. */
+  .app.wizard-mode .wiznav:has([data-lock]){gap:8px}
+  .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:10px}
+  .app.wizard-mode .wiznav:has([data-lock]) .wiznav-why{order:-1; flex:1 1 100%; min-height:44px; height:44px; margin-block:-6px -2px; display:flex; align-items:center}
+}
+@media (max-width:359.98px){
+  .app.wizard-mode header.top{padding-inline:16px}
+  .app.wizard-mode .wiznav:has([data-lock]){gap:6px}
+  .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:7px}
 }
 /* A short screen (a phone on its side) pins only what it must: the header
    lets go (header.top, near the top of this file), so the jump bar sticks at
@@ -2076,6 +2134,23 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
 /* W45: a sheet's jump bar is one row that scrolls sideways; what rides
    with it (Expand all) stays outside, in view. The wizard's keeps wrapping. */
 .jumpbar.row{flex-wrap:nowrap}
+.jump-chips{display:contents}   /* the wizard's chips (SM6): a box only below 640px */
+/* Descriptions are 13.6px at every width in the wizard (PT53). */
+.app.wizard-mode .alloc-row .name small, .app.wizard-mode .dice-note, .app.wizard-mode .pick .desc,
+.app.wizard-mode .pick .powers, .app.wizard-mode .pick .power p{font-size:.85rem}
+.step-more{display:none}
+@media (max-width:639.98px){
+  .step-fold{display:none !important}
+  /* A stat's and a skill's description goes under the row, across its full width: the name box gives its parts to the row. */
+  .app.wizard-mode .alloc:is(.stats,.skills){row-gap:14px}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row{display:grid; grid-template-columns:subgrid; grid-column:1 / -1; align-items:center; row-gap:4px}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row > .name{display:contents}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row .name-line{position:relative; grid-column:1; min-width:0}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row small{grid-column:1 / -1; order:2}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row .ranks{order:1}
+  .step-more{display:inline; position:relative; background:none; border:0; padding:0; font:inherit; color:var(--cyan); text-decoration:underline; text-underline-offset:2px}
+  .step-more::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+}
 .jump-row{display:flex; gap:6px; flex:1 1 auto; min-width:0}
 .jump-row .jump, .jumpbar.row .jump-end{flex:none}
 .jumpbar.row .jump-end{margin-left:0}
