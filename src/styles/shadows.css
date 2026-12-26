@@ -1157,6 +1157,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   table.lo-weapons td[data-k="Notes"]{order:3; flex:1 0 100%}
   table.lo-weapons td[data-k="Notes"] input{width:100%}
   table.lo-weapons .lo-formula{display:inline; margin-left:6px}
+  table.lo-weapons .chip{white-space:normal}
   table.lo-weapons .tags{row-gap:8px}
   table.lo-weapons .tags .tag{position:relative; min-height:28px}
   table.lo-weapons tr.lo-modrow{display:block; border-top:0; padding-top:0}
