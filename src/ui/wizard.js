@@ -1215,7 +1215,7 @@ function renderSkills(){
     h += `</div>`;
   }
   // P13: the CP step's sticky bar comes here: Remaining in view, a filter, and a jump to each group.
-  const bar = jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.skillFilter, placeholder:"Filter skills" },
+  const bar = jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.skillFilter, placeholder:"Filter skills" }, chipRow:"wiz-skills",
     extra:`<span class="jump-cp ${left<0?"over":""}">Remaining <b data-count="wz:skills">${numText(left)}</b> Skill Points</span>` });
   // A function, so a "$&" or "$'" typed in the filter is text, not a replacement pattern.
   return h.replace("@@BAR@@BAR", ()=>bar);
@@ -1419,7 +1419,7 @@ function renderCP(){
   // header with a filter over the picks, a jump to each section, and the CP
   // still to spend.
   const left = `<button class="jump" type="button" data-heldonly aria-pressed="${!!S.cpHeld}">Held only</button><span class="jump-cp ${bal.left<0?"over":""}" data-float="wz:cp">Remaining <b data-count="wz:cp">${numText(bal.left)}</b> CP</span>`;
-  return top + jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.cpFilter, placeholder:"Filter Advantages and Disadvantages" }, extra:left }) + h;
+  return top + jumpBarHtml(secs.list, { sticky:true, filter:{ value:S.cpFilter, placeholder:"Filter Advantages and Disadvantages" }, extra:left, chipRow:"wiz-cp" }) + h;
 }
 
 // "Starting Ç: 12,000 + 10,000 Wealthy = 22,000": the roll times the multiplier, and what a trait adds at the start.
@@ -1683,6 +1683,19 @@ HELP_HOSTS.wizard = {
   keepView:view=>view==="words",
   key:wizPanelKey, bodyHtml:wizPanelHtml, bind(){},
 };
+
+// SM6: the chips' row scrolls sideways, and the sticky bar's `top` goes up by the row's height, so the row slides under the header
+// while the filter and the count stay. The height is measured (the filter's place in the bar), not written: text can be large.
+let chipRowWatch = null;
+function bindChipRow(main){
+  if (chipRowWatch){ chipRowWatch.disconnect(); chipRowWatch=null; }
+  const bar=main.querySelector(".jumpbar.chiprow"); if (!bar) return;
+  bindScrollRows(bar);
+  const input=bar.querySelector("input");
+  const set=()=>bar.style.setProperty("--chips-live", Math.max(0, input.offsetTop - (parseFloat(getComputedStyle(bar).paddingTop)||0))+"px");
+  set();
+  if (window.ResizeObserver){ chipRowWatch=new ResizeObserver(set); chipRowWatch.observe(bar); }
+}
 
 // ── Wizard event wiring ──────────────────────────────────────────────
 // Runs on the sheet too, for what both screens share: Home, the load notice.
@@ -2009,6 +2022,7 @@ function bindMain(){
     if (heldBtn) heldBtn.onclick=()=>{ S.cpHeld=!S.cpHeld; heldBtn.setAttribute("aria-pressed", String(!!S.cpHeld)); run(); };
     run();
   }
+  if (S.screen==="wizard") bindChipRow(main);
   bindFolds(main);
   // The book's spell picker, a modal on the sheet and in the wizard (Decision 111)
   main.querySelectorAll("[data-spellpickopen]").forEach(b=>b.onclick=()=>openSpellPicker(b.dataset.spellpickopen));

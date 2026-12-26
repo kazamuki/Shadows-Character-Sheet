@@ -597,6 +597,9 @@ function boot(){
   // Crossing 1280px moves a pinned panel in or out of the page.
   if (window.matchMedia){ const mq=window.matchMedia(PIN_MEDIA), re=()=>{ if (S.screen==="sheet") renderDrawer(); };
     if (mq.addEventListener) mq.addEventListener("change", re); else if (mq.addListener) mq.addListener(re); }
+  // A turned phone crosses 640px: the wizard's filter hint follows.
+  if (window.matchMedia){ const mq=window.matchMedia("(min-width:640px)"), re=()=>document.querySelectorAll("#main [data-longhint]").forEach(i=>{ i.placeholder=filterHint(i.dataset.longhint); });
+    if (mq.addEventListener) mq.addEventListener("change", re); else if (mq.addListener) mq.addListener(re); }
   renderFooter();
   wireThemeToggle();
   bindPinEdge();

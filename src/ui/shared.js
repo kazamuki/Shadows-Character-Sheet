@@ -1458,11 +1458,15 @@ function sectionList(prefix){
 // the chips to one line that scrolls sideways, with `extra` outside it.
 // `wrap` (Decision 209) keeps them in their own box too, but every chip in
 // view: the box takes a line of its own and wraps.
-function jumpBarHtml(list, { sticky=false, filter=null, extra="", row=false, wrap=false }={}){
+// `chipRow` names the wizard's row of chips (SM6): below 640px one row that scrolls sideways above the filter, whose hint is then
+// short; from 640px up the box has no layout of its own and the bar is as it was.
+const narrowScreen = () => !!window.matchMedia && !window.matchMedia("(min-width:640px)").matches;
+const filterHint = long => narrowScreen() ? "Filter" : long;
+function jumpBarHtml(list, { sticky=false, filter=null, extra="", row=false, wrap=false, chipRow="" }={}){
   const chips = list.map(s=>`<button class="jump" data-jump="${esc(s.id)}">${esc(s.label)}</button>`).join("");
-  return `<nav class="jumpbar${sticky?" sticky":""}${row?" row":""}${wrap?" wrap":""}" aria-label="Jump to a section">${
-    filter?`<input type="search" data-jumpfilter value="${esc(filter.value||"")}" placeholder="${esc(filter.placeholder)}" aria-label="${esc(filter.placeholder)}"><span class="jump-count" data-jumpcount aria-live="polite"></span>`:""}${
-    wrap ? `<div class="jump-row jump-wrap">${chips}</div>` : row ? `<div class="jump-row scroll-row" data-row="jump">${chips}</div>` : chips}${extra}</nav>`;
+  return `<nav class="jumpbar${sticky?" sticky":""}${row?" row":""}${wrap?" wrap":""}${chipRow?" chiprow":""}" aria-label="Jump to a section">${
+    filter?`<input type="search" data-jumpfilter value="${esc(filter.value||"")}" placeholder="${esc(chipRow ? filterHint(filter.placeholder) : filter.placeholder)}"${chipRow?` data-longhint="${esc(filter.placeholder)}"`:""} aria-label="${esc(filter.placeholder)}"><span class="jump-count" data-jumpcount aria-live="polite"></span>`:""}${
+    wrap ? `<div class="jump-row jump-wrap">${chips}</div>` : row ? `<div class="jump-row scroll-row" data-row="jump">${chips}</div>` : chipRow ? `<div class="jump-chips scroll-row" data-row="${esc(chipRow)}">${chips}</div>` : chips}${extra}</nav>`;
 }
 // W45: a row that scrolls sideways (the vitals bar, a sheet's jump bar)
 // fades on the side with more, as the header's tabs do, and keeps its place

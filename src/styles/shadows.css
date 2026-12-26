@@ -1917,6 +1917,13 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app.wizard-mode ~ .footer{position:static}
   .app.wizard-mode main{padding-bottom:16px}
   .app.wizard-mode .wiznav{padding-block:8px}
+  /* The chips are one row above the filter. The bar's top goes up by that row's height (measured, --chips-live), so the row
+     slides under the header while the filter and the count stay; a chip with keyboard focus brings it back. */
+  .app.wizard-mode .jumpbar.sticky.chiprow{top:calc(var(--hdr-off) - var(--chips-live, 0px)); padding:6px 0}
+  .app.wizard-mode .jumpbar.sticky.chiprow:has(.jump-chips :focus-visible){top:var(--hdr-off)}
+  .app.wizard-mode .jumpbar.chiprow .jump-chips{display:flex; gap:6px; order:-1; flex:1 0 100%; min-width:0}
+  .app.wizard-mode .jumpbar.chiprow .jump-chips .jump{flex:none}
+  .app.wizard-mode .jumpbar.chiprow input[type=search]{flex:1 1 4rem; min-width:4rem}
   /* Review's three buttons share a row, and its reason has a line of its own, of one height, in both its forms. */
   .app.wizard-mode .wiznav:has([data-lock]){gap:8px}
   .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:10px}
@@ -2104,6 +2111,7 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
 /* W45: a sheet's jump bar is one row that scrolls sideways; what rides
    with it (Expand all) stays outside, in view. The wizard's keeps wrapping. */
 .jumpbar.row{flex-wrap:nowrap}
+.jump-chips{display:contents}   /* the wizard's chips (SM6): a box only below 640px */
 .jump-row{display:flex; gap:6px; flex:1 1 auto; min-width:0}
 .jump-row .jump, .jumpbar.row .jump-end{flex:none}
 .jumpbar.row .jump-end{margin-left:0}
