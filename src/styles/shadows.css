@@ -1932,6 +1932,12 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app.wizard-mode .jumpbar.chiprow .jump-chips{display:flex; gap:6px; order:-1; flex:1 0 100%; min-width:0}
   .app.wizard-mode .jumpbar.chiprow .jump-chips .jump{flex:none}
   .app.wizard-mode .jumpbar.chiprow input[type=search]{flex:1 1 4rem; min-width:4rem}
+  /* At 200% text the points left and Review's table wrap: neither is wider than the page. */
+  .app.wizard-mode .jumpbar.chiprow .jump-cp{white-space:normal; min-width:0}
+  .app.wizard-mode .review-block .kv{grid-template-columns:auto minmax(0,1fr)}
+  .app.wizard-mode .review-block .kv .v{overflow-wrap:anywhere}
+  /* Bound's interventions table scrolls inside its card when its columns can't fit, rather than widen the page. */
+  .app.wizard-mode .pick .origin-table{display:block; overflow-x:auto}
   /* Review's three buttons share a row, and its reason has a line of its own, of one height, in both its forms. */
   .app.wizard-mode .wiznav:has([data-lock]){gap:8px}
   .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:10px}
