@@ -1703,6 +1703,184 @@ async function weaponFloors(browser, file, rows) {
     await c.close();
   }
 }
+// SM6 part A: what a phone and a tablet need from Loadout's weapons (PT43), the header's strip with seven pills (W214) and the
+// warning's Dismiss button. jsdom has no layout. Every state a weapon row can be in, then a written-in one that is still open.
+const sm6States = () => {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("arcanist");
+  ch.skills.handguns = { rank: 8, ipe: 0 };
+  const add = id => { if (!Engine.addLoadout(ch, "weapons", id).ok) throw new Error(`phone-check's weapon states: ${id}`); return ch.weapons.length - 1; };
+  const gun = add("ap7-sentry");
+  if (!Engine.addWeaponMod(ch, gun, Engine.weaponModOptions(ch, gun).options.find(o => o.ok).id).ok) throw new Error("phone-check's weapon states: no mod");
+  const empty = add("ads-lp9-viper");
+  ch.weapons[empty].roundsSpent = 16;
+  add("combat-knife");
+  const held = add("fg1-thunderclap");
+  ch.weapons[held].qty = 12;
+  const none = add("eg3-blackout");
+  ch.weapons[none].qty = 0;
+  ch.weapons.push({ id: "gone-weapon-from-another-edition-of-the-rules-entirely-x", notes: "old" });
+  const custom = fields => { Engine.addCustomLoadout(ch, "weapons"); Object.assign(ch.weapons[ch.weapons.length - 1], fields); };
+  custom({ name: "Grandmother's Homemade Coffee-Can Nail Launcher, Mark IV", category: "handguns", capacity: "belt fed, as many as you dare to carry at once", ammo: "nails, assorted and very rusty indeed", features: "Loud, sparks, illegal", notes: "a note" });
+  custom({ name: "Sharpened Rebar", category: "melee", features: "Heavy" });
+  return JSON.parse(JSON.stringify(ch));
+};
+const sm6Open = () => {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("arcanist");
+  Engine.addCustomLoadout(ch, "weapons");
+  Object.assign(ch.weapons[0], { category: "handguns", capacity: "12", ammo: "9mm", features: "Smart" });
+  return JSON.parse(JSON.stringify(ch));
+};
+// Ken's own case: a Draugur with two melee weapons, Blood of Valhalla stopped or running.
+const sm6Draugur = running => {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("vampire");
+  ch.creation.powerLevel = "heroic"; ch.archetypeChoices.specialization = ["draugur"]; ch.archetypeChoices.basePowers = { "blood-of-valhalla": 1 };
+  for (const id of ["combat-knife", "shock-knucks"]) if (!Engine.addLoadout(ch, "weapons", id).ok) throw new Error(`phone-check's Draugur: ${id}`);
+  if (running && !Engine.startPower(ch, "blood-of-valhalla").ok) throw new Error("phone-check's Draugur didn't start its power");
+  return JSON.parse(JSON.stringify(ch));
+};
+// Seven pills (HP, Pain, Cond, SAN, LUCK, TOL, SFR): chrome and SFR at once, a Condition, 12 past zero.
+const sm6Seven = () => {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("custom");
+  ch.identity.name = "Maximilian Blackwood";
+  ch.archetypeChoices.writeIn = Object.assign({}, ch.archetypeChoices.writeIn, { name: "Wired Seer", mechanics: ["sfr"] });
+  ch.trackers.panel.sfr = { max: 12 };
+  ch.stats.INT.base = 7; ch.stats.BOD.base = 8; ch.stats.COOL.base = 7;
+  if (!Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok || !Engine.addCondition(ch, { id: "blinded" }).ok) throw new Error("phone-check's seven-pill character didn't build");
+  ch.trackers.damage = Engine.hlState(ch).capacity + 12;
+  return JSON.parse(JSON.stringify(ch));
+};
+// Every pill's drawn box answers a press itself (the corners are inset past the radius). A read-only pill takes none.
+function sm6PressAreas() {
+  const bad = [];
+  for (const e of document.querySelectorAll("#hdrstrip button.vpill, #hdrstrip .enc-pill")) {
+    const r = e.getBoundingClientRect();
+    for (const [x, y] of [[r.left + 6, r.top + 1], [r.left + r.width / 2, r.top + 1], [r.right - 6, r.top + 1], [r.left + 6, r.bottom - 1],
+      [r.left + r.width / 2, r.bottom - 1], [r.right - 6, r.bottom - 1], [r.left + r.width / 2, r.top + r.height / 2]]) {
+      const t = document.elementFromPoint(x, y);
+      if (!(t === e || e.contains(t))) bad.push(`"${e.textContent.trim()}" is covered by "${(t && t.textContent || "").trim().slice(0, 12)}"`);
+    }
+  }
+  return [...new Set(bad)];
+}
+function sm6Controls() {
+  const de = document.documentElement, main = document.querySelector("#main");
+  const tables = [...main.querySelectorAll("table.lo-weapons, table.lo-wopen")];
+  const controls = tables.flatMap(t => [...t.querySelectorAll("button, input, select")]).filter(e => e.getBoundingClientRect().width);
+  return { tables: tables.length, controls: controls.length, page: de.scrollWidth - de.clientWidth,
+    off: controls.filter(e => { const r = e.getBoundingClientRect(); return r.right > de.clientWidth + 0.5 || r.left < -0.5; }).map(e => e.textContent.trim() || e.getAttribute("aria-label")),
+    scroll: Math.max(...tables.map(t => t.parentElement.scrollWidth - t.parentElement.clientWidth)) };
+}
+const SM6_CARD_WIDTHS = [360, 390, 412, 640, 768, 899];
+async function sm6Floors(browser, file, rows) {
+  const errors = [];
+  const open = async (ch, section, width, { touch = false } = {}) => {
+    const c = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: touch });
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section }));
+    const page = await c.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    return { c, page };
+  };
+  const row = (width, screen, bad, info = "ok") => rows.push({ width: `${width}px`, screen, layout: bad.length ? [...new Set(bad)].join("; ") : info, ok: !bad.length });
+  for (const width of SM6_CARD_WIDTHS) {
+    for (const [what, ch] of [["every weapon state", sm6States()], ["an open written-in weapon", sm6Open()], ["a Draugur's blades", sm6Draugur(false)], ["a Draugur's blades, running", sm6Draugur(true)]]) {
+      const { c, page } = await open(ch, "loadout", width, { touch: true });
+      const m = await page.evaluate(sm6Controls), bad = [];
+      if (!m.tables || !m.controls) bad.push("no weapon controls drawn");
+      if (m.off.length) bad.push(`past the edge: ${m.off.join(", ")}`);
+      if (m.page > 0 || m.scroll > 0) bad.push(`${Math.max(m.page, m.scroll)}px of sideways scroll`);
+      let info = `ok (${m.controls} controls)`;
+      if (what.startsWith("a Draugur") && width <= 412) {
+        const k = await page.evaluate(running => {
+          const cards = [...document.querySelectorAll("#main table.lo-weapons tbody tr:not(.lo-modrow)")];
+          const lines = [...document.querySelectorAll(`#main table.lo-weapons tbody td:${running ? "nth-child(3)" : "first-child"} .lo-sub`)].filter(e => /Blood of Valhalla/.test(e.textContent));
+          return { tall: cards.map(r => Math.round(r.getBoundingClientRect().height)), lines: lines.map(e => { const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].map(q => Math.round(q.top))).size; }) };
+        }, what.endsWith("running"));
+        if (k.lines.length !== 2) bad.push(`${k.lines.length} power lines, 2 wanted`);
+        if (k.lines.some(n => n !== 1)) bad.push(`the power's line is on ${Math.max(...k.lines)} lines`);
+        if (k.tall.some(h => h > 249)) bad.push(`a card is ${Math.max(...k.tall)}px tall, 249 at most`);
+        info = `ok (cards ${k.tall.join(" and ")}px)`;
+      }
+      row(width, `PT43: ${what}`, bad, info);
+      await c.close();
+    }
+  }
+  // Each press, by touch and by a mouse held 80ms, at 360.
+  for (const touch of [true, false]) {
+    const { c, page } = await open(sm6States(), "loadout", 360, { touch });
+    const bad = [], press = async sel => {
+      const l = page.locator(sel).first();
+      await l.scrollIntoViewIfNeeded();
+      if (touch) await l.tap(); else await l.click({ delay: 80 });
+    };
+    const held = () => page.evaluate(() => S.ch.weapons.map(w => [w.roundsSpent || 0, w.qty]));
+    await press('[data-fire^="0|"]');
+    if (!(await held())[0][0]) bad.push("Fire spent nothing");
+    await press('[data-reload="0"]');
+    if (await page.locator("[data-askyes]").count()) await press("[data-askyes]");
+    if ((await held())[0][0]) bad.push("Reload didn't fill it");
+    await press('[data-throw="3"]');
+    if ((await held())[3][1] !== 11) bad.push("Throw took nothing");
+    await press('[data-restock="3"]');
+    if ((await held())[3][1] !== 12) bad.push("+1 added nothing");
+    const n = (await held()).length;
+    await press('[data-lorm="weapons|2"]');
+    if (await page.locator("[data-askyes]").count()) await press("[data-askyes]");
+    if ((await held()).length !== n - 1) bad.push("Remove removed nothing");
+    row(360, `PT43: Fire, Reload, Throw, +1 and Remove, ${touch ? "by touch" : "by mouse"}`, bad);
+    await c.close();
+  }
+  for (const width of [360, 375, 390]) {
+    for (const touch of [false, true]) for (const enc of [false, true]) {
+      const { c, page } = await open(sm6Seven(), "main", width, { touch });
+      const bad = [];
+      if (enc) {
+        await page.click("header.top [data-encstart]");
+        await page.waitForSelector("#vdrawer [data-encpanel]");
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+      }
+      const m = await page.evaluate(() => { const de = document.documentElement, pills = [...document.querySelectorAll("#hdrstrip .vpill")];
+        return { page: de.scrollWidth - de.clientWidth, pills: pills.length, past: pills.filter(p => p.getBoundingClientRect().right > de.clientWidth + 0.5).length,
+          end: !!document.querySelector("#hdrstrip .enc-pill"), header: Math.round(document.querySelector("header.top").getBoundingClientRect().height) }; });
+      if (m.pills !== 7 || !m.end) bad.push(`${m.pills} pills and ${m.end ? "" : "no "}Start or Round, 7 wanted`);
+      if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+      if (m.past) bad.push(`${m.past} pills past the edge`);
+      bad.push(...await page.evaluate(sm6PressAreas));
+      // A pill in the second row opens its own popover.
+      const tol = page.locator('#hdrstrip [data-vpop="tol"]');
+      if (touch) await tol.tap(); else await tol.click({ delay: 80 });
+      // In a fight TOL opens the encounter panel, out of one its popover (Decision 361).
+      await page.waitForTimeout(200);
+      if (enc ? !(await page.locator("#vdrawer [data-encpanel]").count()) : await tol.getAttribute("aria-expanded") !== "true") bad.push("a press on a second-row pill didn't open what it opens");
+      row(width, `W214: seven pills${enc ? " in an encounter" : ""}${touch ? ", touch" : ""}`, bad, `ok (header ${m.header}px)`);
+      await c.close();
+    }
+  }
+  for (const width of [320, 360, 390, 412]) {
+    for (const [what, msgs] of [["one line", ["One short warning."]], ["several lines", ["A warning long enough to wrap: the character file named an Advantage these rules don't have, so it was kept as written.", 'Weapon "gone-weapon-from-another-edition-of-the-rules-entirely-x" isn\'t in the current rules.', "A third."]]]) {
+      const { c, page } = await open(lockedCharacter("professional"), "main", width, { touch: true });
+      await page.evaluate(list => { S.importIssues = list; S.importSticky = true; update(); }, msgs);
+      const m = await page.evaluate(() => { const b = document.querySelector("[data-importdismiss]"), r = b.getBoundingClientRect(), rg = document.createRange();
+        rg.selectNodeContents(b);
+        const t = rg.getBoundingClientRect(), de = document.documentElement;
+        return { in: t.left >= r.left && t.right <= r.right, out: r.right > de.clientWidth + 0.5, page: de.scrollWidth - de.clientWidth, w: Math.round(r.width), words: Math.round(t.width) }; });
+      const bad = [];
+      if (!m.in) bad.push(`Dismiss's word (${m.words}px) runs out of its button (${m.w}px)`);
+      if (m.out) bad.push("the button runs past the screen");
+      if (m.page > 0) bad.push(`the page scrolls sideways by ${m.page}px`);
+      row(width, `SM6: the warning's Dismiss button, ${what}`, bad);
+      await c.close();
+    }
+  }
+  if (errors.length) rows.push({ width: "all", screen: "SM6 (page errors)", layout: errors.join("; "), ok: false });
+}
 // PT29 (Decision 387): a grenade's count and Throw share the rounds column on Main, on Loadout and in the encounter panel.
 // A long written-in name and ×12, beside a gun whose Fire button Throw has to match on touch.
 const grenadeChar = () => {
@@ -3253,13 +3431,14 @@ async function everyTab(browser, file, rows, sizes = WIDTHS) {
         bars.onSheet = !!document.querySelector('header.top #topnav .tab');
         bars.strip = strip ? { hpIn: inHeader, pills: pills.length, rows: new Set(pills.map(e => Math.round(e.getBoundingClientRect().top))).size,
           past: pills.filter(e => e.getBoundingClientRect().right > sr.right + 0.5).length,
-          wide: (r => r.scrollWidth > r.clientWidth + 1)(strip.querySelector(".vstrip-row") || strip) } : null;
+          // Under 640px the pills' row is no box of its own (W214), so the strip is what can be too wide.
+          wide: (r => r.scrollWidth > r.clientWidth + 1)((row => row && getComputedStyle(row).display !== "contents" ? row : strip)(strip.querySelector(".vstrip-row"))) } : null;
         bars.column = document.body.classList.contains("vitals-pinned") && matchMedia("(min-width:1280px)").matches;
         return { header: Math.round(h.bottom > 0 ? h.height : 0), overflow: de.scrollWidth - de.clientWidth, overflowOpen, strips,
           nameCut: brand.scrollWidth > brand.clientWidth, small: [...small], tiny: [...tiny], inline, bars };
       }, [w.touch ? 44 : 24, scope, INLINE_TERM]);
       const share = m.header / w.height;
-      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * BAR_MAX_SHARE), st = b.strip, hpOk = !b.onSheet || (b.column ? !st : (!!st && st.hpIn && st.rows <= 1 && !st.past && !st.wide));   // pinned with room, the panel is the column and there is no strip
+      const b = m.bars, rowsOk = b.vbar <= 1 && b.jump <= 1 && (b.sticky == null || b.sticky <= w.height * BAR_MAX_SHARE), st = b.strip, hpOk = !b.onSheet || (b.column ? !st : (!!st && st.hpIn && st.rows <= (st.pills >= 7 ? 2 : 1) && !st.past && !st.wide));   // pinned with room, the panel is the column and there is no strip; seven pills may take a second row (W214)
       rows.push({ width: w.name, screen, header: `${m.header}px (${Math.round(share * 100)}%)`,
         overflow: m.overflow ? `${m.overflow}px` : m.overflowOpen > 0 ? `${m.overflowOpen}px with the folds open` : "none",
         name: screen === "home" ? "" : m.nameCut ? "cut" : "fits",
@@ -3852,6 +4031,7 @@ const PASSES = [
   { name: "wizardExplains", parts: EXPLAIN_SIZES, secs: 6, run: (o, z) => wizardExplains(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
+  { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "grenadeFloors", secs: 4, run: o => grenadeFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },
