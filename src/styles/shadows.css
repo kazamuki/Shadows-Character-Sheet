@@ -2116,9 +2116,19 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
    with it (Expand all) stays outside, in view. The wizard's keeps wrapping. */
 .jumpbar.row{flex-wrap:nowrap}
 .jump-chips{display:contents}   /* the wizard's chips (SM6): a box only below 640px */
+/* Descriptions are 13.6px at every width in the wizard (PT53). */
+.app.wizard-mode .alloc-row .name small, .app.wizard-mode .dice-note, .app.wizard-mode .pick .desc,
+.app.wizard-mode .pick .powers, .app.wizard-mode .pick .power p{font-size:.85rem}
 .step-more{display:none}
 @media (max-width:639.98px){
   .step-fold{display:none !important}
+  /* A stat's and a skill's description goes under the row, across its full width: the name box gives its parts to the row. */
+  .app.wizard-mode .alloc:is(.stats,.skills){row-gap:14px}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row{display:grid; grid-template-columns:subgrid; grid-column:1 / -1; align-items:center; row-gap:4px}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row > .name{display:contents}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row .name-line{position:relative; grid-column:1; min-width:0}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row small{grid-column:1 / -1; order:2}
+  .app.wizard-mode .alloc:is(.stats,.skills) > .alloc-row .ranks{order:1}
   .step-more{display:inline; position:relative; background:none; border:0; padding:0; font:inherit; color:var(--cyan); text-decoration:underline; text-underline-offset:2px}
   .step-more::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
 }

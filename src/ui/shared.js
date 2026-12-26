@@ -1431,7 +1431,7 @@ function effectsHtml(ch, kind, id){
 // from what's being read. The anchor is the first entry (or heading) below the header.
 function anchorKept(draw){
   const hdr=document.querySelector("header.top"), top=(hdr ? hdr.getBoundingClientRect().bottom : 0) + 1;
-  const sel=".pick, .alloc-row .name, .sect, .card";
+  const sel=".pick, .alloc-row .name, .alloc-row .name-line, .sect, .card";   // on a phone the .name has no box
   let list=[...document.querySelectorAll("#main "+sel)], i=list.findIndex(e=>e.getClientRects().length && e.getBoundingClientRect().top>=top);
   const was = i>=0 ? list[i].getBoundingClientRect().top : 0;
   draw();

@@ -170,7 +170,9 @@ function wizRow(main, key){
   const b=main.querySelector(attrSel("data-step", key+"|1")), st=b && b.closest(".stepper");
   if (!st) return null;
   const row=st.closest(".alloc-row");
-  return { st, cell: st.closest(".pick") ? st.parentElement : row && row.querySelector(".name") };
+  // On a phone the name has no box (its description spans the row), so the print goes in the name's own line.
+  const name = row && row.querySelector(".name");
+  return { st, cell: st.closest(".pick") ? st.parentElement : name && (name.getClientRects().length ? name : name.querySelector(".name-line") || name) };
 }
 function wizTick(st, i=0){
   for (const el of st.querySelectorAll(".val, .rankbtn")){ el.classList.add("beat-tick"); el.style.animationDelay = (i*35)+"ms"; }
@@ -826,14 +828,14 @@ function renderStats(){
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
     ${rolled ? `<span class="dice-note"><span class="${moreCls("stats").trim()}" data-stepfold>${esc(D.statRules.buyText)}</span> Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.</span>` : `<span class="dice-note${moreCls("stats")}" data-stepfold>${esc(D.statRules.buyText)}</span>`}
     <span class="dice-note rank-hint">${esc(copy("statHint"))}</span>
-  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc" data-todo="pool|stats">
+  </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc stats" data-todo="pool|stats">
     <div class="alloc-cap"><span></span><span></span><span class="cap-mod">${soloTermHtml("modifier", copy("statModifier"))}</span></div>`;
   for (const s of D.stats){
     const v = ch.stats[s.id].base, m = Engine.statMod(Engine.statValue(ch,s.id));
     const atCap = Engine.statAtCap(ch, s.id), capText = Engine.statMaxText(ch, s.id);
     const next = atCap ? null : Engine.nextStatCost(ch, s.id);
     h += `<div class="alloc-row">
-      <div class="name">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)} <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
+      <div class="name"><span class="name-line">${esc(s.name)} <button type="button" class="term solo" data-tip="stat" data-term="${esc(s.id)}">${esc(s.id)}</button>${foldBtn("stat|"+s.id, s.name)}</span> <small${foldAttr("stat|"+s.id)}>${esc(s.description)}</small>${next>1?`<small class="next-cost">The next point costs ${next}.</small>`:""}${capLine(capText)}</div>
       ${stepper(v, "stat|"+s.id, v>D.statRules.base, next!=null && next<=left && pool.total!=null, s.name)}
       <span class="mod ${m>0?"pos":m<0?"neg":""}">${modText(m)}</span>
     </div>`;
@@ -1210,7 +1212,7 @@ function renderSkills(){
       const rank = ch.skills[s.id]?ch.skills[s.id].rank:0;
       const line = Engine.skillLine(ch, s.id), cap = Engine.skillRankCap(ch, s.id);
       h += `<div class="alloc-row" data-skillrow="${esc(s.id)}">
-        <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
+        <div class="name"><span class="name-line">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}</span><small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
         ${quickSet("skill|"+s.id, s.name, rank, cap)}
         ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name, "Raise", rankButton("skill|"+s.id, s.name, rank))}
         <span class="mod ${line.trained?"pos":""}" title="check bonus">${modText(line.checkBonus)}</span>
