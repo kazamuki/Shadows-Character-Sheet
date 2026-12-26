@@ -1,7 +1,8 @@
 # Work order SM6: Room on a phone
 
 **Plan:** [`../smoother-for-players.md`](../smoother-for-players.md), session SM6. It closes PT43, PT49, PT53, W214 and W215.
-**Status:** drafted 2026-12-25 by Claude (Opus). **Waiting on Ken:** SM6Q1–SM6Q9 (§4).
+**Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken, 2026-12-25** ("Approve"), with SM6Q1–SM6Q9
+answered: every default (§4). He added one fix to part A, the Dismiss button (§8.1b). Ready to build, part A first.
 **Branch:** each builder's own, cut from `main`. **Beside other work:** nothing that edits `shadows.css`, `wizard.js`, `shared.js` or `sheet.js` (SM7).
 **Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md). **Two parts, one after the other**, each with its own builder (Sonnet), fresh
 reviewer (Opus), PR and version: **SM6 A, the sheet**, then **SM6 B, the wizard**. Too much for one builder, and both edit `shadows.css`.
@@ -97,6 +98,7 @@ Continue, now that the footer isn't there; and how the presses feel to a thumb.
 - Under 900px no weapon control starts past the screen's edge, in any state in §8.1.
 - Ken's Combat Knife card is no taller than its row was, and his Blood of Valhalla line is on one line at 360, 390 and 412.
 - At 360, 375, 390 and 412 the seven-pill character's page doesn't scroll sideways, with an encounter open or not.
+- At 320, 360, 390 and 412 the warning above the sheet shows its whole Dismiss button (§8.1b).
 
 **Part B.** On a small phone, a new player sees what to choose on every step.
 
@@ -209,6 +211,18 @@ Pictures are in the conductor's shared notes, folder `sm6`.
 | **SM6Q8** | Seven pills: a second row, a strip that scrolls, or a pill left out? (`header-strip.png`) | **A second row** | Every number stays in view, and the header gets no taller |
 | **SM6Q9** | Are weapons cards below 900px, or only below 640px? (`ken-weapons.png`, `weapons.png`, `tablet.png`) | **900px** | Half the controls are off a 768px tablet. Your two melee weapons get shorter, but a list with guns and grenades is up to 70% taller |
 
+**Ken's answers, 2026-12-25,** as he picked them in the conductor's session:
+
+- **SM6Q1:** "Yes, sheet first".
+- **SM6Q2:** "Change to your points".
+- **SM6Q3:** "One row, slides away".
+- **SM6Q4:** "Yes, fold it".
+- **SM6Q5 and SM6Q7:** he took both, "Footer waits at the end" and "Subtype list starts closed".
+- **SM6Q6:** "Yes, everywhere".
+- **SM6Q8:** "A second row".
+- **SM6Q9:** "Phones and tablets", which is below 900px.
+- **Added to part A:** the Dismiss button that runs off a 360px phone, "Yes, add it" (§8.1b).
+
 **What's new for the decisions this reopens:** 378 turned down a bulk apply on a measurement, and a new measurement disagrees with it. 394's
 fold was never measured against the first choice. 335's *Revisit if* names small phones and a header that's too tall. 161's four bars were
 weighed at 40% of a phone; at 360×640 they reach 54%.
@@ -269,6 +283,13 @@ A melee card has to stay short: its tags take a 28px line with a 44px press area
 Each `<td>` gets `data-k` with its column's word, taken from the same list that draws the header, never written twice. An empty cell gets
 `data-blank`. The table loses its table roles under `display:block`: keep `role="table"`, `row` and `cell` on it, or say in the PR what a screen
 reader reads.
+
+### 8.1b The warning's Dismiss button (part A)
+
+The warning above the sheet (`shared.js`, `data-importdismiss`) squeezes its button at 360px, and the word runs past the page's edge. **Seen
+in the pre-flight's pictures (`header-strip.png`), on `main` and in the prototype alike; not measured, and the fix isn't prototyped.** The
+button keeps its full width and the words wrap beside it. The wizard and other screens may draw the same warning, and there the change is expected. Read every screen that does, and try it with one line and with several.
+No decision: it's a layout fix.
 
 ### 8.2 The header strip (part A)
 
@@ -349,6 +370,8 @@ Part A:
 3. *Fire, Throw, Reload and Remove do what they did, on a page 360 wide.*
 4. *Seven pills and Start are in one group, in the order they had; Round takes Start's place.*
 
+The Dismiss button is layout, so its guard is a `phone-check` row (§11), not a jsdom test.
+
 Part B:
 5. *A stat's strip runs from 1 to its cap with the prices above, for 1, 6, 7 and 10.*
 6. *Every state in §8.3's table has its label.*
@@ -373,7 +396,8 @@ Part B:
 
 - *Part A, new:* every weapon control on screen, for all of §8.1, at 360, 390, 412, 640, 768 and 899; Ken's card no taller than 249px, its power's
   line on one line; the seven-pill character at 360, 375 and 390, hurt and
-  12 past zero, with an encounter and without, and no pill's press area over another's.
+  12 past zero, with an encounter and without, and no pill's press area over another's; the warning's Dismiss button at 320, 360, 390 and 412, its
+  words inside the button and the button inside the page. Take the fix out and see it fail.
 - *Part B, new:* both filter bars at 360, 390 and 412: chips on one row, two rows in all, the hint's words narrower than the box, the fade drawn; §1's shares and "the first choice is above Continue's bar" at the three phone sizes, for every step, plus a rolled Stats and a
   Professional with no Subtype; the 200% sideways check. Lower `BAR_MAX_SHARE` for phones to what B reaches.
 - *Part B, fix:* the 320px name check must also fail when the page is wider than the screen.
@@ -386,7 +410,7 @@ Part B:
 
 ## 12. Steps
 
-**Part A:** 1. `data-k` and `data-blank`, tests 1 and 2. 2. The card CSS, then the open row. 3. The strip. 4. `phone-check`'s rows, then look at both
+**Part A:** 1. `data-k` and `data-blank`, tests 1 and 2. 2. The card CSS, then the open row. 3. The strip, then the Dismiss button. 4. `phone-check`'s rows, then look at both
 themes at 360, 768 and 1280. 5. Close-out.
 
 **Part B:** 1. `min-width:0`, the header, the title's line, the points. 2. The footer and Continue's bar, then Review's. 3. The chips. 4. More, and
@@ -423,6 +447,7 @@ Part A's changes broke no test.
 - `CHANGELOG.md`, then `npm run changelog`:
   - A, *The Sheet, Look and feel: On a phone or tablet, each weapon is a card, with Fire, Throw and Reload under its name.*
   - A, *The Sheet, Fixed: A character with both chrome and SFR no longer makes a phone's page slide sideways.*
+  - A, *The Sheet, Fixed: On a phone, the Dismiss button on a warning no longer runs off the edge.*
   - B, *Character Creation, New: On a phone, tap a stat's number to pick a new score. Each one shows what it does to your points.*
   - B, *Character Creation, Improved: Every step on a phone opens with something to choose in view. Tap "More about this step" for the rest.*
   - B, *Character Creation, Look and feel: On a phone, the section buttons on Skills and Character Points stay in one tidy row.*
