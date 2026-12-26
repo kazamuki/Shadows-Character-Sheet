@@ -1468,9 +1468,10 @@ button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text);
   .hdr-strip button.enc-pill.enc-go{font-family:var(--mono); font-size:.78rem; font-weight:500; text-transform:none; letter-spacing:normal; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; min-height:0; cursor:pointer}
 }
 /* W214 (Decision 401): under 640px the pills and Start encounter (or Round n) are one wrapping group, Start at the right, so seven
-   pills take a second row instead of pushing the page sideways. No pill is left out or hidden. */
+   pills take a second row instead of pushing the page sideways. No pill is left out or hidden. The strip runs the header's full width, 12px
+   from each edge, so four pills and Start share a row from 375px. */
 @media (max-width:639px){
-  .hdr-strip, .hdr-strip.has-enc{display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:0 12px}
+  .hdr-strip, .hdr-strip.has-enc{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:8px -22px -2px; padding:0 12px}
   .hdr-strip .vstrip-row{display:contents}
   /* Two rows are closer than a finger's 44px, so a press area goes behind every drawn pill: it fills the gaps and never covers a
      pill in the other row. */
