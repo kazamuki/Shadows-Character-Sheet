@@ -174,7 +174,7 @@ P20b taught Take a hit and Rest what a held **trait** does (Scrapper, Giant, Thi
 Melee only: Preternatural Speed's +2 "on defensive actions (Dodge and Parry)" (`skills: ["dodge", "melee"]`) and a once-per-encounter 1d4 kicker "on a
 Defensive Action (such as Dodge or Parry)". A Martial Arts character's Parry misses both. Adding `martial-arts` to each would also show them on Martial Arts
 attack checks (the `whenText` says when), as it already does on Melee's.
-*To respect:* a computed value moves, so `gamedataVersion` (Decision 68). Ask Deighton first whether the bonuses follow the Parry or stay with Melee.
+*To respect:* a computed value moves, so `gamedataVersion` (Decision 68). Ask Deighton first whether the bonuses follow the Parry or stay with Melee. The encounter panel's Parry (SM5, Decision 396) reads Martial Arts weapons and prints no traits.
 
 **W203 — Extended cast.** *Ken, planning encounter mode, 2026-12-20 · 💡 · Rule or shape*\
 **Plan:** none yet

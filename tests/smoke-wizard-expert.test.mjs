@@ -1793,3 +1793,22 @@ test("WZ4: only a skill's stepper has a rank number", () => {
     assert.equal(app.$$("#main [data-ranks]").length, 0, step);
   }
 });
+
+test("SM5 16: the Skills step's filter knows sneak, and the other steps' filters are unchanged", () => {
+  const app = onStep("professional", "street", "skills");
+  const names = () => app.$$("#main .alloc-row").filter(r => !r.hidden).map(r => r.querySelector(".name").firstChild.textContent.trim());
+  const type = v => typeFilter(app, v);
+  for (const [word, want] of [["sneak", ["Stealth"]], ["hide", ["Stealth"]], ["hack", ["Interface"]], ["lie", ["Deception"]]]) {
+    type(word);
+    assert.deepEqual(names(), want, word);
+  }
+  type("zzz");
+  assert.deepEqual(names(), []);
+  type("");
+  assert.equal(names().length, D.skills.length);
+  // Character Points: its rows are no skills, so it still matches names and text only.
+  const cp = onStep("professional", "street", "character-points");
+  typeFilter(cp, "sneak");
+  assert.equal(cp.$$("#main [data-skillrow]").length, 0);
+  assert.deepEqual(app.errors.concat(cp.errors), []);
+});

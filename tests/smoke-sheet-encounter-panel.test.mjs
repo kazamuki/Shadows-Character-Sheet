@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./harness.mjs";
-import { Engine, lockedCharacter, openSheet, activeChar, castFixture, ENC_OFF } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, activeChar, castFixture, ENC_OFF } from "./smokekit.mjs";
 
 const ENC_ON = { "shadows.feature.encounter": "on" };
 const WIDE = 1300, NARROW = 900;
@@ -450,9 +450,9 @@ test("EN6 1: Round, End, Turn Reset and Take a hit sit in the parts that don't s
 
 test("EN6 2: attacks come before resources, and Conditions after", () => {
   for (const [who, ch, order] of [
-    ["chrome", chromed(), ["actions", "chrome", "conditions"]],
-    ["chrome and SFR", wired(), ["actions", "sfr", "chrome", "conditions"]],
-    ["a caster", caster(), ["actions", "magic", "conditions"]],
+    ["chrome", chromed(), ["actions", "defense", "chrome", "conditions"]],
+    ["chrome and SFR", wired(), ["actions", "defense", "sfr", "chrome", "conditions"]],
+    ["a caster", caster(), ["actions", "defense", "magic", "conditions"]],
   ]) {
     const app = open(started(ch), "main", WIDE);
     assert.deepEqual(secs(app).filter(s => s !== "uses"), order, who);
@@ -640,4 +640,113 @@ test("EN6 9: a System Failure counting opens the fold, and another character sta
   app.window.eval("S.ch = JSON.parse(JSON.stringify(S.ch)); renderMain();");
   assert.equal(app.$(FOLD).open, true, "the last character's press closed it");
   assert.deepEqual(app.errors, []);
+});
+
+// ── SM5: "When you're attacked", one test for each row of the order's §8.1 table ──
+const DEF = `${DR} [data-encsec="defense"]`;
+const defender = (mutate = () => {}) => { const ch = lockedCharacter(); ch.skills.dodge = { rank: 3, ipe: 0 }; ch.skills.melee = { rank: 4, ipe: 0 }; mutate(ch); return ch; };
+const cond = id => ch => { assert.equal(Engine.addCondition(ch, { id }).ok, true, id); };
+const defOpen = mutate => open(started(defender(mutate)), "main", WIDE);
+const defLines = (app, id) => app.$$(`${DEF} [data-encdef="${id}"]`).map(flat);
+
+test("SM5 9: the heading is When you're attacked, under Actions, and nothing in it is a control", () => {
+  const app = defOpen();
+  assert.equal(flat(app.$(`${DEF} h3`)), "When you're attacked");
+  assert.ok(before(app, `${DR} [data-encsec="actions"]`, DEF), "not under Actions");
+  assert.equal(app.$$(`${DEF} button, ${DEF} input, ${DEF} select`).length, 0);
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM5 9: Dodge, trained or not", () => {
+  const ch = defender();
+  const total = Engine.skillLine(ch, "dodge").checkBonus;
+  assert.deepEqual(defLines(open(started(ch), "main", WIDE), "dodge"), [`Dodge 1d10 + ${total}`]);
+  const untrained = defender(c => { delete c.skills.dodge; });
+  assert.deepEqual(defLines(open(started(untrained), "main", WIDE), "dodge"), [`Dodge 1d10 + ${Engine.skillLine(untrained, "dodge").checkBonus} untrained`]);
+});
+
+test("SM5 9: Restrained rules out Dodge; Parry and Scramble stay", () => {
+  const app = defOpen(ch => { cond("restrained")(ch); Engine.addLoadout(ch, "weapons", "autobaton"); });
+  assert.deepEqual(defLines(app, "dodge"), ["Dodge not while Restrained"]);
+  assert.equal(defLines(app, "parry").length, 1);
+  assert.match(defLines(app, "parry")[0], /^Parry Autobaton 1d10 \+ \d+$/);
+  assert.match(defLines(app, "scramble")[0], /^Scramble Roll \d+d10 of MOB Essence\./);
+});
+
+test("SM5 9: a Parry for each weapon that can, or none", () => {
+  const two = defender(ch => { Engine.addLoadout(ch, "weapons", "autobaton"); Engine.addLoadout(ch, "weapons", "combat-knife"); });
+  const melee = Engine.skillLine(two, "melee").checkBonus;
+  assert.deepEqual(defLines(open(started(two), "main", WIDE), "parry"), [`Parry Autobaton 1d10 + ${melee + 1}`, `Parry Combat Knife 1d10 + ${melee}`]);
+  assert.deepEqual(defLines(defOpen(ch => Engine.addLoadout(ch, "weapons", "ap7-sentry")), "parry"), ["Parry no weapon to Parry with"]);
+});
+
+test("SM5 9: Scramble, unless Helpless, says its dice, or that none are left, or nothing", () => {
+  const ch = defender(c => { c.stats.MOB.base = 4; });
+  assert.deepEqual(defLines(open(started(ch), "main", WIDE), "scramble"), ["Scramble Roll 4d10 of MOB Essence. TN 8, TH 2, unless the attack says otherwise"]);
+  const spent = defender(c => {
+    c.stats.MOB.base = 1; c.archetypeChoices.disciplines = { evocation: 2 };
+    c.panelData.grimoire = [{ spellId: "fog-shroud", stage: "known", notes: "" }]; c.trackers.heldSpells = ["fog-shroud"];
+  });
+  assert.equal(Engine.essenceRoll(spent, D.defenseRules.actions.find(a => a.roll).roll).dice, 0, "the fixture leaves dice");
+  assert.deepEqual(defLines(open(started(spent), "main", WIDE), "scramble"), ["Scramble no dice left. Let go of a spell, or ask your GM"]);
+  const none = defender(c => { c.stats.MOB.base = 0; });
+  assert.deepEqual(defLines(open(started(none), "main", WIDE), "scramble"), []);
+});
+
+test("SM5 9: a power that helps you Dodge says so as it does on the Skills tab", () => {
+  const ch = defender(c => {
+    c.identity.archetype = "vampire"; c.creation.powerLevel = "heroic"; c.archetypeChoices.specialization = ["upyr"];
+    c.archetypeChoices.basePowers = { "preternatural-speed": 2 };
+    assert.equal(Engine.startPower(c, "preternatural-speed").ok, true);
+  });
+  const fx = Engine.skillLine(ch, "dodge");
+  assert.ok(fx.marks.length + fx.takeX.length, "the fixture has no Dodge mark");
+  const app = open(started(ch), "main", WIDE);
+  const skills = open(ch, "skills", WIDE);
+  const row = skills.$('#main [data-skillname="dodge"]');
+  assert.equal(flat(app.$(`${DEF} [data-encdef="dodge"] .skill-fx`)), flat(row.querySelector(".skill-fx")));
+});
+
+test("SM5 9: a Helpless Condition names itself in place of every roll, and the armor stays", () => {
+  for (const c of D.conditions.filter(x => x.helpless)) {
+    const app = defOpen(ch => { cond(c.id)(ch); Engine.addLoadout(ch, "armor", "kevlar-vest"); });
+    assert.deepEqual(defLines(app, "helpless"), [`You can't defend while you're ${c.name}.`], c.id);
+    assert.equal(app.$$(`${DEF} [data-encdef]`).length, 1, `${c.id}: a roll stayed`);
+    assert.ok(app.$(`${DEF} [data-encarmor]`), `${c.id}: the armor went`);
+  }
+});
+
+test("SM5 9: Blinded, Prone and Restrained say Main's own line, and no penalty is added in", () => {
+  for (const id of ["blinded", "prone", "restrained"]) {
+    const ch = defender(cond(id));
+    const app = open(started(ch), "main", WIDE);
+    const main = [...app.$$("#main .main-combat .cond-note-line")].map(flat);
+    assert.equal(main.length, 1, id);
+    assert.deepEqual(app.$$(`${DEF} .cond-note-line`).map(flat), main, id);
+    assert.match(main[0], /Attack\/Defense: \w+ −\d — not in the totals\./);
+  }
+});
+
+test("SM5 9: worn armor, with PROT, RES and Integrity; damaged armor adds Main's note", () => {
+  const ch = defender(c => { assert.equal(Engine.addLoadout(c, "armor", "kevlar-vest").ok, true); });
+  const p = Engine.armorState(ch).worn;
+  const app = open(started(ch), "main", WIDE);
+  const text = flat(app.$(`${DEF} [data-encarmor]`));
+  assert.ok(text.startsWith(`${p.name} PROT ${p.prot}`), text);
+  assert.ok(text.includes(`RES +${p.res} (`) && text.includes(`Integrity ${p.integrity} / ${p.integrityMax}`), text);
+  assert.equal(app.$(`${DEF} [data-armordown]`), null);
+  ch.armor[0].integrityLoss = 999;
+  const down = open(ch, "main", WIDE);   // the encounter is already open on it
+  assert.equal(flat(down.$(`${DEF} [data-armordown]`)), flat(down.$("#main .main-combat [data-armordown]")));
+  assert.ok(down.$(`${DEF} [data-encarmor] .res-off`), "RES isn't struck");
+});
+
+test("SM5 9: no armor says none worn; natural armor is Main's own line", () => {
+  assert.equal(flat(defOpen().$(`${DEF} [data-encarmor]`)), "Armor none worn");
+  const ch = defender(c => { c.identity.archetype = "werewolf"; c.archetypeChoices.specialization = ["trueborn"]; });
+  const natural = D.advantages.find(a => (a.grants || []).some(g => g.type === "naturalArmor"));
+  ch.advantages = [{ id: natural.id, rank: 1 }];
+  assert.ok(Engine.naturalArmor(ch).base > 0, "the fixture has no natural armor");
+  const app = open(started(ch), "main", WIDE);
+  assert.equal(flat(app.$(`${DEF} [data-encarmor="natural"]`)), flat(app.$("#main .main-combat p.hitarmor")));
 });

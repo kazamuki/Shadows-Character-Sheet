@@ -20748,3 +20748,147 @@ test("SM2: essenceRoll answers for anything", () => {
   hostile.trackers.heldSpells = ["<img src=x onerror=alert(1)>", "fog-shroud"];
   same(Engine.essenceRoll(hostile, sm2Roll).held.names, ["Fog Shroud"]);
 });
+
+// ── SM5: What do I roll? ─────────────────────────────────────────────
+const sm5Row = (ch, id) => Engine.defenses(ch).rows.find(r => r.id === id);
+const sm5Parry = ch => Engine.defenses(ch).rows.filter(r => r.id === "parry");
+const sm5Carry = (ch, ...ids) => { for (const id of ids) assert.equal(Engine.addLoadout(ch, "weapons", id).ok, true, id); return ch; };
+const sm5Cond = (ch, id, location) => { assert.equal(Engine.addCondition(ch, { id, location }).ok, true, id); return ch; };
+
+test("SM5: Dodge in the panel is the Skills tab's total, at every Pain Level, trained and not", () => {
+  // The order says Pain 0, 2 and 4; the book's table tops out at 3 (painLevels), so 0, 2 and 3.
+  for (const rank of [0, 3]) for (const [damage, level] of [[0, 0], [20, 2], [30, 3]]) {
+    const ch = subject({ bod: 8 });
+    if (rank) ch.skills.dodge = { rank, ipe: 0 };
+    ch.trackers.damage = damage;
+    if (level) assert.equal(Engine.painState(ch).level >= 1, true, `damage ${damage} hurt nothing`);
+    const row = sm5Row(ch, "dodge"), line = Engine.skillLine(ch, "dodge");
+    assert.equal(row.checkBonus, line.checkBonus, `rank ${rank}, damage ${damage}`);
+    assert.equal(row.trained, rank > 0);
+    assert.equal(row.barredBy, null);
+  }
+});
+
+test("SM5: a Parry is the weapon's own skill plus its Parry Bonus", () => {
+  const ch = subject({ bod: 8 });
+  ch.skills.melee = { rank: 4, ipe: 0 }; ch.skills["martial-arts"] = { rank: 2, ipe: 0 };
+  sm5Carry(ch, "autobaton", "vibro-sai", "carbon-fiber-bo-staff");
+  ch.weapons.push({ custom: true, name: "Chair Leg", category: "melee" });
+  const melee = Engine.skillLine(ch, "melee").checkBonus, arts = Engine.skillLine(ch, "martial-arts").checkBonus;
+  same(sm5Parry(ch).map(r => [r.with, r.checkBonus]),
+    [["Autobaton", melee + 1], ["Vibro Sai", arts + 2], ["Carbon Fiber Bo Staff", arts + 1], ["Chair Leg", melee]]);
+  assert.notEqual(melee, arts, "the fixture can't tell the two skills apart");
+  // Two rows with the same name and total are one.
+  sm5Carry(ch, "autobaton");
+  assert.equal(sm5Parry(ch).filter(r => r.with === "Autobaton").length, 1);
+});
+
+test("SM5: fists, claws, guns and grenades don't Parry", () => {
+  const ch = werewolf("trueborn");
+  assert.ok(Engine.archetypeWeapons(ch).length || Engine.naturalAttacks(ch).lines.length, "the fixture has no natural weapon");
+  sm5Carry(ch, "ap7-sentry", "fg1-thunderclap");
+  const rows = sm5Parry(ch);
+  same(rows.map(r => r.with), [null]);
+  assert.equal(rows[0].none, "no weapon to Parry with");
+});
+
+test("SM5: the Ancient Weapon Parries, and not while it doesn't answer", () => {
+  const ch = vampire("draugur");
+  ch.archetypeChoices.choices = Object.assign({}, ch.archetypeChoices.choices);
+  const pick = () => Engine.setOptionPick(ch, "ancient-weapon", "blade");
+  assert.equal(pick().ok, true);
+  const skill = Engine.skillLine(ch, "melee").checkBonus;
+  same(sm5Parry(ch).map(r => [r.with, r.checkBonus]), [["Blade", skill + 1]]);
+  const code = Engine.archPanels(ch).find(p => p.id === "code");
+  assert.ok(code, "no Code panel");
+  assert.equal(Engine.setToggle(ch, "code", "Broken").ok, true);
+  assert.equal(Engine.archetypeWeapons(ch).find(w => !w.kind).off, true, "the fixture didn't break the Code");
+  same(sm5Parry(ch).map(r => r.none), ["no weapon to Parry with"]);
+});
+
+test("SM5: Restrained rules out Dodge and not Parry; each Helpless Condition rules out both", () => {
+  const armed = () => sm5Carry(subject(), "autobaton");
+  const r = sm5Cond(armed(), "restrained");
+  assert.equal(sm5Row(r, "dodge").barredBy, "Restrained");
+  assert.equal(sm5Row(r, "parry").barredBy, null);
+  assert.ok(sm5Row(r, "scramble").roll, "Restrained took the Scramble line");
+  const helpless = D.conditions.filter(c => c.helpless);
+  assert.equal(helpless.length, 4);
+  for (const c of helpless) {
+    const d = Engine.defenses(sm5Cond(armed(), c.id));
+    same(d.helpless, [c.name]);
+  }
+  same(D.conditions.filter(c => c.barsDefense).map(c => [c.id, c.barsDefense]), [["restrained", ["dodge"]]]);
+});
+
+test("SM5: Scramble's dice are essenceRoll's", () => {
+  const action = D.defenseRules.actions.find(a => a.roll);
+  for (const o of [{ bod: 5 }, { damage: 20 }, { damage: 30 }, { held: 1 }]) {
+    const ch = sm2Subject(o);
+    ch.stats.MOB.base = 7;
+    same(sm5Row(ch, "scramble").roll, Engine.essenceRoll(ch, action.roll), JSON.stringify(o));
+  }
+  const big = subject(); big.stats.MOB.base = 14;
+  assert.equal(sm5Row(big, "scramble").roll.dice, D.diceRules.essenceMaxDice);
+  const spent = sm2Subject({ held: 2 }); spent.stats.MOB.base = 2;
+  assert.equal(sm5Row(spent, "scramble").roll.dice, 0);
+  assert.ok(sm5Row(spent, "scramble").roll.held.dice > 0);
+  const none = subject(); none.stats.MOB.base = 0;
+  const roll = sm5Row(none, "scramble").roll;
+  assert.equal(roll.dice, 0); assert.equal(roll.held.dice, 0);
+});
+
+test("SM5: the last hit is the newest hit", () => {
+  const ch = subject();
+  const log = (label, kind = "damage") => { const before = JSON.parse(JSON.stringify(ch)); ch.trackers.damage += 1; assert.equal(Engine.recordAction(ch, kind, label, before).ok, true); };
+  assert.equal(Engine.lastHit(ch), null);
+  log("Hit: 3 Ballistic → 3 through");
+  log("Hit: 5 Elemental → 5 through");
+  for (const other of ["Heal 1 HP", "Hurt 1", "Turn Reset", "Hit the dice"]) log(other);
+  log("Hit: 9 not damage", "edit");
+  assert.equal(Engine.lastHit(ch).text, "5 Elemental → 5 through");
+  assert.ok(Engine.lastHit(ch).date.includes("T"));
+  for (let i = 0; i < 6; i++) Engine.undoLastAction(ch);
+  assert.equal(Engine.lastHit(ch).text, "3 Ballistic → 3 through");
+  Engine.undoLastAction(ch);
+  assert.equal(Engine.lastHit(ch), null);
+});
+
+test("SM5: the three readers survive any file", () => {
+  const junk = [null, undefined, 7, {}, [], { audit: null }, { audit: [null, 7, { kind: "damage", label: 5 }] }, { weapons: [null, { custom: true }, { id: "no-such" }] }, ...Object.values(degenerates())];
+  for (const c of junk) {
+    assert.doesNotThrow(() => Engine.defenses(c));
+    assert.doesNotThrow(() => Engine.lastHit(c));
+  }
+  for (const t of [undefined, null, 7, {}, "[", "  "]) assert.doesNotThrow(() => Engine.skillFinds(t));
+  const rules = D.defenseRules;
+  try {
+    for (const bad of [undefined, { actions: null }, { actions: [null, 7, {}] }]) {
+      D.defenseRules = bad;
+      same(Engine.defenses(subject()).rows, []);
+    }
+  } finally { D.defenseRules = rules; }
+});
+
+test("SM5: the words find the skills", () => {
+  const words = {
+    shoot: ["archery", "beam-weapons", "handguns", "heavy-weapons", "rifles", "smgs"], bow: ["archery"],
+    gun: ["beam-weapons", "handguns", "heavy-weapons", "rifles", "smgs"], laser: ["beam-weapons"], pistol: ["handguns"], rocket: ["heavy-weapons"],
+    sniper: ["rifles"], shotgun: ["rifles"], fight: ["martial-arts", "melee"], sword: ["melee"], knife: ["melee"], stab: ["melee"], throw: ["melee"], grenade: ["melee"],
+    punch: ["martial-arts"], kick: ["martial-arts"], wrestle: ["martial-arts"], evade: ["dodge"], bomb: ["demolitions"], defuse: ["demolitions"],
+    hack: ["interface"], hacking: ["interface"], computer: ["interface", "programming"], code: ["programming"], heal: ["medical"], doctor: ["medical"],
+    fix: ["basic-tech"], mechanic: ["basic-tech"], notice: ["awareness"], perception: ["awareness"], spot: ["awareness"], listen: ["awareness"],
+    sneak: ["stealth"], hide: ["stealth"], drive: ["pilot"], driving: ["pilot"], car: ["pilot"], lie: ["deception"], convince: ["persuasion"],
+    scare: ["intimidation"], threaten: ["intimidation"], flirt: ["seduction"],
+  };
+  // every word in the data is in the table above, and every row of it finds exactly these
+  const inData = new Set(D.skills.flatMap(s => s.searchWords || []));
+  same([...inData].sort(), Object.keys(words).sort());
+  for (const [word, ids] of Object.entries(words)) same(Engine.skillFinds(word).sort(), [...ids].sort(), word);
+  same(Engine.skillFinds("sne"), ["stealth"]);
+  same(Engine.skillFinds(" LIE "), ["deception"]);
+  same(Engine.skillFinds("climb"), ["athletics"], "no name or word, so Covers");
+  assert.equal(Engine.skillFinds("neak").includes("stealth"), false, "a word matches from its start only");
+  same(Engine.skillFinds("xyz"), []);
+  assert.equal(Engine.skillFinds("").length, D.skills.length);
+});

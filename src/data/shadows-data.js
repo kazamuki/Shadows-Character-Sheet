@@ -508,6 +508,7 @@ window.SHADOWS_DATA = {
     {
       "id": "archery",
       "name": "Archery",
+      "searchWords": ["shoot", "bow"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -523,6 +524,7 @@ window.SHADOWS_DATA = {
     {
       "id": "beam-weapons",
       "name": "Beam Weapons",
+      "searchWords": ["shoot", "gun", "laser"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -556,6 +558,7 @@ window.SHADOWS_DATA = {
     {
       "id": "dodge",
       "name": "Dodge",
+      "searchWords": ["evade"],
       "category": "combat",
       "primaryStat": "REF",
       "synergyStat": "MOB",
@@ -570,6 +573,7 @@ window.SHADOWS_DATA = {
     {
       "id": "handguns",
       "name": "Handguns",
+      "searchWords": ["shoot", "gun", "pistol"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -585,6 +589,7 @@ window.SHADOWS_DATA = {
     {
       "id": "heavy-weapons",
       "name": "Heavy Weapons",
+      "searchWords": ["shoot", "gun", "rocket"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -622,6 +627,7 @@ window.SHADOWS_DATA = {
         { "id": "stun", "name": "Stun", "inflicts": "stunned" }
       ],
       "name": "Martial Arts",
+      "searchWords": ["fight", "punch", "kick", "wrestle"],
       "category": "combat",
       "primaryStat": "REF",
       "synergyStat": "BOD",
@@ -690,6 +696,7 @@ window.SHADOWS_DATA = {
       "id": "melee",
       "melee": true,
       "name": "Melee",
+      "searchWords": ["fight", "sword", "knife", "stab", "throw", "grenade"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -705,6 +712,7 @@ window.SHADOWS_DATA = {
     {
       "id": "rifles",
       "name": "Rifles",
+      "searchWords": ["shoot", "gun", "sniper", "shotgun"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -720,6 +728,7 @@ window.SHADOWS_DATA = {
     {
       "id": "smgs",
       "name": "SMGs",
+      "searchWords": ["shoot", "gun"],
       "category": "combat",
       "attack": true,
       "primaryStat": "REF",
@@ -753,6 +762,7 @@ window.SHADOWS_DATA = {
     {
       "id": "basic-tech",
       "name": "Basic Tech",
+      "searchWords": ["fix", "mechanic"],
       "category": "utility",
       "primaryStat": "INT",
       "synergyStat": "TECH",
@@ -781,6 +791,7 @@ window.SHADOWS_DATA = {
     {
       "id": "demolitions",
       "name": "Demolitions",
+      "searchWords": ["bomb", "defuse"],
       "category": "utility",
       "primaryStat": "TECH",
       "synergyStat": "COOL",
@@ -812,6 +823,7 @@ window.SHADOWS_DATA = {
     {
       "id": "interface",
       "name": "Interface",
+      "searchWords": ["hack", "hacking", "computer"],
       "category": "utility",
       "primaryStat": "INT",
       "synergyStat": "TECH",
@@ -826,6 +838,7 @@ window.SHADOWS_DATA = {
     {
       "id": "medical",
       "name": "Medical",
+      "searchWords": ["heal", "doctor"],
       "category": "utility",
       "primaryStat": "TECH",
       "synergyStat": "COOL",
@@ -840,6 +853,7 @@ window.SHADOWS_DATA = {
     {
       "id": "programming",
       "name": "Programming",
+      "searchWords": ["code", "computer"],
       "category": "utility",
       "primaryStat": "INT",
       "synergyStat": "TECH",
@@ -910,6 +924,7 @@ window.SHADOWS_DATA = {
     {
       "id": "awareness",
       "name": "Awareness",
+      "searchWords": ["notice", "perception", "spot", "listen"],
       "category": "general",
       "primaryStat": "INT",
       "synergyStat": "EMP",
@@ -924,6 +939,7 @@ window.SHADOWS_DATA = {
     {
       "id": "deception",
       "name": "Deception",
+      "searchWords": ["lie"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "INT",
@@ -957,6 +973,7 @@ window.SHADOWS_DATA = {
     {
       "id": "intimidation",
       "name": "Intimidation",
+      "searchWords": ["scare", "threaten"],
       "category": "general",
       "primaryStat": "COOL",
       "synergyStat": "MAG",
@@ -1018,6 +1035,7 @@ window.SHADOWS_DATA = {
     {
       "id": "persuasion",
       "name": "Persuasion",
+      "searchWords": ["convince"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "COOL",
@@ -1037,6 +1055,7 @@ window.SHADOWS_DATA = {
     {
       "id": "pilot",
       "name": "Pilot",
+      "searchWords": ["drive", "driving", "car"],
       "category": "general",
       "primaryStat": "REF",
       "synergyStat": "INT",
@@ -1051,6 +1070,7 @@ window.SHADOWS_DATA = {
     {
       "id": "seduction",
       "name": "Seduction",
+      "searchWords": ["flirt"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "EMP",
@@ -1070,6 +1090,7 @@ window.SHADOWS_DATA = {
     {
       "id": "stealth",
       "name": "Stealth",
+      "searchWords": ["sneak", "hide"],
       "category": "general",
       "primaryStat": "REF",
       "synergyStat": "COOL",
@@ -4570,7 +4591,7 @@ window.SHADOWS_DATA = {
     { "id": "Wither Cloud (Lycanthropes)", "description": "Creates a zone of particulate matter converting all damage dealt to lycanthropes and their kindred within the area into Withering damage for the duration. Non-supernatural targets are unaffected by the cloud itself." },
     { "id": "Withering", "description": "Damage of this type cannot be regenerated supernaturally -- it must heal at the natural rate regardless of the target's normal recovery. The damage amount is not necessarily greater; the permanence is." },
     { "id": "Suppression", "description": "Sustained fire across an area rather than at a target. Declare the zone: until the start of the firer's next turn, that ground is Difficult Terrain. No attack roll and no damage; the rounds are aimed at the space, not at anyone in it. Whether a target gets hit is a matter of cover and line of sight, as ever. What it costs them is the ability to get anywhere useful." },
-    { "id": "Blast", "description": "The weapon detonates at a point and catches everything within the radius: allies, enemies, bystanders and objects alike. The attack is made against the place, at Difficulty 10. Everyone caught Scrambles on a REF Essence Check at TN 8, TH 2, and the Threshold rises by one for every five meters of radius beyond the first five. Damage is the same for all of them; the Scramble decides what it costs. A lobbed blast needs no line of sight and reaches a target in Full Cover. A cone starts at the wielder and reaches only what the wielder can see." },
+    { "id": "Blast", "description": "The weapon detonates at a point and catches everything within the radius: allies, enemies, bystanders and objects alike. The attack is made against the place, at Difficulty 10. Everyone caught Scrambles on a MOB Essence Check at TN 8, TH 2, and the Threshold rises by one for every five meters of radius beyond the first five. Damage is the same for all of them; the Scramble decides what it costs. A lobbed blast needs no line of sight and reaches a target in Full Cover. A cone starts at the wielder and reaches only what the wielder can see." },
     { "id": "Anti-Materiel", "description": "Vehicle armor doesn't stop it, so it deals full damage to vehicles. Against a person it's the weapon's AP and damage that count, nothing extra.", "rulingSource": "2026-10-10 rulings, F30: Deighton ruled it ahead of the book (Decision 288)" },
     { "id": "Reach", "description": "The weapon reaches as far as its Reach column says. The tag marks a reach that's unusual for its kind; it adds nothing to the number.", "rulingSource": "2026-10-10 rulings, F31: Deighton ruled it ahead of the book (Decision 288)" }
   ],
@@ -5152,6 +5173,17 @@ window.SHADOWS_DATA = {
     "jump": { "name": "Jump", "from": "sprint", "divideBy": 4 },
     "unit": "m"
   },
+  /* SM5 (Decision 396): how a character answers an attack, for the encounter panel. `skill` rolls that skill's check,
+     `weapons` gives a Parry for each carried weapon in those categories, `roll` is an Essence Check (Decision 390). */
+  "defenseRules": {
+    "actions": [
+      { "id": "dodge", "name": "Dodge", "skill": "dodge" },
+      { "id": "parry", "name": "Parry", "weapons": ["melee", "martialArts"], "noneText": "no weapon to Parry with" },
+      { "id": "scramble", "name": "Scramble", "roll": { "stat": "MOB", "tn": 8, "th": 2, "pain": true } }
+    ],
+    "helplessText": "You can't defend while you're {names}."
+  },
+
   "damageRules": {
     "massive": {
       "damagePerLevel": 10,
@@ -5482,6 +5514,7 @@ window.SHADOWS_DATA = {
       "effect": "Movement reduced to 0. −5 to all Actions. Cannot Dodge.",
       "recovery": "Remove the source, or BOD or REF Essence TN 8 TH 2 (your choice).",
       "attackDefense": -5,
+      "barsDefense": ["dodge"],
       "movement": true, "movementText": "can't move" },
     { "id": "shocked", "name": "Shocked", "short": "damage each round · −1 to rolls",
       "effect": "Ongoing damage based on the source. −1 to all rolls.",
@@ -5668,7 +5701,7 @@ window.SHADOWS_DATA = {
         "words": ["TOL", "WILL", "LUCK", "skill-check", "defensive-action", "health-levels", "encounter", "round"],
         "tips": [
           "Press a Stat or a Condition to read what it does.",
-          "When a fight starts, press **Start encounter**. The panel has your round, your resources and your attacks."
+          "When a fight starts, press **Start encounter**. The panel has your round, your attacks, what to roll when you're attacked, and your resources."
         ]
       },
       "skills": {
@@ -6781,7 +6814,10 @@ window.SHADOWS_DATA = {
     "spellPower": { "discipline": "evocation", "stat": "WILL",
       "text": "Spell Power is Evocation rank + WILL. Effects that say \"SP\" or \"½ SP\" read it." },
     "spellAttack": { "discipline": "evocation", "stats": ["REF", "WILL"],
-      "text": "Spell Attack is Evocation rank + REF + WILL, the scores themselves and not their bonuses. Offensive spells aimed at a target roll it against the target's defenses." },
+      "text": "Spell Attack is Evocation rank + REF + WILL, the scores themselves and not their bonuses. Offensive spells aimed at a target roll it against the target's defenses.",
+      "flagged": true,
+      "flagNote": "F64: does Pain lower a Spell Attack? Pain takes from Skill Checks, and 0480 gives a Spell Attack as Evocation rank + REF + WILL with no word on Pain. The sheet leaves Pain out. Deighton's to rule.",
+      "playerNote": "Your Pain isn't in this number. Ask your GM whether it counts." },
     "startingSpells": { "countFrom": "TOL", "discipline": "evocation",
       "text": "A new Arcanist starts with TOL + the power level's roll of Known spells from the book, plus or minus their Origin's. At creation, a spell's TH can't be higher than your Evocation rank. After that, you can learn any spell." },
     "castingPool": { "discipline": "evocation",

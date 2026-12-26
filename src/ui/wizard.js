@@ -1201,7 +1201,7 @@ function renderSkills(){
     for (const s of D.skills.filter(x=>x.category===cid)){
       const rank = ch.skills[s.id]?ch.skills[s.id].rank:0;
       const line = Engine.skillLine(ch, s.id), cap = Engine.skillRankCap(ch, s.id);
-      h += `<div class="alloc-row">
+      h += `<div class="alloc-row" data-skillrow="${esc(s.id)}">
         <div class="name">${esc(s.name)}${focused.includes(s.id)?' <span class="chip gold">focused</span>':""} ${skillStatsHtml(line)}${foldBtn("skill|"+s.id, s.name)}<small${foldAttr("skill|"+s.id)}>${esc(s.description)}</small></div>
         ${quickSet("skill|"+s.id, s.name, rank, cap)}
         ${stepper(rank, "skill|"+s.id, rank>0, rank<cap && left>0 && pool.total!=null, s.name, "Raise", rankButton("skill|"+s.id, s.name, rank))}

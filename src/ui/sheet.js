@@ -584,7 +584,8 @@ function encounterPanelHtml(ch){
   const kitId=((D.recoveryRules||{}).nanomed||{}).gear, kit=kitId && Engine.carriedGear(ch, kitId);
   const first = (e.round===1 && e.initiative ? `<p class="sub encp-init" data-encinit>Order of Engagement: ${esc(e.initiative.name)} ${esc(checkText({ checkBonus:e.initiative.total, kickers:e.initiative.kickers }, " "))}</p>` : "")
     + `<div class="vgroup">` + vitalRowsHtml(ch, false) + `</div>`
-    + sec("actions", "Actions", (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch));
+    + sec("actions", "Actions", (kit ? `<button type="button" class="btn sm" data-actopen="nanomed">Nanomed Kit</button>` : "") + panelAttacksHtml(ch))
+    + sec("defense", "When you're attacked", panelDefenseHtml(ch));
   let rest = "";
   const sf=Engine.sfr(ch), sp=sfrPanel(ch), t=Engine.tolLeft(ch), run=Engine.chromeRun(ch);
   if (sf && sf.value!=null && sp){
@@ -604,6 +605,35 @@ function encounterPanelHtml(ch){
   h += `<div class="encp-body"><div class="encp-cols"><div class="encp-col">${first}</div><div class="encp-col">${rest}</div></div></div>`;
   h += `<details class="encp-stats" data-encstats${S.encStatsOpen?" open":""}><summary>Stats</summary>${statRowsHtml(ch)}</details>`;
   return h + `<div class="encp-bar"><button type="button" class="btn sm${e.resetDue?" primary":""}" data-actopen="reset">Turn Reset</button><button type="button" class="btn sm" data-hitopen="1">Take a hit</button></div></div>`;
+}
+// SM5 (Decision 396): what to roll when someone attacks you, and the armor that answers. Every number is Engine.defenses'
+// (Dodge is the Skills tab's own total), the Condition lines are Main's, and nothing here takes a press.
+function panelDefenseHtml(ch){
+  const d = Engine.defenses(ch), R = D.defenseRules || {};
+  const say = (id, name, text) => `<p class="encp-def-say" data-encdef="${esc(id)}"><b>${esc(name)}</b> ${text}</p>`;
+  let h = "";
+  if (d.helpless.length){
+    const n = d.helpless, names = n.length>1 ? `${n.slice(0,-1).join(", ")} and ${n[n.length-1]}` : n[0];
+    h += `<p class="encp-def-say" data-encdef="helpless">${esc(String(R.helplessText||"").replace("{names}", names))}</p>`;
+  } else for (const r of d.rows){
+    if (r.roll){
+      const e = r.roll;
+      if (e.tn===null || e.th===null) continue;
+      if (e.dice) h += say(r.id, r.name, esc(`Roll ${e.dice}d10 of ${e.stat} Essence. TN ${e.tn}, TH ${e.th}, unless the attack says otherwise`));
+      else if (e.held.dice) h += say(r.id, r.name, "no dice left. Let go of a spell, or ask your GM");
+    }
+    else if (r.barredBy) h += say(r.id, r.name, esc(`not while ${r.barredBy}`));
+    else if (r.none) h += say(r.id, r.name, esc(r.none));
+    else h += `<div class="encp-atk" data-encdef="${esc(r.id)}"><div class="encp-atk-head"><b>${esc(r.name)}${r.with ? ` <span class="encp-def-with">${esc(r.with)}</span>` : ""}</b> <span class="num"><span class="atk">${esc(checkText(r, " "))}</span>${!r.trained && !r.with ? ` <span class="sub">untrained</span>` : ""}</span></div>${skillFxHtml(r)}</div>`;
+  }
+  h += conditionTotalsNote(ch, true);
+  const a = d.armor, nat = naturalArmorText(ch);
+  if (a){
+    const res = a.resAgainst.map(titleCase).join(", "), cover = ((D.armorRules||{}).coverageNames||{})[a.coverageName] || titleCase(a.coverageName);
+    h += `<div class="encp-atk" data-encarmor><div class="encp-atk-head"><b>${esc(a.name)}</b> <span class="num">PROT ${esc(a.prot||"—")}</span></div> <p class="hitarmor">${resOffHtml(a, `RES +${a.res}${res?` (${esc(res)})`:""}`)} · ${esc(cover)} · Integrity ${a.integrity} / ${a.integrityMax}</p>${armorDownNote(a, "p")}</div>`;
+  } else h += `<p class="encp-def-say" data-encarmor><b>Armor</b> none worn</p>`;
+  if (nat) h += `<p class="hitarmor" data-encarmor="natural">${esc(nat)}</p>`;
+  return h;
 }
 // The character's attacks, one compact row each, with Fire and Reload where Main has them: natural, archetype and chrome weapons
 // as Main lists them, then the weapons carried.
@@ -924,22 +954,18 @@ function renderShSkills(){
 
 // Q5 (PT8): "Find a skill". The text is view state (S.skillQ), kept for the character it was typed on and never stored.
 const skillQOf = ch => (S.skillQ && ch && S.skillQ.id===(ch.meta&&ch.meta.id||"") ? S.skillQ.q : "");
-const skillCoversOf = d => (Array.isArray(d.covers) ? d.covers.join(", ") : (d.covers||""));
 function skillFindHtml(ch){
   return `<nav class="jumpbar sticky skill-filter" aria-label="Find a skill"><input type="search" data-skillfind value="${esc(skillQOf(ch))}" placeholder="Find a skill" aria-label="Find a skill" autocomplete="off"><span class="jump-count" data-skillcount aria-live="polite"></span></nav><p class="step-note skill-none" data-skillnone role="status" hidden></p>`;
 }
-// Hide the rows that don't match, in place: a skill's name first, then what it covers when no name matches (Decision 291's order).
+// Hide the rows that don't match, in place: the rows Engine.skillFinds names (Decision 399).
 // A hidden row takes its description row with it; a category with nothing shown hides its heading. Returns the count.
 function applySkillFilter(root, q){
   const k=String(q||"").trim().toLowerCase();
-  const rows=[...root.querySelectorAll("tr.skill-line")].map(tr=>{
-    const id=(tr.querySelector("[data-skillname]")||{dataset:{}}).dataset.skillname, d=D.skills.find(x=>x.id===id)||{};
-    return { tr, id, name:String(d.name||"").toLowerCase(), covers:skillCoversOf(d).toLowerCase() };
-  });
-  const byName=!!k && rows.some(r=>r.name.includes(k));
+  const rows=[...root.querySelectorAll("tr.skill-line")].map(tr=>({ tr, id:(tr.querySelector("[data-skillname]")||{dataset:{}}).dataset.skillname }));
+  const found=new Set(Engine.skillFinds(k));
   let shown=0;
   for (const r of rows){
-    const hit = !k || (byName ? r.name.includes(k) : r.covers.includes(k));
+    const hit = !k || found.has(r.id);
     r.tr.hidden=!hit; if (hit) shown++;
     const desc=r.tr.nextElementSibling;
     if (desc && desc.classList.contains("skill-desc")) desc.hidden = !hit || !(S.openSkills && S.openSkills.has(r.id));
@@ -1595,6 +1621,13 @@ function hitLabel(r){
   if (r.absorbedBy) bits.push(`${r.absorbedBy.name} absorbed ${r.absorbedBy.absorbed}${r.absorbedBy.usedUp ? ", used up" : ""}`);
   return `Hit: ${r.damage} ${r.type.name}${kind} → ` +
     (r.bypassesArmor ? `${r.levelsLost} Health Level${r.levelsLost===1?"":"s"} removed` : `${r.through} through`) + (bits.length ? `, ${bits.join(", ")}` : "");
+}
+// SM5 (Decision 397): how the hit's check went, on the end of its line. "" when the hit asked for none.
+function hitCheckWords(r, choices){
+  const how = v => v==="pass" ? "passed" : "failed";
+  if (r.prompts.shock && choices.shock) return `Shock Check ${how(choices.shock)}`;
+  if (r.prompts.atZero && choices.atZero) return `check at zero ${how(choices.atZero)}`;
+  return "";
 }
 // What still stands between the form and Apply, in words. It gates Apply; the foot shows resolveHit's reason, and a check
 // that waits is the foot's own button (SM2).
@@ -2431,11 +2464,16 @@ function chromeStateHtml(run){
 // W2/W3: what each vital's popover holds. The same five on the vitals bar
 // and on Main's cards, plus SFR on Main's card only (Decision 225); `null`
 // when the key isn't one (the popover closes).
+// SM5 (Decision 397): what the last hit did, read from the Activity Log when it's asked, so Undo takes it back.
+function lastHitHtml(ch){
+  const h = Engine.lastHit(ch);
+  return h ? `<p class="pop-last sub" data-lasthit><b>Last hit</b> <span class="d">${esc(logWhen(h.date, true))}</span> ${esc(h.text)}</p>` : "";
+}
 function vitalPopover(ch, key){
   const pain=Engine.painState(ch), hp=Engine.health(ch);
   const now = (big, cls, sub, fl) => `<div class="pop-now"${fl?` data-float="${esc(fl)}"`:""}><span class="big ${cls}">${big}</span>${sub?`<span class="sub">${sub}</span>`:""}</div>`;
   if (key==="hp") return { title:"Health",
-    html: now(`${countHtml("hp", pain.hpLeft)} / ${hp.total} HP`, pain.down?"bad":"hp"+hpTone(pain, Engine.hlState(ch)), esc(pain.label)+(pain.pastZero?" · "+pastZeroText(pain):""), "hp") + damageStepperHtml(ch) + Engine.surgeable(ch).map(x=>surgeHtml(ch, x.id)).join("") +
+    html: now(`${countHtml("hp", pain.hpLeft)} / ${hp.total} HP`, pain.down?"bad":"hp"+hpTone(pain, Engine.hlState(ch)), esc(pain.label)+(pain.pastZero?" · "+pastZeroText(pain):""), "hp") + lastHitHtml(ch) + damageStepperHtml(ch) + Engine.surgeable(ch).map(x=>surgeHtml(ch, x.id)).join("") +
       `<div class="trk-actions"><button class="btn sm primary" data-pophit>Take a hit</button>
        <button class="btn sm" data-popgo="trackers">Recovery on Trackers</button></div>` };
   if (key==="pain" || key==="cond") return { title:"Pain & Conditions",
@@ -5440,7 +5478,8 @@ function bindHitModal(body, foot){
     const choices=hitChoices(ch, st, r);
     S.hit=null;
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
-    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); }, { wrap:true });
+    const check = hitCheckWords(r, choices);
+    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (check ? ` · ${check}` : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); }, { wrap:true });
     closeModal();
   };
   // Enter from a number does the next thing: the PROT roll if it's owed, then the check, then Apply.
@@ -5677,7 +5716,7 @@ function castLabel(ch, st, c){
   const d = c.dry, sc = c.sc, parts = [];
   if (d.spend) parts.push(`${d.spend.name} (TOL −${d.spend.tol})`);
   parts.push(d.outcome==="cascade" ? `Cascade (Rupture ${d.degree})` : d.outcome==="rupture" ? `Rupture ${d.degree}`
-    : d.outcome==="overflow" ? `Overflow ${d.x}x` : `Manifest${d.x ? ` ${d.x}x` : ""}`);
+    : d.outcome==="overflow" ? `Overflow ${d.x}x` : d.outcome==="fizzle" ? "Fizzle" : `Manifest${d.x ? ` ${d.x}x` : ""}`);
   if (d.degree) parts.push(`TOL −${d.degree}`);
   const was = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
   if (d.count && was && d.count.casts!==was.casts) parts.push(`${d.count.casts} of ${d.count.goal}`);
@@ -5685,6 +5724,49 @@ function castLabel(ch, st, c){
   const made = castMade(c.fi);
   return `${d.name}${made && made.noun ? ` ${made.noun}` : ""}: ${parts.join(" · ")}`;
 }
+// SM5 (Decision 398): the one Overflow tier a cast reached, the tier listed for exactly x or else the highest below it
+// ("2x+" reads as 2). null when x is 0 or the spell lists none.
+function castTier(line, x){
+  if (!(x>=1) || !line || !line.overflow) return null;
+  const k = Object.keys(line.overflow).filter(t=>parseInt(t, 10)<=x).sort((a, b)=>parseInt(b, 10)-parseInt(a, 10))[0];
+  return k ? { key:k, text:line.overflow[k] } : null;
+}
+// What a working cast of a Grimoire row did: the effect with Spell Power worked out, the one tier it reached, the Spell
+// Attack to roll and what the target defends with. Nothing for Something else, a prepared form, a Rupture, a Cascade or
+// a Fizzle: `x` is null for those. Your own spell gives what you typed and no more.
+function castDoesHtml(ch, st, c, x){
+  const line = c.line;
+  if (x===null || c.fi.prep || st.pick==null || !line || line.missing) return "";
+  const g = Engine.grimoire(ch), power = g.spellPower && g.spellPower.value;
+  const p = (what, words) => `<p data-${what}>${words}</p>`;
+  let h = "";
+  if (line.custom){
+    const cols = (g.panel.columns||[]), val = i => cols[i] ? String(line.row[cols[i]]==null ? "" : line.row[cols[i]]).trim() : "";
+    const effect = val(4), over = val(5), tier = x>=1 && over;
+    if (effect) h += p("casteffect", `<b>${tier ? "Base effect" : "What it does"}:</b> ${esc(effect)}`);
+    if (tier) h += p("casttier", `<b>${x}x</b> ${esc(over)}`);
+  } else {
+    const tier = castTier(line, x), sp = line.sp;
+    if (line.effect) h += p("casteffect", `<b>${tier ? "Base effect" : "What it does"}:</b> ${spText(sp && sp.effect, line.effect, power)}`);
+    if (tier) h += p("casttier", `<b>${esc(tier.key)}</b> ${spText(sp && sp.overflow && sp.overflow[tier.key], tier.text, power)}`);
+    const atk = g.spellAttack, defending = String(line.defending||"");
+    if (atk && line.spellType==="offensive" && defending.startsWith("Dodge")){
+      h += p("castattack", `<b>Spell Attack</b> ${attackText(atk.value)}`);
+      const note = ((D.spellcraftRules||{}).spellAttack||{}).playerNote;
+      if (note && Engine.painState(ch).level>0) h += `<p class="hitnote" data-castpain>${esc(note)}</p>`;
+    }
+    if (defending && defending!=="None") h += p("castdefend", `<b>Defending:</b> ${spText(sp && sp.defending, defending, power)}`);
+    h += spellFlagHtml(Engine.spellById(line.id));
+  }
+  return h ? `<div class="cast-does" data-castdoes>${h}</div>` : "";
+}
+// The toast: the log's line, plus a book spell's amount when the cast works and reached no tier (a tier can replace it).
+function castToast(c, label, x){
+  const line = c.line, a = line && !line.custom && line.sp && line.sp.effect;
+  return x!==null && !c.fi.prep && a && !castTier(line, x) ? `${label} · ${a.adds ? "+" : ""}${a.value} (${line.effect})` : label;
+}
+// What the x of a cast that works is: 0 when there's no roll, null when nothing worked (a Fizzle, a Rupture, a Cascade).
+const castWorkedX = c => c.numbers && c.need===0 ? 0 : c.sc.ok && !c.blank && (c.sc.outcome==="manifest" || c.sc.outcome==="overflow") ? c.sc.x : null;
 // AE8: what a Talisman or an Artifact came to, in the data's words: its charges by material, a Degradable batch, the X it
 // stores, what a Rupture does to the object, when to try again. "" for a live cast and for anything the data can't say.
 function castMadeHtml(ch, st, c){
@@ -5759,7 +5841,7 @@ function castBodyHtml(ch, st){
     ${field("Target", `<select data-cast="soul">${opt("", "Not into anyone", !st.soul)}${opt("willingConscious", "Willing and conscious", st.soul==="willingConscious")}${SOUL_ROWS.map(r=>opt(r[0], castSoulWords(r[0]), st.soul===r[0])).join("")}</select>`)}</div>`;
   if (!(n && c.need===0)) h += asks;
   // A TH of 0 simply works: nothing to roll, nothing to write (Decision 340).
-  if (n && c.need===0) return h + `<p class="hitresult" data-castnoroll>No roll: it simply works.</p>`;
+  if (n && c.need===0) return h + `<p class="hitresult" data-castnoroll>No roll: it simply works.</p>` + castDoesHtml(ch, st, c, 0);
   h += `<div class="hitrow">${num("hits", "Hits")}${num("duds", "Duds")}${num("tens", "10s")}</div>`;
   // The outcome, once Hits and Duds hold numbers.
   if (!sc.ok && sc.spend) h += `<p class="hitnote" data-castnote>${esc(sc.why)}</p>`;
@@ -5773,8 +5855,7 @@ function castBodyHtml(ch, st){
     else out = `Net ${sc.net} against TH ${c.need}: <b>Manifest${sc.x ? `, ${sc.x}x` : ""}</b>${sc.x ? ` from the 10${sc.tens===1?"":"s"}` : ""}`;
     h += `<div class="hitresult" data-castout="${sc.outcome}" aria-live="polite"><p>${out}</p>${castMadeHtml(ch, st, c)}`;
     if (sc.note) h += `<p class="hitnote" data-castnote>${esc(sc.note)}</p>`;
-    const ovl = sc.outcome==="overflow" ? spellOverflowItems(c.line) : "";
-    if (ovl) h += `<ul class="overflow" data-castoverflow>${ovl}</ul>`;
+    h += castDoesHtml(ch, st, c, castWorkedX(c));
     const d = c.dry, f = st.pick!=null ? Engine.formalizing(ch, st.pick) : null;
     if (f && f.goal!=null && d){
       const nm = castLineName(ch, st.pick);
@@ -5861,12 +5942,16 @@ function bindSpellCast(body, foot){
   foot.querySelectorAll("[data-castapply]").forEach(b=>b.onclick=()=>{
     const st = S.cast; if (!st) return;
     const c = castParts(ch, st);
-    if (c.numbers && c.need===0){ S.cast = null; closeModal(); return; }      // No roll: it simply works, and nothing is written
+    // Decision 398: every cast ends in a message. Nothing to write means no log line (Decision 340), only the words.
+    if (c.numbers && c.need===0){                       // No roll: it simply works
+      const made = castMade(c.fi), label = `${st.pick!=null ? castLineName(ch, st.pick) : "Something else"}${made && made.noun ? ` ${made.noun}` : ""}: Manifest`;
+      S.cast = null; closeModal(); notice(castToast(c, label, 0)); return;
+    }
     if (c.blank || !c.sc.ok || !c.dry) return;          // the footer already says why
-    if (!c.dry.changed){ S.cast = null; closeModal(); return; }      // Done: the panel said the outcome, and nothing moves
-    const label = castLabel(ch, st, c), cascade = c.dry.outcome==="cascade", pick = st.pick;
+    const label = castLabel(ch, st, c), toast = castToast(c, label, castWorkedX(c)), cascade = c.dry.outcome==="cascade", pick = st.pick;
+    if (!c.dry.changed){ S.cast = null; closeModal(); notice(toast); return; }      // Done: nothing moves, so no log line
     S.cast = null; S.castCardOpen = pick;
-    commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { wrap:true });
+    commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { toast, wrap:true });
     if (!cascade){ if (modalState) modalState.returnTo = castLiveSel(st) || modalState.returnTo; closeModal(); return; }
     // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
     const back = castLiveSel(st);
