@@ -77,8 +77,8 @@ built. The Blast tag's stat changes from REF to MOB, but it's words: grep that n
 N. **The encounter panel says what to roll when you're attacked: Dodge, a Parry for each weapon that can, Scramble, and your armor.**
      *<date> · Ken + Claude · Touches: encounterPanelHtml, panelDefenseHtml, data-encsec, Engine.defenses, defenseRules, barsDefense, Restrained, Dodge, Parry, Parry Bonus, Scramble, Blast, armorState, PROT, RES, Integrity, natural armor, Helpless, conditionTotalsNote, W13, W162, PT40*
      - **Decided:** A section, "When you're attacked", sits under Actions. It has Dodge's check, a Parry line for each different Melee or
-       Martial Arts weapon carried (the weapon's own skill plus its Parry Bonus), Scramble's check in words (a MOB Essence Check, TN 8, TH 2,
-       unless the attack says otherwise), and worn armor with PROT, RES and Integrity. A Condition
+       Martial Arts weapon carried (the weapon's own skill plus its Parry Bonus), Scramble's dice (MOB Essence, less Pain and held spells, as 390 has it)
+       with TN 8, TH 2 unless the attack says otherwise, and worn armor with PROT, RES and Integrity. A Condition
        that rules a defense out names itself; a Helpless one replaces the rolls. Attack and Defense penalties are named, never added in.
      - **Why:** on a phone the panel covers Main, so an attack sent the player out of the panel to find a roll (PT40).
      - **Rejected:**
@@ -86,7 +86,7 @@ N. **The encounter panel says what to roll when you're attacked: Dodge, a Parry 
        - Only the best Parry: which weapon is in hand is the player's to know.
        - Parrying with fists or claws: the book asks for a handheld weapon.
        - Leaving Scramble out because 0460 says REF and 0530 says MOB: Ken ruled MOB (2026-12-25), so the Blast tag's words follow.
-       - Counting Scramble's dice: a spell or an effect sets its own numbers, so the line gives the check, not a total.
+       - Scramble's check with no dice count: an attack can change the TN and TH, never the dice, and 390 gives the dice.
        - Above Actions: 382 put attacks first, and most characters' defenses still fit above the bar.
      - **Replaces:** Decision 361 and 382 in part (what the panel holds). 122 in part (the rolls are in the panel; still no single number).
      - **Revisit if:** W162 is ruled, or a playtest finds the section too far down.
@@ -141,6 +141,7 @@ Ken answered all seven on 2026-12-25, picking from the options the conductor put
 
 - **SM5Q1–SM5Q5:** the default, each time.
 - **SM5Q6:** "MOB, and show it". The builder fixes the app's Blast words and adds the Scramble line (§8.1). Ken fixes 0460.
+  Asked again the same day, because Decision 390 gives an Essence Check's dice and the first wording didn't: "Show the dice".
 - **SM5Q7:** "Yes, with that fix". The cast panel's effect line is **Base effect** when a tier shows, because a tier can replace that number
   (§8.3).
 
@@ -189,7 +190,7 @@ has your round, your attacks, what to roll when you're attacked, and your resour
 
 ## 7. Out of scope
 
-A dice count for Scramble. W162. Adding up damage. Hiding Main's copies (W205). A cast log. Range and cover. A Cancel or Undo on `notice`.
+W162. Adding up damage. Hiding Main's copies (W205). A cast log. Range and cover. A Cancel or Undo on `notice`.
 Anything under the GM's screens.
 
 ## 8. Shapes
@@ -203,7 +204,7 @@ Data, beside the other rules blocks:
   "actions": [
     { "id": "dodge", "name": "Dodge", "skill": "dodge" },
     { "id": "parry", "name": "Parry", "weapons": ["melee", "martialArts"], "noneText": "no weapon to Parry with" },
-    { "id": "scramble", "name": "Scramble", "text": "MOB Essence, TN 8, TH 2, unless the attack says otherwise" }
+    { "id": "scramble", "name": "Scramble", "roll": { "stat": "MOB", "tn": 8, "th": 2, "pain": true } }
   ],
   "helplessText": "You can't defend while you're {names}."
 }
@@ -212,7 +213,9 @@ Data, beside the other rules blocks:
 Restrained gains `"barsDefense": ["dodge"]`. `Engine.defenses(ch)` returns `{ rows, helpless, attackDefense, armor }` and throws for nothing.
 A row is `{ id, name, with, trained, checkBonus, kickers, marks, barredBy }`, or carries `none` when there's nothing to roll. Parry's total is the
 weapon's own skill plus its Parry Bonus; a custom weapon has no bonus. Two rows with the same name and total are one.
-Scramble's row is `{ id, name, text }`: words from the data, no total, and no `barredBy` unless a Condition's data names it.
+An action with a `roll` is its own case, with neither `skill` nor `weapons`: its row is `{ id, name, roll }`, where `roll` is
+`Engine.essenceRoll(ch, action.roll)`. Don't let it fall into the Parry branch. `checkRollHtml` draws two paragraphs, too long here, so the
+panel has its own one-line form. A `roll` that comes back `null` draws no row.
 
 | When | What the section says |
 |---|---|
@@ -221,7 +224,9 @@ Scramble's row is `{ id, name, text }`: words from the data, no total, and no `b
 | Restrained | **Dodge** not while Restrained |
 | A Melee or Martial Arts weapon | **Parry** Combat Knife 1d10 + 6 |
 | None | **Parry** no weapon to Parry with |
-| Always, after the Parry lines | **Scramble** MOB Essence, TN 8, TH 2, unless the attack says otherwise |
+| Unless Helpless, after the Parry lines | **Scramble** Roll 4d10 of MOB Essence. TN 8, TH 2, unless the attack says otherwise |
+| Held spells leave no dice | **Scramble** no dice left. Let go of a spell, or ask your GM |
+| MOB is 0 and nothing is held | No Scramble line, as `checkRollHtml` says nothing then |
 | Restrained | The Scramble line stays: the book's Restrained names only Dodge |
 | A power that helps you Dodge | Its line from the Skills tab, unchanged |
 | Paralyzed, Stunned, Unconscious or Dying | "You can't defend while you're Stunned." in place of every roll; armor stays |
@@ -246,12 +251,13 @@ Under the outcome, when the spell works (TH 0 included, under "No roll: it simpl
 |---|---|---|
 | Effect, no tier | **What it does:** 5 (SP Damage) | A book spell, x is 0 or it lists no tiers. The worked-out number, as on its card |
 | Effect, with a tier | **Base effect:** 3 (½ SP Damage) | The same line when the tier line shows: a tier can add to the number or replace it (Dart's 1x) |
-| Tier | **1x** and that tier's words; **2x+** from 2 | x is 1 or more and the spell lists tiers |
+| Tier | **1x** and that tier's words | x is 1 or more and the spell lists tiers. The tier listed for exactly x, or else the highest one at or below it: most spells list 1x and 2x+, but Chain Lightning and Ice Barrage list 1x, 2x and 3x |
 | Attack | **Spell Attack** 1d10 + 11 | `spellType` is offensive and `defending` starts with "Dodge" |
 | Pain | FN's playerNote | Under the attack, when a Pain Level applies |
 | Defense | **Defending:** WILL Essence, if unwilling | Every book spell whose `defending` isn't empty or "None", in the card's own words with its numbers worked out, under an attack line too |
 
-- **Your own spell:** the same first two lines, from what you typed in Effect and Overflow, shown whole. No attack line: the sheet doesn't know.
+- **Your own spell:** the effect line and the tier line, from what you typed in Effect and Overflow, shown whole. The effect line is **Base effect**
+  when x is 1 or more and Overflow is typed, and **What it does** otherwise. No attack line: the sheet doesn't know.
 - **Something else, and Talismans or other prepared forms:** none of these lines. A prepared form keeps its own.
 - **A Rupture, a Cascade or a Fizzle:** none.
 - **Don't build a sentence round `defending`.** Its values run from "Dodge" to "Sovereign Soul applies if unwilling" and "None to imbue; the
@@ -322,24 +328,26 @@ The Scramble line and the Blast tag's words, the **Base effect** label, the Defe
 4. *SM5: Restrained rules out Dodge and not Parry; each Helpless Condition rules out both.* All four, from the data.
 5. *SM5: the last hit is the newest hit.* Hit, Heal, Hurt, Turn Reset: still the hit. Undo: the one before, then none.
 6. *SM5: the three readers survive any file.* No audit, a null row, a label that's a number, weapons with no name, `defenseRules` missing.
-7. *SM5: the words find the skills:* one row for every word in §8.4, plus "sne" finds Stealth, "lie" finds only Deception, "climb" still finds
+7. *SM5: Scramble's dice are `essenceRoll`'s,* at Pain 0, 2 and 4, with a spell held, with MOB over 10, with no dice left, and with MOB at 0.
+8. *SM5: the words find the skills:* one row for every word in §8.4, plus "sne" finds Stealth, "lie" finds only Deception, "climb" still finds
    Athletics by Covers, "xyz" finds none.
 
 **Sheet and wizard:**
-8. *The section, one test per row of §8.1's table.*
-9. *A GM's seat has no defense section and no last hit, and its Find a skill knows "sneak".*
-10. *The popover shows the last hit, and nothing before the first.*
-11. *A hit's line and toast say how its check went,* all four ways, and say nothing when there was no check.
-12. *A cast that works says what it does,* one test per row of §8.3, and its toast has no amount once a tier is reached: a Manifest, 1x, 3x (shows 2x+), a Manifest with 10s, an own spell,
+9. *The section, one test per row of §8.1's table.*
+10. *A GM's seat has no defense section and no last hit, and its Find a skill knows "sneak".*
+11. *The popover shows the last hit, and nothing before the first.*
+12. *A hit's line and toast say how its check went,* all four ways, and say nothing when there was no check.
+13. *A cast that works says what it does,* one test per row of §8.3, and its toast has no amount once a tier is reached: a Manifest, 1x, 3x (shows 2x+), Chain Lightning and Ice Barrage at 2x, 3x and 4x
+    (4x shows 3x), a Manifest with 10s, an own spell,
     Something else, a Talisman, TH 0.
-13. *A Dodge spell gives the Spell Attack; a mind spell, an area spell and a harmless one don't.* With Pain, the note.
-14. *A cast that changes nothing says so and writes nothing:* Manifest, Fizzle, TH 0.
-15. *The wizard's Skills filter knows "sneak", and its other filters are unchanged.*
+14. *A Dodge spell gives the Spell Attack; a mind spell, an area spell and a harmless one don't.* With Pain, the note.
+15. *A cast that changes nothing says so and writes nothing:* Manifest, Fizzle, TH 0.
+16. *The wizard's Skills filter knows "sneak", and its other filters are unchanged.*
 
 ## 11. Other tests, mutations and `phone-check`
 
 **Mutations, each caught by a named test:** drop `barsDefense`; use Melee for a Martial Arts weapon; count grenades; drop the "Hit: " prefix check; read
-the audit oldest first; show the tier only on an Overflow; show every tier; drop `notice`; match words anywhere instead of at the start;
+the audit oldest first; show the tier only on an Overflow; show every tier; look up `2x+` by name; let Scramble take the Parry branch; drop its Pain; drop `notice`; match words anywhere instead of at the start;
 prefer Covers to words.
 
 **New `phone-check` rows:** the panel with three Parries, Restrained and armor at 360, 375 and 1280, no sideways scroll, and the bar still pinned;
@@ -359,11 +367,11 @@ Run the four passes with the CPU at 6× before and after, and put both results i
 ## 12. Steps
 
 1. `test:fast` on the fresh branch.
-2. The engine's three readers, the data, tests 1 to 7.
-3. The panel section, tests 8 and 9.
-4. The popover and the hit's line, tests 10 and 11.
-5. The cast, tests 12 to 14.
-6. The two filters, test 15.
+2. The engine's three readers, the data, tests 1 to 8.
+3. The panel section, tests 9 and 10.
+4. The popover and the hit's line, tests 11 and 12.
+5. The cast, tests 13 to 15.
+6. The two filters, test 16.
 7. The flag, the Blast tag's words, the Help sentence, the expected breaks.
 8. `phone-check`'s flaky rows, then the new ones.
 9. Press everything in §9 in Chromium, with an 80ms mouse press and by touch, at 375 and 1280. Then close out.
@@ -395,12 +403,12 @@ Before the push: `CLAUDE.md`'s list, plus `test:sheet`, `test:wizard` and one fu
 - PT18, PT40, PT41 and PT42 closed in INDEX §2. A line on W162 that the panel's Parry reads Martial Arts weapons and prints no traits.
 - `npm run bump`, `CHANGELOG.md` under *The Sheet* and *Character Creation*, `npm run changelog`:
   - *New: In an encounter, the panel says what to roll when you're attacked: Dodge, a Parry for each weapon that can, Scramble, and your armor.*
-  - *Fixed: A Blast is Scrambled with MOB, as the combat rules say. The Blast tag said REF.*
   - *New: Tap HP to see what the last hit did.*
   - *Improved: Casting a spell says what it did, the Overflow you reached and the Spell Attack to roll. A Fizzle says so too.*
   - *Improved: Find a skill knows everyday words. Type "sneak" and you get Stealth.*
   - *Improved: A hit's line in the Activity Log says whether you passed the Shock Check.*
   - *Improved (Character Creation): Finding a skill knows everyday words too.*
+  - *Fixed (The Sheet, last): A Blast is Scrambled with MOB, as the combat rules say. The Blast tag said REF.*
 - STATE, the plan's SM5 row, the log, `log/shipped.md`.
 - **PR title:** `SM5: What do I roll? (PT18, PT40, PT41, PT42; Decisions N to N+3)`. The body uses the template, with *Where the order didn't
   fit*. Under *Not checked*: a real phone and a screen reader, unless someone has tried them.
