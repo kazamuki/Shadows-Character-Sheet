@@ -1710,8 +1710,6 @@ HELP_HOSTS.wizard = {
   key:wizPanelKey, bodyHtml:wizPanelHtml, bind(){},
 };
 
-// SM6: the chips' row scrolls sideways, and the sticky bar's `top` goes up by the row's height, so the row slides under the header
-// while the filter and the count stay. The height is measured (the filter's place in the bar), not written: text can be large.
 // SM6: how tall Continue's bar is, for the focus margin on a phone: large text makes it two or three rows.
 let navWatch = null;
 function bindNavHeight(main){
@@ -1722,6 +1720,8 @@ function bindNavHeight(main){
   if (window.ResizeObserver){ navWatch=new ResizeObserver(set); navWatch.observe(nav, { box:"border-box" }); }
 }
 
+// SM6: the chips' row scrolls sideways, and the sticky bar's `top` goes up by the row's height, so the row slides under the header
+// while the filter and the count stay. The height is measured (the filter's place in the bar), not written: text can be large.
 let chipRowWatch = null;
 function bindChipRow(main){
   if (chipRowWatch){ chipRowWatch.disconnect(); chipRowWatch=null; }

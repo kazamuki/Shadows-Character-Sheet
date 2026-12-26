@@ -1920,6 +1920,9 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   /* Drawn small; a finger still has 44px. Once pinned, the header covers what stands above the strip, so the press area
      starts at the strip's top and hangs below it. The strip clips what hangs over it, so it's given that room inside. */
   .app.wizard-mode .vstrip{padding-block:4px 16px; margin-block:-4px -16px}
+  /* Only the pills take a press, so that room doesn't cover what's under the strip. */
+  .app.wizard-mode .wz-line{pointer-events:none}
+  .app.wizard-mode .vstrip .vpill{pointer-events:auto}
   .app.wizard-mode .vstrip .toggle{position:relative}
   .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:-4px; width:max(100%, 44px); height:44px; transform:translateX(-50%)}
   /* Focus lands clear of Continue's bar, however tall large text makes it (--nav-live, measured). */

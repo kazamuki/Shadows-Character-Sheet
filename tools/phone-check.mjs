@@ -4143,7 +4143,9 @@ async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
       for (let y = 0; y < r.bottom + 40; y++) if (document.elementFromPoint(x, y + 0.5) === b) n++;
       return n;
     });
-    row(360, "PT49: Vitals has 44px to press once the page is scrolled", tall >= 44 ? [] : [`${tall}px`], `ok (${tall}px)`);
+    // The room it hangs in takes no other press: the page is what's under a finger just below the strip.
+    const free = await page.evaluate(() => { const y = document.querySelector("aside.vitals").getBoundingClientRect().bottom + 3; return [20, 120, 220].every(x => !document.elementFromPoint(x, y).closest("#vitals")); });
+    row(360, "PT49: Vitals has 44px to press once the page is scrolled, and the strip covers nothing else", [...(tall >= 44 ? [] : [`${tall}px`]), ...(free ? [] : ["the strip takes presses below itself"])], `ok (${tall}px)`);
     await c.close();
   }
   // Tab through two long steps at 200%: nothing that fits above Continue's bar is left under it.
