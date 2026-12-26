@@ -1723,6 +1723,7 @@ const sm6States = () => {
   const custom = fields => { Engine.addCustomLoadout(ch, "weapons"); Object.assign(ch.weapons[ch.weapons.length - 1], fields); };
   custom({ name: "Grandmother's Homemade Coffee-Can Nail Launcher, Mark IV", category: "handguns", capacity: "belt fed, as many as you dare to carry at once", ammo: "nails, assorted and very rusty indeed", features: "Loud, sparks, illegal", notes: "a note" });
   custom({ name: "Sharpened Rebar", category: "melee", features: "Heavy" });
+  add("carbon-fiber-bo-staff");   // "Reach" beside a plain "2H": two tags narrower than a finger
   return JSON.parse(JSON.stringify(ch));
 };
 const sm6Open = () => {
@@ -1766,6 +1767,19 @@ function sm6PressAreas() {
   }
   return [...new Set(bad)];
 }
+// A tag that opens something answers a press across its whole drawn width: no neighbour's press area is over it.
+function sm6TagAreas() {
+  const bad = [];
+  for (const e of document.querySelectorAll("#main table.lo-weapons .tags button.tag")) {
+    e.scrollIntoView({ block: "center" });
+    const r = e.getBoundingClientRect();
+    for (const x of [r.left + 1, r.left + r.width / 2, r.right - 1]) {
+      const t = document.elementFromPoint(x, r.top + r.height / 2);
+      if (!(t === e || e.contains(t))) bad.push(`the tag "${e.textContent}" is covered by "${(t && t.textContent || "").trim().slice(0, 12)}"`);
+    }
+  }
+  return [...new Set(bad)];
+}
 function sm6Controls() {
   const de = document.documentElement, main = document.querySelector("#main");
   const tables = [...main.querySelectorAll("table.lo-weapons, table.lo-wopen")];
@@ -1795,6 +1809,7 @@ async function sm6Floors(browser, file, rows) {
       if (!m.tables || !m.controls) bad.push("no weapon controls drawn");
       if (m.off.length) bad.push(`past the edge: ${m.off.join(", ")}`);
       if (m.page > 0 || m.scroll > 0) bad.push(`${Math.max(m.page, m.scroll)}px of sideways scroll`);
+      bad.push(...await page.evaluate(sm6TagAreas));
       let info = `ok (${m.controls} controls)`;
       if (what.startsWith("a Draugur") && width <= 412) {
         const k = await page.evaluate(running => {

@@ -102,8 +102,7 @@ header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip{grid-area:strip; grid-column:1 / -1; min-width:0; margin:8px -14px -2px; padding:0 14px}
 .vstrip-row{display:flex; align-items:stretch; gap:4px; min-width:0}
 .hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 5px; border-radius:6px; position:relative; background:var(--panel)}
-/* A character well past zero, with a Condition and two-digit SFR, ran past a phone's screen: the pills sit closer, and narrower still under 390px. */
-@media (max-width:430px){ .vstrip-row{gap:2px} }
+/* A character well past zero, with a Condition and two-digit SFR, has the widest pills: they're narrower under 390px. */
 @media (max-width:389px){ .hdr-strip .vpill{padding:3px} }
 .hdr-strip .vpill .vtext{flex-direction:row; align-items:baseline; gap:4px}
 .hdr-strip .vpill .vk{font-size:.7rem; letter-spacing:.04em}
@@ -1156,7 +1155,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
     letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
   table.lo-weapons td[data-k="Notes"]{order:3; flex:1 0 100%}
   table.lo-weapons td[data-k="Notes"] input{width:100%}
-  table.lo-weapons .lo-formula{display:inline; margin-left:6px}
+  table.lo-weapons .lo-formula{display:inline-block; margin:0 0 0 6px}   /* not inline: a screen reader ran "9" and "BOD+4" together */
   table.lo-weapons .chip{white-space:normal}
   table.lo-weapons .tags{row-gap:8px}
   table.lo-weapons .tags .tag{position:relative; min-height:28px}
@@ -1169,7 +1168,9 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   table.lo-wopen tr.lo-picks td{display:block}
 }
 @media (max-width:899px) and (pointer:coarse){
-  table.lo-weapons .tags .tag::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+  /* Behind the drawn tags, as the header's pills are, and only on a tag that opens something: "2H" beside "Reach" took its edge. */
+  table.lo-weapons .tags{position:relative; z-index:0}
+  table.lo-weapons .tags button.tag::after{content:""; position:absolute; z-index:-1; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
 }
 /* Gear (Decision 121): catalog rows count what's carried. */
 .lo-gear{display:flex; flex-direction:column; gap:0; margin-bottom:8px}
