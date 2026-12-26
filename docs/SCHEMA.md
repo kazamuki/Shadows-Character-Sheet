@@ -7347,7 +7347,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 400. **Under 900px a weapon on Loadout is a card: its name, then what you press, then its numbers.**
      *2026-12-26 · Ken + Claude · Touches: weaponRowsHtml, weaponOpenRowHtml, WEAPON_HEAD, WEAPON_OPEN_HEAD, lo-weapons, lo-wopen, lo-wscroll, roundsHtml, Fire, Throw, Reload, Remove, lo-modrow, data-k, data-blank, Loadout, PT43*
-     - **Decided:** The same table, laid out as cards by CSS. Remove is at the top right; rounds, Fire, Throw and Reload sit under the name; Attack, Damage, Range and RoF carry their labels; an empty one isn't drawn. Tags and a power's lines run the card's full width. A custom weapon being edited is two columns of labelled fields. From 900px the table is as it was.
+     - **Decided:** The same table, laid out as cards by CSS. Remove is at the top right; rounds, Fire, Throw and Reload sit under the name; Attack, Damage, Range, RoF and Notes carry their labels; an empty one isn't drawn. Tags and a power's lines run the card's full width. A custom weapon being edited is two columns of labelled fields. From 900px the table is as it was.
      - **Why:** at 360px, 20 of 23 controls were past the edge, Fire among them (PT43). On Ken's phone a power's line took six lines beside empty space.
      - **Rejected:**
        - Only under 640px: at 768, 11 of the 23 are still off the screen.

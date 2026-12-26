@@ -1780,6 +1780,13 @@ function sm6TagAreas() {
   }
   return [...new Set(bad)];
 }
+// A card's Notes box says Notes, once: its own label, or a column head that is still drawn, never both.
+function sm6NotesLabels() {
+  const shown = s => [...document.querySelectorAll(s)].filter(e => e.getBoundingClientRect().width);
+  const cells = shown("#main table.lo-weapons td[data-k], #main table.lo-wopen td[data-k]").filter(e => /^notes$/i.test(e.dataset.k));
+  const heads = shown("#main table.lo-weapons thead th, #main table.lo-wopen thead th").filter(e => /^notes$/i.test(e.textContent)).length;
+  return { cells: cells.length, bad: cells.map(c => heads + (/^"notes"$/i.test(getComputedStyle(c, "::before").content) ? 1 : 0)).filter(n => n !== 1) };
+}
 function sm6Controls() {
   const de = document.documentElement, main = document.querySelector("#main");
   const tables = [...main.querySelectorAll("table.lo-weapons, table.lo-wopen")];
@@ -1810,6 +1817,9 @@ async function sm6Floors(browser, file, rows) {
       if (m.off.length) bad.push(`past the edge: ${m.off.join(", ")}`);
       if (m.page > 0 || m.scroll > 0) bad.push(`${Math.max(m.page, m.scroll)}px of sideways scroll`);
       bad.push(...await page.evaluate(sm6TagAreas));
+      const notes = await page.evaluate(sm6NotesLabels);
+      if (!notes.cells) bad.push("no Notes box drawn");
+      if (notes.bad.length) bad.push(`${notes.bad.length} Notes boxes labelled ${[...new Set(notes.bad)].join(" or ")} times, once wanted`);
       let info = `ok (${m.controls} controls)`;
       if (what.startsWith("a Draugur") && width <= 412) {
         const k = await page.evaluate(running => {

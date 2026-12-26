@@ -1151,6 +1151,7 @@ tr.lo-modrow td{border-top:0; padding-top:0}
   table.lo-weapons td.rm, table.lo-wopen td.rm{position:absolute; top:6px; right:0; width:auto; padding:0; white-space:nowrap}
   table.lo-weapons td[data-k="Attack"]::before, table.lo-weapons td[data-k="Damage"]::before,
   table.lo-weapons td[data-k="Range"]::before, table.lo-weapons td[data-k="RoF"]::before,
+  table.lo-weapons td[data-k="Notes"]::before,
   table.lo-wopen td[data-k]:not(.lo-rounds):not(.rm)::before{content:attr(data-k); display:block; font-family:var(--mono); font-size:.7rem;
     letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
   table.lo-weapons td[data-k="Notes"]{order:3; flex:1 0 100%}
