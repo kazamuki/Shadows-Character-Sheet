@@ -58,6 +58,7 @@ own in the footer.
 - **Your place is kept when you cancel a form on Trackers or remove something from Loadout.** On iPhone and iPad, canceling a confirmation keeps it too.
 - **The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow.
 - **A Blast is Scrambled with MOB,** as the combat rules say. The Blast tag said REF.
+- **A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest.
 
 ### Character Creation
 

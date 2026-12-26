@@ -920,7 +920,7 @@ function encounterChars(){
   return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]], ["a full chrome panel", heavyChrome(Engine), ["chrome", "uses"]]]));
 }
 // SM5 (Decisions 396, 397): the panel's When you're attacked at its fullest (three Parries, Restrained, armor), with no
-// sideways scroll and End turn still pinned; and HP's popover with a long last hit, all on screen. jsdom lays nothing out.
+// sideways scroll and the bar (Turn Reset, Take a hit) still pinned; and HP's popover with a long last hit, all on screen. jsdom lays nothing out.
 function defenseChar() {
   const { Engine } = loadEngine();
   const ch = lockedCharacter("professional");
@@ -1789,9 +1789,12 @@ async function nightFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
     await page.fill("[data-seshours]", "2");
     // Timed inside the page from the click itself: a wait counted out here can reach a busy machine after the floats are gone.
     // The burst is in by the first frame and lives to ~1.2s; the floats to .75s. A number still counting up is narrower than
-    // where its float was placed, so the measure also waits for the count to land (by .4s).
-    const measured = page.evaluate(({ major, reduced, light, after }) => new Promise(done => window.addEventListener("click", () => setTimeout(function measure() { try {
-      if (document.querySelector("#main [data-count][data-from]")) return void setTimeout(measure, 20);
+    // where its float was placed, so the measure also waits for the count to land (by .4s), and after 3 seconds says it never did.
+    const measured = page.evaluate(({ major, reduced, light, after }) => new Promise(done => window.addEventListener("click", () => setTimeout(function measure(waited = 0) { try {
+      if (document.querySelector("#main [data-count][data-from]")){
+        if (waited > 3000) return void done({ bad: ["a number was still counting up after 3s"], info: {} });
+        return void setTimeout(measure, 20, waited + 20);
+      }
       done((() => {
       const bad = [], near = (a, b, t, what) => { if (Math.abs(a - b) > t) bad.push(`${what}: ${Math.round(a)} vs ${Math.round(b)}`); };
       const R = el => el && el.getBoundingClientRect(), $ = s => document.querySelector("#main " + s);

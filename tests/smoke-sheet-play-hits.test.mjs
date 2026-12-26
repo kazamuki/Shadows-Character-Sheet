@@ -3042,7 +3042,7 @@ test("SM5 14: a Dodge spell gives the Spell Attack; a mind spell, an area spell 
   assert.equal(doesOne(bolt, "castattack"), `Spell Attack 1d10 + ${value}`);
   assert.equal(doesOne(bolt, "castdefend"), "Defending: Dodge");
   assert.equal(bolt.$("#modal [data-castpain]"), null, "a Pain note with no Pain");
-  for (const [id, defending] of [["command", /^Defending: WILL Essence$/], ["fireball", /^Defending: Scramble$/], ["soothe", /^Defending: WILL Essence, if unwilling$/]]) {
+  for (const [id, defending] of [["command", /^Defending: WILL Essence$/], ["fireball", /^Defending: Scramble$/], ["soothe", /^Defending: WILL Essence, if unwilling$/], ["gust", /^Defending: Dodge$/]]) {
     const app = sm5Cast([id], { hits: "6" });
     assert.equal(doesOne(app, "castattack"), null, id);
     assert.match(doesOne(app, "castdefend"), defending, id);
@@ -3068,6 +3068,17 @@ test("SM5 13: F57's Mend Flesh keeps its note beside its amount", () => {
   const app = sm5Cast(["mend-flesh"], { hits: "4" });
   assert.match(app.$("#modal [data-castdoes]").textContent, /F57|Health Levels/);
   assert.ok(app.$("#modal [data-castdoes] .flag"), "no note");
+});
+
+test("SM5 15: a Fizzle that spent TOL on Aid is logged as a Fizzle", () => {
+  const app = openSheet(boundFixture(6), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "intervention", true); setCast(app, "hits", "0"); setCast(app, "duds", "3");
+  assert.equal(app.$("[data-castout]").dataset.castout, "fizzle");
+  app.click("#modal [data-castapply]");
+  assert.equal(activeChar(app).audit.at(-1).label, "Dart: Aid (TOL −4) · Fizzle");
+  assert.equal(sm5Toast(app), "Dart: Aid (TOL −4) · Fizzle");
+  assert.deepEqual(app.errors, []);
 });
 
 test("SM5 15: a cast that changes nothing says so and writes nothing", () => {
