@@ -104,7 +104,7 @@ N+1. **HP's popover shows the last hit, read from the Activity Log, and a hit's 
 
 N+2. **The cast panel says what the spell did, and every cast ends by saying so.**
      *<date> · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castLabel, notice, commit toast, spAmounts, overflow, data-castoverflow, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, Decisions 158, 340*
-     - **Decided:** A spell that works shows its effect with Spell Power worked out, the one x-tier it reached, and the Spell Attack to roll
+     - **Decided:** A spell that works shows its effect with Spell Power worked out, the x-tiers up to the one it reached, and the Spell Attack to roll
        if it's an offensive spell its target Dodges, and what the target defends with. The tier shows for a Manifest with 10s too.
        Every cast ends in a toast, a Fizzle and a TH 0 cast included. One that changes nothing still writes no log line.
      - **Why:** the panel knew the spell and said only "Manifest" (PT41).

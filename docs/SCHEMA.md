@@ -7317,12 +7317,12 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
 
 398. **The cast panel says what the spell did, and every cast ends by saying so.**
-     *2026-12-25 · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castTier, castToast, castLabel, notice, commit toast, spAmounts, overflow, data-casttier, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, F64, Decisions 158, 340*
+     *2026-12-25 · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castTiers, castToast, castLabel, notice, commit toast, spAmounts, overflow, data-casttier, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, F64, Decisions 158, 340*
      - **Decided:** A spell that works shows its effect with Spell Power worked out, 1x and each listed x-tier up to the one reached, the
        Spell Attack to roll if it's an offensive spell its target Dodges, and what the target defends with. Tiers show for a Manifest with
        10s too. Under the Spell Attack, the Conditions that take from all rolls or from attacks are named and left out of the number, as
-       Pain is (F64), a situational one last with its own words. Your own spell's Overflow text is labelled "Overflow:". Every cast ends in a toast, a Fizzle and a TH 0 cast
-       included. One that changes nothing still writes no log line.
+       Pain is (F64), a situational one last with its own words. Your own spell's Overflow text is labelled "Overflow:".
+       Every cast ends in a toast, a Fizzle and a TH 0 cast included. One that changes nothing still writes no log line.
      - **Why:** the panel knew the spell and said only "Manifest" (PT41).
      - **Rejected:**
        - A cast log: 340, nothing would read it.
