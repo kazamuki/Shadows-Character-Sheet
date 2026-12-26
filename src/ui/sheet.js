@@ -457,7 +457,8 @@ function vpillHtml(cls, ui, k, v, pop, label){
 // TOL left for a caster (Decisions 335, 340) is `Engine.tolLeft`, the one reader the strip, Main's card, the popover and the
 // cast panel all draw from. A negative count is written with the sheet's minus.
 const tolText = n => n<0 ? "−"+(-n) : String(n);
-// The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row. `vmax`
+// The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row, or two under 640px
+// with seven pills (Decision NNN1). `vmax`
 // is the part a phone drops first (QQ35); the popover has it.
 function sheetStripHtml(ch){
   const hp=Engine.health(ch), pain=Engine.painState(ch), luck=Engine.luckState(ch), san=Engine.sanState(ch), sf=Engine.sfr(ch);
@@ -476,7 +477,7 @@ function sheetStripHtml(ch){
   return h+`</div>`;
 }
 
-// Decision 361: what the strip ends with, outside its sideways row: Start encounter, or Round n while one is open.
+// Decision 361: what the strip ends with: Start encounter, or Round n while one is open. Under 640px it shares the pills' last row.
 function stripEncounterHtml(ch){
   if (!featureOn("encounter")) return "";
   const e=Engine.encounterState(ch);

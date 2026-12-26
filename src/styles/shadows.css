@@ -101,8 +101,6 @@ header.top.has-strip{grid-template-areas:"brand act theme" "nav nav nav" "strip 
 header.top.has-strip nav.topnav{margin-bottom:0}
 .hdr-strip{grid-area:strip; grid-column:1 / -1; min-width:0; margin:8px -14px -2px; padding:0 14px}
 .vstrip-row{display:flex; align-items:stretch; gap:4px; min-width:0}
-/* Only a screen under 375px scrolls it sideways rather than push the page, with a fade on the edge; wider, the row clips nothing, so each pill's press area (::after) stays whole. */
-@media (max-width:374px){ .vstrip-row{overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; margin:-3px -2px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)} .vstrip-row::-webkit-scrollbar{display:none} }
 .hdr-strip .vpill{flex:none; min-width:0; gap:4px; padding:3px 5px; border-radius:6px; position:relative; background:var(--panel)}
 /* A character well past zero, with a Condition and two-digit SFR, ran past a phone's screen: the pills sit closer, and narrower still under 390px. */
 @media (max-width:430px){ .vstrip-row{gap:2px} }
@@ -417,6 +415,9 @@ table.ref td.num{font-family:var(--mono); color:var(--cyan)}
 .intake-label{font-family:var(--mono); font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--magenta-text)}
 .import-issues{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px}
 .import-issues .issues{margin-top:0}
+/* A touch screen's smaller minimum let Dismiss shrink until its word ran off the screen, and a long id in a warning pushed the page
+   sideways: the button keeps its width, and the words wrap beside it. */
+@media (max-width:899px){ .import-issues .issues{min-width:0; overflow-wrap:anywhere} .import-issues [data-importdismiss]{flex:none} }
 .stale-banner{flex-wrap:wrap; align-items:center}
 .stale-banner .stale-msg{flex:1 1 18em}
 .stale-banner .stale-actions{display:flex; flex-wrap:wrap; gap:8px}
@@ -1464,6 +1465,16 @@ button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text);
 /* Decision 372 (ENQ59): below 1280px Start takes Round n's shape, its finger-sized ::after with it, so it doesn't grow the header to a second line. */
 @media (max-width:1279px){
   .hdr-strip button.enc-pill.enc-go{font-family:var(--mono); font-size:.78rem; font-weight:500; text-transform:none; letter-spacing:normal; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; min-height:0; cursor:pointer}
+}
+/* W214 (Decision NNN1): under 640px the pills and Start encounter (or Round n) are one wrapping group, Start at the right, so seven
+   pills take a second row instead of pushing the page sideways. No pill is left out or hidden. */
+@media (max-width:639px){
+  .hdr-strip, .hdr-strip.has-enc{display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:0 12px}
+  .hdr-strip .vstrip-row{display:contents}
+  /* Two rows are closer than a finger's 44px, so a press area goes behind every drawn pill: it fills the gaps and never covers a
+     pill in the other row. */
+  .hdr-strip{position:relative; z-index:0}
+  .hdr-strip .vpill.act::after, .hdr-strip .enc-pill::after{z-index:-1}
 }
 /* End's line of the player's own, and the wrap-up's copy of the log's line. */
 .hitrow label.field.enc-line{flex:1 1 100%}
