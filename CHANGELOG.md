@@ -25,13 +25,15 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.123.0
+## [Unreleased] — app 0.124.0
 
 ### The Sheet
 
 #### New
 
 - **Essence Check is in Vocab.**
+- **In an encounter, the panel says what to roll when you're attacked:** Dodge, a Parry for each weapon that can, Scramble, and your armor.
+- **Tap HP to see what the last hit did.**
 
 #### Improved
 
@@ -41,6 +43,9 @@ own in the footer.
 - **End encounter names the Conditions that stay with you.** It used to say nothing was running, even while you were Bleeding.
 - **Undo last action says what it undid.**
 - **Screen readers can jump between a tab's sections, and every Add, Buy, Take and Remove button says what it's for.**
+- **Casting a spell says what it did,** the Overflow you reached and the Spell Attack to roll. A Fizzle says so too.
+- **Find a skill knows everyday words.** Type "sneak" and you get Stealth.
+- **A hit's line in the Activity Log says whether you passed the Shock Check.**
 
 #### Look and feel
 
@@ -52,6 +57,8 @@ own in the footer.
 
 - **Your place is kept when you cancel a form on Trackers or remove something from Loadout.** On iPhone and iPad, canceling a confirmation keeps it too.
 - **The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow.
+- **A Blast is Scrambled with MOB,** as the combat rules say. The Blast tag said REF.
+- **A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest.
 
 ### Character Creation
 
@@ -69,6 +76,7 @@ own in the footer.
 - **Screen readers can jump between a step's sections.**
 - **The Stats step shows what each archetype wants** before you spend.
 - **After you lock, a note on Main says which file is yours** and what to do next, and stays until you close it.
+- **Finding a skill knows everyday words too.**
 
 #### Look and feel
 

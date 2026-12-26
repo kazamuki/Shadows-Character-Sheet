@@ -1403,6 +1403,14 @@ h3.sect{font-weight:400}
 .vdrawer.encounter small{font-size:max(11px, .8em)}
 .vdrawer.encounter .cond-chip-body{min-height:24px}
 @media (pointer:coarse){ .vdrawer.encounter .btn.sm{min-height:44px; min-width:44px} .vdrawer.encounter .cond-chip-body{min-height:44px} .encp-stats summary, .encp-nci summary{line-height:44px} }
+.encp-def-say{margin:8px 0 0; font-size:.82rem; overflow-wrap:anywhere}
+.encp-def-with{font-weight:400; margin-left:4px}
+.encp-atk .num .sub{font-size:.78rem; color:var(--dim)}
+.encp-atk .hitarmor{margin:2px 0 0; padding-bottom:0}
+.pop-last{font-size:.78rem; color:var(--dim); margin:0 0 8px; overflow-wrap:anywhere}
+.pop-last b{color:var(--text)}
+.cast-does{margin-top:6px}
+.cast-does p{margin:4px 0; overflow-wrap:anywhere}
 .encp-count .sub{font-size:.78rem; color:var(--dim)}   /* as a popover's own count line reads (.pop-now .sub) */
 .vdrawer .hitpanel{padding:10px 12px}
 .vdrawer.encounter :is(h3, button, summary, input, select){scroll-margin:84px 0 136px}   /* clear of the sticky head, and of the bar with the Undo toast above it, when focus scrolls to it */

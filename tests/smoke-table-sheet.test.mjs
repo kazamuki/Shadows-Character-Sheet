@@ -687,3 +687,20 @@ test("PT29: a seat's read-only sheet shows a grenade's count with Throw off", ()
   assert.ok(b, "no Throw on the read-only sheet");
   assert.equal(b.disabled, true);
 });
+
+test("SM5 10: a GM's seat has no defense section and no last hit, and its Find a skill knows sneak", () => {
+  const app = open();
+  openSheet(app);
+  for (const id of SECTIONS) {
+    goTab(app, id);
+    assert.equal(app.$('[data-encsec="defense"]'), null, id);
+    assert.equal(app.$("[data-lasthit]"), null, id);
+    assert.equal(app.$("[data-vpop]:not(:disabled)"), null, `${id}: a live vital`);
+  }
+  goTab(app, "skills");
+  const f = app.$("[data-rosheet] [data-skillfind]");
+  f.value = "sneak"; f.dispatchEvent(new app.window.Event("input"));
+  const shown = app.$$("[data-rosheet] tr.skill-line:not([hidden]) [data-skillname]").map(t => t.dataset.skillname);
+  assert.deepEqual(shown, ["stealth"]);
+  assert.deepEqual(app.errors, []);
+});

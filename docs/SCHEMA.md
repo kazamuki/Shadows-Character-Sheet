@@ -3772,6 +3772,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     skills table already shows, and a single "Defense" number would be
     invented. One smoke test pins the order (mutation-tested: skills first
     fails it). Ships in app **0.22.0**. (Ken + Claude, 2026-09-24)
+     → **Superseded in part by Decision 396**: the encounter panel now lists the defense rolls and worn armor; there is still no single Defense number.
 
 123. **(What's new — release notes in the app)** **A player can read every
     update's notes in the app. `CHANGELOG.md` stays the one place they're
@@ -6462,6 +6463,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      → **Superseded in part by Decision 348**: `Engine.tolLeft` reads the tracker that declares `tol: true`, a caster's or an NCI's, not the one that declares `overMax: "cascade"`; the Cascade stays the caster's.
      → **Superseded in part by Decision 353**: for a character who runs chrome, Main's card is Chrome, not TOL, and Cast a spell is in Chrome's popover. A caster with no chrome keeps the TOL card.
      → **Superseded in part by Decision 361** — in an encounter, Main's TOL card and the strip's TOL pill open the panel, where Cast a spell is.
+     → **Superseded in part by Decision 398**: the panel says what the spell did, and a cast that writes nothing still ends in a message.
 
 341. **A written-in gear row can carry one spellcasting modifier: TN, TH or Hits, for any spell or one Domain, Glyph or Discipline, read while the row is In use.**
      *2026-12-10 · Ken + Claude · Touches: gear[i].spellMod, gear[i].inUse, written-in gear, custom gear row, setGearSpellMod, spellModChoices, setInUse, wornGrants, givesOf, gearLine, migrate, spellMod, spellModOk, Engine.spellNumbers, the Spellcasting line, Loadout's gear row, In use, pGearRows, print gear rows, appCopy.gearSpellNote, character schema 0.38, W109, AEQ8, AEQ11, AEQ36–AEQ42, AE4*
@@ -6764,6 +6766,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a playtest finds the duplicated controls cluttered (W205), or the 300px column too narrow for attacks.
      - **Built:** app unchanged, behind `FEATURES.encounter`; PR #500, `docs/log/2026.md` (encounter-mode EN2).
      → **Superseded in part by Decision 382**: the panel's order, and where Turn Reset, Take a hit and End sit.
+     → **Superseded in part by Decision 396**: the panel also holds "When you're attacked", under Actions.
 
 362. **A control does the same thing wherever it's drawn: the act panels, the popovers' controls and the weapons bind to the root they're in, and focus comes back there.**
      *2026-12-21 · Ken + Claude · Touches: bindActControls, bindVitalControls, bindWeaponControls, S.act.where, actPanelHtml, data-popreset, Turn Reset, End encounter, System Failure check, popEl, homeOf, takeFocus, ENQ9*
@@ -7089,6 +7092,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.116.0, PR #544, `docs/log/2026.md` (EN6).
     → **Superseded in part by Decision 385** — two columns start at 505px of panel, not 640px. *Clarification (Ken, 2026-12-23, on PR #544;
     not a change):* the NCI's fold opens by itself the first time EMS drops, and stays closed once the player closes it.
+     → **Superseded in part by Decision 396**: "When you're attacked" sits under Actions.
 
 383. **In the wizard a pick takes hold and a point says what it bought, through the one hook step changes use.**
      *2026-12-23 · Ken + Claude · Touches: wizBegin, wizPlay, wizWas, wizAction, vitalReads, applyStep, stepTo, playBeats, beatsNow, data-count, data-float, vrow, wizardRailHtml, wizardStripHtml, Set all to 4, Raise to meet the minimums, rank strip, quick-set chips, renderPowerLevel, renderArchetype, renderStats, renderSkills, renderCP, prefers-reduced-motion, WZ3*
@@ -7283,6 +7287,62 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** players reload before reading it and lose the file.
      - **Built:** app 0.123.0, game data 0.77, `docs/log/2026.md` (SM4).
 
+396. **The encounter panel says what to roll when you're attacked: Dodge, a Parry for each weapon that can, Scramble, and your armor.**
+     *2026-12-25 · Ken + Claude · Touches: encounterPanelHtml, panelDefenseHtml, data-encsec, Engine.defenses, defenseRules, barsDefense, Restrained, Dodge, Parry, Parry Bonus, Scramble, Blast, armorState, PROT, RES, Integrity, natural armor, Helpless, conditionTotalsNote, Ancient Weapon, W13, W162, PT40*
+     - **Decided:** A section, "When you're attacked", sits under Actions. It has Dodge's check, a Parry line for each different Melee or
+       Martial Arts weapon carried (the weapon's own skill plus its Parry Bonus; the Ancient Weapon too, while it answers), Scramble's dice
+       (MOB Essence, less Pain and held spells, as 390 has it) with TN 8, TH 2 unless the attack says otherwise, and worn armor with PROT,
+       RES and Integrity. A Condition that rules a defense out names itself; a Helpless one replaces the rolls, and the line about what
+       Conditions do to totals goes with them. Attack and Defense penalties are named, never added in.
+     - **Why:** on a phone the panel covers Main, so an attack sent the player out of the panel to find a roll (PT40).
+     - **Rejected:**
+       - One Defense number: Decision 122, still right. No rule has one.
+       - Only the best Parry: which weapon is in hand is the player's to know.
+       - Parrying with fists, claws or chrome: the book asks for a handheld weapon.
+       - Leaving Scramble out because 0460 says REF and 0530 says MOB: Ken ruled MOB (2026-12-25), so the Blast tag's words follow.
+       - Scramble's check with no dice count: an attack can change the TN and TH, never the dice, and 390 gives the dice.
+       - Above Actions: 382 put attacks first.
+     - **Replaces:** Decisions 361 and 382 in part (what the panel holds); 122 in part (the rolls are in the panel; still no single number).
+     - **Revisit if:** W162 is ruled, or a playtest finds the section too far down.
+     - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+
+397. **HP's popover shows the last hit, read from the Activity Log, and a hit's line says how its check went.**
+     *2026-12-25 · Ken + Claude · Touches: vitalPopover, lastHitHtml, Engine.lastHit, audit, hitLabel, hitCheckWords, hitOutcomeWords, Take a hit, Shock Check, check at zero, Undo, PT18, Decisions 99, 119*
+     - **Decided:** `Engine.lastHit` returns the newest log line that is a hit, with its time. Undoing a hit takes its line away, so the
+       popover shows the one before. Healing leaves it. A hit's own line ends with its Shock Check or check at zero, passed or failed.
+     - **Why:** the toast goes in six seconds, and "what did that do?" comes after (PT18).
+     - **Rejected:** a stored last hit: undo and copies would need to keep it true. The line on Main: another number that moves the page.
+     - **Replaces:** nothing.
+     - **Revisit if:** hits get a kind of their own in the log.
+     - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+
+398. **The cast panel says what the spell did, and every cast ends by saying so.**
+     *2026-12-25 · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castTiers, castToast, castLabel, notice, commit toast, spAmounts, overflow, data-casttier, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, F64, Decisions 158, 340*
+     - **Decided:** A spell that works shows its effect with Spell Power worked out, 1x and each listed x-tier up to the one reached, the
+       Spell Attack to roll if it's an offensive spell its target Dodges, and what the target defends with. Tiers show for a Manifest with
+       10s too. Under the Spell Attack, the Conditions that take from all rolls or from attacks are named and left out of the number, as
+       Pain is (F64), a situational one last with its own words. Your own spell's Overflow text is labelled "Overflow:".
+       Every cast ends in a toast, a Fizzle and a TH 0 cast included. One that changes nothing still writes no log line.
+     - **Why:** the panel knew the spell and said only "Manifest" (PT41).
+     - **Rejected:**
+       - A cast log: 340, nothing would read it.
+       - Adding the tier's damage to the base: the tiers are written as sentences, and some replace the base.
+       - Only the highest tier reached: a later one often leans on an earlier one ("Both, and targets are Prone", Ken 2026-12-25).
+       - Taking Conditions off the Spell Attack: no rule says they count (F64).
+     - **Replaces:** Decision 340 in part (what the panel says, and "nothing written" now comes with a message).
+     - **Revisit if:** Overflow tiers become numbers in the data.
+     - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+
+399. **Find a skill answers to the words players use, held on each skill, from one reader.**
+     *2026-12-25 · Ken + Claude · Touches: searchWords, Engine.skillFinds, applySkillFilter, applyPickFilter, data-skillfind, data-skillrow, covers, alloc-row, PT42, PT8, Decision 135*
+     - **Decided:** A skill may hold `searchWords`. A search shows skills whose name contains it or that have a word starting with it; if
+       there are none, skills whose Covers contains it. The Skills tab, a GM's seat and the wizard's Skills step use the same reader.
+     - **Why:** a new player says "sneak". The book says Stealth (PT42).
+     - **Rejected:** a longer Covers: that's the book's text. Matching anywhere inside a word: "lie" would find "client". Showing the words on the row.
+     - **Replaces:** nothing. The Covers fallback stays, last.
+     - **Revisit if:** playtesters type words that find nothing.
+     - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data
@@ -7323,5 +7383,6 @@ here are in `log/archive.md`.
 | F61 | **Which of the book's two Body Shop worksheet tabs is right for a part where they disagree?** The book's worksheet has two tabs, List and Cybertech, and they give different numbers, effects or categories for sixteen parts (Gear v2's Flags column). The sheet shows Gear v2's value (an attack's numbers are the List tab's, CHQ102) and flags the part on `cyberware` with a `playerNote` that the numbers may change. Stubbed (CH6): flagged on each such part | Deighton |
 | F62 | **Are the team-filled parts in the book's Body Shop?** Some parts' numbers are the team's fill-in for a gap, or the part isn't in the chapter's table. The sheet carries them as written in the workbook, flagged on `cyberware` with a `playerNote`. Stubbed (CH6) | Deighton, Ken |
 | F63 | **Which Skill fires ranged chrome?** The book names none for the Laz Cannon, Plasma Ejector, PopShot, Wrist Rockets or Micro Missile Pod. The sheet gives each a line on Main with range, rate of fire and damage, but no attack total; the line says the GM names the Skill. Stubbed (CH6): flagged on each part's `attack` | Deighton |
+| F64 | **Do Pain and Conditions lower a Spell Attack?** Pain takes from Skill Checks, a Condition's penalty comes off Skill Checks, and 0480 gives a Spell Attack as Evocation Rank + REF + WILL with no word on either. The sheet leaves both out, and the cast panel says so while a Pain Level or such a Condition applies. Grappled's −5 to "anything requiring sophisticated movement" has no number in the data and isn't named: whether casting counts is part of this question. Stubbed (SM5): flagged on `spellcraftRules.spellAttack` with a `playerNote` | Deighton |
 F42 and F43 go to Deighton.
 

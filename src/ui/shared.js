@@ -1513,6 +1513,7 @@ function jumpTo(id){
 // filter can't disagree about it.
 function applyPickFilter(root, q, { held=false, fold=null }={}){
   const k=String(q||"").trim().toLowerCase(); let shown=0, total=0, heldN=0;
+  const skills = k ? new Set(Engine.skillFinds(k)) : null;   // Decision 399: a skill row answers to the same words as the sheet's
   root.querySelectorAll("[data-filterable] .pick, [data-filterable] .alloc-row").forEach(p=>{
     const isRow = p.classList.contains("alloc-row");
     const name = ((isRow ? p.querySelector(".name") : p.querySelector(".head h2")) || {}).textContent || "";
@@ -1521,7 +1522,7 @@ function applyPickFilter(root, q, { held=false, fold=null }={}){
     total++; if (mine) heldN++;
     const list = fold ? (p.closest("[data-cp-list]")||{dataset:{}}).dataset.cpList : null;
     const folded = !!list && !fold[list];
-    const hit = held ? mine : k ? (mine || text.includes(k)) : (mine || !folded);
+    const hit = held ? mine : k ? (mine || (p.dataset.skillrow ? skills.has(p.dataset.skillrow) : text.includes(k))) : (mine || !folded);
     p.hidden = !hit; if (hit) shown++;
     // A skill's picks (Martial Arts styles) follow the row they belong to.
     if (isRow) for (let n=p.nextElementSibling; n && n.classList.contains("picks"); n=n.nextElementSibling) n.hidden = !hit;

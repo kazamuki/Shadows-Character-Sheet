@@ -1761,6 +1761,86 @@ const Engine = (() => {
     } catch (e){ return null; }
   }
 
+  // ── What to roll when you're attacked (SM5, Decision 396) ─────────────
+  // `defenseRules.actions` names each way to answer: a `skill`'s check, a Parry for each weapon in the `weapons`
+  // categories (that weapon's own skill plus its Parry Bonus), or an Essence `roll` (essenceRoll's). A Condition that
+  // lists an action in `barsDefense` rules it out, and a Helpless one rules out every one. Nothing is added up into a
+  // single Defense number (Decision 122): no rule has one. Total: what it can't read, it leaves out.
+  function defenses(ch){
+    const out = { rows:[], helpless:[], attackDefense:[], armor:null };
+    try {
+      const cs = conditionState(ch), R = D().defenseRules || {};
+      out.helpless = cs.helpless; out.attackDefense = cs.attackDefense;
+      out.armor = armorState(ch).worn;
+      const barred = id => {
+        const by = cs.active.filter(a=>a.def && Array.isArray(a.def.barsDefense) && a.def.barsDefense.includes(id)).map(a=>a.name);
+        return by.length ? by.join(" and ") : null;
+      };
+      const line = (action, extra) => Object.assign({ id:action.id, name:txt(action.name), with:null, trained:true, checkBonus:0,
+        kickers:[], takeX:[], marks:[], barredBy:barred(action.id) }, extra);
+      for (const action of (Array.isArray(R.actions) ? R.actions : [])){
+        if (!isPlainObj(action)) continue;
+        if (action.roll){
+          const roll = essenceRoll(ch, action.roll);
+          if (roll) out.rows.push({ id:action.id, name:txt(action.name), roll });
+        } else if (Array.isArray(action.weapons)){
+          const rows = parryRows(ch, action.weapons).map(r=>line(action, r));
+          const seen = new Set();
+          const one = rows.filter(r=>{ const k = `${r.with}|${r.checkBonus}|${r.kickers.map(x=>x.die).join()}`; return seen.has(k) ? false : !!seen.add(k); });
+          if (one.length) out.rows.push(...one);
+          else out.rows.push(line(action, { none:txt(action.noneText) }));
+        } else if (skillById(action.skill)){
+          const sl = skillLine(ch, action.skill);
+          out.rows.push(line(action, { trained:sl.trained, checkBonus:sl.checkBonus, kickers:sl.kickers, takeX:sl.takeX, marks:sl.marks }));
+        }
+      }
+    } catch (e) { return out; }
+    return out;
+  }
+  // Each handheld weapon that can Parry: the carried ones in `cats` (Loadout's rows, by their category), then an archetype's
+  // weapon that isn't part of the body (the Ancient Weapon), by the skill its category uses. Chrome, claws and fists aren't carried.
+  function parryRows(ch, cats){
+    const out = [], bonus = v => Number(String(v==null ? "" : v).replace(/^\s*\+/, "")) || 0;
+    const add = (name, skillId, parry) => {
+      const sl = skillById(skillId) ? skillLine(ch, skillId) : null;
+      if (sl) out.push({ with:txt(String(name==null ? "" : name)) || "—", trained:sl.trained, checkBonus:sl.checkBonus + bonus(parry), kickers:sl.kickers });
+    };
+    listOf(ch, "weapons").forEach((e, i)=>{
+      if (!isPlainObj(e) || !cats.includes(weaponCategory(ch, i))) return;
+      const l = weaponLine(ch, i);
+      if (l && !l.missing && l.skill) add(l.custom ? e.name : l.name, l.skill.id, l.parry);
+    });
+    for (const w of archetypeWeapons(ch)){
+      if (w.kind || w.off || !(D().weaponCategories||[]).some(c=>cats.includes(c.id) && c.skill===w.skillId)) continue;
+      add(w.name, w.skillId, w.parry);
+    }
+    return out;
+  }
+  // The newest line of the Activity Log that is a hit (SM5, Decision 397): nothing is stored, so undoing a hit takes it
+  // away. A Turn Reset, Hurt and Heal share the kind `damage`; "Hit: " is what a hit's own label starts with.
+  function lastHit(ch){
+    const log = isPlainObj(ch) && Array.isArray(ch.audit) ? ch.audit : [], head = "Hit: ";
+    for (let i=log.length-1;i>=0;i--){
+      const e = log[i];
+      if (isPlainObj(e) && e.kind==="damage" && typeof e.label==="string" && e.label.startsWith(head))
+        return { text:e.label.slice(head.length), date:typeof e.date==="string" ? e.date : "" };
+    }
+    return null;
+  }
+  // ── Find a skill (SM5, Decision 399) ──────────────────────────────────
+  // The skills a search means, as ids: a name that contains the text, or one of the skill's `searchWords` that starts
+  // with it; when none does, the skills whose Covers contains it. No text is every skill. One reader for the Skills tab,
+  // a GM's seat and the wizard.
+  function skillFinds(text){
+    const all = Array.isArray(D().skills) ? D().skills.filter(isPlainObj) : [];
+    const k = String(text==null ? "" : text).trim().toLowerCase();
+    if (!k) return all.map(s=>s.id);
+    const starts = w => typeof w==="string" && w.toLowerCase().startsWith(k);
+    const named = all.filter(s=>String(s.name||"").toLowerCase().includes(k) || (Array.isArray(s.searchWords) && s.searchWords.some(starts)));
+    const found = named.length ? named : all.filter(s=>[].concat(s.covers||[]).join(", ").toLowerCase().includes(k));
+    return found.map(s=>s.id);
+  }
+
   // ── Armor and taking a hit (combat plan Session 3, Decision 99) ──────
   // The engine never rolls (plan P1): the player enters the PROT die. Every
   // number here is read from `armorRules`, `damageTypes`, `damageRules` and
@@ -8355,7 +8435,7 @@ const Engine = (() => {
       const off = isPlainObj(w.offWhen) && (()=>{ const p = archPanels(ch).find(x=>x.id===w.offWhen.panel && x.type==="toggle");
         const cur = p && toggleCurrent(ch, p); return !!cur && cur.name===w.offWhen.option; })();
       const extra = [src.reach && `Reach ${src.reach}`, src.parry && `Parry ${src.parry}`].filter(Boolean).map(txt);
-      out.push({ name:txt(src.name), kind, from:txt(w.from), skill: skill ? skill.def.name : "", skillId: skill ? skill.def.id : null, attack: skill && !off ? skill.checkBonus : null,
+      out.push({ name:txt(src.name), kind, parry:txt(src.parry) || null, from:txt(w.from), skill: skill ? skill.def.name : "", skillId: skill ? skill.def.id : null, attack: skill && !off ? skill.checkBonus : null,
                  damageType: txt(src.damageType) || null, damage: off ? null : d.value, damageFormula: off ? null : d.formula, rank: power ? power.rank : null,
                  tags:(Array.isArray(src.tags) ? src.tags : []).filter(t=>typeof t==="string"), extra,
                  off: !!off, offText: off ? txt(w.offWhen.text) : "", bonuses:[], conditional:[] });
@@ -14531,7 +14611,7 @@ const Engine = (() => {
     originOptions, originChosen, setOrigin, archetypeLine, originChanges, interventions, intervene, waitingInterventions, useIntervention,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
-    hlState, armorState, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
+    hlState, armorState, defenses, lastHit, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,
     essenceRoll, naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,

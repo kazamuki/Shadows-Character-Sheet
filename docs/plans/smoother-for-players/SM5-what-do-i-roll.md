@@ -61,7 +61,7 @@ Mid-fight, a player finds what to roll and what just happened without leaving th
 - With an encounter open, the panel shows Dodge, a Parry for each weapon that can, Scramble, and worn armor, or says why there's none.
 - HP's popover says what the last hit did and when. Undo the hit and the line goes back to the one before, or away.
 - "sneak", "hide", "hack", "fight", "notice" and "drive" each find their skill, in Skills and in the wizard.
-- The cast panel shows the spell's effect worked out, the one Overflow tier you got, and the Spell Attack when there is one.
+- The cast panel shows the spell's effect worked out, the Overflow tiers up to the one you got, and the Spell Attack when there is one.
 - Every cast ends in a message, a Fizzle included.
 - `phone-check`'s `nightFloors` and `tagScanFloors` pass with the CPU slowed.
 
@@ -104,7 +104,7 @@ N+1. **HP's popover shows the last hit, read from the Activity Log, and a hit's 
 
 N+2. **The cast panel says what the spell did, and every cast ends by saying so.**
      *<date> · Ken + Claude · Touches: castBodyHtml, castDoesHtml, castLabel, notice, commit toast, spAmounts, overflow, data-castoverflow, tensWhen, Spell Attack, Fizzle, Manifest, TH 0, PT41, F57, Decisions 158, 340*
-     - **Decided:** A spell that works shows its effect with Spell Power worked out, the one x-tier it reached, and the Spell Attack to roll
+     - **Decided:** A spell that works shows its effect with Spell Power worked out, the x-tiers up to the one it reached, and the Spell Attack to roll
        if it's an offensive spell its target Dodges, and what the target defends with. The tier shows for a Manifest with 10s too.
        Every cast ends in a toast, a Fizzle and a TH 0 cast included. One that changes nothing still writes no log line.
      - **Why:** the panel knew the spell and said only "Manifest" (PT41).
@@ -173,7 +173,7 @@ Damage block and the paper sheets don't change.
 | Whether a seat shows the last hit | `inertSheet` turns `[data-vpop]` off | The same | A seat can't open the popover. The log line's new words do show there |
 | The hit's label | `hitLabel` plus `hitOutcomeWords` | Plus the check | The toast, the Activity Log, `Engine.lastHit`, two tests (§13). Hurt, Heal and Turn Reset share the kind `damage`, so the prefix "Hit: " is what marks a hit |
 | A copy, or a cleared log | The audit is emptied | No last hit | Right: nothing is drawn |
-| The cast's Overflow list | Every tier, on an Overflow only | The one tier reached, on any cast that works | The Grimoire card keeps the full list; `spellOverflowItems` stays for it |
+| The cast's Overflow list | Every tier, on an Overflow only | 1x to the tier reached, on any cast that works | The Grimoire card keeps the full list; `spellOverflowItems` stays for it |
 | A cast that changes nothing | Closes in silence | A `notice` | `notice` is only words: no Undo, because there's nothing to undo |
 | Find a skill | Name, then Covers | Name or words, then Covers | Three places: the Skills tab, a seat's Skills tab (`[data-skillfind]` is live there), the wizard's step. The wizard's `applyPickFilter` also serves Character Points and Archetype, whose rows have no `data-skillrow` and must not change |
 | GM Reference | Lists Covers | The same | Out of scope |
@@ -230,7 +230,7 @@ panel has its own one-line form. A `roll` that comes back `null` draws no row.
 | Restrained | The Scramble line stays: the book's Restrained names only Dodge |
 | A power that helps you Dodge | Its line from the Skills tab, unchanged |
 | Paralyzed, Stunned, Unconscious or Dying | "You can't defend while you're Stunned." in place of every roll; armor stays |
-| Blinded, Prone or Restrained | Main's own line: "Attack/Defense: Prone −3 — not in the totals." |
+| Blinded, Prone or Restrained | Main's own line: "Attack/Defense: Prone −3 — not in the totals." Left out while a Helpless Condition replaces the rolls (Ken, 2026-12-25) |
 | Armor | **Kevlar Vest** PROT 1d6, then "RES +2 (Kinetic) · Light coverage (torso) · Integrity 20 / 20" |
 | Armor at 0 Integrity | The same, with Main's note |
 | No armor | **Armor** none worn |
@@ -251,12 +251,13 @@ Under the outcome, when the spell works (TH 0 included, under "No roll: it simpl
 |---|---|---|
 | Effect, no tier | **What it does:** 5 (SP Damage) | A book spell, x is 0 or it lists no tiers. The worked-out number, as on its card |
 | Effect, with a tier | **Base effect:** 3 (½ SP Damage) | The same line when the tier line shows: a tier can add to the number or replace it (Dart's 1x) |
-| Tier | **1x** and that tier's words | x is 1 or more and the spell lists tiers. The tier listed for exactly x, or else the highest one at or below it: most spells list 1x and 2x+, but Chain Lightning and Ice Barrage list 1x, 2x and 3x |
+| Tier | **1x** and that tier's words, then **2x+** and its | x is 1 or more and the spell lists tiers. 1x first, then each listed tier up to the one reached, each with its own amount: most spells list 1x and 2x+, but Chain Lightning and Ice Barrage list 1x, 2x and 3x (Ken, 2026-12-25) |
 | Attack | **Spell Attack** 1d10 + 11 | `spellType` is offensive and `defending` starts with "Dodge" |
 | Pain | FN's playerNote | Under the attack, when a Pain Level applies |
+| Conditions | "Conditions aren't in this number: Burning −1, Prone −3." | Under the attack, naming Conditions that take from all rolls or from attacks, a situational one (Frightened) last with its own words; Grappled isn't named; nothing when none do. The number doesn't change (Ken, 2026-12-25) |
 | Defense | **Defending:** WILL Essence, if unwilling | Every book spell whose `defending` isn't empty or "None", in the card's own words with its numbers worked out, under an attack line too |
 
-- **Your own spell:** the effect line and the tier line, from what you typed in Effect and Overflow, shown whole. The effect line is **Base effect**
+- **Your own spell:** the effect line and an **Overflow:** line (Ken, 2026-12-25), from what you typed in Effect and Overflow, shown whole. The effect line is **Base effect**
   when x is 1 or more and Overflow is typed, and **What it does** otherwise. No attack line: the sheet doesn't know.
 - **Something else, and Talismans or other prepared forms:** none of these lines. A prepared form keeps its own.
 - **A Rupture, a Cascade or a Fizzle:** none.

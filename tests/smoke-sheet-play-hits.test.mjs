@@ -1769,7 +1769,7 @@ test("Q4: a hit's toast and its Activity Log line say what it did", () => {
   const bleeding = app.$('[data-hitcond="bleeding"]');
   bleeding.checked = true; bleeding.dispatchEvent(new app.window.Event("change", { bubbles: true }));
   app.click("[data-hitapply]");
-  const want = "Hit: 20 Ballistic → 20 through · −20 HP · Pain 1 · Unconscious, Prone, Bleeding";
+  const want = "Hit: 20 Ballistic → 20 through · −20 HP · Pain 1 · Unconscious, Prone, Bleeding · Shock Check failed";
   assert.equal(activeChar(app).audit.at(-1).label, want);
   const msg = app.$("#undotoast .toast-msg");
   assert.equal(msg.textContent, want);
@@ -1877,7 +1877,7 @@ test("Q4 review: a hit on someone already DOWN says its past zero, and nothing a
   setHit(app, "damage", "10"); setHit(app, "atZero", "fail");
   assert.match(afterBlock(app), /After this hit: DOWN · 10 past zero · Dying/);
   app.click("[data-hitapply]");
-  assert.equal(activeChar(app).audit.at(-1).label, "Hit: 10 Ballistic → 10 through · 10 past zero · Dying");
+  assert.equal(activeChar(app).audit.at(-1).label, "Hit: 10 Ballistic → 10 through · 10 past zero · Dying · check at zero failed");
   // Ken (PR #438): a hit on someone already DOWN says its past zero, in the sheet's own words, in the panel and the log.
   // Past zero alone (the check not yet answered, so no Condition yet) is still a change: `changed` can't rest on Dying.
   const ch3 = lockedCharacter(); ch3.trackers.damage = 25;
@@ -2033,7 +2033,7 @@ test("AE3: a cast that moves nothing says Done and writes nothing", () => {
   app.click("#modal [data-castapply]");
   assert.equal(app.$("#modal").open, false);
   assert.equal(castOf(app).audit.length, audit, "a cast that moved nothing wrote a log line");
-  assert.ok(!app.$("#undotoast") || app.$("#undotoast").hidden, "a toast for nothing");
+  assert.equal(app.$("#undotoast .toast-msg").textContent, "Firebolt: Manifest · 4 (SP Damage)", "Decision 398: it says so");
   assert.deepEqual(app.errors, []);
 });
 
@@ -2064,9 +2064,12 @@ test("AE3: an Overflow shows the card's own Overflow lines", () => {
   app.click('[data-castopen="0"]');
   setCast(app, "hits", "6"); setCast(app, "duds", "0");
   assert.equal(app.$("[data-castout]").dataset.castout, "overflow", "6 Hits against TH 2 isn't an Overflow");
-  assert.match(app.$("#modal [data-castoverflow]").textContent, /Damage increases by ½ SP/);
+  const tiers = app.$$("#modal [data-casttier]").map(el => el.textContent);
+  assert.equal(tiers.length, 2);
+  assert.match(tiers[0], /^1x /);
+  assert.match(tiers[1], /^2x\+ Damage increases, and the target is Burning\./);
   setCast(app, "hits", "2");
-  assert.equal(app.$("#modal [data-castoverflow]"), null, "Overflow lines under a Manifest");
+  assert.equal(app.$("#modal [data-casttier]"), null, "an Overflow line under a Manifest");
   assert.deepEqual(app.errors, []);
 });
 
@@ -2886,4 +2889,227 @@ test("EN7 9b: Pain & Conditions with nothing on you opens on its fold", () => {
   press(app, '#main [data-vpop="pain"]');
   assert.equal(focused(app), app.$("#vpop [data-condpalette] > summary"), "focus skipped the only control in the popout");
   assert.deepEqual(app.errors, []);
+});
+
+// ── SM5: the last hit, and what a cast did ──────────────────────────────
+const sm5Flat = el => el.textContent.replace(/\s+/g, " ").trim();
+const sm5Toast = app => app.$("#undotoast .toast-msg").textContent;
+const sm5Hit = (app, fields) => { app.click('[data-sec="trackers"]'); app.click("[data-hitopen]"); for (const [k, v] of Object.entries(fields)) setHit(app, k, v); app.click("[data-hitapply]"); };
+
+test("SM5 11: HP's popover shows the last hit, and nothing before the first", () => {
+  const app = openSheet(lockedCharacter(), "trackers");
+  app.click('[data-vpop="hp"]');
+  assert.equal(app.$("#vpop [data-lasthit]"), null, "a last hit before any hit");
+  sm5Hit(app, { damage: "3" });
+  app.click('[data-sec="main"]');
+  const hp = () => { if (!app.$("#vpop [data-dmg]")) app.click('[data-vpop="hp"]'); };
+  hp();
+  const line = () => sm5Flat(app.$("#vpop [data-lasthit]"));
+  assert.match(line(), /^Last hit \d{4}-\d\d-\d\d \d\d:\d\d 3 Ballistic → 3 through · −3 HP$/);
+  assert.ok(app.$("#vpop [data-lasthit]").compareDocumentPosition(app.$("#vpop [data-dmg]")) & app.window.Node.DOCUMENT_POSITION_FOLLOWING, "not above the stepper");
+  // Healing and Hurt leave it; undoing a hit takes it away.
+  app.click('#vpop [data-dmg="1"]');
+  assert.match(line(), /3 Ballistic/);
+  app.click("[data-toastundo]");
+  app.click('[data-sec="trackers"]');
+  hp();
+  assert.match(line(), /3 Ballistic/);
+  app.click('[data-sec="progression"]');
+  app.click("#main [data-undolast]");
+  app.click('[data-sec="trackers"]');
+  hp();
+  assert.equal(app.$("#vpop [data-lasthit]"), null, "the undone hit is still the last hit");
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM5 12: a hit's line and toast say how its check went, and nothing when there was none", () => {
+  const cases = [
+    [{ damage: "20", shock: "pass" }, "Shock Check passed"], [{ damage: "20", shock: "fail" }, "Shock Check failed"],
+    [{ damage: "25", atZero: "pass" }, "check at zero passed"], [{ damage: "25", atZero: "fail" }, "check at zero failed"],
+    [{ damage: "3" }, null],
+  ];
+  for (const [fields, words] of cases) {
+    const app = openSheet(lockedCharacter(), "trackers");
+    sm5Hit(app, fields);
+    const label = activeChar(app).audit.at(-1).label;
+    assert.equal(sm5Toast(app), label);
+    if (words) assert.ok(label.endsWith(` · ${words}`), label);
+    else assert.doesNotMatch(label, /Shock Check|check at zero/);
+    assert.deepEqual(app.errors, []);
+  }
+});
+
+// The panel on a row of the Grimoire, with the roll typed.
+const sm5Cast = (rows, { left = 3, mutate = () => {}, hits, duds = "0", tens, pick = 0 } = {}) => {
+  const ch = castFixture(rows, left); mutate(ch);
+  const app = openSheet(ch, "character");
+  app.click(`[data-castopen="${pick}"]`);
+  if (hits !== undefined) { setCast(app, "hits", hits); setCast(app, "duds", duds); }
+  if (tens !== undefined) setCast(app, "tens", tens);
+  return app;
+};
+const does = app => app.$$("#modal [data-castdoes] > *").map(sm5Flat);
+const doesOne = (app, what) => { const el = app.$(`#modal [data-${what}]`); return el ? sm5Flat(el) : null; };
+const spAmount = (ch, id) => { const s = Engine.spellById(id); return Engine.spAmounts(ch, s); };
+const th = (rows, id) => Engine.grimoire(castFixture(rows, 3)).lines.find(l => l.id === id).th;
+
+test("SM5 13: a cast that works says what it does, and the toast adds the amount", () => {
+  const app = sm5Cast(["firebolt"], { hits: String(th(["firebolt"], "firebolt")) });
+  const n = spAmount(castFixture(["firebolt"]), "firebolt").effect.value;
+  assert.equal(doesOne(app, "casteffect"), `What it does: ${n} (SP Damage)`);
+  assert.equal(doesOne(app, "casttier"), null);
+  app.click("#modal [data-castapply]");
+  assert.equal(sm5Toast(app), `Firebolt: Manifest · ${n} (SP Damage)`);
+  assert.deepEqual(app.errors, []);
+});
+
+const sm5Tiers = app => app.$$("#modal [data-casttier]").map(el => sm5Flat(el).split(" ")[0]);
+
+test("SM5 13: 1x, then each tier up to the one reached, the label says Base effect, and the toast has no amount", () => {
+  const need = th(["firebolt"], "firebolt");
+  for (const [over, keys] of [[1, ["1x"]], [3, ["1x", "2x+"]]]) {
+    const app = sm5Cast(["firebolt"], { hits: String(need + over) });
+    assert.match(doesOne(app, "casteffect"), /^Base effect: /);
+    assert.deepEqual(sm5Tiers(app), keys, `at ${over}x`);
+    app.click("#modal [data-castapply]");
+    assert.equal(sm5Toast(app), `Firebolt: Overflow ${over}x`);
+  }
+});
+
+test("SM5 13: Chain Lightning and Ice Barrage show 1x to the x reached, each with its own amount", () => {
+  for (const id of ["chain-lightning", "ice-barrage"]) {
+    const need = th([id], id), sp = spAmount(castFixture([id]), id).overflow;
+    for (const [over, keys] of [[2, ["1x", "2x"]], [3, ["1x", "2x", "3x"]], [4, ["1x", "2x", "3x"]]]) {
+      const app = sm5Cast([id], { hits: String(need + over) });
+      assert.deepEqual(sm5Tiers(app), keys, `${id} at ${over}x`);
+      app.$$("#modal [data-casttier]").forEach((el, i) => { const a = sp[keys[i]]; if (a) assert.ok(sm5Flat(el).includes(String(a.value)), `${id} ${keys[i]} lost its ${a.value}`); });
+    }
+  }
+});
+
+test("SM5 13: a Manifest with 10s has a tier; a Rupture and a Fizzle have no lines", () => {
+  const need = th(["firebolt"], "firebolt");
+  const tens = sm5Cast(["firebolt"], { hits: String(need), tens: "1" });
+  assert.match(tens.$("[data-castout]").textContent, /Manifest, 1x/);
+  assert.match(doesOne(tens, "casttier"), /^1x /);
+  const rupture = sm5Cast(["firebolt"], { hits: "0", duds: "3" });
+  assert.deepEqual(does(rupture), []);
+  const fizzle = sm5Cast(["firebolt"], { hits: "1" });
+  assert.equal(fizzle.$("[data-castout]").dataset.castout, "fizzle");
+  assert.deepEqual(does(fizzle), []);
+});
+
+test("SM5 13: your own spell shows what you typed, whole, and no attack or defense", () => {
+  const cols = Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns;
+  const own = ownSpell({ [cols[4]]: "Burns the door down", [cols[5]]: "Burns the wall too" });
+  const plain = sm5Cast([own], { hits: "2" });
+  assert.deepEqual(does(plain), ["What it does: Burns the door down"]);
+  const over = sm5Cast([own], { hits: "4" });
+  assert.deepEqual(does(over), ["Base effect: Burns the door down", "Overflow: Burns the wall too"]);
+  const bare = sm5Cast([ownSpell()], { hits: "4" });
+  assert.deepEqual(does(bare), []);
+});
+
+test("SM5 13: Something else and a Talisman get none of the lines", () => {
+  const app = openSheet(castFixture(["firebolt"]), "character");
+  app.click('[data-sec="main"]');
+  app.click('[data-vpop="tol"]');
+  app.click("#vpop [data-popcast]");
+  setCast(app, "tn", "8"); setCast(app, "th", "1"); setCast(app, "hits", "3"); setCast(app, "duds", "0");
+  assert.deepEqual(does(app), []);
+  const talisman = sm5Cast(["firebolt"], { mutate: ch => { ch.archetypeChoices.disciplines = { evocation: 3, enchantment: 1 }; } });
+  const form = talisman.$('#modal [data-cast="form"]');
+  assert.ok(form, "no Form choice");
+  setCast(talisman, "form", [...form.options].map(o => o.value).find(v => v !== "evocation"));
+  setCast(talisman, "hits", "4"); setCast(talisman, "duds", "0");
+  assert.deepEqual(does(talisman), []);
+});
+
+test("SM5 13: TH 0 says what it does under No roll, and Done toasts it and writes nothing", () => {
+  const ch = castFixture(["dart"]);
+  ch.panelData.grimoire[0].stage = "mastered";
+  const app = openSheet(ch, "character");
+  const audit = activeChar(app).audit.length;
+  app.click('[data-castopen="0"]');
+  assert.ok(app.$("#modal [data-castnoroll]"), "Dart mastered isn't TH 0");
+  const n = spAmount(ch, "dart").effect.value;
+  assert.equal(doesOne(app, "casteffect"), `What it does: ${n} (½ SP Damage)`);
+  assert.equal(doesOne(app, "casttier"), null);
+  app.click("#modal [data-castapply]");
+  assert.equal(sm5Toast(app), `Dart: Manifest · ${n} (½ SP Damage)`);
+  assert.equal(activeChar(app).audit.length, audit);
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM5 14: a Dodge spell gives the Spell Attack; a mind spell, an area spell and a harmless one don't", () => {
+  const value = Engine.grimoire(castFixture(["firebolt"])).spellAttack.value;
+  const bolt = sm5Cast(["firebolt"], { hits: "2" });
+  assert.equal(doesOne(bolt, "castattack"), `Spell Attack 1d10 + ${value}`);
+  assert.equal(doesOne(bolt, "castdefend"), "Defending: Dodge");
+  assert.equal(bolt.$("#modal [data-castpain]"), null, "a Pain note with no Pain");
+  for (const [id, defending] of [["command", /^Defending: WILL Essence$/], ["fireball", /^Defending: Scramble$/], ["soothe", /^Defending: WILL Essence, if unwilling$/], ["gust", /^Defending: Dodge$/]]) {
+    const app = sm5Cast([id], { hits: "6" });
+    assert.equal(doesOne(app, "castattack"), null, id);
+    assert.match(doesOne(app, "castdefend"), defending, id);
+  }
+  const hurt = sm5Cast(["firebolt"], { hits: "2", mutate: ch => { ch.trackers.damage = 20; } });
+  assert.equal(sm5Flat(hurt.$("#modal [data-castpain]")), "Your Pain isn't in this number. Ask your GM whether it counts.");
+});
+
+test("SM5 14: Conditions that take from all rolls or attacks are named under the Spell Attack, and only those", () => {
+  const value = Engine.grimoire(castFixture(["firebolt"])).spellAttack.value;
+  const hold = ids => ch => { for (const id of ids) assert.equal(Engine.addCondition(ch, { id, location: "torso" }).ok, true, id); };
+  const said = ids => { const app = sm5Cast(["firebolt"], { hits: "2", mutate: hold(ids) });
+    assert.equal(doesOne(app, "castattack"), `Spell Attack 1d10 + ${value}`, ids.join()); return sm5Flat(app.$("#modal [data-castcond]")); };
+  assert.equal(said(["burning"]), "Conditions aren't in this number: Burning −1.");
+  assert.equal(said(["prone"]), "Conditions aren't in this number: Prone −3.");
+  assert.equal(said(["frightened"]), "Conditions aren't in this number: Frightened −1 while the source is present.");
+  assert.equal(said(["frightened", "burning", "prone", "deafened", "bleeding"]), "Conditions aren't in this number: Burning −1, Prone −3, Frightened −1 while the source is present.");
+  for (const ids of [[], ["deafened", "bleeding", "grappled"]]) assert.equal(sm5Cast(["firebolt"], { hits: "2", mutate: hold(ids) }).$("#modal [data-castcond]"), null, ids.join());
+  assert.equal(sm5Cast(["command"], { hits: "6", mutate: hold(["prone"]) }).$("#modal [data-castcond]"), null, "no Spell Attack to qualify");
+});
+
+test("SM5 14: every defending in the book is said behind its label, and None isn't", () => {
+  const seen = new Set();
+  for (const s of D.spells) {
+    if (seen.has(s.defending) || s.th === null || s.disciplines) continue;
+    seen.add(s.defending);
+    const app = sm5Cast([s.id], { hits: "12" });
+    const said = doesOne(app, "castdefend");
+    if (s.defending === "None" || !s.defending) assert.equal(said, null, s.id);
+    else assert.ok(said && said.startsWith("Defending: "), `${s.id}: ${said}`);
+    assert.deepEqual(app.errors, [], s.id);
+  }
+});
+
+test("SM5 13: F57's Mend Flesh keeps its note beside its amount", () => {
+  const app = sm5Cast(["mend-flesh"], { hits: "4" });
+  assert.match(app.$("#modal [data-castdoes]").textContent, /F57|Health Levels/);
+  assert.ok(app.$("#modal [data-castdoes] .flag"), "no note");
+});
+
+test("SM5 15: a Fizzle that spent TOL on Aid is logged as a Fizzle", () => {
+  const app = openSheet(boundFixture(6), "character");
+  app.click('[data-castopen="0"]');
+  setCast(app, "intervention", true); setCast(app, "hits", "0"); setCast(app, "duds", "3");
+  assert.equal(app.$("[data-castout]").dataset.castout, "fizzle");
+  app.click("#modal [data-castapply]");
+  assert.equal(activeChar(app).audit.at(-1).label, "Dart: Aid (TOL −4) · Fizzle");
+  assert.equal(sm5Toast(app), "Dart: Aid (TOL −4) · Fizzle");
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM5 15: a cast that changes nothing says so and writes nothing", () => {
+  const need = th(["firebolt"], "firebolt");
+  const n = spAmount(castFixture(["firebolt"]), "firebolt").effect.value;
+  for (const [hits, want] of [[String(need), `Firebolt: Manifest · ${n} (SP Damage)`], ["1", "Firebolt: Fizzle"]]) {
+    const app = sm5Cast(["firebolt"], { hits });
+    const audit = activeChar(app).audit.length;
+    app.click("#modal [data-castapply]");
+    assert.equal(sm5Toast(app), want);
+    assert.equal(activeChar(app).audit.length, audit, `${want} wrote a line`);
+    assert.equal(app.$("#undotoast [data-toastundo]"), null, "an Undo for nothing");
+    assert.equal(app.window.document.activeElement, app.$('[data-castopen="0"]'), "focus didn't go back to Cast");
+    assert.deepEqual(app.errors, []);
+  }
 });

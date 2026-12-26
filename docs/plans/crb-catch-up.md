@@ -143,6 +143,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0460_Gear
 
+- ☐ ⚖ **Weapon tags › Blast.** It says everyone caught Scrambles on a **REF** Essence Check; `0530` says **MOB** (*Scramble*, the grenade steps and the summary table). Ken ruled MOB on 2026-12-25 (SM5), and the sheet's Blast tag says MOB. Change the one word.
 - ☐ ⚖ **Armor › Upgrades › Resistance** (Decision 219; PQ1). Say that Resistance **halves the damage first, rounding down**, then PROT and RES, and which damage types each covers (Thermal: Burning; Electric: Electric; Freezing: none yet, F42).
 - ☐ ⚖ **Armor › Upgrades › Warding.** Replace the single Warding ("extends RES to magical damage") with **Warding — Elemental, Warding — Spirit, Warding — Aether and Self-mending**, each taking a mod slot, as 0480 Magic's Services already price them (Decision 143).
 - ☐ ⚖ **Equipment › Field & Recovery › Nanomed Kit.** "Clears Bleeding, Poisoned, and Agonized" should add **Paralyzed**, to match 0540 (Decision 105, CQ12).
