@@ -6388,6 +6388,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** players on small phones find the header too tall, or the playtest finds Main's cards redundant beside the strip.
      - **Built:** app 0.89.0, no game-data or schema move, PR #443, Q6. Log 2026-12-07.
      → **Superseded in part by Decision 361** — in an encounter the column holds the encounter panel, and the strip gains Start encounter and Round n.
+     → **Superseded in part by Decision 401** — under 640px the strip may take two rows.
 
 336. **An encounter row with a stat block shows its rolls, and raw damage on a row is Hurt, the sheet's word.**
      *2026-12-07 · Ken + Claude · Touches: encRowHtml, encounterView, _rowRolls, the attack flag, .enc-rolls, Take, Hurt, data-edmg, encounterTitle, Find's order, the toast's Open, PT11, PT12, PT13*
@@ -6767,6 +6768,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app unchanged, behind `FEATURES.encounter`; PR #500, `docs/log/2026.md` (encounter-mode EN2).
      → **Superseded in part by Decision 382**: the panel's order, and where Turn Reset, Take a hit and End sit.
      → **Superseded in part by Decision 396**: the panel also holds "When you're attacked", under Actions.
+     → **Superseded in part by Decision 401**: under 640px Start and Round share the pills' last row.
 
 362. **A control does the same thing wherever it's drawn: the act panels, the popovers' controls and the weapons bind to the root they're in, and focus comes back there.**
      *2026-12-21 · Ken + Claude · Touches: bindActControls, bindVitalControls, bindWeaponControls, S.act.where, actPanelHtml, data-popreset, Turn Reset, End encounter, System Failure check, popEl, homeOf, takeFocus, ENQ9*
@@ -7342,6 +7344,29 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. The Covers fallback stays, last.
      - **Revisit if:** playtesters type words that find nothing.
      - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+
+400. **Under 900px a weapon on Loadout is a card: its name, then what you press, then its numbers.**
+     *2026-12-26 · Ken + Claude · Touches: weaponRowsHtml, weaponOpenRowHtml, WEAPON_HEAD, WEAPON_OPEN_HEAD, lo-weapons, lo-wopen, lo-wscroll, roundsHtml, Fire, Throw, Reload, Remove, lo-modrow, data-k, data-blank, Loadout, PT43*
+     - **Decided:** The same table, laid out as cards by CSS. Remove is at the top right; rounds, Fire, Throw and Reload sit under the name; Attack, Damage, Range and RoF carry their labels; an empty one isn't drawn. Tags and a power's lines run the card's full width. A custom weapon being edited is two columns of labelled fields. From 900px the table is as it was.
+     - **Why:** at 360px, 20 of 23 controls were past the edge, Fire among them (PT43). On Ken's phone a power's line took six lines beside empty space.
+     - **Rejected:**
+       - Only under 640px: at 768, 11 of the 23 are still off the screen.
+       - A second renderer for phones: two copies of nine states to keep true.
+       - Pinning the name and scrolling the rest: Fire is still a swipe away.
+     - **Replaces:** nothing.
+     - **Revisit if:** the taller list is harder to scan in play.
+     - **Built:** app 0.125.0, no game-data or schema move, SM6 part A, `docs/log/2026.md` (2026-12-26).
+
+401. **Under 640px the header's numbers wrap to a second row, and Start encounter shares it.**
+     *2026-12-26 · Ken + Claude · Touches: sheetStripHtml, hdr-strip, vstrip-row, enc-pill, Round, Start encounter, header.top, --hdr-off, phone-check, W214*
+     - **Decided:** The pills and Start encounter (or Round) are one wrapping group, with Start at the right. No pill is left out or hidden. A press area goes behind every drawn pill, so it fills the gaps between rows and never covers one.
+     - **Why:** seven pills made the page scroll sideways for a character who is down, when they need the numbers most (W214).
+     - **Rejected:**
+       - A strip that scrolls: the last pills, TOL and SFR, are the ones their player spends.
+       - Leaving a pill out: which one depends on the character.
+     - **Replaces:** Decision 335 in part (the strip may take two rows on a phone); 361 in part (Start and Round share the pills' last row).
+     - **Revisit if:** the strip gains an eighth pill.
+     - **Built:** app 0.125.0, no game-data or schema move, SM6 part A, `docs/log/2026.md` (2026-12-26).
 
 ## 5. Open Flags
 

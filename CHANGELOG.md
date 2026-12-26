@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.124.0
+## [Unreleased] — app 0.125.0
 
 ### The Sheet
 
@@ -52,6 +52,7 @@ own in the footer.
 - **What you can't take yet is easier to read.** Locked Milestones, spells out of reach and a skill's unused Synergy were too faint.
 - **A partly emptied Health Level stands out.**
 - **Helpless fills its pill at the top of the sheet,** so it doesn't rely on colour alone.
+- **On a phone or tablet, each weapon is a card,** with Fire, Throw and Reload under its name.
 
 #### Fixed
 
@@ -59,6 +60,8 @@ own in the footer.
 - **The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow.
 - **A Blast is Scrambled with MOB,** as the combat rules say. The Blast tag said REF.
 - **A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest.
+- **A character with both chrome and SFR no longer makes a phone's page slide sideways.**
+- **On a phone, the Dismiss button on a warning no longer runs off the edge.**
 
 ### Character Creation
 

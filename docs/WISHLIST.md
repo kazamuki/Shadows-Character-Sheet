@@ -1155,11 +1155,6 @@ Reopening an Improvised row's Edit starts the builder blank, since only the TN a
 
 Both are "once per day", which EN4 left as text: the sheet doesn't know a day, and a session isn't one.
 
-**W214 — The header strip still scrolls a phone sideways for a character with chrome and SFR.** *Claude, from EN5 part B's review (PR #522), 2026-12-23; Ken: wishlist it · 💡 · Fix · raised 2026-12-23*\
-**Plan:** [SM6, part A](plans/smoother-for-players/SM6-room-on-a-phone.md)
-
-A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
-
 ## 2. Notes for whoever picks these up
 
 - **Next free number: W218.** Everything above is open. What was built is in

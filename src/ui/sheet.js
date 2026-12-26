@@ -458,7 +458,7 @@ function vpillHtml(cls, ui, k, v, pop, label){
 // cast panel all draw from. A negative count is written with the sheet's minus.
 const tolText = n => n<0 ? "−"+(-n) : String(n);
 // The header's strip (Decision 335): the same engine calls and the same pill helper as the bar, one compact row, or two under 640px
-// with seven pills (Decision NNN1). `vmax`
+// with seven pills (Decision 401). `vmax`
 // is the part a phone drops first (QQ35); the popover has it.
 function sheetStripHtml(ch){
   const hp=Engine.health(ch), pain=Engine.painState(ch), luck=Engine.luckState(ch), san=Engine.sanState(ch), sf=Engine.sfr(ch);

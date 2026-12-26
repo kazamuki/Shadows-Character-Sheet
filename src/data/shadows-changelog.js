@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.124.0",
+    "version": "0.125.0",
     "date": null,
     "intro": [],
     "items": [],
@@ -25,10 +25,13 @@ window.SHADOWS_CHANGELOG = [
           "**What you can't take yet is easier to read.** Locked Milestones, spells out of reach and a skill's unused Synergy were too faint.",
           "**A partly emptied Health Level stands out.**",
           "**Helpless fills its pill at the top of the sheet,** so it doesn't rely on colour alone.",
+          "**On a phone or tablet, each weapon is a card,** with Fire, Throw and Reload under its name.",
           "**Your place is kept when you cancel a form on Trackers or remove something from Loadout.** On iPhone and iPad, canceling a confirmation keeps it too.",
           "**The Activity Log and your other records show your own date and time.** In the evening they could say tomorrow.",
           "**A Blast is Scrambled with MOB,** as the combat rules say. The Blast tag said REF.",
-          "**A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest."
+          "**A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest.",
+          "**A character with both chrome and SFR no longer makes a phone's page slide sideways.**",
+          "**On a phone, the Dismiss button on a warning no longer runs off the edge.**"
         ],
         "types": [
           "new",
@@ -46,6 +49,9 @@ window.SHADOWS_CHANGELOG = [
           "look",
           "look",
           "look",
+          "look",
+          "fixed",
+          "fixed",
           "fixed",
           "fixed",
           "fixed",

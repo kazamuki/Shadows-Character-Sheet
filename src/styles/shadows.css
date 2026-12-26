@@ -1135,7 +1135,7 @@ table.edit .x:hover,.journal .x:hover,.spell.own .x:hover{color:var(--magenta-te
 .ammo-opt .tags{margin-top:4px}
 tr.lo-modrow td{border-top:0; padding-top:0}
 .main-combat .lo-rounds{white-space:normal} .main-combat .lo-rounds .fire{margin-top:3px}
-/* PT43 (Decision NNN): under 900px a weapon on Loadout is a card, the same table laid out by CSS: the name, then what you press
+/* PT43 (Decision 400): under 900px a weapon on Loadout is a card, the same table laid out by CSS: the name, then what you press
    (rounds move up), then its numbers with their labels, notes, and the row under it. Remove is at the top right. From 900px it's a
    table. A media query can't see the pinned vitals column, but there's none under 900px. Every rule here names a weapon table:
    Gear's open row is a table.edit too. */
@@ -1467,7 +1467,7 @@ button.enc-pill.on{font-family:var(--mono); font-size:.78rem; color:var(--text);
 @media (max-width:1279px){
   .hdr-strip button.enc-pill.enc-go{font-family:var(--mono); font-size:.78rem; font-weight:500; text-transform:none; letter-spacing:normal; color:var(--text); background:var(--panel); border:1px solid var(--cyan); border-radius:6px; padding:3px 8px; min-height:0; cursor:pointer}
 }
-/* W214 (Decision NNN1): under 640px the pills and Start encounter (or Round n) are one wrapping group, Start at the right, so seven
+/* W214 (Decision 401): under 640px the pills and Start encounter (or Round n) are one wrapping group, Start at the right, so seven
    pills take a second row instead of pushing the page sideways. No pill is left out or hidden. */
 @media (max-width:639px){
   .hdr-strip, .hdr-strip.has-enc{display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:0 12px}
