@@ -4106,12 +4106,14 @@ async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
         const top = Math.max(0, bottomOf(document.querySelector("header.top")), bottomOf(document.querySelector("aside.vitals")), bottomOf(document.querySelector("#main .jumpbar.sticky")));
         const bottom = getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().height : 0;
         main.style.paddingBottom = pad;
-        return { found: !!f, inView, first: f ? `${Math.round(f.top)}-${Math.round(f.bottom)}` : "none", share: (top + bottom) / innerHeight, wide: document.documentElement.scrollWidth };
+        const foot = getComputedStyle(document.getElementById("footer")).position;
+        return { found: !!f, inView, foot, first: f ? `${Math.round(f.top)}-${Math.round(f.bottom)}` : "none", share: (top + bottom) / innerHeight, wide: document.documentElement.scrollWidth };
       }, sel);
       const limit = id === "review" ? 0.30 : id === "skills" || id === "character-points" ? 0.28 : 0.23;
       const bad = [];
       if (!m.found) bad.push(`nothing matches ${sel}`); else if (!m.inView) bad.push(`the first choice is at ${m.first}, not above Continue's bar`);
-      if (m.share > limit) bad.push(`the bars are ${Math.round(m.share * 100)}% of the screen, ${limit * 100}% at most`);
+      if (m.share > limit) bad.push(`the bars are ${Math.round(m.share * 100)}% of the screen, ${Math.round(limit * 100)}% at most`);
+      if (m.foot !== "static") bad.push(`the app's footer is ${m.foot}, over Continue's bar`);
       if (m.wide > z.width) bad.push(`the page is ${m.wide}px wide`);
       row(z.name, `PT49: wizard: ${id}${kind ? ", " + kind : ""}`, bad, `ok (first at ${m.first}, bars ${Math.round(m.share * 100)}%)`);
     }
@@ -4155,6 +4157,19 @@ async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
     await c.close();
   }
   if (!overflowing) row(360, "PT49: the chips' fade", ["no row of chips ran past its edge, so the fade row proves nothing"]);
+  // 320px, the narrowest: no step is wider than the screen, and Review's buttons still share a row. Not a mobile context either.
+  {
+    const { c, page } = await open(320, 640, false), bad = [];
+    for (const id of await stepIds(page)) {
+      await page.evaluate(i => __step(i), id);
+      await page.waitForTimeout(100);
+      const m = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, tops: new Set([...document.querySelectorAll("#main .wiznav .btn")].map(b => Math.round(b.getBoundingClientRect().top))).size }));
+      if (m.wide > 320) bad.push(`${id}: the page is ${m.wide}px wide`);
+      if (m.tops > 1) bad.push(`${id}: the bar's buttons are on ${m.tops} rows`);
+    }
+    row(320, "PT49: every wizard step fits, and its buttons share a row", bad);
+    await c.close();
+  }
   // 200% text. Not a mobile context, which would widen its own layout and hide the sideways scroll.
   for (const width of [360, 375]) {
     const { c, page } = await open(width, 780, false);

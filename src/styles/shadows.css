@@ -169,7 +169,7 @@ h1.step-title{font-family:var(--display); font-weight:600; font-size:1.7rem; let
 
 /* cards */
 .cards{display:grid; gap:12px}
-.cards.two{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.cards.two{grid-template-columns:repeat(auto-fill,minmax(min(330px, 100%),1fr))}
 .cards.three{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 /* A write-in archetype's editors (Decision 153) */
 .wi-mechanics{display:grid; gap:8px; margin-bottom:6px}
@@ -1943,7 +1943,11 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:10px}
   .app.wizard-mode .wiznav:has([data-lock]) .wiznav-why{order:-1; flex:1 1 100%; min-height:44px; height:44px; margin-block:-6px -2px; display:flex; align-items:center}
 }
-@media (max-width:359.98px){ .app.wizard-mode header.top{padding-inline:16px} }
+@media (max-width:359.98px){
+  .app.wizard-mode header.top{padding-inline:16px}
+  .app.wizard-mode .wiznav:has([data-lock]){gap:6px}
+  .app.wizard-mode .wiznav:has([data-lock]) .btn{padding-inline:7px}
+}
 /* A short screen (a phone on its side) pins only what it must: the header
    lets go (header.top, near the top of this file), so the jump bar sticks at
    the top and the rail's line scrolls away with the page. */
