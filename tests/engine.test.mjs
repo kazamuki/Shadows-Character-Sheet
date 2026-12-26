@@ -16033,6 +16033,7 @@ test("AE2: a spell's TN and TH are read in one place", () => {
   const allowed = {
     "engine/engine.js: essenceRoll": "a damage check's numbers, from the data's roll, not a spell's (SM2)",
     "ui/sheet.js: checkRollHtml": "the same damage check's numbers, said under its words (SM2)",
+    "ui/sheet.js: panelDefenseHtml": "the Scramble check's numbers, not a spell's (SM5)",
     "engine/engine.js: resolveReset": "the BOD check's TH on a Turn Reset, not a spell's (CH4)",
     "engine/engine.js: applyReset": "the BOD check's TH, written to auxTH (CH4)",
     "engine/engine.js: spellNumbers": "the reader",
@@ -20790,6 +20791,20 @@ test("SM5: fists, claws, guns and grenades don't Parry", () => {
   const rows = sm5Parry(ch);
   same(rows.map(r => r.with), [null]);
   assert.equal(rows[0].none, "no weapon to Parry with");
+});
+
+test("SM5: a MonoWhip is chrome, so it doesn't Parry", () => {
+  const ch = subject({ bod: 8 });
+  ch.identity.archetype = "custom";
+  assert.equal(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok, true);
+  const frame = Engine.installCatalog(ch, "arm-hand-replacement", { side: "left", sanCost: 2 });
+  assert.equal(frame.ok, true, frame.why);
+  const whip = Engine.installCatalog(ch, "monowhip", { frame: frame.rid });
+  assert.equal(whip.ok, true, whip.why);
+  assert.ok(Engine.chromeAttacks(ch).some(w => /MonoWhip/.test(w.name)), "the MonoWhip isn't on the Combat tab");
+  same(sm5Parry(ch).map(r => [r.with, r.none]), [[null, "no weapon to Parry with"]]);
+  sm5Carry(ch, "autobaton");
+  same(sm5Parry(ch).map(r => r.with), ["Autobaton"]);
 });
 
 test("SM5: the Ancient Weapon Parries, and not while it doesn't answer", () => {

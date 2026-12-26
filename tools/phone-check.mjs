@@ -919,6 +919,66 @@ function encounterChars(){
   caster.panelData.grimoire = [{ spellId: "firebolt", stage: "known", notes: "" }];
   return JSON.parse(JSON.stringify([["chrome and SFR", wired, ["sfr", "chrome"]], ["caster", caster, ["magic"]], ["a full chrome panel", heavyChrome(Engine), ["chrome", "uses"]]]));
 }
+// SM5 (Decisions 396, 397): the panel's When you're attacked at its fullest (three Parries, Restrained, armor), with no
+// sideways scroll and End turn still pinned; and HP's popover with a long last hit, all on screen. jsdom lays nothing out.
+function defenseChar() {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("professional");
+  ch.stats.MOB.base = 4;
+  ch.skills.dodge = { rank: 3, ipe: 0 }; ch.skills.melee = { rank: 4, ipe: 0 }; ch.skills["martial-arts"] = { rank: 2, ipe: 0 };
+  for (const [kind, id] of [["weapons", "autobaton"], ["weapons", "vibro-sai"], ["weapons", "carbon-fiber-bo-staff"], ["armor", "kevlar-vest"]])
+    if (!Engine.addLoadout(ch, kind, id).ok) throw new Error(`phone-check's defender didn't build: ${id}`);
+  if (!Engine.addCondition(ch, { id: "restrained" }).ok) throw new Error("phone-check's defender isn't Restrained");
+  ch.audit.push({ date: "2026-12-25T21:45:00.000Z", kind: "damage", patch: [], label: "Hit: 14 Ballistic to the Torso, Kevlar Vest stopped 8, 6 through, Integrity 3 lost, Shock Check failed, check at zero failed" });
+  if (!Engine.lastHit(ch) || Engine.defenses(ch).rows.filter(r => r.id === "parry").length !== 3) throw new Error("phone-check's defender has no last hit or not three Parries");
+  return JSON.parse(JSON.stringify(ch));
+}
+async function defenseFloors(browser, file, rows) {
+  const ch = defenseChar();
+  for (const w of [{ name: "360px", width: 360, height: 740, touch: true }, { name: "375px", width: 375, height: 812 }, { name: "1280px", width: 1280, height: 900 }]) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.encounter", "on"); localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+    const page = await c.newPage(), errors = [], bad = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    const row = (screen, over) => rows.push({ width: w.name, screen, header: "", overflow: "", name: "", targets: over.join(", ") || "ok", text: "", fold: "", ok: !over.length });
+    let info = "";
+    await page.click('[data-vpop="hp"]');
+    await page.waitForSelector("#vpop [data-lasthit]");
+    bad.push(...await page.evaluate(() => {
+      const out = [], p = document.querySelector("#vpop").getBoundingClientRect(), l = document.querySelector("#vpop [data-lasthit]").getBoundingClientRect(), de = document.documentElement;
+      for (const [what, r] of [["the popover", p], ["the last hit", l]]) if (r.left < -0.5 || r.right > de.clientWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5)
+        out.push(`${what} is off screen (${Math.round(r.left)}–${Math.round(r.right)} x ${Math.round(r.top)}–${Math.round(r.bottom)} of ${de.clientWidth}x${innerHeight})`);
+      if (de.scrollWidth > de.clientWidth) out.push("the page scrolls sideways");
+      return out;
+    }));
+    row("HP's popover with a long last hit", bad.splice(0).concat(errors));
+    await page.keyboard.press("Escape");
+    await page.click("[data-encstart]");
+    await page.waitForSelector("#vdrawer [data-encarmor]");
+    for (const at of ["top", "bottom"]) {
+      bad.push(...(await page.evaluate(at => {
+        const out = [], dr = document.querySelector("#vdrawer"), de = document.documentElement;
+        dr.scrollTop = at === "top" ? 0 : dr.scrollHeight;
+        const b = dr.querySelector(".encp-bar").getBoundingClientRect(), box = dr.getBoundingClientRect();
+        if (b.height <= 0 || b.bottom > Math.min(box.bottom, innerHeight) + 0.5 || b.top < box.top) out.push(`the bar isn't pinned at the ${at} (${Math.round(b.top)}–${Math.round(b.bottom)})`);
+        if (dr.scrollWidth > dr.clientWidth + 0.5) out.push(`the panel scrolls sideways by ${dr.scrollWidth - dr.clientWidth}px`);
+        if (de.scrollWidth > de.clientWidth) out.push("the page scrolls sideways");
+        const sec = dr.querySelector('[data-encsec="defense"]');
+        for (const el of sec.querySelectorAll("*")) { const r = el.getBoundingClientRect(); if (r.width && r.right > box.right + 0.5) out.push(`past the panel's edge: ${el.className || el.tagName}`); }
+        return out;
+      }, at)));
+    }
+    const size = await page.evaluate(() => { const dr = document.querySelector("#vdrawer"); return `panel ${dr.scrollHeight}px of ${dr.clientHeight}px, the section ${Math.round(dr.querySelector('[data-encsec="defense"]').getBoundingClientRect().height)}px`; });
+    info = size;
+    row(`the panel with three Parries, Restrained and armor (${info})`, [...new Set(bad.concat(errors))]);
+    await c.close();
+  }
+}
+
 // EN3 (Decisions 366, 367): the panel with a chip open, two effects counting and a die to roll, and End's form with three
 // timers listed. Targets, text size and sideways overflow, at the same sizes as EN2's.
 async function encounterTimerFloors(browser, file, rows) {
@@ -1554,19 +1614,24 @@ async function tagScanFloors(browser, file, rows, sizes = SCAN_WIDTHS) {
       await page.mouse.move(0, 0);
       const bad = [];
       const before = await page.evaluate(measure);
-      // Hover shows the button, moving off hides it, focus shows it.
+      // Hover shows the button, moving off hides it, focus shows it. The opacity is read once its transition has finished: a
+      // fixed wait reads it part-way through on a slow machine.
       const op = () => page.evaluate(() => getComputedStyle(document.querySelector("#main .intake-flip")).opacity);
-      await page.waitForTimeout(250);
+      const settle = () => page.evaluate(async () => {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await Promise.all(document.querySelector("#main .intake-flip").getAnimations().map(a => a.finished.catch(() => {})));
+      });
+      await settle();
       if (await op() !== "0") bad.push("the button shows with no pointer over the TAG");
-      await page.hover("#main .intake-bars"); await page.waitForTimeout(250);
+      await page.hover("#main .intake-bars"); await settle();
       if (await op() !== "1") bad.push("hovering the TAG doesn't show the button");
-      await page.mouse.move(0, 0); await page.waitForTimeout(250);
+      await page.mouse.move(0, 0); await settle();
       await page.evaluate(() => { document.querySelector("#main .intake-flip").focus(); });
-      await page.waitForTimeout(250);
+      await settle();
       if (await op() !== "1") bad.push("focus in the TAG doesn't show the button");
       await page.evaluate(() => { document.querySelector("#main .intake-flip").blur(); });
       // Press.
-      await page.click("#main .intake-flip"); await page.waitForTimeout(400); await page.mouse.move(0, 0); await page.waitForTimeout(250);
+      await page.click("#main .intake-flip"); await page.waitForTimeout(400); await page.mouse.move(0, 0); await settle();
       const after = await page.evaluate(measure);
       const st = await page.evaluate(() => { const i = document.querySelector("#main .intake"), b = getComputedStyle(i.querySelector(".intake-bars")); return { scan: i.classList.contains("scan"), color: b.color, bg: b.backgroundColor, pressed: i.querySelector(".intake-flip").getAttribute("aria-pressed"), focus: document.activeElement === i.querySelector(".intake-flip"), op: getComputedStyle(i.querySelector(".intake-flip")).opacity }; });
       if (before.boxes !== after.boxes) bad.push("a flip moved a box: " + before.boxes + "  =>  " + after.boxes);
@@ -1722,9 +1787,12 @@ async function nightFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
     await page.click('#topnav [data-sec="progression"]');
     await page.fill("[data-sestitle]", "Dead Air");
     await page.fill("[data-seshours]", "2");
-    await page.click("[data-seslog]");
-    await page.waitForTimeout(reduced ? 120 : 330);   // the burst is in by the first frame and lives to ~1.2s; the floats to .75s
-    const m = await page.evaluate(({ major, reduced, light }) => {
+    // Timed inside the page from the click itself: a wait counted out here can reach a busy machine after the floats are gone.
+    // The burst is in by the first frame and lives to ~1.2s; the floats to .75s. A number still counting up is narrower than
+    // where its float was placed, so the measure also waits for the count to land (by .4s).
+    const measured = page.evaluate(({ major, reduced, light, after }) => new Promise(done => window.addEventListener("click", () => setTimeout(function measure() { try {
+      if (document.querySelector("#main [data-count][data-from]")) return void setTimeout(measure, 20);
+      done((() => {
       const bad = [], near = (a, b, t, what) => { if (Math.abs(a - b) > t) bad.push(`${what}: ${Math.round(a)} vs ${Math.round(b)}`); };
       const R = el => el && el.getBoundingClientRect(), $ = s => document.querySelector("#main " + s);
       const info = {};
@@ -1781,7 +1849,9 @@ async function nightFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
         info.gold = gold;
       }
       return { bad, info };
-    }, { major: n === 9, reduced, light });
+    })()); } catch (e) { done({ bad: ["the measure stopped: " + e.message], info: {} }); } }, after), { once: true })), { major: n === 9, reduced, light, after: reduced ? 120 : 330 });
+    await page.click("[data-seslog]");
+    const m = await measured;
     await c.close();
     return { bad: [...m.bad, ...errors.map(e => `page error: ${e}`)], info: m.info };
   };
@@ -2655,6 +2725,11 @@ async function readoutFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
         await p.click("#btn-run-table"); await p.fill("#tbl-name", "Probe"); await p.click("#modal [data-nameyes]"); await p.click('[data-tsec="threats"]');
         await p.waitForSelector("#pack-file", { state: "attached" });
       }
+      // "Gone by 1.3s" is counted in the page from when the readout is drawn, so a late start isn't read as a readout that stayed.
+      await p.evaluate(() => { window.__readoutStayed = new Promise(done => new MutationObserver((_, o) => {
+        if (!document.getElementById("readout")) return;
+        o.disconnect(); setTimeout(() => done(!!document.getElementById("readout")), 1300);
+      }).observe(document.body, { childList: true })); });
       await p.setInputFiles(k.sel, { name: k.name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(k.obj)) });
       await p.waitForTimeout(300);
       const m = await p.evaluate(measure, reduced);
@@ -2663,8 +2738,7 @@ async function readoutFloors(browser, file, rows, sizes = NIGHT_WIDTHS) {
       if (!reduced) {
         const spoke = await p.evaluate(() => (document.getElementById("undotoast") || {}).textContent || "");
         if (!/is in\.|is in play\.|slotted in|imported/.test(spoke)) bad.push(k.label + ": the toast says '" + spoke + "'");
-        await p.waitForTimeout(1000);
-        if (await p.$("#readout")) bad.push(k.label + ": the readout was still there at 1.3s");
+        if (!m.out.includes("no readout") && await p.evaluate(() => window.__readoutStayed)) bad.push(k.label + ": the readout was still there at 1.3s");
       }
       await c.close();
     }
@@ -2876,9 +2950,12 @@ async function wizardSteps(browser, file, rows, sizes = STEP_WIDTHS) {
       const bad = [];
       S.step = 6; update();
       for (let i = 0; i < 5; i++) document.querySelector('#main [data-nav="-1"]').click();
-      await new Promise(r => setTimeout(r, 500));
+      // Wait for the glides to finish, not a fixed time; after 3 seconds give up, so one that never ends still fails.
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const glides = () => document.getAnimations().filter(a => a.playState === "running" && /^(wizIn|ledgerSlide|tagPrint|nightStamp|ringOut)$/.test(a.animationName || ""));
+      await Promise.race([Promise.all(glides().map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 3000))]);
       if (S.step !== 1) bad.push(`five Back presses from step 6 landed on ${S.step}`);
-      const moving = document.getAnimations().filter(a => a.playState === "running" && /^(wizIn|ledgerSlide|tagPrint|nightStamp|ringOut)$/.test(a.animationName || ""));
+      const moving = glides();
       if (moving.length) bad.push(moving.map(a => a.animationName).join(", ") + " still running");
       return bad;
     }));
@@ -3776,6 +3853,7 @@ const PASSES = [
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },
   { name: "panelWidthFloors", secs: 12, run: o => panelWidthFloors(browser, file, o.rows) },
+  { name: "defenseFloors", secs: 3, run: o => defenseFloors(browser, file, o.rows) },
   { name: "encounterTimerFloors", secs: 2, run: o => encounterTimerFloors(browser, file, o.rows) },
   { name: "encounterUseFloors", secs: 2, run: o => encounterUseFloors(browser, file, o.rows) },
   { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },
