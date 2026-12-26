@@ -4270,6 +4270,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a step gets its own sticky bar without a pool count, or players want a pool the line doesn't show.
      - **Built:** app 0.35.1; `smoke.test.mjs`, 12 mutations; `phone-check` passes. Log 2026-10-01.
      → **Superseded in part by Decision 274**: before a Power Level the rail is one line, not stats as dashes; after it, the "not yet" dashes stand.
+     → **Superseded in part by Decision 402**: under 640px the title shares its line, the chips are one row that slides, and the footer isn't fixed.
 
 162. **A character locks only once every creation point that can still buy something is spent.**
      *2026-10-01 · Ken + Claude · Touches: validate, review, Lock & Export, data-lock, Stat Points, Skill Points, Character Points, Focus Stat bonus, Stat Bonus, unspent, unallocated, spendable, wiznav-why, W57*
@@ -6348,6 +6349,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a player loses a step to an Enter they didn't mean, or the chips' values don't fit how players build.
      - **Built:** app 0.86.0, no game-data or schema move, PR #431, Q1. Log 2026-12-03.
      → **Superseded in part by Decision 378** (on a phone, a skill's number opens its ranks and takes no typing).
+     → **Superseded in part by Decision 404**: under 640px a stat's number is a button, not a field.
 
 333. **The Stats step names every archetype's focus stats; a chosen subtype's unmet minimums have a one-press fix.**
      *2026-12-04 · Ken + Claude · Touches: demandsHtml, appCopy.demandsTitle, campaignPowerScaling.focusStats, specReqHtml, validate, an issue's `fix`, wizIssuesHtml, refreshNav, raiseStatsToRequirements, raiseStatsToFloor, Decision 274, Decision 276, PT2*
@@ -7028,6 +7030,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 332 in part: on a phone a skill's number opens its ranks and takes no typing.
      - **Revisit if:** players miss typing a rank on a phone, or want the strip on Stats (WZQ4).
      - **Built:** app 0.113.0, WZ4, log 2026-12-23 (ranks in two taps).
+     → **Superseded in part by Decision 404**: stats have the strip too, and a pick applies its steps and draws once.
 
 379. **In Wave Initiative the turn strip has a card for each side: the one acting is open, and the rest show their health and how many have acted.**
      *2026-12-23 · Ken + Claude · Touches: turn strip, Wave Initiative, encounter sides, enc-strip, enc-card, enc-mini, enc-status, encStripOn, encStripHtml, encSideStripHtml, stripRead, stripTrip, placeStrip, stripX, stripTarget, playTableBeats, rowHit, data-ecard, enc-bar, enc-foot, scroll-margin-top, phone-check, Decisions 210, 253, 261, 270, 368, 371, TM3*
@@ -7277,6 +7280,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 276 in part (where the panel sits, and what shows while it's closed).
      - **Revisit if:** an archetype gains demands that aren't stats.
      - **Built:** app 0.123.0, game data 0.77, `docs/log/2026.md` (SM4).
+     → **Superseded in part by Decision 403**: the Subtypes' minimums start closed on a phone.
 
 395. **After the lock, a line on Main says where the file is and what's next, until you close it.**
      *2026-12-25 · Ken + Claude · Touches: data-lock, lockedNow, data-lockednext, exportChar, exportCharacter, renderShMain, sheetGuide.lines, Çredits, Loadout, toast, PT14, Decision 163*
@@ -7367,6 +7371,43 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 335 in part (the strip may take two rows on a phone); 361 in part (Start and Round share the pills' last row).
      - **Revisit if:** the strip gains an eighth pill.
      - **Built:** app 0.125.0, no game-data or schema move, SM6 part A, `docs/log/2026.md` (2026-12-26).
+
+402. **On a phone the wizard's pinned bars are thin: one line each, the jump chips slide away, and the app's footer waits at the page's end.**
+     *2026-12-26 · Ken + Claude · Touches: header.top, step-head, vstrip, vpill, jumpBarHtml, chipRow, data-jumpfilter, filterHint, wiznav, Back, Continue, Lock, footer, --ftr-live, phone-check, PT49, Decision 161*
+     - **Decided:** Under 640px the title and "Step n of 8" share a line and the points are one line with no maximums. On Skills and Character Points the section chips are one row that scrolls sideways above the filter; it slides under the header while the filter and the count stay, and comes back when a chip has keyboard focus. The filter's hint is "Filter". The footer isn't fixed in the wizard, and Review's three buttons share a row, with the reason on a line above.
+     - **Why:** the bars took 34 to 54% of a 360×640 screen, and five steps opened with no choice in view (PT49). Ken: "some of the pills wrap oddly".
+     - **Rejected:**
+       - The points scrolling away on every step: they're what a player spends (161).
+       - The chips pinned too: 50px more, 8% of the screen, for a jump made a few times.
+       - Every chip in view, wrapped, as the Reference has it (209): two or three rows, which is what Ken saw.
+       - Hiding the bars on the way down the page: they'd come and go under a thumb.
+     - **Replaces:** Decision 161 in part (the title's shape, the bar's chips, the footer). The bar still lets go while you type.
+     - **Revisit if:** players can't find the section chips.
+     - **Built:** app 0.126.0, no game-data or schema move, SM6 part B, `docs/log/2026.md` (2026-12-26).
+
+403. **On a phone a step's longer explanation folds behind "More about this step", and descriptions are 13.6px everywhere.**
+     *2026-12-26 · Ken + Claude · Touches: stepHeader, stepOneIntro, stepOneGm, expertHint, numbers-mean, buyText, skillLineRead, dice-note, S.stepMore, demandsHtml, alloc-row, name-line, pick desc, PT49, PT53, Decisions 234, 394*
+     - **Decided:** Under 640px each step keeps its one sentence. The rest opens in place from a button at that sentence's end, and closes when you leave the step. From 640px all of it shows. The Subtypes' minimums start closed on a phone. Under 640px stat and skill descriptions go under the row, across its full width; every description is .85rem (13.6px).
+     - **Why:** the text stood between the player and the first choice, and was too small to read (11.84px).
+     - **Rejected:**
+       - Cutting the text: a first-timer wants it once.
+       - Moving it below the choices: nobody would look there.
+       - Folding the choice lists' own descriptions: that's Expert mode.
+     - **Replaces:** Decision 394 in part (the fold doesn't open by itself on a phone).
+     - **Revisit if:** playtesters ask what a number means and haven't pressed it.
+     - **Built:** app 0.126.0, no game-data or schema move, SM6 part B, `docs/log/2026.md` (2026-12-26).
+
+404. **On a phone, tapping a stat's number opens every score with its price, and a strip sets its number in one redraw.**
+     *2026-12-26 · Ken + Claude · Touches: renderStats, statStrip, rankButton, rankbtn, data-ranks, data-rankset, S.rankOpen, Engine.statBaseTop, statCost, statMax, stepTo, rankTo, wizAction, W215, PT49, Decisions 314, 332, 378*
+     - **Decided:** Under 640px a stat's number is a button, as a skill's is. Its strip runs from 1 to the stat's cap, and under a trait's cap stops at that cap less the Focus and bonus points, where + stops. Under each score is what it does to your points: +4 gives back, −2 costs, "now" is where you are. A score you can't pay for is disabled and names how many more points it needs. A strip's pick, for a stat or a skill, applies its steps and draws once.
+     - **Why:** a stat from 1 to 7 took six taps, and prices change at 7 (W215).
+     - **Rejected:**
+       - The score's whole cost under it (a 10 shows 13): the player has to subtract.
+       - No price: 378's strip on stats would hide that 7 to 10 cost double.
+       - Drawing the scores past a trait's cap, disabled: they can't be reached by any spending.
+     - **Replaces:** Decision 378 in part (it covers stats; its rejected "bulk apply" comes back, because the same press measured 611 to 670ms on a slowed phone, not "under a third of a second"). 332 in part (a stat takes no typing on a phone).
+     - **Revisit if:** players miss typing a score on a phone.
+     - **Built:** app 0.126.0, no game-data or schema move, SM6 part B, `docs/log/2026.md` (2026-12-26).
 
 ## 5. Open Flags
 

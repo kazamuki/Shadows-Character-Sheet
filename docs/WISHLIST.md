@@ -48,14 +48,6 @@ SM1 found that a press on Continue, Back or the step list right after typing a n
 other controls on a step (a card, a Select button) may do the same on Archetype and Character Points. Not tried yet: try
 each in Chromium with a real mouse and a quick tap, and if it's there, `saveFirst` in `wizard.js` is the fix to widen.
 
-**W215 — Pick a stat's number in two taps on a phone.** *Claude, when the wizard motion plan closed, 2026-12-23 · 💡 · Rule or shape*\
-**Plan:** [SM6, part B](plans/smoother-for-players/SM6-room-on-a-phone.md)
-
-A skill's number opens its ranks on a phone (Decision 378); a stat's still opens the keyboard, or takes a press of + for
-each point. The [wizard motion plan](plans/archive/wizard-motion.md) held this back (WZQ4: "Not yet"; Stats has eight rows,
-and Set all to 4), to follow if the strip feels right on Skills. *To respect:* a stat's next point costs 2 from 6 and 10, so
-the strip has to show what a number costs.
-
 **W194 — Starting loadouts: a Gear step in the wizard.** *Ken, from the cybernetics plan (CHQ11), 2026-12-18 · 💡 · Rule or shape*\
 **Plan:** none yet
 

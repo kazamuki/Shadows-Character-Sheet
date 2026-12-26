@@ -19,6 +19,13 @@ what the app does now, the decision named in the pointer is the authority.
 
 A Custom character can hold both chrome (TOL) and SFR. Down, that's seven pills: the review measured the page scrolling 57px at 375 and 54px at 390 (69px and 54px on `main`), measured before the strip's gaps and padding were tightened. Gaps and padding won't find that room; it needs a layout choice (a second row, a scrolling strip at these widths, or a pill left out).
 
+**W215 — Pick a stat's number in two taps on a phone.** *Claude, when the wizard motion plan closed, 2026-12-23 · Rule or shape · raised 2026-12-23 → built 2026-12-26, app 0.126.0, Decision 404 (SM6 part B)*
+
+A skill's number opens its ranks on a phone (Decision 378); a stat's still opens the keyboard, or takes a press of + for
+each point. The [wizard motion plan](../plans/archive/wizard-motion.md) held this back (WZQ4: "Not yet"; Stats has eight rows,
+and Set all to 4), to follow if the strip feels right on Skills. *To respect:* a stat's next point costs 2 from 6 and 10, so
+the strip has to show what a number costs.
+
 **W213 — A partly filled Health Level segment that stands out.** *Claude, from TM2, 2026-12-22 → SM1, app 0.120.1, no decision: the fill is solid magenta in the bars, and on Trackers a solid strip under the number, for the player's sheet and the GM's rows alike*
 
 A segment that is only partly emptied is filled in faded magenta, 1.8:1 against its ground in the dark theme and 2.06:1
