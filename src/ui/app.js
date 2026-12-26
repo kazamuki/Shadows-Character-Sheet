@@ -369,7 +369,7 @@ function renderMain(){
   // Decision 316: a beat is taken on every screen, so a commit made where nothing plays it can't replay on the next sheet.
   const beat=S.beats||null; S.beats=null; beatsNow=S.screen==="sheet" ? beat : null;
   const app=$("app");
-  if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); }
+  if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); app.classList.toggle("wizard-mode", S.screen==="wizard"); }
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);
   if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");

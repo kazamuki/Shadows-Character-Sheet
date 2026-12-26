@@ -1878,7 +1878,7 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 @media (max-width:1060px){
   .app:not(.sheet-mode){--strip-off:var(--vstrip-live, 0px)}
   .app:not(.sheet-mode) main{order:2}
-  aside.vitals{order:1; position:sticky; top:var(--hdr-off); z-index:25; max-height:none; overflow:visible;
+  aside.vitals{order:1; position:sticky; top:var(--hdr-off); z-index:25; max-height:none; overflow:visible; min-width:0;
     border-left:0; border-bottom:1px solid var(--frame); padding:8px 16px; background:var(--ground)}
   .vitals .vfull{display:none}
   /* The strip is one line: the "second look" callout keeps to it, at its end,
@@ -1895,6 +1895,25 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
   .app:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) aside.vitals,
   .app:has(#main :is(input:not([type=checkbox],[type=radio]),textarea,select):focus) .wiznav{position:static}
 }
+/* SM6 B (Decisions 402 to 404): below 640px the wizard's pinned bars are one line each, so a small phone shows a choice. */
+@media (max-width:639.98px){
+  .app.wizard-mode header.top{padding-block:6px}
+  .app.wizard-mode .step-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; margin-bottom:6px}
+  .app.wizard-mode .step-head h1.step-title{order:-1; font-size:1.45rem; margin-bottom:0}
+  .app.wizard-mode .step-head .eyebrow{margin-bottom:0}
+  .app.wizard-mode aside.vitals{padding:4px 12px}
+  .app.wizard-mode .vstrip{gap:6px}
+  .app.wizard-mode .vstrip .vpill{padding:3px 7px; min-height:0}
+  .app.wizard-mode .vstrip .vtext{flex-direction:row; align-items:baseline; gap:4px}
+  .app.wizard-mode .vstrip .vk{letter-spacing:.04em}
+  .app.wizard-mode .vstrip .vv{white-space:nowrap}
+  .app.wizard-mode .vstrip .vv small, .app.wizard-mode .vstrip .vv-word{display:none}
+  /* Drawn small; a finger still has 44px. The strip clips what hangs over it, so the press area is given room inside it. */
+  .app.wizard-mode .vstrip{padding-block:8px; margin-block:-8px}
+  .app.wizard-mode .vstrip .toggle{position:relative}
+  .app.wizard-mode .vstrip .toggle::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+}
+@media (max-width:359.98px){ .app.wizard-mode header.top{padding-inline:16px} }
 /* A short screen (a phone on its side) pins only what it must: the header
    lets go (header.top, near the top of this file), so the jump bar sticks at
    the top and the rail's line scrolls away with the page. */

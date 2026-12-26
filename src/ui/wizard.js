@@ -569,7 +569,7 @@ function wizardStripHtml(ch){
     h += pill("Skills", count("skills", pools.skills), pools.skills.left<0);
     h += pill("CP", count("cp", pools.cp), pools.cp.left<0);
   }
-  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv">View ▸</span></span></button></div></div>`;
+  return h + `<button type="button" class="vpill toggle" data-wiz-vitals aria-haspopup="dialog" aria-label="Open full vitals"><span class="vtext"><span class="vk">Vitals</span><span class="vv"><span class="vv-word">View </span>▸</span></span></button></div></div>`;
 }
 // Everything the rail shows, for the rail beside the step and for the flyout.
 function wizardRailHtml(ch){
@@ -760,8 +760,8 @@ function stepHeader(st){
   // A step can word itself for a rolled Stat Point pool (Stats: roll, or point buy).
   const v = st.byStatMethod && S.ch && st.byStatMethod[S.ch.creation.statMethod==="rolled" ? "rolled" : "flat"];
   if (v) st = Object.assign({}, st, v);
-  return importIssuesHtml() + `<div class="eyebrow">Step ${st.n} of ${STEPS.length}</div>
-    <h1 class="step-title">${esc(st.short)}</h1>
+  return importIssuesHtml() + `<div class="step-head"><div class="eyebrow">Step ${st.n} of ${STEPS.length}</div>
+    <h1 class="step-title">${esc(st.short)}</h1></div>
     <p class="step-note">${esc(sentence(st.label))}${st.note?` <em>${esc(st.note)}</em>`:""}</p>${st.id==="power-level"?`<p class="step-note">${esc(copy("stepOneIntro"))}<br>${esc(copy("stepOneGm"))}</p>`:""}${expertHintHtml()}`;
 }
 
