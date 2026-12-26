@@ -47,6 +47,18 @@ W215 extends. The points line scrolls away where the jump bar counts them (161).
   `aside.vitals` won't shrink. After: no sideways scroll on the steps checked again (Stats, Skills, Archetype, Review). The bars at 360×640 go
   from 48% (Skills 59, Character Points 67) to 32% (Archetype 40, Skills 48, Character Points 42, Review 50 or a little more). **Only
   Concept and History show their first choice there.** The step's own sentence doesn't grow at all, because the body font is in px.
+- **Ken's own phone (2026-12-25), three screenshots,** and his words: *"you can see some of the pills wrap oddly. weapons could use some love for
+  sure."* By the 44px buttons, his screen is about 412px wide. He didn't say which version he used, but all three happen on `main` at 412×780:
+  - *Weapons,* a Draugur Vampire with Blood of Valhalla, a Combat Knife and Shock Knucks: "+2 damage while Blood of Valhalla runs" takes six lines in a
+    column one word wide, beside empty space. RoF and Cap. are dashes. Notes and Remove are past the edge. The rows are 249 and 267px tall. As
+    cards that line is one line, nothing is past the edge, and each is 215px, notes included.
+  - *Character Points' filter bar:* the hint is cut ("Filter Advantages and Disadv…"), one chip sits beside the box, and six more and the count wrap
+    over two rows. 161px in three rows at 390 and 412; 211px in four at 360 and 320. After: the chips in one row that scrolls sideways, then the
+    box, Held only and the count. 107px in two rows, and 57px once the chips slide away.
+  - *Skills' filter bar:* General drops to a row by itself. 111px → 107px, then 57px, with the three chips together.
+  - With the page scrolled, at 412×780: Character Points' bars 41% → 22%, Skills' 34% → 22%.
+- **Every other bar from `jumpBarHtml`:** the sheet's Skills, Character and Loadout bars are one row at 320, 360, 390 and 412, on `main` and after.
+  The Reference's and the City's wrap by design and don't stick on a phone (209); those two were read, not measured.
 - **A field focused above a keyboard** (stand-in: the pinned top against the upper 55% of the screen). 360×640: Skills' filter 48% → 32%,
   Character Points 69% → 32%. 375×812: 38% → 26%, 49% → 26%.
 - **A rank set from the strip,** 0 to 11 with the CPU slowed four times: 611–670ms → 61–71ms.
@@ -54,7 +66,7 @@ W215 extends. The points line scrolls away where the jump bar counts them (161).
   1405 and Skills 2894 → 3107.
 - **The weapon table** (a pistol with a mod row, a melee weapon, 12 grenades, a missing row, two custom rows). On `main` at 360 it scrolls 608px
   sideways, Fire starts at 555px, and 20 of its 23 controls are off the screen. At 768 it scrolls 200px and 11 are off; at 899, 69px and 5. As
-  cards: no scroll, none off, Fire at 65px. The table gets taller: 782 → 1355px at 360, and 1245px at 768. A custom row being edited: 251px of sideways
+  cards: no scroll, none off, Fire at 65px. The table gets taller: 782 → 1330px at 360, and 1220px at 768. A custom row being edited: 251px of sideways
   scroll → none, and 454 → 590px tall.
 - **The seven-pill header** (chrome, SFR, a Condition, 12 past zero). On `main` the page scrolls 29px at 375 and 42px at 390; at 360 the strip
   scrolls inside itself. After: none at all three, in two rows, and the header stays 166px. **It's no taller, because Start encounter already has
@@ -68,8 +80,8 @@ W215 extends. The points line scrolls away where the jump bar counts them (161).
 
 *Only read, not measured:* a GM's seat, and the printed sheet, which draws weapons in its own code (§5).
 
-*Only a real phone can tell:* how its keyboard and its browser's toolbar move the bars; the phone's own text-size setting; the home bar under
-Continue, now that the footer isn't there; and how the presses feel to a thumb. **No SM session has tried one.**
+*Only a real phone can tell* (Ken's shots are of `main`, or older; nobody has tried the new design on one): how its keyboard and its browser's toolbar move the bars; the phone's own text-size setting; the home bar under
+Continue, now that the footer isn't there; and how the presses feel to a thumb.
 
 **Carried over from SM5.**
 - *The order's misses:* put real data through every sentence, not one tidy example. List every state and source first. Prototype again after the
@@ -83,13 +95,15 @@ Continue, now that the footer isn't there; and how the presses feel to a thumb. 
 **Part A.** A player on a phone fires, throws and reloads without swiping, and no character's header moves the page.
 
 - Under 900px no weapon control starts past the screen's edge, in any state in §8.1.
-- At 360, 375 and 390 the seven-pill character's page doesn't scroll sideways, with an encounter open or not.
+- Ken's Combat Knife card is no taller than its row was, and his Blood of Valhalla line is on one line at 360, 390 and 412.
+- At 360, 375, 390 and 412 the seven-pill character's page doesn't scroll sideways, with an encounter open or not.
 
 **Part B.** On a small phone, a new player sees what to choose on every step.
 
 - At 360×640, 360×740 and 375×812 the first choice of every step is wholly above Continue's bar when the step opens, except rolled Stats,
   where it's the roll box.
 - The bars take no more than 23% of a 360×640 screen; Skills and Character Points 28%; Review 30%.
+- On Skills and Character Points the section chips are one row, the filter's hint is never cut, and the bar is two rows at most from 360px.
 - A stat is set in two taps, and the price is on the button.
 - No stat, skill, archetype or Advantage description is under 13.6px, and the pool's note isn't under 12.8px.
 - At 200% text no wizard step scrolls sideways at 360 or 375.
@@ -108,15 +122,15 @@ Part A:
 N. **Under 900px a weapon on Loadout is a card: its name, then what you press, then its numbers.**
      *<date> · Ken + Claude · Touches: weaponRowsHtml, weaponOpenRowHtml, WEAPON_COLS, lo-weapons, lo-scroll, roundsHtml, Fire, Throw, Reload, Remove, lo-modrow, data-k, Loadout, PT43*
      - **Decided:** The same table, laid out as cards by CSS. Remove is at the top right; rounds, Fire, Throw and Reload sit under the name;
-       Attack, Damage, Range and RoF carry their labels; an empty one isn't drawn. A custom weapon being edited is two columns of
+       Attack, Damage, Range and RoF carry their labels; an empty one isn't drawn. Tags and a power's lines run the card's full width. A custom weapon being edited is two columns of
        labelled fields. From 900px the table is as it was.
-     - **Why:** at 360px, 20 of 23 controls were past the edge, Fire among them (PT43).
+     - **Why:** at 360px, 20 of 23 controls were past the edge, Fire among them (PT43). On Ken's phone a power's line took six lines beside empty space.
      - **Rejected:**
        - Only under 640px: at 768, 11 of the 23 are still off the screen.
        - A second renderer for phones: two copies of nine states to keep true.
        - Pinning the name and scrolling the rest: Fire is still a swipe away.
      - **Replaces:** nothing.
-     - **Revisit if:** the taller list (1355px for five weapons at 360) is harder to scan in play.
+     - **Revisit if:** the taller list (1330px for five mixed weapons at 360) is harder to scan in play.
      - **Built:** …
 
 N+1. **Under 640px the header's numbers wrap to a second row, and Start encounter shares it.**
@@ -137,12 +151,14 @@ Part B:
 M. **On a phone the wizard's pinned bars are thin: one line each, the jump chips slide away, and the app's footer waits at the page's end.**
      *<date> · Ken + Claude · Touches: header.top, step-head, vstrip, vpill, jumpBarHtml, data-jumpfilter, wiznav, Back, Continue, Lock, footer, --ftr-live, phone-check, PT49, Decision 161*
      - **Decided:** Under 640px: the title and "Step n of 8" share a line; the points are one line with no maximums; on Skills and Character Points
-       the filter and the count stay and the section chips slide under the header, coming back when one has keyboard focus; the footer isn't
+       the section chips are one row that scrolls sideways, above the filter; they slide under the header while the filter and the count stay,
+       and come back when one has keyboard focus; the filter's hint is "Filter"; the footer isn't
        fixed in the wizard; Review's three buttons share a row, with the reason on a line above.
-     - **Why:** the bars took 34 to 54% of a 360×640 screen, and five steps opened with no choice in view (PT49).
+     - **Why:** the bars took 34 to 54% of a 360×640 screen, and five steps opened with no choice in view (PT49). Ken: "some of the pills wrap oddly".
      - **Rejected:**
        - The points scrolling away on every step: they're what a player spends (161).
        - The chips pinned too: 50px more, 8% of the screen, for a jump made a few times.
+       - Every chip in view, wrapped, as the Reference has it (209): two or three rows, which is what Ken saw.
        - Hiding the bars as you scroll down: they'd come and go under a thumb.
      - **Replaces:** Decision 161 in part (the title's shape, the bar's chips, the footer). It still lets go while you type.
      - **Revisit if:** players can't find the section chips.
@@ -185,13 +201,13 @@ Pictures are in the conductor's shared notes, folder `sm6`.
 |---|---|---|---|
 | **SM6Q1** | Two parts, the sheet and then the wizard? | **Yes** | Ten or so changes to layout. Two smaller PRs review better, and players get weapon cards first |
 | **SM6Q2** | What does a stat's price look like? (`sheet-strip.png`) | **The change to your points** (−2, +4). Or the score's whole cost (13). Or none | It answers "can I afford it?" with no sums |
-| **SM6Q3** | Do the section chips on Skills and Character Points slide away on a phone? (`sheet-bar.png`) | **Yes** | Pinned, they cost 50px, 8% of a small phone. The filter stays, and the chips are one scroll up |
+| **SM6Q3** | You saw the chips wrap oddly. On a phone, do they become one row above the filter that slides away as you scroll? (`ken-filter.png`, `sheet-bar.png`) | **Yes** | One tidy row. Pinned, it costs 50px, 8% of a small phone. Character Points' last chips are a sideways swipe away, with a fade to say so |
 | **SM6Q4** | Fold a step's longer text behind "More about this step" on a phone? (`sheet-main.png`, `sheet-proto.png`) | **Yes** | It's most of what pushes the first choice off the screen. The step's sentence stays |
 | **SM6Q5** | Does the app's footer wait at the end of the page, in the wizard on a phone? | **Yes** | It adds about 39px to Continue's bar, 6% of a small phone |
 | **SM6Q6** | Are descriptions 13.6px at every width, not only on a phone? | **Yes** | 11.84px is small on a laptop too. The cost is 6 to 7% more page on Stats and Skills |
 | **SM6Q7** | With no Subtype chosen, does Professional's list of minimums start closed on a phone? It opens by itself today (394) | **Yes** | Open, it pushes the first stat off the screen. The line above it still says it depends on the Subtype |
 | **SM6Q8** | Seven pills: a second row, a strip that scrolls, or a pill left out? (`header-strip.png`) | **A second row** | Every number stays in view, and the header gets no taller |
-| **SM6Q9** | Are weapons cards below 900px, or only below 640px? (`weapons.png`, `tablet.png`) | **900px** | Half the controls are off a 768px tablet. The cost is a list about 60% taller |
+| **SM6Q9** | Are weapons cards below 900px, or only below 640px? (`ken-weapons.png`, `weapons.png`, `tablet.png`) | **900px** | Half the controls are off a 768px tablet. Your two melee weapons get shorter, but a list with guns and grenades is up to 70% taller |
 
 **What's new for the decisions this reopens:** 378 turned down a bulk apply on a measurement, and a new measurement disagrees with it. 394's
 fold was never measured against the first choice. 335's *Revisit if* names small phones and a header that's too tall. 161's four bars were
@@ -208,7 +224,9 @@ weighed at 40% of a phone; at 360×640 they reach 54%.
 | **A** The strip on a table's screens | A seat's header has a strip | The same, unless it's the same class | Check a seat and the encounter tracker at 375 |
 | **B** The wizard's header | 12px above and below | 6px | Home, the sheet and the table screens keep theirs. At 320px the side padding goes to 16px, or the name is cut |
 | **B** `aside.vitals` under 1060px | Won't shrink | `min-width:0` | The flyout and the sheet's column are other elements |
-| **B** `jumpBarHtml` | Six callers | The two in the wizard slide | The Skills tab, Character, Loadout, the Reference and the City don't change |
+| **B** `jumpBarHtml` | Six callers | The two in the wizard get the new shape | The sheet's three are one row already. The Reference and the City wrap and don't stick on a phone. None of the five changes |
+| **B** `bindScrollRows` | The sheet and the table's screens call it | The wizard calls it too | It draws the fade on a sideways row and keeps its place. **Without it the chips past the edge give no sign they're there** |
+| **B** The filter's hint | "Filter skills", "Filter Advantages and Disadvantages", also the `aria-label` | "Filter", with the old words kept as the `aria-label` | No test reads the hint. At 360 the box has 75px for it; "Filter this step" needs 107 |
 | **B** `jumpTo` and `pinnedFoot` | Read a sticky bar's `top` and height | `top` is above the header's edge | Both add `top` to the height, so they come out right with a negative offset. **Check each lands its target clear of the bar** |
 | **B** The footer | Fixed; `--ftr-live` lifts Continue | At the page's end in the wizard, `--ftr-live` 0 | `toastAboveFoot` and the 84px `scroll-margin-bottom` read the bar's height. `renderFooter` is shared by every screen: scope it to the wizard |
 | **B** A stat's typed number on a phone | A field | A button | **SM4's half-typed rule has nothing to hold on Stats at 375.** It still matters for LUCK, Çredits and the rolls, and for stats from 640px |
@@ -241,10 +259,12 @@ size. The body font's px (a follow-up: it stops the step's sentence growing with
 A gun with rounds: Fire for each mode, Reload, and the mods row. A gun out of rounds. A gun with an `ammo` or `capacity` note. A melee weapon:
 no rounds, RoF or capacity, so those cells aren't drawn. A counted grenade: ×n, Throw, +1; and at zero. A row not in the current rules: its
 name, chip, notes and Remove. A custom weapon, folded. A custom weapon, open. A row under a weapon: mods, "Not settled yet", a spell's or
-power's lines. Test names of 60 characters.
+power's lines. Test names of 60 characters. **Ken's case is a fixture:** a Draugur with Blood of Valhalla, stopped and running, a Combat Knife and Shock Knucks.
 
 Order in a card: name, tags and sub-lines; rounds and buttons; numbers; notes; the row under it. **Keep the DOM's order,** except that the
 rounds move up by CSS `order`. Tab then reads name, numbers' tips, buttons: check that it isn't confusing, and if it is, stop and ask.
+
+A melee card has to stay short: its tags take a 28px line with a 44px press area, and the damage formula (BOD+3) sits beside the number.
 
 Each `<td>` gets `data-k` with its column's word, taken from the same list that draws the header, never written twice. An empty cell gets
 `data-blank`. The table loses its table roles under `display:block`: keep `role="table"`, `row` and `cell` on it, or say in the PR what a screen
@@ -342,6 +362,7 @@ Part B:
 
 **Mutations,** each run against its guard. Look for a second path before you believe a pass:
 
+- Put the long hint back: the hint row must fail at 412. Take out `bindScrollRows`: the fade row must fail.
 - Drop `data-k` from one cell. Drop it from the header's list. (Two paths.)
 - Let the open-row CSS match every `table.edit`: test 2 must fail.
 - Return nothing from `rankTo`: tests 7 and 8 must fail.
@@ -350,9 +371,10 @@ Part B:
 
 **`phone-check`:**
 
-- *Part A, new:* every weapon control on screen, for all of §8.1, at 360, 390, 640, 768 and 899; the seven-pill character at 360, 375 and 390, hurt and
+- *Part A, new:* every weapon control on screen, for all of §8.1, at 360, 390, 412, 640, 768 and 899; Ken's card no taller than 249px, its power's
+  line on one line; the seven-pill character at 360, 375 and 390, hurt and
   12 past zero, with an encounter and without, and no pill's press area over another's.
-- *Part B, new:* §1's shares and "the first choice is above Continue's bar" at the three phone sizes, for every step, plus a rolled Stats and a
+- *Part B, new:* both filter bars at 360, 390 and 412: chips on one row, two rows in all, the hint's words narrower than the box, the fade drawn; §1's shares and "the first choice is above Continue's bar" at the three phone sizes, for every step, plus a rolled Stats and a
   Professional with no Subtype; the 200% sideways check. Lower `BAR_MAX_SHARE` for phones to what B reaches.
 - *Part B, fix:* the 320px name check must also fail when the page is wider than the screen.
 - *Taps that need the new control:* `wizardPicks` and `wizardExplains` type in BOD's and INT's box at phone widths, where there's none now.
@@ -403,6 +425,7 @@ Part A's changes broke no test.
   - A, *The Sheet, Fixed: A character with both chrome and SFR no longer makes a phone's page slide sideways.*
   - B, *Character Creation, New: On a phone, tap a stat's number to pick a new score. Each one shows what it does to your points.*
   - B, *Character Creation, Improved: Every step on a phone opens with something to choose in view. Tap "More about this step" for the rest.*
+  - B, *Character Creation, Look and feel: On a phone, the section buttons on Skills and Character Points stay in one tidy row.*
   - B, *Character Creation, Look and feel: Descriptions are bigger, and the bars at the top and bottom of a phone are smaller.*
   - B, *Character Creation, Fixed: Large text no longer makes the page slide sideways.*
 - **PR titles:** `SM6 A: Weapons and the header fit a phone (PT43, W214; Decisions N, N+1)` and `SM6 B: Room in the wizard on a phone (PT49, PT53, W215;
@@ -418,7 +441,8 @@ Part A's changes broke no test.
 - Try 200% text, 320px, both themes, reduced motion, and 639, 640, 899 and 900px.
 - Open a GM's seat, the encounter tracker, the Reference and the print sheet. Did any of them move?
 - Break each guard in §11.
-- If Ken has a phone to hand, ask through the conductor for five minutes on it: type in the filter, scroll, set a stat, fire a gun.
+- Ken has a Galaxy phone and has sent shots from it. Ask through the conductor for five minutes on it: his own Vampire's weapons, both filter
+  bars, typing in the filter, scrolling, setting a stat, firing a gun.
 
 ## 15. Handing it over
 
