@@ -373,7 +373,7 @@ function renderMain(){
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);
   if (S.screen!=="sheet") renderStrip();   // a table's, Home's and the wizard's header has none (Decision 335)
   const same=sameView(), main=$("main");
-  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; }   // Decision 276: browser state, gone when the step is left
+  if (!same){ S.specAll=false; S.natAll=false; S.cpAll=null; S.demandsOpen=null; S.rankOpen=null; S.stepMore=null; }   // Decision 276: browser state, gone when the step is left
   // Decision 393: below 1280px the wizard's Help is a look from the step it opened on, as the sheet's is from its tab.
   if (S.screen==="wizard" && S.wizHelpOpen && !helpPinRoom() && S.helpFrom && S.helpFrom!==wizHelpContext()) S.wizHelpOpen=false;
   if (S.screen!=="table"){ releaseMain(); syncHelp(); }

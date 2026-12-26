@@ -1363,10 +1363,10 @@ function askFirst({ title, text, yes, then, danger=true }){
 const EXPERT_KEY = "shadows.ui.expert", EXPERT_SEEN_KEY = "shadows.ui.expertSeen", EXPERT_STEPS = ["stats","archetype","skills","character-points"];
 let expertMem = null, expertSeen = false;
 // The hint under a step's title, until the toggle has been pressed once in this browser.
-function expertHintHtml(){
+function expertHintHtml(cls=""){
   if (!expertStep() || expertOn() || expertSeen) return "";
   try{ if (localStorage.getItem(EXPERT_SEEN_KEY)==="1") return ""; }catch(e){}
-  return `<p class="step-note expert-hint">${esc(copy("expertHint"))}</p>`;
+  return `<p class="step-note expert-hint${cls}" data-stepfold>${esc(copy("expertHint"))}</p>`;
 }
 function expertOn(){
   if (expertMem!==null) return expertMem;

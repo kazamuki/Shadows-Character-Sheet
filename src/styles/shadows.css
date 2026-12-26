@@ -1899,8 +1899,12 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 @media (max-width:639.98px){
   .app.wizard-mode header.top{padding-block:6px}
   .app.wizard-mode .step-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; margin-bottom:6px}
-  .app.wizard-mode .step-head h1.step-title{order:-1; font-size:1.45rem; margin-bottom:0}
-  .app.wizard-mode .step-head .eyebrow{margin-bottom:0}
+  .app.wizard-mode .step-head h1.step-title{order:-1; font-size:1.2rem; margin-bottom:0}
+  .app.wizard-mode .step-head .eyebrow{margin-bottom:0; letter-spacing:.1em}
+  /* Less air above the first choice (PT49). */
+  .app.wizard-mode main{--main-top:12px}
+  .app.wizard-mode main > .step-note{margin-bottom:12px}
+  .app.wizard-mode .roll-entry{padding:8px 12px; margin-bottom:10px; gap:6px 14px}
   .app.wizard-mode aside.vitals{padding:4px 12px}
   .app.wizard-mode .vstrip{gap:6px}
   .app.wizard-mode .vstrip .vpill{padding:3px 7px; min-height:0}
@@ -2112,6 +2116,12 @@ label.check[hidden]{display:none}   /* the part dialog hides Restorative for a c
    with it (Expand all) stays outside, in view. The wizard's keeps wrapping. */
 .jumpbar.row{flex-wrap:nowrap}
 .jump-chips{display:contents}   /* the wizard's chips (SM6): a box only below 640px */
+.step-more{display:none}
+@media (max-width:639.98px){
+  .step-fold{display:none !important}
+  .step-more{display:inline; position:relative; background:none; border:0; padding:0; font:inherit; color:var(--cyan); text-decoration:underline; text-underline-offset:2px}
+  .step-more::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:44px; transform:translate(-50%, -50%)}
+}
 .jump-row{display:flex; gap:6px; flex:1 1 auto; min-width:0}
 .jump-row .jump, .jumpbar.row .jump-end{flex:none}
 .jumpbar.row .jump-end{margin-left:0}

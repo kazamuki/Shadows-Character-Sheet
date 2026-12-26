@@ -756,18 +756,25 @@ function wizNav(stepId){
 // The label is a sentence whether or not the data ends it with one (W60:
 // "…assign your Base Stats Explosions do not happen…").
 const sentence = s => /[.?!…]$/.test(s) ? s : s+".";
+// SM6: below 640px a step's longer explanation waits behind a button at the end of its sentence. What folds is marked
+// data-stepfold and takes .step-fold while closed (the CSS reads it on a phone only). S.stepMore is browser state.
+const moreCls = id => S.stepMore===id ? "" : " step-fold";
+const STEP_FOLDS = ["power-level", "stats", "skills"];   // what folds there whatever the Expert line does
 function stepHeader(st){
   // A step can word itself for a rolled Stat Point pool (Stats: roll, or point buy).
   const v = st.byStatMethod && S.ch && st.byStatMethod[S.ch.creation.statMethod==="rolled" ? "rolled" : "flat"];
   if (v) st = Object.assign({}, st, v);
+  const hint = expertHintHtml(moreCls(st.id)), open = S.stepMore===st.id;
+  const more = STEP_FOLDS.includes(st.id) || st.note || hint
+    ? ` <button type="button" class="step-more" data-stepmore="${st.id}" aria-expanded="${open}">${esc(copy(open ? "stepLess" : "stepMore"))}</button>` : "";
   return importIssuesHtml() + `<div class="step-head"><div class="eyebrow">Step ${st.n} of ${STEPS.length}</div>
     <h1 class="step-title">${esc(st.short)}</h1></div>
-    <p class="step-note">${esc(sentence(st.label))}${st.note?` <em>${esc(st.note)}</em>`:""}</p>${st.id==="power-level"?`<p class="step-note">${esc(copy("stepOneIntro"))}<br>${esc(copy("stepOneGm"))}</p>`:""}${expertHintHtml()}`;
+    <p class="step-note">${esc(sentence(st.label))}${st.note?` <em data-stepfold class="${moreCls(st.id).trim()}">${esc(st.note)}</em>`:""}${more}</p>${st.id==="power-level"?`<p class="step-note${moreCls(st.id)}" data-stepfold>${esc(copy("stepOneIntro"))}<br>${esc(copy("stepOneGm"))}</p>`:""}${hint}`;
 }
 
 function renderPowerLevel(){
   const ch=S.ch, rolled = ch.creation.statMethod==="rolled";
-  let h = `<div class="numbers-mean"><span>${esc(copy("numbersMean"))}</span> ${["stat-points","character-points","max-skill-rank","boost-cap"].map(id=>{
+  let h = `<div class="numbers-mean${moreCls("power-level")}" data-stepfold><span>${esc(copy("numbersMean"))}</span> ${["stat-points","character-points","max-skill-rank","boost-cap"].map(id=>{
     const w=Engine.word(id, ch); return w ? soloTermHtml(id, w.title) : ""; }).join(" ")}</div>`;
   h += `<div class="cards two" data-todo="power-level">` + D.powerLevels.map(p=>`
     <button class="card ${ch.creation.powerLevel===p.id?"selected":""}" data-pl="${p.id}" aria-pressed="${ch.creation.powerLevel===p.id}">
@@ -817,7 +824,8 @@ function renderStats(){
     <input type="text" inputmode="numeric" pattern="[0-9]*" data-roll="statPoints" data-todo="stat-roll" value="${pool.roll==null?"":pool.roll}" aria-label="stat point roll">` : ""}
     <span class="pool" data-float="wz:stats">Pool <b data-count="wz:stats:max">${pool.total==null?"—":pool.total}</b> · Remaining <b data-count="wz:stats">${pool.total==null?"—":numText(left)}</b></span>
     <button class="btn sm" data-stat-floor ${pool.total==null || !Engine.belowFloor(ch).length ? "disabled" : ""}>Set all to ${floor}</button>
-    <span class="dice-note">${esc(D.statRules.buyText)}${rolled?" Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.":""}</span>
+    ${rolled ? `<span class="dice-note"><span class="${moreCls("stats").trim()}" data-stepfold>${esc(D.statRules.buyText)}</span> Roll your dice at the table and enter the result — the app never rolls for you. Explosions do not happen on creation rolls.</span>` : `<span class="dice-note${moreCls("stats")}" data-stepfold>${esc(D.statRules.buyText)}</span>`}
+    <span class="dice-note rank-hint">${esc(copy("statHint"))}</span>
   </div>${note?`<p class="step-note">${esc(note)}</p>`:""}${demandsHtml(ch)}<div class="alloc" data-todo="pool|stats">
     <div class="alloc-cap"><span></span><span></span><span class="cap-mod">${soloTermHtml("modifier", copy("statModifier"))}</span></div>`;
   for (const s of D.stats){
@@ -867,7 +875,7 @@ function demandsHtml(ch){
   }
   let fold = "";
   if (withMins.length){
-    const open = S.demandsOpen!=null ? S.demandsOpen : (!!sel && !ids.length);
+    const open = S.demandsOpen!=null ? S.demandsOpen : (!!sel && !ids.length && !narrowScreen());   // SM6: closed on a phone, where open it hides the first stat
     const label = withMins[0].specialization.label;
     const title = sel ? copyFill("demandsEach", { label }) : copyFill("demandsDepends", { name:joinAnd(withMins.map(a=>a.name)), label });
     const rows = withMins.flatMap(a=>demandsOf(a).map(o=>`<li><b>${esc(sel ? o.name : a.name+" · "+o.name)}</b> — ${needs(o)}</li>`));
@@ -1187,9 +1195,9 @@ function renderSkills(){
   const fCap = focused.length ? Engine.skillRankCap(ch, focused[0]) : null;
   const sum = [pool.base, ...pool.stats.map(x=>`${x.id} ${x.value}`), ...(pool.granted?[`${pool.granted} from Advantages`]:[])].join(" + ");
   let h = `<div class="roll-entry">
-    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · ${termButtonHtml("max-skill-rank", "Max Rank")} <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · ${termButtonHtml("focused-skill", "Focused")} <b>${fCap}</b>`:""}</span>
-    <span class="dice-note">${termsHtml(copy("skillLineRead"))}</span>
-    <span class="dice-note">Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
+    <span class="pool">Pool <b data-count="wz:skills:max">${pool.total}</b> <small class="${moreCls("skills").trim()}" data-stepfold>(${esc(sum)})</small> · Remaining <b data-count="wz:skills">${numText(left)}</b> · ${termButtonHtml("max-skill-rank", "Max Rank")} <b>${pl.maxSkillRank}</b>${fCap!=null&&fCap>pl.maxSkillRank?` · ${termButtonHtml("focused-skill", "Focused")} <b>${fCap}</b>`:""}</span>
+    <span class="dice-note${moreCls("skills")}" data-stepfold>${termsHtml(copy("skillLineRead"))}</span>
+    <span class="dice-note${moreCls("skills")}" data-stepfold>Trained checks: ${esc(D.skillCheckRules.trained)}. Untrained: ${esc(D.skillCheckRules.untrained)}.</span>
     <span class="dice-note rank-hint">Tap a skill's number to pick its rank.</span>
   </div>`;
   const dataWarns = D.skills.map(s=>Engine.skillLine(ch,s.id).dataWarning).filter(Boolean);
@@ -1641,7 +1649,7 @@ const wizDirty = main => [...main.querySelectorAll("[data-val]")].find(f => f.va
 const WIZ_SAVE_FIRST = "header.top button, [data-wiz-vitals], [data-cp-all], [data-spellpickopen]";
 document.addEventListener("mousedown", e=>{
   if (S.screen!=="wizard" || !wizField()) return;
-  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, " + WIZ_SAVE_FIRST)) e.preventDefault();
+  if (e.target.closest && e.target.closest("[data-tip], [data-demands] > summary, [data-stepmore], " + WIZ_SAVE_FIRST)) e.preventDefault();
 });
 // Those buttons save the number first; the save redraws them, so the press goes on to the new button.
 document.addEventListener("click", e=>{
@@ -1735,6 +1743,12 @@ function bindMain(){
     const again=main.querySelector(`[data-cp-all="${k}"]`); if (again) again.focus({ preventScroll:true });
   });
   main.querySelectorAll("[data-demands]").forEach(d=>d.ontoggle=()=>{ S.demandsOpen=d.open; });
+  // In place, so a half-typed number keeps its field and what's in it (the mousedown, below, keeps the focus).
+  main.querySelectorAll("[data-stepmore]").forEach(b=>b.onclick=()=>{
+    const open = S.stepMore!==b.dataset.stepmore; S.stepMore = open ? b.dataset.stepmore : null;
+    main.querySelectorAll("[data-stepfold]").forEach(el=>el.classList.toggle("step-fold", !open));
+    b.setAttribute("aria-expanded", String(open)); b.textContent = copy(open ? "stepLess" : "stepMore");
+  });
   // Decision 342: the Origin. One choice; the chosen one again clears it. The Origin isn't a specialization, so nothing
   // of its pools changes with it, and no spell already chosen is removed (AEQ49).
   main.querySelectorAll("[data-origin]").forEach(b=>b.onclick=()=>{
