@@ -618,3 +618,76 @@ test("SK2: a turn doesn't end itself while the player is leaving, and does after
   await wait(900);
   assert.equal(kept(app).run.s.turn, turn + 1, "and again once they stay");
 });
+
+/* Ghost Sweep with two of three actions spent and the Trace one short: the last move leaves nothing, and ending the turn burns. */
+function aboutToBurn() {
+  const app = sheet({ die: 9 });
+  open(app);
+  start(app, { game: "ghost", board: 0, tier: 1 });
+  press(app, "#sk-roll");
+  for (const cell of ["0,3", "0,4"]) press(app, `[data-cell="${cell}"]`);
+  const e = kept(app);
+  e.run.s.trace = e.run.s.maxTrace - 1;
+  app.window.localStorage.setItem(KEY, JSON.stringify(e));
+  close(app); open(app);
+  press(app, `[data-cell="0,3"]`);
+  assert.equal(kept(app).run.s.status, "ACTIVE");
+  assert.equal(kept(app).run.s.ap, 0);
+  return app;
+}
+
+test("SK2: a turn that would burn waits for End turn, and reopens still waiting", async () => {
+  const app = aboutToBurn();
+  const turn = kept(app).run.s.turn;
+  const waiting = () => {
+    assert.match(text(app), /Nothing left to do\. Ending the turn burns you\./);
+    assert.equal(kept(app).run.s.turn, turn);
+    assert.equal(kept(app).run.s.status, "ACTIVE");
+    assert.notEqual(focus(app), app.doc.body);
+    for (const id of ["#sk-back", "#sk-jack", "#sk-a-END"]) assert.ok(q(app, id), id);
+  };
+  await wait(900); waiting();
+  close(app); open(app);
+  await wait(900); waiting();
+  press(app, "#sk-jack"); press(app, "#sk-stay");
+  await wait(900); waiting();
+  press(app, "#sk-back");
+  assert.equal(kept(app).run.s.ap, 1, "Undo");
+  press(app, `[data-cell="0,3"]`);
+  press(app, "#sk-a-END");
+  assert.match(text(app), /Burned/);
+});
+
+test("SK2: a turn that would burn can still be left", () => {
+  const app = aboutToBurn();
+  press(app, "#sk-jack"); press(app, "#sk-a-JACK");
+  assert.match(text(app), /Jacked out/);
+});
+
+test("SK2: a Split-Die move turn with nothing left still ends itself", async () => {
+  const app = sheet({ die: [1, 2, 2] });       // an unturned board, then 2 and 2: one move, and +1 Trace
+  open(app);
+  start(app, { game: "split", board: 0 });
+  press(app, "#sk-roll");
+  press(app, "#sk-sig0");
+  press(app, "g.hot.tap");
+  assert.match(text(app), /Nothing left to do\. The turn ends\./);
+  const turn = kept(app).run.s.turn;
+  await wait(900);
+  assert.equal(kept(app).run.s.turn, turn + 1);
+});
+
+test("SK2: Run another with Any rolls a new game", () => {
+  const app = sheet({ die: [3, 1, 5, 1] });    // Ghost Sweep, then Hunter-Killer
+  open(app);
+  start(app, { game: "any", board: 0 });
+  assert.equal(kept(app).run.s.game, "ghost");
+  press(app, "#sk-jack"); press(app, "#sk-a-JACK"); press(app, "#sk-again");
+  assert.equal(kept(app).run.s.game, "hound");
+});
+
+test("SK2: a tier's button says its number, name and points", () => {
+  const app = open(sheet());
+  assert.equal(q(app, "#sk-t1").getAttribute("aria-label"), "Tier 1, Novice. 25 points for a win.");
+  assert.equal(q(app, "#sk-t5").getAttribute("aria-label"), "Tier 5, Legendary. 1,000 points for a win.");
+});

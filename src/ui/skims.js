@@ -253,11 +253,14 @@ function skimUndo(focus){
 /* Nothing left to spend, tap or move: the turn ends itself. */
 const skimIdle = s => s.status === "ACTIVE" && (s.phase === "ACT" || s.phase === "MOVE") && !Object.keys(Skims.targets(s)).length && !Object.keys(Skims.targets(s, true)).length
   && !["CLOAK", "BUFFER_AP", "BUFFER_BLOCK", "PHASE", "SPOOF", "PURGE"].some(type => Skims.step(s, { type }).state !== s);
+/* Asked of the rules: would ending the turn now burn the run? */
+const skimBurns = s => Skims.step(s, { type: "END" }).state.status === "BURNOUT";
+const skimIdleLine = s => `Nothing left to do. ${skimBurns(s) ? "Ending the turn burns you." : "The turn ends."}`;
 function skimSettle(){
   if (!skim) return;
   clearTimeout(skim.timer);
   const ui = skim, s = ui.run && ui.run.s;
-  if (!s || skim.sure || !skimIdle(s)) return;       // nor while the player is leaving: ending it could burn the run
+  if (!s || skim.sure || !skimIdle(s) || skimBurns(s)) return;   // nor while the player is leaving, nor when it would burn: then it waits for End turn
   ui.timer = setTimeout(() => { if (skim === ui && ui.box.isConnected && ui.run && ui.run.s === s) skimAct({ type: "END" }, true); }, 700);
 }
 
@@ -274,7 +277,7 @@ function skimSetupHtml(){
     ? `<div class="sk-say"><p><b>${{ fail: "Failed", pass: "Passed", crit: "Critical" }[res]}</b>: ${c.dice.join(" + ")} ${c.bonus < 0 ? "−" : "+"} ${Math.abs(c.bonus)} is ${result.total} against ${result.diff}. ${{ fail: "You go in with what you’ve got.", pass: "Pick one:", crit: "+1 Buffer, and your Trace limit goes up 1." }[res]}</p></div>${res === "pass" ? `<div class="sk-acts">${skimPress(c.pick === "buffer", `data-do="cb" id="sk-cb"${full ? " disabled" : ""}`, "+1 Buffer", full ? "You’re at 3 already" : "")}${skimPress(c.pick === "trace", `data-do="ct" id="sk-ct"`, "Trace limit +1")}</div>` : ""}`
     : `<div class="sk-row"><label class="sk-field sk-bonus"><span>Interface bonus</span><input type="number" id="sk-bonus" min="-99" max="99" value="${skim.bonus}"></label><button type="button" class="sk-btn" data-do="check" id="sk-check">Roll the check, against ${T.diff[o.tier - 1]}</button></div><p class="sk-note">Optional. A pass gives +1 Buffer or a Trace limit 1 higher.</p>`;
   return `<p class="sk-lead">${esc(skimText().introText)}</p>
-  <fieldset><legend>Tier</legend><div class="sk-opts sk-tiers">${T.name.map((n, i) => skimPress(o.tier === i + 1, `data-tier="${i + 1}" id="sk-t${i + 1}" aria-label="T${i + 1} ${esc(n)}, ${skimPts(T.win[i])}"`, "T" + (i + 1), `${T.win[i].toLocaleString("en-US")} <span>pts</span>`)).join("")}</div></fieldset>
+  <fieldset><legend>Tier</legend><div class="sk-opts sk-tiers">${T.name.map((n, i) => skimPress(o.tier === i + 1, `data-tier="${i + 1}" id="sk-t${i + 1}" aria-label="Tier ${i + 1}, ${esc(n)}. ${skimPts(T.win[i])} for a win."`, "T" + (i + 1), `${T.win[i].toLocaleString("en-US")} <span>pts</span>`)).join("")}</div></fieldset>
   <fieldset><legend>Game</legend><div class="sk-opts sk-games">${[{ id: "any", name: "Any" }, ...Skims.GAMES].map(g => skimPress(o.game === g.id, `data-game="${g.id}" id="sk-g-${g.id}"`, `${SkimArt.GAME[g.id]}<span>${esc(g.name)}<small>${esc(SKIM_ABOUT[g.id])}</small></span>`)).join("")}</div></fieldset>
   ${skimAboutHtml(o.game)}
   <button type="button" class="sk-btn sk-go" data-do="begin" id="sk-begin"${held ? " disabled" : ""}>Start the skim</button>
@@ -337,8 +340,8 @@ function skimNext(s){
   if (s.game === "packet") return `Send a packet at the ${s.stack[s.next]}.`;
   if (s.phase === "ROLL") return `Turn ${s.turn}. ${s.turn < 2 || s.game === "circuit" ? "" : s.keys.length ? `${skimMany(s.keys.length, "key")} to go, then the core. ` : "The core’s open. "}${s.game === "split" || s.game === "circuit" ? "Roll two dice, then choose which one hurts." : "Roll for actions."}`;
   if (s.phase === "ASSIGN") return `You rolled ${s.dice.join(" and ")}. Pick a pair: cyan is ${s.game === "circuit" ? "your cable, magenta is static" : "yours, magenta happens to you"}.`;
-  if (s.phase === "ACT") return run.placing ? "Tap a node for the block." : skimIdle(s) ? "Nothing left to do. The turn ends." : s.ap ? `${skimMany(s.ap, "action")} left.${s.turn < 2 ? " Tap a node to move there." : ""}` : `No actions left. ${s.blocksLeft ? "Drop a block" : "Spend Buffer"}, or end your turn.`;
-  if (s.phase === "MOVE") return skimIdle(s) ? "Nothing left to do. The turn ends." : `${s.moves ? `${skimMany(s.moves, "move")} left${s.slip ? "; firewalls don’t stop you" : ""}.${s.turn < 2 ? " Tap a node to move there." : ""}` : "No moves left."}${s.spoof ? ` You can clear 1 Trace${Object.values(Skims.targets(s)).includes("ERASE") ? " or erase the firewall next to you" : ""}.` : s.moves ? "" : " Clear Trace, or end your turn."}`;
+  if (s.phase === "ACT") return run.placing ? "Tap a node for the block." : skimIdle(s) ? skimIdleLine(s) : s.ap ? `${skimMany(s.ap, "action")} left.${s.turn < 2 ? " Tap a node to move there." : ""}` : `No actions left. ${s.blocksLeft ? "Drop a block" : "Spend Buffer"}, or end your turn.`;
+  if (s.phase === "MOVE") return skimIdle(s) ? skimIdleLine(s) : `${s.moves ? `${skimMany(s.moves, "move")} left${s.slip ? "; firewalls don’t stop you" : ""}.${s.turn < 2 ? " Tap a node to move there." : ""}` : "No moves left."}${s.spoof ? ` You can clear 1 Trace${Object.values(Skims.targets(s)).includes("ERASE") ? " or erase the firewall next to you" : ""}.` : s.moves ? "" : " Clear Trace, or end your turn."}`;
   if (s.phase === "SPIKE") return "A surge. Roll for where it hits.";
   const x = s.stat <= Skims.RULES.circuit.clean[s.tier - 1] ? "nothing" : s.stat <= 5 ? "+1 Trace" : "a surge";
   return `${run.pipe ? s.piece === "Cross" ? "A cross joins every side. Lay it, or tap another node." : "Tap the node again to turn it, then lay it." : `Tap a node for the ${s.piece.toLowerCase()}.`} After that, static ${s.stat}: ${x}.`;
@@ -384,7 +387,7 @@ function skimRunHtml(){
       <div class="sk-kit"><span class="sk-got" role="img" aria-label="${s.buffer} Buffer"><span>Buffer</span><span class="sk-cells">${"<i></i>".repeat(s.buffer) || "<b>0</b>"}</span></span>${s.need ? count(SkimArt.KEY, s.got, s.need, "keys") : ""}${s.game !== "packet" ? count(SkimArt.CASE, s.held, 2, "caches") : ""}</div></div>
     <div class="sk-table">${s.game === "packet" ? skimPacketHtml(s) : skimBoardHtml(s)}</div>
     <div class="sk-right">${over ? skimEndHtml(s) : `<div class="sk-dock">${skim.ask ? skimPadHtml() : `<div class="sk-say" id="sk-say" tabindex="-1">${s.phase === "PLACE" ? SkimArt.held(s.piece, run.pipe ? run.pipe.rot + run.turnBy : 0) : ""}<p>${first ? `${esc(SkimWords.goal(s, skimNames()))}<br>` : run.say ? `<span class="sk-dim">${esc(run.say)}</span><br>` : ""}<b>${esc(skimNext(s))}</b></p></div><div class="sk-acts${s.phase === "ASSIGN" ? " sk-pairs" : ""}">${skimActionsHtml(s)}</div>`}</div>
-      <div class="sk-acts sk-leave">${run.past.length && !skim.ask && !skimIdle(s) ? `<button type="button" class="sk-btn sk-quiet" data-do="back" id="sk-back">Undo</button>` : ""}${skim.sure
+      <div class="sk-acts sk-leave">${run.past.length && !skim.ask && (!skimIdle(s) || skimBurns(s)) ? `<button type="button" class="sk-btn sk-quiet" data-do="back" id="sk-back">Undo</button>` : ""}${skim.sure
         ? `<button type="button" class="sk-btn" data-act="JACK" id="sk-a-JACK">${s.held >= 2 ? `Leave with ${skimPts(T.cache[s.tier - 1])}` : "Leave with nothing"}</button><button type="button" class="sk-btn sk-quiet" data-do="stay" id="sk-stay">Stay in</button>`
         : `<button type="button" class="sk-btn sk-quiet" data-do="jack" id="sk-jack">Jack out</button>`}</div>`}
       <details id="sk-rules"><summary>How it works</summary><ul>${rules.map(t => `<li>${esc(t)}</li>`).join("")}<li>Jack out: ${esc(SkimWords.OUT)}</li></ul></details></div></div>`;

@@ -232,7 +232,8 @@ odds, and no rule moved: old engine and new gave the same answer to 846,662 move
 
 **The second critique** (same day, two fresh reviewers: **27 of 40**; Ken asked for all of it again, plus three things of theirs). Still no
 rule moved: 847,585 moves compared, none different. SK2 should keep these too:
-- **A turn with nothing left in it ends itself** (Ken). It waits while there's an action, a move, a block or Buffer that could still do something.
+- **A turn with nothing left in it ends itself** (Ken). It waits while there's an action, a move, a block or Buffer that could still do something. When ending it
+  would burn the run, it waits for End turn (Ken, 2026-12-27).
 - **Every tap says what it does** (Ken): Move, "Scramble: 2", Erase. Anything that would fill the Trace says "Burns".
 - **The screen and the printed sheet share one file of words** (Ken), `src/ui/skims-words.js`. The build stops if a dropped word comes back or
   a tier with no keys mentions one, and `check-sheet.mjs` fails if the sheet runs past two pages.
