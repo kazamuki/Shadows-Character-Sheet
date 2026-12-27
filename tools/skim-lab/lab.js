@@ -1,4 +1,4 @@
-/* The lab's screens. The rules are all in engine.js; this only draws them, rolls, and keeps score in this browser. */
+/* The lab's screens. The rules are all the app's, in src/engine/skims.js; this only draws them, rolls, and keeps score in this browser. */
 {
   const S = globalThis.Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

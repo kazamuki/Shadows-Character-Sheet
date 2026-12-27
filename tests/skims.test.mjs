@@ -289,6 +289,15 @@ test("SK1 15: a damaged run is null or safe", () => {
   }
 });
 
+test("SK1 15b: a saved pipe is only where one can be laid", () => {
+  const run = plain(S.start({ game: "circuit", tier: 5, board: 2 }));
+  const at = k => S.readRun({ ...run, pipes: [{ k, type: "Cross", rot: 0 }] });
+  assert.ok(at("1,3"));
+  for (const k of [S.IN, S.VAULT, run.walls[0]]) assert.equal(at(k), null, k);
+  const relay = plain(S.start({ game: "circuit", tier: 1, board: 0 }));
+  assert.equal(S.readRun({ ...relay, pipes: [{ k: relay.relays[0], type: "Cross", rot: 0 }] }), null);
+});
+
 test("SK1 16: start, step, readRun and check are total", () => {
   const odd = [undefined, null, 0, 5, NaN, "", "ghost", [], {}, { game: "constructor" }, { game: "__proto__" }, { game: ["ghost"] }, { status: "ACTIVE" }, { status: "ACTIVE", game: "constructor" }];
   for (const v of odd) {
@@ -315,6 +324,8 @@ test("SK1 16: start, step, readRun and check are total", () => {
   for (const a of odd) refused(ghost, a);
   refused(ghost, { type: "ROLL", dice: new Array(1) });
   const packet = play(S.start({ game: "packet" }), { type: "PLAY", card: 0 }).state;
+  const acting = play(ghost, { type: "ROLL", dice: [4] }).state;
+  refused(acting, { type: "MOVE", at: ["0,3"] });
   for (const card of ["length", "0", -1, 6, 0.5]) refused(packet, { type: "PLAY", card });
 });
 

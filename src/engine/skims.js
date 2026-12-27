@@ -178,7 +178,7 @@ const Skims = (() => {
       if (k === VAULT) { if (s.keys.length === 0) return win(); say('locked', { left: s.keys.length }); }
       return null;
     };
-    const hit = targets(s, a.type === 'BLOCK')[a.at];
+    const hit = typeof a.at === 'string' ? targets(s, a.type === 'BLOCK')[a.at] : undefined;   // a list of one square reads as its name
 
     /* Jack out: hold both caches and one is yours. Otherwise you leave with nothing. */
     if (a.type === 'JACK') {
@@ -350,6 +350,7 @@ const Skims = (() => {
         const { pipes, piece, stat } = raw;
         if (!Array.isArray(pipes) || !listOf(pipes, pipes.length, p => isSquare(p.k) && isPiece(p.type) && int(p.rot, 0, 3))) return false;
         if (new Set(pipes.map(p => p.k)).size !== pipes.length) return false;
+        if (pipes.some(p => p.k === IN || p.k === VAULT || walls.includes(p.k) || s.relays.includes(p.k))) return false;   // nowhere PLACE lays one
         if (!(piece === null || isPiece(piece)) || !int(stat, 0, 10) || (phase === 'PLACE' && !(piece && stat))) return false;
         Object.assign(s, { pipes: pipes.map(({ k, type, rot }) => ({ k, type, rot })), piece, stat });
         s.powered = power(s);
