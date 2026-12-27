@@ -590,7 +590,7 @@ test("P12a: a flagged Advantage's note reads true on the wizard's Character Poin
   }
 });
 
-// ── SM7 (docs/plans/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117). ──
+// ── SM7 (docs/plans/archive/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117). ──
 const talented = (rows = []) => {
   const app = openSheet(p6Char("professional", 100), "progression");
   app.window.eval(`S.ch.advantages = ${JSON.stringify(rows)}; update();`);

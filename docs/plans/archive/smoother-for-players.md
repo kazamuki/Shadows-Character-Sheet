@@ -1,12 +1,13 @@
 # Plan — Smoother for players: the sheet and the wizard
 
-**Status:** **approved 2026-12-24** by Ken, all seven sessions in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
+**Status:** **closed 2026-12-26** (Ken): all seven sessions are built (SM1–SM7; Decisions 389–404, app 0.120.1–0.126.1). What's left
+is in §8. **Approved 2026-12-24** by Ken, all seven in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
 for our players") and two critiques run that day. Nothing here is a decision until the session that
 builds it numbers it in `SCHEMA.md` §4. Its sessions are `SM`_n_ (SM for smooth) and its questions `SMQ`_n_ (§5).
 **Covers:** PT14, PT15, PT18, PT25 and PT36, held since the first playtest; PT38–PT55, new here (§2); and the wishes W117,
 W188, W191, W213, W214 and W215.
-**Sources:** the critiques, in `../../.impeccable/critique/`: `2026-12-25T04-43-52Z__src-ui-sheet-js.md` and
-`2026-12-25T04-43-52Z__src-ui-wizard-js.md` (stamped in UTC); `../audits/2026-12-07_playtest-feedback-audit.md`; `PRODUCT.md`, *The
+**Sources:** the critiques, in `../../../.impeccable/critique/`: `2026-12-25T04-43-52Z__src-ui-sheet-js.md` and
+`2026-12-25T04-43-52Z__src-ui-wizard-js.md` (stamped in UTC); `../../audits/2026-12-07_playtest-feedback-audit.md`; `PRODUCT.md`, *The
 usability yardstick*; the CRB's `0300` (Essence Checks) and `0540` (Pain, Shock, At Zero). App 0.120.0.
 **Tier:** SM1 and SM7 are *Fix*. The rest are *Rule or shape*.
 **Out of scope:** GM mode (Ken), new rules, new features.
@@ -87,7 +88,7 @@ In the order to build them. SM1 comes first because it's small, certain and need
 | **SM6** | **Room on a phone** ✅ built 2026-12-26, two parts, apps 0.125.0 and 0.126.0, Decisions 400 to 404 ([`SM6-room-on-a-phone.md`](smoother-for-players/SM6-room-on-a-phone.md)) | Smaller pinned bars, a choice in view on every step, stats in two taps, bigger descriptions, weapon rows as cards, a header that fits | PT43, PT49, PT53, W214, W215 | Rule or shape | `adapt`, `typeset` |
 | **SM7** | **Loose ends** (✅ built 2026-12-26, app 0.126.1: [`SM7-loose-ends.md`](smoother-for-players/SM7-loose-ends.md)) | Talented asks for its pick; your own spell's top line shows the numbers you'll cast at; Master warns when it won't lower anything; a stat's prices are explained; a filter shows its first match | W117, W188, W191, PT54, PT55 | Fix | `clarify` |
 
-**Then measure:** the same two critiques and the same jobs, and the plan closes on what moved.
+**Then measure:** the same two critiques and the same jobs. Ken closed the plan before they ran (§8).
 
 **One at a time.** SM1, SM2 and SM5 share `sheet.js`; SM3, SM4 and SM6 share `wizard.js`. A sheet session and a wizard session
 can run side by side only if neither touches `shared.js` or `shadows.css`, and most do.
@@ -137,3 +138,19 @@ can run side by side only if neither touches `shared.js` or `shadows.css`, and m
 No real player, real phone keyboard or screen reader was used. (Since then Ken has tried SM6 on a phone: "everything was looking
 good from the phone", 2026-12-26. Nobody has tried a screen reader.) The characters were Dead Air's, and only a Professional and an
 Arcanist went through the wizard. If a table has played since 2026-12-07, what it got stuck on outranks this list.
+
+## 8. Closing it, 2026-12-26
+
+**Built:** all of §2's findings (PT14, PT15, PT18, PT25, PT36 and PT38–PT55) and six wishes (W117, W188, W191, W213, W214 and W215).
+
+**Still to do:** the measuring §3 ends with. The two critiques and the timed jobs run again on 0.126.1, against 29/40 for the sheet and
+24/40 for the wizard. Until then nobody can say what the scores did.
+
+**What it left, all on the wishlist:**
+- W216, picking a card straight after typing a number in the wizard.
+- W217, a check's dice and TN with traits, chrome and low SAN worked in.
+- W218, a typed stepper value that moves its field when a filter is on.
+- W219, a phone's keyboard that may cover a filter's first match.
+- W205, Main's duplicate controls during an encounter, which waits on a playtest (SMQ7).
+
+**Never checked:** a screen reader.

@@ -5,7 +5,7 @@
 defaults; SM5Q6 is MOB, with a Scramble line in the panel; SM5Q7 is the default with one label fixed (§4). Ready to build.
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `sheet.js`, `shared.js`, `shadows.css` or the
 encounter panel (SM6).
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM5 build** (Sonnet), then a fresh **SM5 review** (Opus).
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **SM5 build** (Sonnet), then a fresh **SM5 review** (Opus).
 
 **In one paragraph.** The encounter panel says what to roll when someone attacks you: Dodge, a Parry for each weapon that can, Scramble, and
 your armor.

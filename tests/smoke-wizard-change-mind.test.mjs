@@ -1,5 +1,5 @@
 /**
- * SM3 (docs/plans/smoother-for-players/SM3-change-your-mind.md): change your mind. A change that clears picks says what went and
+ * SM3 (docs/plans/archive/smoother-for-players/SM3-change-your-mind.md): change your mind. A change that clears picks says what went and
  * gives the whole character back; the step list marks every step reached; a press that reopens a finished step says so.
  * "Exactly" means JSON.stringify of the whole character, on the page and in storage.
  */

@@ -1,5 +1,5 @@
 /**
- * SM1 (docs/plans/smoother-for-players.md), the wizard's half: a press on the bottom bar or the step list straight after typing
+ * SM1 (docs/plans/archive/smoother-for-players.md), the wizard's half: a press on the bottom bar or the step list straight after typing
  * saves and counts, "N to fix first" takes the keyboard along, and section titles are headings. Where the bar covers a
  * focused control is layout, so here it's the stylesheet's rule that is pinned.
  */

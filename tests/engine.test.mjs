@@ -8330,7 +8330,7 @@ test("Decision 217: Talented counts a trait held on two rows (Natural Advantage 
   same(ch.advantages.map(a => a.rank), [1, 4], "the rank landed on the natural row");
 });
 
-// ── SM7 (docs/plans/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117), Master says when it won't
+// ── SM7 (docs/plans/archive/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117), Master says when it won't
 // lower anything (W191). ──
 const sm7Skills = ch => Engine.picksFor(ch, "advantage", "favored-skill")[0].chosen.filter(Boolean);
 const sm7Fav = (skill, id = "favored-skill") => ({ id, picks: skill === undefined ? {} : { skill } });

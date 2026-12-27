@@ -1,5 +1,5 @@
 /**
- * SM4 (docs/plans/smoother-for-players/SM4-the-wizard-explains-itself.md): the wizard explains itself. Its words open their
+ * SM4 (docs/plans/archive/smoother-for-players/SM4-the-wizard-explains-itself.md): the wizard explains itself. Its words open their
  * rule, a ⛔ says why, Help covers every step, Stats says what each archetype wants, and the lock says where the file is.
  */
 import { test } from "node:test";

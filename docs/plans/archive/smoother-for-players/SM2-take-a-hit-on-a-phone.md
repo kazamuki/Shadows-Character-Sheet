@@ -4,7 +4,7 @@
 **Status:** drafted 2026-12-24 by Claude (Opus). **Approved by Ken 2026-12-24** ("Approve, defaults"), with
 SM2Q1–SM2Q5 answered **Default** (§4). **Ready to build.**
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `sheet.js` (SM5, SM7).
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM2 build** (Sonnet), then a fresh **SM2 review** (Opus).
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **SM2 build** (Sonnet), then a fresh **SM2 review** (Opus).
 
 **In one paragraph.** Take a hit becomes the GM form's shape: the check comes straight after what you type, and the foot
 says what the hit leaves, beside Cancel and Apply. An unanswered check is a button in that foot. The check says how many dice to
