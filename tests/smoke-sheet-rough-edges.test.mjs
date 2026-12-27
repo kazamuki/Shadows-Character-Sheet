@@ -115,7 +115,7 @@ test("PT45, PT47: no shadow from a closed drawer, and no faded words", () => {
 });
 
 // ── CF1: What the critiques found ────────────────────────────────────
-const cfIds = app => app.$$("#modal [data-catadd]").map(b => b.dataset.catadd).sort();
+const cfIds = app => Array.from(app.$$("#modal [data-catadd]"), b => b.dataset.catadd).sort();
 const cfSearch = (app, q) => { const box = app.$("#modal [data-catq]"); box.value = q; box.dispatchEvent(new app.window.Event("input", { bubbles: true })); return cfIds(app); };
 const cfSet = (app, sel, v) => { const el = app.$(sel); el.value = v; el.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
 
@@ -123,7 +123,7 @@ test("CF1: pistol finds the pistols", () => {
   const app = sheet("loadout");
   app.click('[data-lobrowse="weapons"]');
   const all = cfIds(app);
-  const inCats = (...c) => D.weapons.filter(w => c.includes(w.category)).map(w => w.id).sort();
+  const inCats = (...c) => Array.from(D.weapons.filter(w => c.includes(w.category)), w => w.id).sort();
   assert.deepEqual(cfSearch(app, "pistol"), inCats("handguns", "beamSidearms"));
   assert.deepEqual(cfSearch(app, "shotgun"), inCats("shotguns"));
   assert.deepEqual(cfSearch(app, ""), all);

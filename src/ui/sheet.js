@@ -5524,7 +5524,7 @@ function bindHitModal(body, foot){
     S.hit=null;
     const o=hitOutcome(ch, input, choices);     // the preview's own helper: the log says what the panel said
     const check = hitCheckWords(r, choices);
-    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (check ? ` · ${check}` : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); }, { wrap:true });
+    commit("damage", hitLabel(r) + (o && o.changed ? " · " + hitOutcomeWords(o) : "") + (check ? ` · ${check}` : "") + (free ? ` · ${free.name}: ${free.left - 1} left` : ""), ()=>{ Engine.applyHit(ch, input, choices); if (free) Engine.useLimited(ch, free.key); });
     closeModal();
   };
   // Enter from a number does the next thing: the PROT roll if it's owed, then the check, then Apply.
@@ -5633,7 +5633,7 @@ function openAskPatron(o){
       foot.querySelectorAll("[data-askapply]").forEach(b=>b.onclick=()=>{
         const dry = Engine.intervene(clone(ch), pick); if (!dry.ok){ notice(dry.why); return; }
         const label = `Cosmic Intervention: ${dry.name} (TOL −${dry.cost})${dry.cascade ? " · Cascade" : ""}`, name = dry.name, cost = dry.cost, cascade = dry.cascade;
-        commit("tracker", label, ()=>{ Engine.intervene(ch, pick); }, { wrap:true });
+        commit("tracker", label, ()=>{ Engine.intervene(ch, pick); });
         if (!cascade){ closeModal(); return; }
         // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
         const title = document.getElementById("modal-title"); if (title) title.textContent = "Cascade";
@@ -6002,7 +6002,7 @@ function bindSpellCast(body, foot){
     const label = castLabel(ch, st, c), toast = castToast(c, label, castWorkedX(c)), cascade = c.dry.outcome==="cascade", pick = st.pick;
     if (!c.dry.changed){ S.cast = null; closeModal(); notice(toast); return; }      // Done: nothing moves, so no log line
     S.cast = null; S.castCardOpen = pick;
-    commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { toast, wrap:true });
+    commit("cast", label, ()=>{ Engine.applyCast(ch, c.ref, c.ctx, c.roll, { hold: c.holdOn }); }, { toast });
     if (!cascade){ if (modalState) modalState.returnTo = castLiveSel(st) || modalState.returnTo; closeModal(); return; }
     // A Cascade keeps the dialog open on Decision 115's instruction, with the degree in it.
     const back = castLiveSel(st);
@@ -6228,14 +6228,14 @@ function bindVitalControls(root){
     const key=b.dataset.useit, home=homeOf(b), row=Engine.limitedUses(ch).find(r=>r.key===key);
     const dry=Engine.useLimited(clone(ch), key);
     if (!dry.ok || !row){ notice(dry.why); return; }
-    commit("tracker", useLabel(row, dry), ()=>{ Engine.useLimited(ch, key); }, { wrap:true });
+    commit("tracker", useLabel(row, dry), ()=>{ Engine.useLimited(ch, key); });
     useFocus(home, key);
   });
   root.querySelectorAll("[data-useback]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.useback, home=homeOf(b), row=Engine.limitedUses(ch).find(r=>r.key===key);
     const dry=Engine.putBackUse(clone(ch), key);
     if (!dry.ok || !row){ notice(dry.why); return; }
-    commit("tracker", putBackLabel(row, dry), ()=>{ Engine.putBackUse(ch, key); }, { wrap:true });
+    commit("tracker", putBackLabel(row, dry), ()=>{ Engine.putBackUse(ch, key); });
     useFocus(home, key, "back");
   });
   root.querySelectorAll("[data-usepass]").forEach(b=>b.onclick=()=>{
@@ -6660,7 +6660,7 @@ function bindActControls(root){
       const bits=[roundBit, r.total?`${r.total} damage`:"", ...r.heals.filter(x=>x.hp>0).map(x=>`${x.name} +${x.hp} HP`), ...r.ends.map(x=>`${x.name} ended (${x.by})`), marks?plural(marks,"Death Mark"):"", r.prompts.dyingCheck&&st.dyingCheck==="pass"?"held on":"", r.turnSpend.length?"round's SFR cleared":"", keptNames?`${keptNames} kept running`:"", stoppedBy?`${stoppedBy} stopped`:"", Engine.chromeBillText(r.chrome), ...ckBits].filter(Boolean);
       S.act=null;
       const answer = atZeroAnswer(ch, st.atZero);
-      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:answer, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); if (free) Engine.useLimited(ch, free.key); }, { wrap:!!free });   // the count left is said last: it isn't cut off on a phone
+      commit("damage", `Turn Reset: ${bits.join(", ")||"nothing ticked"}`, ()=>{ Engine.applyReset(ch, input, { atZero:answer, dyingCheck:st.dyingCheck, chromeCheck:st.chromeCheck, stop:input.stop }); if (free) Engine.useLimited(ch, free.key); });
       if (inPanel) panelFocus('[data-actopen="reset"]');
       // One message: the round, and what ended with it.
       if (encounterHere()) announce(`Round ${Engine.encounterState(ch).round}${ended.length ? `. ${andList(onceForEffects(ended, x=>x.name))} ended.` : ""}`);
@@ -6711,7 +6711,7 @@ function bindActControls(root){
       if (!dry.ok){ notice(dry.why); return; }
       S.act=null;
       const n = (ch.audit||[]).length;
-      commit("encounter", encounterEndLabel(dry, { line, did:didWords(ch, dry.did, effects) }), ()=>{ Engine.encounterEnd(ch, input); }, { wrap:true, toast:encendHead(dry) });
+      commit("encounter", encounterEndLabel(dry, { line, did:didWords(ch, dry.did, effects) }), ()=>{ Engine.encounterEnd(ch, input); }, { toast:encendHead(dry) });
       // The drawer is the vitals panel again (renderDrawer closed the sheet): Start where it shows now, then what it cost.
       focusStart();
       if ((ch.audit||[]).length>n) openWrapUp(ch, ch.audit[ch.audit.length-1].seq, { onClose:focusStart });
@@ -6750,7 +6750,7 @@ function bindSheet(){
   // ── Activity Log: last-in-first-out undo (NOT itself logged) ──────────
   main.querySelectorAll("[data-undolast]").forEach(b=>b.onclick=()=>{
     const r=Engine.undoLastAction(ch); if(!r.ok){ notice(r.why); return; } update();
-    showUndoToast(ch, r.undone, (r.undone && r.undone.label) || "the last change", true, true);
+    showUndoToast(ch, r.undone, (r.undone && r.undone.label) || "the last change", true);
     takeFocus(main.querySelector("[data-undolast]")) || toastLanding();   // the redraw took the pressed button (PT44)
   });
   main.querySelectorAll("[data-admin-clearlog]").forEach(b=>b.onclick=()=>{
@@ -6966,7 +6966,7 @@ function bindSheet(){
       downSaid = dt.maintained ? `Maintenance ${dt.maintained==="pass" ? "passed" : "failed"}` : dt.held ? "BOD check held" : dt.rejected && dt.rejected.length ? `Rejected: ${cyNames(dt.rejected)}` : "";
     const endedEnc = dry.encounter ? `Ended the encounter · ${dry.encounter.rounds} round${dry.encounter.rounds===1 ? "" : "s"}` : "";
     const said = [...ended, off && `${off} stopped`, chromeOff && `${chromeOff} switched off`, integrated && `${integrated} integrated`, timers && `${timers} ended${dry.healed ? `, +${dry.healed} HP` : ""}`, downSaid, usesBackWords(dry)].filter(Boolean);
-    commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); }, { wrap: !!usesBackWords(dry) });
+    commit("session", `${endedEnc ? `${endedEnc}. ` : ""}Log session${title?`: ${title}`:""}${landedLabel(landed)}${said.length?`. ${said.join(". ")}.`:""}`, ()=>{ Engine.logSession(ch, entry); });
     nudgeToNight();   // not to the top: only as far as the night's strip needs (Decision 317)
   });
   // Decisions 372 and 373: Log a session's "End encounter first" opens End's form in the panel; the log's button, that fight's wrap-up.
@@ -7023,7 +7023,7 @@ function bindSheet(){
   main.querySelectorAll("[data-spellformal]").forEach(b=>b.onclick=()=>{
     const i = Number(b.dataset.spellformal), nm = ownName(i), dry = Engine.formalizeSpell(clone(ch), i);
     if (!dry.ok){ notice(dry.why); return; }
-    commit("grimoire", `${nm} is Known`, ()=>{ Engine.formalizeSpell(ch, i); }, { wrap:true, toast:`${nm} is Known. Settle its Overflow with your GM.` });
+    commit("grimoire", `${nm} is Known`, ()=>{ Engine.formalizeSpell(ch, i); }, { toast:`${nm} is Known. Settle its Overflow with your GM.` });
     takeFocus(document.querySelector("#main "+attrSel("data-spelledit", i)));
   });
   main.querySelectorAll("[data-spellimprov]").forEach(b=>b.onchange=()=>{
