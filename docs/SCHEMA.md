@@ -502,7 +502,7 @@ window.SHADOWS_DATA = {
   // (0.9, Decision 100) The catalog's own section headings, in the book's
   // order: what the Loadout picker groups by. Every weapon's `category` is one.
   // (0.76, Decision 387) `counted: true`: each weapon of the category is used up one at a time; see `weapons[i].qty`.
-  weaponCategories: [ { id: "smgs", name: "Submachine Guns" } ],  // 14 entries
+  weaponCategories: [ { id: "smgs", name: "Submachine Guns", searchWords?: ["smg"] } ],  // 14 entries
   weaponTagGlossary: [ { id: "AP", description: "..." } ],       // 29 entries
   weaponFeatureGlossary: [ { id: "Scope", description: "..." } ], // 6 entries
   weaponModGlossary: [ { id: "Silencer", slots: 1, description: "..." } ], // 7 entries

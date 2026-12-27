@@ -21028,4 +21028,15 @@ test("CF1: a roll its dice can't make is refused", () => {
   const ch = cf1Char("arcanist", D.powerLevels[0].id);
   ch.archetypeChoices.rolls.startingSpells = 60;
   same(Engine.validate("character-points", ch).map(i => i.msg).filter(m => /starting spell|roll is/.test(m)), ["A 1d4 roll is 1 to 4. Enter what you rolled."]);
+  // No row in the data rolls a Stat Bonus, so one is given a die here: its check is the same, and nothing else would notice it gone.
+  const row = D.archetypes.find(a => a.id === "werewolf").campaignPowerScaling.byPowerLevel.heroic;
+  row.statBonusRoll = "1d4+4";
+  try {
+    for (const [roll, bad] of [[4, true], [5, false], [8, false], [9, true]]) {
+      const w = cf1Char("werewolf", "heroic"); w.archetypeChoices.rolls.statBonus = roll;
+      const said = Engine.validate("archetype", w).map(i => i.msg);
+      assert.equal(said.includes("A 1d4+4 roll is 5 to 8. Enter what you rolled."), bad, `${roll}: ${JSON.stringify(said)}`);
+      assert.equal(said.some(m => /Stat Bonus point/.test(m)), !bad, `${roll}: ${JSON.stringify(said)}`);
+    }
+  } finally { delete row.statBonusRoll; }
 });
