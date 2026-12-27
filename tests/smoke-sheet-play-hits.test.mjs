@@ -3143,7 +3143,7 @@ test("SM7: Master says when it won't lower a spell's TH, and only there", () => 
   const app = openSheet(ch, "character");
   const btn = id => app.$(`#main [data-spellmaster="${id}"]`);
   const said = app.$$("#main .master-idle");
-  assert.deepEqual(said.map(p => p.textContent), ["Mastering it won't lower its TH: 2 is as low as Enchantment goes."]);
+  assert.deepEqual(said.map(p => p.textContent), ["Mastering it won't lower its TH right now: 2 is as low as Enchantment goes."]);
   assert.equal(btn("everlight").getAttribute("aria-describedby"), said[0].id);
   assert.ok(!btn("everlight").disabled, "Master can still be pressed");
   assert.equal(btn("everlight").getAttribute("title"), null);

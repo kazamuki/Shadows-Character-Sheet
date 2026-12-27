@@ -41,6 +41,19 @@ and that Goes with is mutual.
 
 ### Wizard
 
+**W218 — A typed stepper value moves its field when a filter is on.** *Claude, from SM7's build and review · 💡 · Fix · raised 2026-12-26*\
+**Plan:** none yet
+
+A number typed into a wizard stepper's field can move that field on screen when a filter is on, up to about 4,160px at 320 wide. Seen on `main` too.
+The reviewer's cause: the redraw briefly shows every row, the filter hides them again, and scroll anchoring shifts the page. A pressed button is put
+back where it was (`wizHold`); a typed value isn't.
+
+**W219 — A phone's keyboard may cover a filter's first match.** *Claude, from SM7's review · 💡 · Fix · raised 2026-12-26*\
+**Plan:** none yet
+
+"In view" is measured to the bottom of the window, so with the on-screen keyboard up the first match may sit behind it. Seen on `main` too. It needs a
+real phone to confirm.
+
 **W216 — In the wizard, picking a card straight after typing a number.** *Claude, from SM1 · 💡 · Fix · raised 2026-12-24*\
 **Plan:** none yet
 
@@ -1132,7 +1145,7 @@ Both are "once per day", which EN4 left as text: the sheet doesn't know a day, a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W218.** Everything above is open. What was built is in
+- **Next free number: W220.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

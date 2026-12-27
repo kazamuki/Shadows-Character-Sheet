@@ -72,6 +72,7 @@ not the end of a long list.
 **Ken's answers, 2026-12-26,** as he picked them in the conductor's session:
 
 - **SM7Q1:** "Line in the strip", which is A: *"− costs Stat Points, + gives them back."*
+  *2026-12-26, Ken's voice pass on [PR 571](https://github.com/kazamuki/Shadows-Character-Sheet/pull/571#issuecomment-8108297041):* the line now reads *"−2 costs 2 Stat Points, +2 gives 2 back."*, since it sits under the − and + buttons, which do the opposite.
 - **SM7Q2:** "Yes, include them".
 - **SM7Q3:** "Yes, with a warning": Master stays pressable, with §5.3's line.
 
@@ -116,6 +117,7 @@ form. What the prices are. Filters that don't use `jumpBarHtml`.
 **5.3 Master says so (W191).** `grimoire()` gives each book line `masteryIdle`: it isn't Mastered, and its TH read as Mastered equals its TH
 now. Under the buttons, tied to Master with `aria-describedby`: *"Mastering it won't lower its TH: 2 is as low as Enchantment goes."* The number
 is the line's TH and the name is the form's. No line on a spell with no Master button.
+*2026-12-26, Ken's voice pass on [PR 571](https://github.com/kazamuki/Shadows-Character-Sheet/pull/571#issuecomment-8108297041):* the line now reads *"Mastering it won't lower its TH right now: 2 is as low as Enchantment goes."*
 
 **5.4 The prices explained (PT54).** The words are SM7Q1's A, in the data's copy beside `statHint`. The line is part of the strip, so it comes
 and goes with it.

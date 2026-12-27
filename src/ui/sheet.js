@@ -3814,7 +3814,7 @@ function grimoireHtml(ch, p){
           ${castBtnHtml(cs, l.index, l.name, "primary", l.noRoll)}
           ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""}${l.masteryIdle ? ` aria-describedby="mi-${l.index}"` : ` title="${esc(g.masteryText)}"`}>Master (${l.masteryCost} IP)</button>`:""}
           <button class="btn sm danger" data-spellrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div>
-        ${l.masteryCost!=null && l.masteryIdle?`<p class="step-note master-idle" id="mi-${l.index}">Mastering it won't lower its TH: ${l.th} is as low as ${esc(l.form.name)} goes.</p>`:""}</div></details>`;
+        ${l.masteryCost!=null && l.masteryIdle?`<p class="step-note master-idle" id="mi-${l.index}">Mastering it won't lower its TH right now: ${l.th} is as low as ${esc(l.form.name)} goes.</p>`:""}</div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
 
   // Add from the book (a modal since Decision 111)

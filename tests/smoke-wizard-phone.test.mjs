@@ -230,7 +230,7 @@ test("SM7: an open stat strip says what its numbers are; a closed one and a skil
   const key = () => app.$$("#main .strip-key");
   assert.equal(key().length, 0);
   open(app, "stat|BOD");
-  assert.deepEqual(key().map(p => p.textContent), ["− costs Stat Points, + gives them back."]);
+  assert.deepEqual(key().map(p => p.textContent), ["−2 costs 2 Stat Points, +2 gives 2 back."]);
   assert.ok(key()[0].closest(".ranks"), "the line isn't part of the strip");
   open(app, "stat|BOD");
   assert.equal(key().length, 0);
