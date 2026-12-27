@@ -4255,6 +4255,135 @@ async function sm6Wizard(browser, file, rows, sizes = SM6W_SIZES) {
   if (errors.length) row(sizes[0].name, "wizard: errors", errors);
 }
 
+// SM7 (PT55): after typing in any of the four filters, and after clearing it, the first match is on screen under the pinned
+// bar, whatever the scroll was. A match already in view moves nothing, and neither does a stepper press low on a step.
+// jsdom has no layout, so this is the only guard.
+const SM7_SIZES = [{ name: "320x640", width: 320, height: 640, touch: true }, { name: "375x812", width: 375, height: 812, touch: true },
+  { name: "640x800", width: 640, height: 800 }, { name: "1280x800", width: 1280, height: 800 }];
+const SM7_PAGES = [
+  { name: "Character Points", step: "character-points", box: "#main [data-jumpfilter]", match: "#main [data-filterable] .pick, #main [data-filterable] .alloc-row" },
+  { name: "Skills", step: "skills", box: "#main [data-jumpfilter]", match: "#main [data-filterable] .pick, #main [data-filterable] .alloc-row" },
+  { name: "GM Reference", gm: "reference", box: "#main [data-jumpfilter]", match: "#main [data-refpanels] > section" },
+  { name: "GM City", gm: "city", box: "#main [data-jumpfilter]", match: "#main [data-citypanels] > section" },
+];
+// The first thing shown, the pinned bar's foot (its own drawn bottom once it sticks) and the top of Continue's bar.
+function sm7Measure(match) {
+  let top = null;
+  for (const el of document.querySelectorAll(match)) {
+    if (el.hidden) continue;
+    const boxed = [el, ...el.querySelectorAll("*")].find(x => x.getClientRects().length);
+    if (boxed) { top = boxed.getBoundingClientRect().top; break; }
+  }
+  const bar = document.querySelector("#main .jumpbar.sticky"), head = document.querySelector("header.top");
+  const under = bar && getComputedStyle(bar).position !== "static" && __pg().scrollTop > 0 ? bar.getBoundingClientRect().bottom : (head ? head.getBoundingClientRect().bottom : 0);
+  const nav = document.querySelector("#main .wiznav");
+  return { top, foot: under, limit: Math.min(innerHeight, nav ? nav.getBoundingClientRect().top : innerHeight), at: __pg().scrollTop };
+}
+const sm7Bad = m => m.top == null ? "nothing is shown" : m.top < m.foot - 1 ? `the first match is ${Math.round(m.foot - m.top)}px above the bar's foot`
+  : m.limit - m.top < 44 ? `the first match is ${Math.round(m.top - m.foot)}px under the bar, below the fold` : "";
+async function sm7Filters(browser, file, rows, sizes = SM7_SIZES) {
+  const errors = [], seed = tableSeed();
+  const row = (width, screen, bad, info = "ok") => rows.push({ width: String(width), screen, layout: bad.length ? [...new Set(bad)].join("; ") : info, ok: !bad.length });
+  for (const z of sizes) {
+    for (const pg of SM7_PAGES) {
+      const c = await browser.newContext({ viewport: { width: z.width, height: z.height }, hasTouch: !!z.touch, isMobile: !!z.touch, reducedMotion: "reduce" });
+      if (pg.gm) await c.addInitScript(([t, pk, pack]) => { try {
+        localStorage.setItem("shadows.feature.gm", "on");
+        localStorage.setItem("shadows.table.v1." + t.table.meta.id, JSON.stringify(t));
+        localStorage.setItem(pk, JSON.stringify(pack));
+      } catch (e) {} }, [seed.table, seed.packKey, seed.pack]);
+      const page = await c.newPage();
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      if (pg.gm) {
+        await page.click("[data-topen]");
+        await page.click(`[data-tsec="${pg.gm}"]`);
+        if (pg.gm === "city") await page.click('[data-cityview="city"]');
+      } else {
+        await page.click("#btn-new");
+        await page.click('[data-pl="heroic"]');
+        await page.evaluate(step => {
+          S.ch = Engine.newCharacter(); S.ch.meta.id = "TAG-AAAA-BBBB-CCCC";
+          S.ch.creation.powerLevel = "heroic"; S.ch.identity.name = "Mara Voss"; S.ch.identity.archetype = "professional";
+          S.ch.archetypeChoices.specialization = ["enforcer"];
+          S.ch.advantages = [{ id: "charismatic", rank: 1, notes: "" }];   // a held pick shows when the filter is cleared and the lists fold
+          S.maxReached = STEPS.length - 1; S.step = STEPS.findIndex(s => s.id === step); update();
+        }, pg.step);
+      }
+      await page.waitForTimeout(260);
+      const bad = [];
+      const measure = () => page.evaluate(sm7Measure, pg.match);
+      const bottom = () => page.evaluate(() => { __pg().scrollTop = 1e7; });
+      const type = async () => { await page.focus(pg.box); await page.keyboard.type("st"); await page.waitForTimeout(120); };
+      const clear = async () => { await page.focus(pg.box); await page.keyboard.press("Control+a"); await page.keyboard.press("Backspace"); await page.waitForTimeout(120); };
+      for (const from of ["top", "middle", "bottom"]) {
+        await page.evaluate(f => { const g = __pg(); g.scrollTop = f === "top" ? 0 : f === "middle" ? g.scrollHeight / 2 : 1e7; }, from);
+        await type();
+        const m = await measure(), why = sm7Bad(m);
+        if (why) bad.push(`typed from the ${from}: ${why}`);
+        const held = await page.evaluate(s => document.activeElement === document.querySelector(s), pg.box);
+        if (!held) bad.push(`typed from the ${from}: the filter lost focus`);
+        await clear();
+        const after = sm7Bad(await measure());
+        if (after) bad.push(`cleared from the ${from}: ${after}`);
+      }
+      // A match already in view: typing again moves nothing.
+      await bottom(); await type();
+      await page.evaluate(() => { __pg().scrollTop -= 40; });
+      const before = (await measure()).at;
+      await page.evaluate(s => document.querySelector(s).dispatchEvent(new Event("input", { bubbles: true })), pg.box);
+      const moved = (await measure()).at - before;
+      if (Math.abs(moved) > 1) bad.push(`a match already in view moved the page ${Math.round(moved)}px`);
+      await clear();
+      // A stepper press low on the page redraws it, and the page holds.
+      if (pg.step) {
+        // From the middle, where a move shows: the press is on the lowest button above Continue's bar.
+        await page.evaluate(() => { const g = __pg(); g.scrollTop = g.scrollHeight / 3; });
+        await page.waitForTimeout(150);
+        const at = (await measure()).at;
+        const pressed = await page.evaluate(() => {
+          const list = [...document.querySelectorAll("#main [data-step]:not([disabled])")].filter(b => {
+            const r = b.getBoundingClientRect(); return r.width && r.top > 140 && r.bottom < document.querySelector("#main .wiznav").getBoundingClientRect().top;
+          });
+          const b = list[list.length - 1];
+          if (b) b.click();
+          return !!b;
+        });
+        await page.waitForTimeout(260);
+        const jump = (await measure()).at - at;
+        if (!pressed) bad.push("no stepper low on the page to press");
+        else if (Math.abs(jump) > 40) bad.push(`a stepper press moved the page ${Math.round(jump)}px`);
+        // The stepper's value typed and entered: no press for the wizard's own hold to put the page back after, so the redraw
+        // alone must leave it (a call from the redraw would show here).
+        await page.evaluate(() => { const g = __pg(); g.scrollTop = g.scrollHeight / 3; });
+        await page.waitForTimeout(150);
+        const field = await page.evaluate(() => {
+          const list = [...document.querySelectorAll("#main .stepper [data-val]:not([disabled])")].filter(f => {
+            const r = f.getBoundingClientRect(); return r.width && r.top > 140 && r.bottom < document.querySelector("#main .wiznav").getBoundingClientRect().top;
+          });
+          const f = list[list.length - 1];
+          if (!f) return null;
+          f.focus({ preventScroll: true });
+          return { key: f.dataset.val, value: f.value, top: f.getBoundingClientRect().top };
+        });
+        // A phone's Skills have a strip and no field; the other three widths cover them.
+        if (!field && !(pg.step === "skills" && z.width < 640)) bad.push("no stepper field low on the page to type in");
+        else if (field) {
+          await page.keyboard.type(String(Number(field.value) + 1));
+          await page.keyboard.press("Enter");
+          await page.waitForTimeout(260);
+          const top2 = await page.evaluate(k => document.querySelector(`#main [data-val="${k}"]`).getBoundingClientRect().top, field.key);
+          const jump2 = top2 - field.top;
+          if (Math.abs(jump2) > 40) bad.push(`a typed value moved its own field ${Math.round(jump2)}px`);
+        }
+      }
+      row(z.name, `PT55: the filter on ${pg.name} shows its first match`, bad);
+      await c.close();
+    }
+  }
+  if (errors.length) row(sizes[0].name, "filters: errors", errors);
+}
+
 // What the run is made of, in the order it's reported. `parts` are the screen sizes a long pass is split into, and `secs` about how
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
@@ -4268,6 +4397,7 @@ const PASSES = [
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
+  { name: "sm7Filters", parts: SM7_SIZES, secs: 12, run: (o, z) => sm7Filters(browser, file, o.rows, [z]) },
   { name: "grenadeFloors", secs: 4, run: o => grenadeFloors(browser, file, o.rows) },
   { name: "sheetHelp", secs: 7, run: o => sheetHelp(browser, file, o.rows) },
   { name: "encounterFloors", secs: 6, run: o => encounterFloors(browser, file, o.rows) },

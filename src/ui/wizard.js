@@ -2061,7 +2061,7 @@ function bindMain(){
   if (jf){
     const run=()=>{ const held=!!S.cpHeld && !!heldBtn, r=applyPickFilter(main, jf.value, { held, fold: S.cpAll||{} }), c=main.querySelector("[data-jumpcount]");
       if (c) c.textContent = held ? `${r.held} held` : r.active ? `${r.shown} of ${r.total}` : ""; };
-    jf.oninput=()=>{ S[fkey]=jf.value; run(); };
+    jf.oninput=()=>{ S[fkey]=jf.value; run(); showFirstMatch(main, "[data-filterable] .pick, [data-filterable] .alloc-row"); };
     if (heldBtn) heldBtn.onclick=()=>{ S.cpHeld=!S.cpHeld; heldBtn.setAttribute("aria-pressed", String(!!S.cpHeld)); run(); };
     run();
   }
