@@ -7443,7 +7443,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 407. **While a character is Dying, the sheet closes in: its edges darken with each Death Mark, and a heartbeat plays three times and stops.**
      *2026-12-26 · Ken + Claude · Touches: Dying, Death Marks, deathState, data-dying, the tunnel, the heartbeat, veins, beatsFrom, prefers-reduced-motion, contrast, DD1*
-     - **Decided:** On the sheet, Dying draws a dark edge over the page that deepens with each mark and stays until Dying ends. Starting to die, and each new mark, plays three heartbeats, slower as marks rise. Words keep 4.5:1. A GM's view of a seat, print and the wizard never show it.
+     - **Decided:** On the sheet, Dying draws a dark edge over the page that deepens with each mark and stays until Dying ends. Starting to die, and each new mark, plays three heartbeats, slower as marks rise. Words keep 4.5:1, measured with the tunnel and without the vein lines. A GM's view of a seat, print and the wizard never show it.
      - **Why:** Ken: the player should see the state they're in without reading for it. The mockup made him panic for a character he wasn't playing.
      - **Rejected:**
        - A heartbeat that never stops: motion over five seconds needs a pause control, and it wears on a table for a whole fight.

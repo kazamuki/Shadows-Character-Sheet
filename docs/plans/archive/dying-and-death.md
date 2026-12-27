@@ -174,7 +174,8 @@ Nothing is added to a character. There's no `migrate()` step.
 - The percentages run from the middle of the window to its corner. The haze is gray, then near-black. A change takes .9s and eases out.
 - **The beat** is a double thud: the edge glows magenta, the veins brighten, the tunnel tightens a little. Three beats, then still.
 - **The veins** are drawn once from a fixed seed, more of them with each mark. They grow in over 1.1s and rest at .34 opacity.
-- **The contrast rule.** Every word and control on the sheet keeps 4.5:1 (3:1 when large) in the resting state. While Dying, the word colors take a
+- **The contrast rule.** Every word and control on the sheet keeps 4.5:1 (3:1 when large) in the resting state,
+  measured with the tunnel and without the vein lines (Ken, 2026-12-26, on PR 578: the veins stay at .34). While Dying, the word colors take a
   brighter set, and a filled magenta pill takes a darker fill. Only page content scrolled into a bottom corner may fall below, because a scroll brings
   it out. **The header can't scroll, so its corners stop at .45** and the name takes the full text color. This last part is new since the mockup.
 - **Light theme:** the same numbers. It looks more like smoke than a tunnel, and the green moments are deep blue, as green is everywhere in that theme.
