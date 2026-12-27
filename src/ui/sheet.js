@@ -2243,7 +2243,7 @@ function damageStepperHtml(ch){
   return `<div class="trk-row">
     <button class="btn sm" data-dmg="-5" ${d?"":"disabled"}>Heal 5</button>
     <button class="btn sm" data-dmg="-1" ${d?"":"disabled"}>Heal 1</button>
-    <label class="trk-field">Damage taken<input type="number" min="0" data-dmgset value="${d}"></label>
+    <label class="trk-field"><span>Damage taken</span><input type="number" min="0" data-dmgset value="${d}"></label>
     <button class="btn sm" data-dmg="1">Hurt 1</button>
     <button class="btn sm" data-dmg="5">Hurt 5</button>
     <button class="btn sm danger" data-dmgheal="1">Heal all</button></div>`;
@@ -2264,7 +2264,7 @@ function vitalVerbsHtml(ch){
 // O1 (W134): the SAN the loss has taken, never past the floor, and the line that says so when it stops there.
 const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.current<=san.floor;
   return `<button class="btn sm" data-san="-1">Regain 1</button>
-    <label class="trk-field">SAN lost<input type="number" min="0" data-sanset value="${san.lost}"></label>
+    <label class="trk-field"><span>SAN lost</span><input type="number" min="0" data-sanset value="${san.lost}"></label>
     <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>Lose 1</button>${
     floored ? `<span class="sub" id="san-floor" data-sanfloor>${esc((D.sanityRules||{}).floorText||"")}</span>` : ""}`; };
 // The band that applies (0540, "Where your Head Sits"): its effect while you are in it, and Minor Insanity named, never held.
