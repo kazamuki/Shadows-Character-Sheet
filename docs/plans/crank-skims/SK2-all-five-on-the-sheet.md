@@ -2,7 +2,7 @@
 
 **Plan:** [crank-skims](../crank-skims.md), session SK2. Its §5 (*Streamlined*) and §9 (the two lists "SK2 should keep").
 
-**Status:** **drafted and pre-flighted 2026-12-27** by Claude (Opus). Waiting on Ken: §4 has five questions, each with a default.
+**Status:** **approved 2026-12-27** by Ken ("Approve it", in the conductor's session), every question in §4 at its default. Not built yet. Drafted and pre-flighted the same day by Claude (Opus).
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** anything that stays out of CRANK's popout, `openModal`, `tools/skim-lab/` and `resources.crank`. SK3 waits on it.
 **Tier:** Rule or shape (the app rolls a player's dice, a new saved entry, three new scripts). **Switched off,** so no player sees it.
@@ -70,10 +70,10 @@ N. **The app rolls in a skim, unless the player says they'll roll their own.**
      - **Built:** no version moves (switched off); PR #…, log entry <date>.
 N+1. **A skim opens from an unmarked spot in CRANK's popout, fills in the character's gear, and is kept in the browser, never on the character.**
      *<date> · Ken + Claude · Touches: CRANK skims, FEATURES.skims, the CRANK popover, openModal, shadows.skims.v1, readSkimKeep, Engine.skimGear, SMART Deck, Hacking Visor, Interface, src/ui/skims.js, Decision 169, Decision 172, Decision 173, Decision 410, F49*
-     - **Decided:** The way in is <Ken's pick> in CRANK's popout, with an honest name for a screen reader and no tip. It opens a dialog that's dark in both themes.
+     - **Decided:** The way in is a dim `>_` prompt in the corner of CRANK's popout, with an honest name for a screen reader and no tip. It opens a dialog that's dark in both themes.
        Buffer comes from the best SMART Deck in use, +1 for a worn Hacking Visor or Interface 6, 3 at most; the check uses the sheet's Interface
        bonus. Both can be changed there. One run is kept in the browser under `shadows.skims.v1`, for the character who started it, and comes back
-       only through `readSkimKeep`. The ICE are <Ken's pair>; the player is always the prompt mark.
+       only through `readSkimKeep`. In place of ICE there are Ciphers and Daemons; the player is always the prompt mark.
      - **Why:** an easter egg should reward a curious tap and then get out of the way. A run is two minutes long, and costs the character nothing.
      - **Rejected:** a tab or a card of its own (it competes with the table); a new screen in place of the dialog (it would need its own
        way back, focus and Escape); keeping the run on the character (a schema move, for a toy); adding decks together (one deck runs a skim);
@@ -85,7 +85,7 @@ N+1. **A skim opens from an unmarked spot in CRANK's popout, fills in the charac
 
 ## 4. Questions for Ken
 
-A blank answer is the default.
+**All five answered 2026-12-27: Default.** Way in **A, the prompt**; **Cipher and Daemon**; **intro 1**; always the Prompt icon; a deck must be in use, and only the best one counts.
 
 | # | Question | Default |
 |---|---|---|
@@ -148,7 +148,7 @@ A blank answer is the default.
 
 ```
 "names": { "lock": "Cipher", "hunter": "Daemon" },          // Ken's pick, SKQ7
-"introText": "…",                                            // Ken's pick, SKQ7
+"introText": "CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.",   // Ken's pick, SKQ7
 "gear": {
   "decks": [{ "id": "smart-deck-i", "buffer": 1 }, { "id": "smart-deck-ii", "buffer": 2 }, { "id": "smart-deck-iii", "buffer": 3 }],
   "extra": { "armor": "hacking-visor", "skill": "interface", "rank": 6, "buffer": 1 }
@@ -197,8 +197,8 @@ It reads the character, so it's the engine's and not `Skims`' (410).
 
 ## 9. The UI
 
-**The way in.** Ken's pick, in `vitalPopover`'s CRANK branch only, when `skimsOn()`: `crankOn() && featureOn("skims")`. A real button, 44 px, reached by Tab after "Ledger on Trackers".
-Its name says what it is and not where it goes: A is "Prompt". No `data-tip`, no title. Not on Trackers, not in print.
+**The way in.** A, the prompt (SKQ11), in `vitalPopover`'s CRANK branch only, when `skimsOn()`: `crankOn() && featureOn("skims")`. A real button, 44 px, reached by Tab after "Ledger on Trackers".
+Its name says what it is and not where it goes: "Prompt". No `data-tip`, no title. Not on Trackers, not in print.
 
 **The dialog.** `openModal` with `size:"skims"`, titled **Skims**, `returnTo` CRANK's card. Its body is one box that redraws itself. **Every listener sits on that box,** never on `document`, and
 every id starts `sk-`. It's dark in both themes: the class sets the app's colour tokens again inside it, because `skims-art.js`'s colours are fixed.
