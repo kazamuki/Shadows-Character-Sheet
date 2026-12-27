@@ -214,7 +214,7 @@ are firewalls, the vault is a locked data core, and you are a mark in a ring. Yo
 and a full Trace floods the board. Magenta is only ever harm. **The words are a hacker's too** (Ken, 2026-12-24):
 Right-Turn Hound is **Hunter-Killer**, and its hounds are hunter-killer programs, not dogs. A square is a node, a wall a firewall,
 the vault the core, a beam a scan, pipe cable, and a Packet War card a packet. The tables below keep the old names. The player's
-icon is still open: the lab has six to try (Prompt, Cursor, Hash, Branch, Moon, Moth). **Warnings say when they bite:** a laser grid costs Trace
+icon was one of six to try in the lab; it's always Prompt now (SKQ13). **Warnings say when they bite:** a laser grid costs Trace
 as you step in, a dashed outline only if you're there when the turn ends, and End turn says what it will cost. `src/ui/skims-art.js` draws every board, piece, die and icon, apart from the rules, so SK2
 can start from it. The paper sheet stays plain.
 

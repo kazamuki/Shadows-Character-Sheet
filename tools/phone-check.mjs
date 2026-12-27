@@ -4586,7 +4586,6 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
       const table = box.querySelector(".sk-table"), dock = box.querySelector(".sk-dock");
       let over = null;
       if (bar && table && dock && getComputedStyle(dock).position === "sticky") {
-        const board = table.querySelector("svg.room[role=group]") || table;
         over = Math.round(table.getBoundingClientRect().bottom - dock.getBoundingClientRect().top);                  // the key under the board too
         if (over > 0.5) out.push(`the board and its key are ${over}px under the buttons`);
         const size = table.querySelector("svg.room[role=group]");

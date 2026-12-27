@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { boot } from "./harness.mjs";
+import { boot, loadSkims } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { Engine, D, lockedCharacter, openSheet, clickIn } from "./smokekit.mjs";
 
@@ -133,11 +133,10 @@ test("SK2 5: your own dice", () => {
   for (const d of [7, 6, 5, 4]) press(app, `#sk-die${d}`);
   assert.ok(q(app, "#sk-card0"), "six dice start the run");
   assert.equal(app.window.__rolls, 0, "the app never rolled");
-  assert.equal(kept(app).run.turnBy, 0, "your own dice never get a turned board");
 });
 
 test("SK2 5b: the game, the board and the check asked for one at a time, and come back", () => {
-  const app = sheet();
+  const app = sheet({ die: 3 });                // what a turned board would be rolled with
   open(app);
   change(app, "#sk-own", "1");
   press(app, "#sk-check");
@@ -157,6 +156,8 @@ test("SK2 5b: the game, the board and the check asked for one at a time, and com
   assert.ok(q(app, "#sk-roll"), "the run");
   assert.equal(kept(app).run.s.game, "ghost");
   assert.equal(kept(app).run.s.board, 0);
+  assert.equal(kept(app).run.turnBy, 0, "your own dice never get a turned board");
+  assert.equal(app.window.__rolls, 0, "the app never rolled");
   assert.equal(kept(app).chk, null, "the check is spent");
 });
 
@@ -169,6 +170,8 @@ test("SK2 5c: a passed check holds Start until one is picked, and another tier c
   assert.equal(q(app, "#sk-begin").disabled, true);
   press(app, "#sk-cb");
   assert.equal(q(app, "#sk-begin").disabled, false);
+  press(app, "#sk-t1");
+  assert.equal(kept(app).chk.pick, "buffer", "the tier it's on already keeps it");
   press(app, "#sk-t2");
   assert.equal(q(app, "#sk-cb"), null);
   assert.equal(q(app, "#sk-begin").disabled, false);
@@ -385,7 +388,8 @@ const set = (path, value) => e => {
   while (parts.length > 1) o = o[parts.shift()];
   if (value === undefined) delete o[parts[0]]; else o[parts[0]] = value;
 };
-const runIs = run => e => e.run === null ? assert.fail("run was null") : run(e);
+/* A run that's good in itself, for `past` to refuse because it isn't this one. Each has the same Trace limit, so only the one difference shows. */
+const otherRun = opts => { const s = loadSkims().Skims.start({ tier: 1, board: 0, ...opts }); return e => { e.run.past = [{ s: plain(s), trail: [s.at] }]; }; };
 const ROWS = [
   // row: [entry, [[damage, part, expected]]]
   ["the entry", "ghost", [[() => "nonsense{", null, DEFAULTS], [() => "5", null, DEFAULTS], [() => "null", null, DEFAULTS], [() => "[]", null, DEFAULTS]]],
@@ -403,11 +407,11 @@ const ROWS = [
   ["run.turnBy", "packet", [[set("run.turnBy", 2), "run.turnBy", 0]]],
   ["run.turnBy", "asking", [[set("run.turnBy", 2), "run.turnBy", 0]]],
   ["run.trail", "ghost", [[set("run.trail", []), "run.trail", ["1,3"]], [set("run.trail", ["0,4"]), "run.trail", ["1,3"]], [set("run.trail", ["9,9", "1,3"]), "run.trail", ["1,3"]], [set("run.trail", "1,3"), "run.trail", ["1,3"]], [set("run.trail", Array(61).fill("1,3")), "run.trail", ["1,3"]]]],
-  ["run.past", "ghost", [[set("run.past", "x"), "run.past", []], [set("run.past.0.s", {}), "run.past", []], [set("run.past.0.s.status", "WIN"), "run.past", []], [set("run.past.0.s.board", 1), "run.past", []], [set("run.past.0.s.maxTrace", 6), "run.past", []], [set("run.past.0.trail", ["9,9"]), "run.past", []], [e => { e.run.past = Array(13).fill(e.run.past[0]); }, "run.past", []], [set("run.past", [null]), "run.past", []]]],
+  ["run.past", "ghost", [[set("run.past", "x"), "run.past", []], [set("run.past.0.s", {}), "run.past", []], [set("run.past.0.s.status", "WIN"), "run.past", []], [set("run.past.0.s.board", 1), "run.past", []], [set("run.past.0.s.maxTrace", 6), "run.past", []], [set("run.past.0.trail", ["9,9"]), "run.past", []], [otherRun({ game: "hound", bonusTrace: 1 }), "run.past", []], [otherRun({ game: "ghost", tier: 2, bonusTrace: 1 }), "run.past", []], [otherRun({ game: "ghost", board: 1 }), "run.past", []], [set("run.s.status", "OUT"), "run.past", []], [e => { e.run.past = Array(13).fill(e.run.past[0]); }, "run.past", []], [set("run.past", [null]), "run.past", []]]],
   ["run.past", "packet", [[e => { e.run.past = [{ s: e.run.s, trail: [] }]; }, "run.past", []]]],
   ["run.say", "ghost", [[set("run.say", 7), "run.say", ""], [set("run.say", "a".repeat(400)), "run.say", "a".repeat(300)]]],
   ["run.tip", "ghost", [[set("run.tip", "constructor"), "run.tip", ""], [set("run.tip", "nope"), "run.tip", ""], [set("run.tip", ["seen"]), "run.tip", ""]]],
-  ["run.placing", "hound", [[set("run.placing", "yes"), "run.placing", false], [set("run.s.blocksLeft", 0), "run.placing", false]]],
+  ["run.placing", "hound", [[set("run.placing", "yes"), "run.placing", false], [set("run.s.blocksLeft", 0), "run.placing", false], [set("run.s.phase", "ROLL"), "run.placing", false]]],
   ["run.placing", "ghost", [[set("run.placing", true), "run.placing", false]]],
   ["run.pipe", "circuit", [[set("run.pipe.at", "0,4"), "run.pipe", null], [set("run.pipe.at", "constructor"), "run.pipe", null], [set("run.pipe.rot", 4), "run.pipe", null], [set("run.pipe", "x"), "run.pipe", null]]],
   ["run.pipe", "ghost", [[set("run.pipe", { at: "0,3", rot: 0 }), "run.pipe", null]]],

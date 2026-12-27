@@ -21052,7 +21052,7 @@ test("CF1: a search word's plural finds the skills that hold it", () => {
   same(Engine.skillFinds("pistols"), ["handguns"]);
 });
 
-// ── CRANK skims: what gear gives a run (Decision 411, order SK2) ─────────
+// ── CRANK skims: what gear gives a run (Decision 412, order SK2) ─────────
 test("SK2 1: gear fills Buffer and the check", () => {
   const read = set => { const ch = Engine.newCharacter(); ch.stats.INT.base = 1; set(ch); const g = Engine.skimGear(Engine.migrate(ch)); return [g.buffer, g.bonus]; };
   const deck = (id, more = {}) => ({ id, qty: 1, inUse: true, ...more });

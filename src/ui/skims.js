@@ -455,7 +455,7 @@ function skimTap(b){
     return;
   }
   if (d.do){ SKIM_DO[d.do](); return; }
-  if (d.tier){ skim.opts.tier = +d.tier; skim.chk = null; skimSave(); skimDraw(id); return; }
+  if (d.tier){ if (+d.tier !== skim.opts.tier) skim.chk = null; skim.opts.tier = +d.tier; skimSave(); skimDraw(id); return; }
   if (d.game){ skim.opts.game = d.game; skimSave(); skimDraw(id); return; }
   if (!skim.run || skim.ask) return;
   const s = skim.run.s;
