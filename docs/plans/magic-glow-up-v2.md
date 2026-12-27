@@ -50,8 +50,8 @@ These wait on nobody unless the last column says so. Each is in [`../WISHLIST.md
 
 | Wish | What | Needs first |
 |---|---|---|
-| W188 | An own spell's top line shows its adjusted TN and TH | Nothing. *Fix* |
-| W191 | The Master button says when Mastery won't lower a prepared form | Nothing. *Fix* |
+| W188 | An own spell's top line shows its adjusted TN and TH | Nothing. *Fix*, in [SM7](smoother-for-players/SM7-loose-ends.md) |
+| W191 | The Master button says when Mastery won't lower a prepared form | Nothing. *Fix*, in [SM7](smoother-for-players/SM7-loose-ends.md) |
 | W187 | Master your own Known spells | Nothing: its own order |
 | W189 | Talismans you make go into Gear | Nothing: its own order |
 | W193 | The builder's picks kept on the row | Nothing: its own order. Gives W192 its Glyphs |

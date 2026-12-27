@@ -82,7 +82,8 @@ W215 extends. The points line scrolls away where the jump bar counts them (161).
 *Only read, not measured:* a GM's seat, and the printed sheet, which draws weapons in its own code (§5).
 
 *Only a real phone can tell* (Ken's shots are of `main`, or older; nobody has tried the new design on one): how its keyboard and its browser's toolbar move the bars; the phone's own text-size setting; the home bar under
-Continue, now that the footer isn't there; and how the presses feel to a thumb.
+Continue, now that the footer isn't there; and how the presses feel to a thumb. *After it was built:* Ken tried it on a phone, 2026-12-26:
+"everything was looking good from the phone". Ken didn't list what was tried.
 
 **Carried over from SM5.**
 - *The order's misses:* put real data through every sentence, not one tidy example. List every state and source first. Prototype again after the
