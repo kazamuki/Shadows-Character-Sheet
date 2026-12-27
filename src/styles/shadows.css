@@ -2629,6 +2629,8 @@ button.enc-chip:focus-visible{outline-offset:-2px}
 
 /* Buy an Advantage, Buy off a Disadvantage, Restore (Decision 227) */
 .ip-pick{display:block; width:100%; margin-top:6px}
+/* SM7: the pressed "Picked" button is wider than the column and ran over "new, rank 1". */
+[data-mcresults] .raise-results td:last-child{width:92px}
 .raise-results details.ip-desc{margin-top:4px; font-size:.78rem}
 .raise-results details.ip-desc .desc{margin-top:4px; color:var(--dim); white-space:pre-line}
 .ip-restore{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 0; border-bottom:1px solid var(--frame)}
