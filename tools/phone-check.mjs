@@ -2022,12 +2022,14 @@ const dyingAudit = () => {
   const L = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
   const cr = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   const [plain, capped] = [...document.querySelectorAll(".dd-tunnel")];
-  const W = plain.clientWidth, H = plain.clientHeight, cs = getComputedStyle(plain), v = k => parseFloat(cs.getPropertyValue(k));
-  const hdrH = document.querySelector("header.top").offsetHeight;
-  const stopsFor = cap => [[v("--dd-in"), [0, 0, 0], 0], [70, [34, 37, 46], Math.min(v("--dd-a1"), cap)], [87, [14, 15, 20], Math.min(v("--dd-a2"), cap)], [100, [4, 5, 8], Math.min(v("--dd-a3"), cap)]];
+  const W = plain.clientWidth, H = plain.clientHeight, hdrH = document.querySelector("header.top").offsetHeight;
+  // What each layer draws, read from its computed gradient, so a change to the CSS is what gets measured.
+  const stopsOf = el => [...getComputedStyle(el).backgroundImage.matchAll(/rgba?\(([^)]*)\)\s+([\d.]+)%/g)].map(m => {
+    const [r, g, b, a] = m[1].split(/[, /]+/).filter(Boolean).map(Number); return [Number(m[2]), [r, g, b], a === undefined ? 1 : a]; });
+  const top = stopsOf(capped), body = stopsOf(plain);
   const at = (r, st) => { if (r <= st[0][0]) return [[0, 0, 0], 0];
     for (let k = 1; k < st.length; k++) if (r <= st[k][0]) { const t = (r - st[k - 1][0]) / (st[k][0] - st[k - 1][0]); return [st[k][1], st[k - 1][2] + (st[k][2] - st[k - 1][2]) * t]; }
-    return [st[3][1], st[3][2]]; };
+    return [st[st.length - 1][1], st[st.length - 1][2]]; };
   const bad = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, seen = 0;
   while ((n = walk.nextNode())) {
     const text = n.textContent.trim(), e = n.parentElement;
@@ -2046,13 +2048,14 @@ const dyingAudit = () => {
     let worst = [[0, 0, 0], 0], rWorst = 0;
     if (!above || pinnedDrawer) for (const x of [b.left, b.right]) for (const y of [b.top, b.bottom]) {
       const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / Math.SQRT2 * 100;
-      const got = at(r, stopsFor(y < hdrH ? .45 : 1)); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
+      const got = at(r, y < hdrH ? top : body); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
     }
     const lay = c => c.map((ch, i) => ch * (1 - worst[1]) + worst[0][i] * worst[1]);
     const ratio = cr(lay(P(s.color).c), lay(ground)); seen++;
     const scrolls = !above && (!!e.closest("#main") || pinnedDrawer) && rWorst > 87 && b.top + b.height / 2 > H / 2;
     if (ratio < (big ? 3 : 4.5) && !scrolls) bad.push(`${ratio.toFixed(1)} ${text.slice(0, 24)} @${Math.round(b.left)},${Math.round(b.top)}`);
   }
+  if (top.length < 4 || body.length < 4) bad.push(`couldn't read the tunnel's stops (${top.length}, ${body.length})`);
   return { seen, bad };
 };
 async function dyingFloors(browser, file, rows, sizes = DYING_SIZES) {

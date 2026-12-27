@@ -115,8 +115,19 @@ test("DD1: the third mark opens the prompt once", async () => {
   two.click("[data-actapply]");
   press(two);
   assert.ok(prompt(two), "two marks at once didn't open it");
+  // A hit that lands the third mark, from inside Take a hit.
+  const hit = openSheet(dying(2), "trackers");
+  hit.click("[data-hitopen]");
+  const dmg = hit.$('#modal [data-hit="damage"]');
+  dmg.value = "5"; dmg.dispatchEvent(new hit.window.Event("input", { bubbles: true }));
+  hit.click("#modal [data-hitapply]");
+  assert.equal(toast(hit), "");
+  press(hit);
+  assert.ok(prompt(hit), "a hit didn't open it");
+  assert.ok(button(hit, "undo"));
   assert.deepEqual(app.errors, []);
   assert.deepEqual(two.errors, []);
+  assert.deepEqual(hit.errors, []);
 });
 
 test("DD1: the prompt waits out the drain, and for another dialog", async () => {
@@ -262,6 +273,15 @@ test("DD1: coming back plays from the ✕ and a Nanomed Kit, with the right line
   assert.equal(band(lower), null);
   assert.ok(!root(lower).classList.contains("dd-beat"), "a mark lowered isn't a heartbeat");
   assert.match(await said(lower), /Death Marks: 1 of 3/);
+  // Undoing the start of Dying ends it, and that's a correction too: no band from either Undo.
+  for (const how of ["toast", "log"]) {
+    const app = openSheet(lockedCharacter(), "main");
+    app.click('#main [data-vpop="condadd"]'); app.click('[data-condquick="dying"]');
+    if (how === "toast") app.click("[data-toastundo]");
+    else { app.click('[data-sec="progression"]'); app.click("[data-undolast]"); }
+    assert.deepEqual(attrs(app), [null, null], how);
+    assert.equal(band(app), null, `the ${how} Undo played the band`);
+  }
   const logged = openSheet(dying(1), "main");
   logged.click('#main [data-condrm="0"]'); press(logged);
   logged.click('[data-sec="progression"]');
