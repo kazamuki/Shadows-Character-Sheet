@@ -161,7 +161,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 |---|---|---|---|
 | **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot | Done. Playtesting it goes on beside the rest |
 | **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
-| **SK2** | **All five on the sheet** | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch. Decision 11 replaced in part | SK1 |
+| **SK2** | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md), drafted 2026-12-27, waiting on Ken) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Ken's answers: SKQ7, SKQ11, SKQ13, SKQ14 |
 | **SK3** | **Motion** | An `/impeccable animate` pass on SK2's page, in the app: what a roll, a move, a hit, a cache, a win and a burn look like. It reads `archive/motion.md` and `DESIGN.md`, holds still under reduced motion, never makes a player wait, and is proposed to Ken before it's built | SK2 |
 | **SK4** | **Points, paper and the launch** | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on | SK3 |
 
@@ -193,8 +193,10 @@ One left blank is answered "Default".
 | **SKQ10** | Where does the score live? | **In the browser,** by TAG. It moves onto the character if people play enough to want a crew board |
 | **SKQ11** | How hidden is it? | **Unmarked, not secret:** something on CRANK that rewards a tap, with no label and no tip. SK2's order draws two or three for Ken to pick from |
 | **SKQ12** | Does What's new give it away? | **A wink, not directions.** A launched switch needs its changelog line (`build.test.mjs`), so SK4 writes one that hints |
+| **SKQ13** | Is the player's icon a choice? | **No, always Prompt** |
+| **SKQ14** | Does a SMART Deck have to be in use to give Buffer? | **Yes,** and only the best one counts |
 
-The rest wait for SK2 and SK4.
+SKQ7, SKQ11, SKQ13 and SKQ14 are asked in SK2's order, with the three ways in drawn. The rest wait for SK4.
 
 ## 8. Out of scope
 
