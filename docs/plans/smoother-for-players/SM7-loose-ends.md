@@ -1,7 +1,8 @@
 # Work order SM7: Loose ends
 
 **Plan:** [`../smoother-for-players.md`](../smoother-for-players.md), session SM7, the last. It closes W117, W188, W191, PT54 and PT55.
-**Status:** drafted 2026-12-26 by Claude (Opus). **Waiting on Ken:** his approval, and SM7Q1 to SM7Q3 (§2).
+**Status:** drafted 2026-12-26 by Claude (Opus). **Approved by Ken, 2026-12-26** ("Approve"), with SM7Q1 to SM7Q3
+answered: every default (§2). Ready to build.
 **Tier:** *Fix*. Game data's rules, the save file and the ledger don't move. The three choices in it are §2's, and none needs a numbered decision.
 **Branch:** the builder's own, cut from `main`. One builder, one PR: the prototype was about 60 lines. **Beside other work:** nothing that
 edits `sheet.js`, `wizard.js`, `shared.js` or `gm.js`.
@@ -68,6 +69,12 @@ not the end of a long list.
 | **SM7Q2** | GM mode is outside this plan. The GM's Reference and City searches have the same trouble on a wide screen, and the fix is one line in each. Include them? | **Yes** |
 | **SM7Q3** | When Mastery would lower nothing, should Master still be pressable? | **Yes, with the line.** The player may expect the free hour to go. Greying it out makes the app refuse a purchase the book allows |
 
+**Ken's answers, 2026-12-26,** as he picked them in the conductor's session:
+
+- **SM7Q1:** "Line in the strip", which is A: *"− costs Stat Points, + gives them back."*
+- **SM7Q2:** "Yes, include them".
+- **SM7Q3:** "Yes, with a warning": Master stays pressable, with §5.3's line.
+
 Drawing the prices differently was weighed and left out. They're already smaller and dimmer than the green modifier, and "pts" doesn't fit a
 44px button beside a two-digit price.
 
@@ -110,7 +117,7 @@ form. What the prices are. Filters that don't use `jumpBarHtml`.
 now. Under the buttons, tied to Master with `aria-describedby`: *"Mastering it won't lower its TH: 2 is as low as Enchantment goes."* The number
 is the line's TH and the name is the form's. No line on a spell with no Master button.
 
-**5.4 The prices explained (PT54).** The words are SM7Q1's, in the data's copy beside `statHint`. The line is part of the strip, so it comes
+**5.4 The prices explained (PT54).** The words are SM7Q1's A, in the data's copy beside `statHint`. The line is part of the strip, so it comes
 and goes with it.
 
 **5.5 A filter shows its first match (PT55).** After typing, and after clearing with the keyboard or the ✕: if the first thing shown is above the pinned bar's foot,
