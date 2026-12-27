@@ -2,7 +2,8 @@
 
 **Plan:** none. A one-session order that stands on its own (CF for critique fixes). It closes PT56, PT57, PT58, PT59, PT63 and PT64, six of the
 eleven findings of the 2026-12-26 critiques ([`archive/smoother-for-players.md`](archive/smoother-for-players.md) §8).
-**Status:** drafted 2026-12-26 by Claude (Opus). **Not approved yet:** CFQ1 to CFQ4 are Ken's (§4).
+**Status:** drafted 2026-12-26 by Claude (Opus). **Approved by Ken, 2026-12-26** ("Approve"), with CFQ1 to CFQ4
+answered: every default (§4). Ready to build once PR 573 has merged.
 **Branch:** the builder's own, cut from `main`, once [PR 573](https://github.com/kazamuki/Shadows-Character-Sheet/pull/573), which records the
 findings, has merged. One builder, one PR. **Beside other work:** nothing that edits `shared.js`, `sheet.js` or the skills' data.
 **Cadence:** [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **CF1 build** (Sonnet), then a fresh **CF1 review** (Opus).
@@ -70,8 +71,6 @@ N+1. **A toast with a button waits while you're on it.**
      - **Built:** …
 ```
 
-If CFQ2 is answered B, N+1's *Decided* and *Rejected* change to say so.
-
 ## 4. Questions for Ken
 
 | # | Question | Default |
@@ -80,6 +79,13 @@ If CFQ2 is answered B, N+1's *Decided* and *Rejected* change to say so.
 | **CFQ2** | A phone has no hover, so there Undo still goes after six seconds. **A:** leave it. **B:** ten seconds on a touchscreen. The toast covers part of the page while it's up, sometimes the defence rows just after a hit | **A** |
 | **CFQ3** | §8's words. One is a judgement: the book doesn't say which skill a bribe uses. Show both Persuasion and Streetwise? A search only suggests; the GM still calls the check | **Yes, both** |
 | **CFQ4** | The starting spells roll has the same hole as the Focus Stat roll. Close it too? | **Yes** |
+
+**Ken's answers, 2026-12-26,** as picked in the conductor's session:
+
+- **CFQ1:** "Label it", which is A.
+- **CFQ2:** "Keep six seconds", which is A.
+- **CFQ3:** "Both skills".
+- **CFQ4:** "Approve", offered beside "Approve, skip spells roll": the starting spells roll is in.
 
 ## 5. The assumption sweep
 
