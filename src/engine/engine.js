@@ -1638,6 +1638,23 @@ const Engine = (() => {
              helpless, ongoing, counters, isHelpless: helpless.length>0 };
   }
 
+  // DD1: where a character stands with Dying, for the sheet's tunnel, death prompt and recovery. The Condition is
+  // whichever damageRules.whileDying.condition names, and its counter is what fills. `dead` is computed here and never
+  // stored. Total: no Condition, no counter or a broken file says alive and not Dying.
+  function deathState(ch){
+    const none = { dying:false, marks:0, max:0, label:"", dead:false };
+    const id = (((D().damageRules||{}).whileDying)||{}).condition;
+    const def = id ? conditionById(id) : null;
+    const counter = def && def.counter;
+    const list = ((ch||{}).trackers||{}).conditions;
+    if (!counter || !Array.isArray(list)) return none;
+    const held = list.filter(e=>e && e.id===id);
+    if (!held.length) return none;
+    const max = Math.max(0, Math.floor(Number(counter.max)||0));
+    const marks = Math.max(...held.map(e=>Math.max(0, Math.min(max, Math.floor(Number(e.marks)||0)))));
+    return { dying:true, marks, max, label:String(counter.label||""), dead: max>0 && marks>=max };
+  }
+
   // Mutators, following addBoost: the no-duplicates rule lives next to the
   // rules, not next to the DOM.
   function addCondition(ch, entry){
@@ -14641,7 +14658,7 @@ const Engine = (() => {
     specializationNeed, specializationIds, specializationChosen, specializationLabel,
     originOptions, originChosen, setOrigin, archetypeLine, originChanges, interventions, intervene, waitingInterventions, useIntervention,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
-    painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
+    painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, deathState, addCondition, removeCondition, setConditionMarks,
     hlState, armorState, defenses, lastHit, wordFinds, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,

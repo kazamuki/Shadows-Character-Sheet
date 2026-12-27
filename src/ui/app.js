@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.126.2";
+const APP_VERSION = "0.127.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -331,6 +331,7 @@ function renderDrawer(skipStrip){
       dr.querySelectorAll("[data-encstats]").forEach(d=>d.ontoggle=()=>{ S.encStatsOpen=d.open; });
       // Decision 382: the fold's choice is read from the press, never `ontoggle`, which the fold opening itself fires too.
       dr.querySelectorAll("[data-encncihead]").forEach(s=>s.onclick=()=>{ if (S.encNci) S.encNci.open = !s.parentElement.open; });
+      deathWatchPanel(dr);   // DD1: the dark over a phone's panel stops short of its head and bar
     }
     dr.querySelectorAll("[data-vitals-close]").forEach(b=>b.onclick=closeVitals);
     dr.querySelectorAll("[data-vitals-pin]").forEach(b=>b.onclick=()=>setVitalsPinned(!vitalsPinned()));
@@ -368,6 +369,7 @@ function renderMain(){
   mainDraws++;
   // Decision 316: a beat is taken on every screen, so a commit made where nothing plays it can't replay on the next sheet.
   const beat=S.beats||null; S.beats=null; beatsNow=S.screen==="sheet" ? beat : null;
+  paintDeath(beatsNow && beatsNow.death);   // DD1: the root's Dying attributes follow every screen, before anything is measured
   const app=$("app");
   if (app){ app.classList.toggle("sheet-mode", S.screen==="sheet"); app.classList.toggle("table-mode", S.screen==="table"); app.classList.toggle("home-mode", S.screen==="home"); app.classList.toggle("wizard-mode", S.screen==="wizard"); }
   keepPlace(document.querySelector("header.top"), renderTopChrome, ["[data-menu-toggle]"]);

@@ -244,6 +244,9 @@ test("Helpless shows a banner, and Death Marks count up to the CRB's three", () 
   app.click('[data-condmarks="0|3"]');
   assert.equal(activeConditions(app)[0].marks, 3);
   assert.match(app.$("#main").textContent, /Three Death Marks/);
+  // DD1: a press brings the death prompt, and Look around puts it away.
+  app.click("#main");
+  app.click('#modal [data-dd="look"]');
   app.click('[data-condrm="0"]');
   assert.equal(activeConditions(app).length, 0);
   assert.equal(app.$(".cond-alert"), null, "the banner outlived the Condition");

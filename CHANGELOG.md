@@ -25,6 +25,22 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.127.0
+
+### The Sheet
+
+#### New
+- On your third Death Mark the color drains away, and you choose what's next: look around, go Home or make a new character. Undo is there too.
+
+#### Look and feel
+- When you're Dying, the edges of the sheet close in and your heart pounds, more with every Death Mark.
+- Pull through, and the sheet lets you know it.
+
+### Shadows Character App
+
+#### Improved
+- Home shows which of your characters are dead.
+
 ## v0.126.2 — 2026-12-26
 
 ### The Sheet

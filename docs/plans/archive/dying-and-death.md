@@ -5,7 +5,7 @@
 DDQ7 answered: every default (§4).
 **Branch:** the builder's own, cut from `main`. One builder, one PR. **Beside other work:** nothing that edits `shared.js`, `app.js`, or the
 Conditions in `sheet.js`.
-**Cadence:** [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **DD1 build** (Sonnet), then a fresh **DD1 review** (Opus).
+**Cadence:** [`../WORK-ORDERS.md`](../../WORK-ORDERS.md): **DD1 build** (Sonnet), then a fresh **DD1 review** (Opus).
 **The mockup:** <https://claude.ai/artifact/SwGXKX2yWrab8JccX9WLBA> (private to Ken). It shows how this should feel. Where it and this order
 differ, the order wins; §9 has every value the builder needs.
 
@@ -174,9 +174,13 @@ Nothing is added to a character. There's no `migrate()` step.
 - The percentages run from the middle of the window to its corner. The haze is gray, then near-black. A change takes .9s and eases out.
 - **The beat** is a double thud: the edge glows magenta, the veins brighten, the tunnel tightens a little. Three beats, then still.
 - **The veins** are drawn once from a fixed seed, more of them with each mark. They grow in over 1.1s and rest at .34 opacity.
-- **The contrast rule.** Every word and control on the sheet keeps 4.5:1 (3:1 when large) in the resting state. While Dying, the word colors take a
+- **The contrast rule.** Every word and control on the sheet keeps 4.5:1 (3:1 when large) in the resting state,
+  measured with the tunnel and without the vein lines (Ken, 2026-12-26, on PR 578: the veins stay at .34). While Dying, the word colors take a
   brighter set, and a filled magenta pill takes a darker fill. Only page content scrolled into a bottom corner may fall below, because a scroll brings
   it out. **The header can't scroll, so its corners stop at .45** and the name takes the full text color. This last part is new since the mockup.
+- **A phone's encounter panel** (under 640px it fills the screen) shows the tunnel, veins and heartbeat over itself, with these numbers (Ken, 2026-12-26, on
+  PR 578). Its head and bottom bar can't scroll, so they stop at .45 as the header does. The plain vitals drawer, Help, the pinned panel and the 640 to
+  1279px bottom sheet are as above.
 - **Light theme:** the same numbers. It looks more like smoke than a tunnel, and the green moments are deep blue, as green is everywhere in that theme.
 
 **Dying to dead,** on the commit that fills the counter:
@@ -269,7 +273,8 @@ close-out. Commit after each step, and test as `CLAUDE.md` says.
 - **`filter` on `#app` breaks every fixed and sticky part inside it.** Drain the color with a full-window layer that has `backdrop-filter: grayscale(1)`.
 - **A dialog is drawn above every layer,** so that layer doesn't reach it. Dialogs need their own `filter` while dead.
 - **The tunnel's place in the stack.** Over the header (60) and under the toast, the open drawer and popovers. The drawer, Help and the encounter panel drop to
-  30 when they're pinned, so there the tunnel does cover them, and their words need the brighter colors. The gray layer goes over all of it, menus (90) included.
+  30 when they're pinned, so there the tunnel does cover them, and their words need the brighter colors. The gray layer goes over all of it, menus (90) included. The one exception is a phone's
+  encounter panel, which the tunnel, beat and veins come up over (§9).
 - **The drawer, Help and the footer are outside `#app`.** Put the attributes and the brighter colors on the root.
 - Both layers need `pointer-events: none` and `aria-hidden`, and must be left out of print.
 - **`goHome` doesn't call `renderMain`.**
@@ -305,4 +310,4 @@ close-out. Commit after each step, and test as `CLAUDE.md` says.
 
 ## 15. Handing it over
 
-The two prompts in [`../WORK-ORDERS.md`](../WORK-ORDERS.md), with this order's path and §13's traps.
+The two prompts in [`../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this order's path and §13's traps.

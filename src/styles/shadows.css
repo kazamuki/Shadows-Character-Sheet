@@ -2827,3 +2827,135 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
 .locked-next p{margin:0 0 8px}
 .locked-next .step-note{margin-bottom:8px}
 .locked-next .locked-acts{display:flex; flex-wrap:wrap; gap:8px; margin:0}
+
+/* ── Dying, death and coming back (DD1) ──────────────────────────────
+   Full-window layers outside #app, so nothing inside it is re-laid: paint them with data-dying and data-dead on the root
+   (sheet.js, paintDeath). All let the pointer through. Stack: header 60, tunnel 62, beat 63, veins 64, footer and popovers
+   above that, toast 75, drawer 80, gray 95, wave 97, band 98. */
+@property --dd-in{syntax:"<percentage>"; inherits:false; initial-value:125%}
+@property --dd-a1{syntax:"<number>"; inherits:false; initial-value:0}
+@property --dd-a2{syntax:"<number>"; inherits:false; initial-value:0}
+@property --dd-a3{syntax:"<number>"; inherits:false; initial-value:0}
+@property --dd-sq{syntax:"<percentage>"; inherits:false; initial-value:0%}
+@property --dd-gh{syntax:"<percentage>"; inherits:false; initial-value:125%}
+@property --dd-wave{syntax:"<percentage>"; inherits:false; initial-value:0%}
+:root{--dd-out:cubic-bezier(.16,1,.3,1); --dd-harm:#BC489A}
+.dd-layer{position:fixed; inset:0; pointer-events:none}
+/* Clear in the middle, a gray haze, then near-black. The header can't scroll, so its part is its own layer, capped at .45. */
+.dd-tunnel{z-index:62; clip-path:inset(var(--hdr-live, var(--header-h)) 0 0 0);
+  background:radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc(var(--dd-in) - var(--dd-sq)),
+    rgb(34 37 46 / var(--dd-a1)) calc(70% - var(--dd-sq)), rgb(14 15 20 / var(--dd-a2)) calc(87% - var(--dd-sq)), rgb(4 5 8 / var(--dd-a3)) 100%)}
+.dd-tunnel.dd-top{clip-path:inset(0 0 calc(100% - var(--hdr-live, var(--header-h))) 0);
+  background:radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc(var(--dd-in) - var(--dd-sq)),
+    rgb(34 37 46 / min(var(--dd-a1), .45)) calc(70% - var(--dd-sq)), rgb(14 15 20 / min(var(--dd-a2), .45)) calc(87% - var(--dd-sq)), rgb(4 5 8 / min(var(--dd-a3), .45)) 100%)}
+:root[data-dying] .dd-tunnel{--dd-in:40%; --dd-a1:.27; --dd-a2:.36; --dd-a3:.98; transition:--dd-in .9s var(--dd-out), --dd-a1 .9s var(--dd-out), --dd-a2 .9s var(--dd-out), --dd-a3 .9s var(--dd-out)}
+:root[data-dying="0"] .dd-tunnel{--dd-in:62%; --dd-a1:.06; --dd-a2:.18; --dd-a3:.62}
+:root[data-dying="1"] .dd-tunnel{--dd-in:52%; --dd-a1:.16; --dd-a2:.28; --dd-a3:.82}
+:root[data-dead] .dd-tunnel{--dd-a1:0; --dd-a2:0; --dd-a3:0; transition:none}
+:root.dd-drain .dd-tunnel{--dd-in:0%; --dd-a1:1; --dd-a2:1; --dd-a3:1; transition:--dd-in 1.8s cubic-bezier(.5,0,.6,1) .35s, --dd-a1 1.8s cubic-bezier(.5,0,.6,1) .35s, --dd-a2 1.8s cubic-bezier(.5,0,.6,1) .35s, --dd-a3 1.8s cubic-bezier(.5,0,.6,1) .35s}
+:root.dd-rise .dd-tunnel{transition:--dd-in 1s var(--dd-out), --dd-a1 1s var(--dd-out), --dd-a2 1s var(--dd-out), --dd-a3 1s var(--dd-out)}
+/* The heartbeat: magenta at the edge, two thuds a beat, --dd-bn beats (set by sheet.js). */
+.dd-pulse{z-index:63; opacity:0; background:radial-gradient(ellipse farthest-corner at 50% 50%, transparent 58%, color-mix(in srgb, var(--dd-harm) 26%, transparent) 84%, color-mix(in srgb, var(--dd-harm) 62%, transparent) 106%)}
+/* The veins: faint, thickest in the corners, one more group with each mark. */
+.dd-veins{z-index:64}
+.dd-veins svg{width:100%; height:100%; display:block; overflow:hidden; opacity:.34}
+.dd-veins path{fill:none; stroke:var(--dd-harm); stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; opacity:0}
+:root[data-dying="0"] .dd-veins .g0 path, :root[data-dying="1"] .dd-veins .g0 path, :root[data-dying="1"] .dd-veins .g1 path, :root[data-dying]:not([data-dying="0"]):not([data-dying="1"]) .dd-veins path{
+  stroke-dashoffset:0; opacity:1; transition:stroke-dashoffset 1.1s var(--dd-out) var(--dd-d,0s), opacity .2s linear var(--dd-d,0s)}
+:root[data-dead]:not(.dd-drain) .dd-veins{display:none}
+@keyframes ddThud{0%{opacity:0} 8%{opacity:1} 22%{opacity:.22} 32%{opacity:.78} 66%,100%{opacity:0}}
+@keyframes ddVein{0%{opacity:.34} 8%{opacity:1} 22%{opacity:.5} 32%{opacity:.86} 66%,100%{opacity:.34}}
+@keyframes ddSqueeze{0%{--dd-sq:0%} 10%{--dd-sq:7%} 22%{--dd-sq:2%} 34%{--dd-sq:5%} 70%,100%{--dd-sq:0%}}
+:root.dd-beat .dd-pulse{animation:ddThud var(--dd-bt,1s) linear var(--dd-bn,3)}
+:root.dd-beat .dd-veins svg{animation:ddVein var(--dd-bt,1s) linear var(--dd-bn,3)}
+:root.dd-beat .dd-tunnel{animation:ddSqueeze var(--dd-bt,1s) linear var(--dd-bn,3)}
+/* Death: the color drains from the edges to the middle. Coming back runs the same mask the other way. */
+.dd-gray{z-index:95; visibility:hidden; -webkit-backdrop-filter:grayscale(1); backdrop-filter:grayscale(1);
+  -webkit-mask-image:radial-gradient(ellipse farthest-corner at 50% 50%, transparent var(--dd-gh), #000 calc(var(--dd-gh) + 26%));
+  mask-image:radial-gradient(ellipse farthest-corner at 50% 50%, transparent var(--dd-gh), #000 calc(var(--dd-gh) + 26%))}
+:root[data-dead] .dd-gray{--dd-gh:-28%; visibility:visible}
+:root.dd-drain .dd-gray{transition:--dd-gh 1.8s cubic-bezier(.45,0,.55,1) .35s, visibility 0s}
+:root.dd-rise .dd-gray{transition:--dd-gh 1s cubic-bezier(.3,0,.2,1), visibility 0s 1s}
+.roster-card.dead{filter:grayscale(1)}
+/* Coming back: a green wave from the middle, and one band. */
+.dd-wave{z-index:97; opacity:0; background:radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc(var(--dd-wave) - 26%), color-mix(in srgb, var(--green) 62%, transparent) calc(var(--dd-wave) - 5%), color-mix(in srgb, var(--green) 30%, rgb(255 255 255 / .7)) var(--dd-wave), transparent calc(var(--dd-wave) + 3%))}
+@keyframes ddWave{0%{--dd-wave:0%; opacity:0} 14%{opacity:0} 40%{opacity:1} 70%{opacity:.75} 100%{--dd-wave:135%; opacity:0}}
+:root.dd-rise .dd-wave{animation:ddWave 1.35s cubic-bezier(.35,.1,.6,1)}
+.dd-back{position:fixed; left:0; right:0; top:42%; transform:translateY(-50%); z-index:98; pointer-events:none; text-align:center; padding:24px 16px 26px; background:var(--panel); border-block:1px solid var(--green); color:var(--text)}
+.dd-back b{display:block; font-family:var(--display); font-weight:700; font-size:clamp(2rem,8vw,3.1rem); line-height:1.1; letter-spacing:.05em; color:var(--green)}
+.dd-back span{display:block; margin-top:8px; font-size:1.02rem}
+@keyframes ddOpen{from{clip-path:inset(0 50% 0 50%)} to{clip-path:inset(0 0 0 0)}}
+@keyframes ddLift{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+@keyframes ddIn{from{opacity:0} to{opacity:1}}
+.dd-back.play{animation:ddOpen .5s var(--dd-out) .2s backwards}
+.dd-back.play b{animation:ddLift .5s var(--dd-out) .4s backwards}
+.dd-back.play span{animation:ddIn .4s ease-out .8s backwards}
+.dd-back.out{opacity:0; transition:opacity .3s}
+/* The words keep 4.5:1 under the tunnel: brighter colors, a darker fill on the filled magenta pill, and what can't scroll
+   (the footer, a popover, the menu) stands above the dark. Screen only, so print never sees them. */
+@media screen{
+  :root[data-dying]:not([data-dead]){--dim:#C6CDE0; --violet-text:#DDBDEC; --magenta-text:#F0B4DC; --cyan:#7FE3E9; --green:#B0E6C0; --gold:#F7DB8A}
+  :root[data-theme="light"][data-dying]:not([data-dead]){--dim:#2E343D; --violet-text:#4A1A5D; --magenta-text:#4A1A5D; --cyan:#142A55; --green:#142A55; --gold:#4A1A5D}
+  :root:not([data-theme="light"])[data-dying]:not([data-dead]) .hdr-strip .vpill.helpless{background:#8E3473}
+  /* The tab row and the pinned panel's head sit in the top corners: the full text color, as the name has. */
+  :root:not([data-theme="light"])[data-dying]:not([data-dead]) :is(nav.topnav .tab, .vdrawer .dhead button){color:var(--text)}
+  /* The footer stands above the dark without its ground, which would cut the tunnel off along the bottom. Open, its line keeps a
+     small plate of its own, so the page's words behind it don't run through it. */
+  :root[data-dying]:not([data-dead]) .footer{z-index:65; background:none}
+  :root[data-dying]:not([data-dead]) .footer:not(.collapsed) .fmeta{background:var(--panel); border:1px solid var(--frame); border-radius:4px; padding:3px 8px}
+  :root[data-dying]:not([data-dead]) .popover:not(.from-strip):not(.from-rail){z-index:66}
+  :root[data-dying]:not([data-dead]) header.top:has(.hdr-menu:not([hidden])){z-index:66}
+  /* A dialog is drawn above every layer, so the gray layer can't reach it. Its contents are filtered one by one (a filter on the
+     dialog would take the Undo toast's fixed place with it), and its own navy and violet are swapped for grays. */
+  :root[data-dead] .modal > *{filter:grayscale(1)}
+  :root[data-dead] .modal:not(.modal-death){background:#1d1d1f; border-color:#6a6a6a; border-top-color:#8a8a8a}
+  :root[data-theme="light"][data-dead] .modal:not(.modal-death){background:#FFFFFF}
+  :root[data-dead] .modal:not(.modal-death)::backdrop{background:rgba(10,10,12,.62)}
+}
+/* A phone's encounter panel fills the screen, so the dark, the beat and the veins come up over it (80), and the popovers and tips
+   with them; the Undo toast is already at 85. Its head and bottom bar can't scroll, so they take the header's .45 cap: the capped
+   layer covers both, and --dd-ph and --dd-pf are their heights (deathWatchPanel). Help, the plain drawer and the wider screen's
+   bottom sheet are left as they are. .dd-rise is coming back, when data-dying has already gone. */
+@media screen and (max-width:639px){
+  :root:is([data-dying], .dd-rise):has(.vdrawer.encounter.open):not(:has(.ghelp.open)) .dd-tunnel{z-index:81; clip-path:inset(var(--dd-ph, 0px) 0 var(--dd-pf, 0px) 0)}
+  :root:is([data-dying], .dd-rise):has(.vdrawer.encounter.open):not(:has(.ghelp.open)) .dd-tunnel.dd-top{
+    clip-path:polygon(0 0, 100% 0, 100% var(--dd-ph, 0px), 0 var(--dd-ph, 0px), 0 calc(100% - var(--dd-pf, 0px)), 100% calc(100% - var(--dd-pf, 0px)), 100% 100%, 0 100%)}
+  :root:is([data-dying], .dd-rise):has(.vdrawer.encounter.open):not(:has(.ghelp.open)) .dd-pulse{z-index:82}
+  :root:is([data-dying], .dd-rise):has(.vdrawer.encounter.open):not(:has(.ghelp.open)) .dd-veins{z-index:83}
+  :root[data-dying]:not([data-dead]):has(.vdrawer.encounter.open):not(:has(.ghelp.open)) :is(.popover, .tip){z-index:85}
+}
+/* The prompt: the name, the record, one line and three ways on. Its own dark in both themes. */
+.modal.modal-death{width:min(520px, calc(100vw - 32px)); background:transparent; border:0; box-shadow:none; color:#E9E9E9}
+.modal.modal-death::backdrop{background:rgb(6 7 10 / .93)}
+.modal-death .modal-x{display:none}
+.modal-death .modal-head{padding:16px 16px 0}
+.modal-death .modal-head h2{text-align:center; font-weight:700; font-size:clamp(1.7rem,7vw,2.5rem); line-height:1.1; letter-spacing:.05em; text-wrap:balance; overflow-wrap:anywhere}
+.modal-death .modal-body{padding:0 16px 20px}
+.dd-file{text-align:center}
+.dd-bars{display:flex; justify-content:center; margin:18px 0 8px; color:#BDBDBD}
+.dd-bars svg{max-width:100%}
+.dd-rec{font-family:var(--mono); font-size:.82rem; line-height:1.7; color:#B4B4B4}
+.dd-line{font-size:1.06rem; line-height:1.55; margin:22px auto 26px; max-width:34ch; text-wrap:balance}
+.dd-acts{display:grid; gap:10px}
+.dd-two{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.dd-btn{min-height:46px; font:600 .94rem var(--body); border-radius:4px; border:1px solid #6d6d6d; background:#202124; color:#F0F0F0; cursor:pointer; padding:8px 12px}
+.dd-btn:hover{border-color:#fff}
+.dd-btn:focus-visible{outline:2px solid #fff; outline-offset:3px}
+.dd-btn.main{background:#E4E4E4; border-color:#E4E4E4; color:#111}
+.dd-btn.dd-undo{background:none; border-color:transparent; color:#C8C8C8; text-decoration:underline; text-underline-offset:4px; font-weight:500; margin-top:4px}
+@media (max-width:640px){ .modal.modal-death{width:100vw} .modal-death .modal-inner{justify-content:safe center} .modal-death .modal-head, .modal-death .modal-body{flex:0 1 auto} }
+.modal.modal-death[open] .modal-head{animation:ddIn .5s ease-out}
+.modal.modal-death[open] .dd-bars{animation:ddPrint .7s var(--dd-out) .25s backwards}
+.modal.modal-death[open] .dd-rec{animation:ddIn .4s ease-out .75s backwards}
+.modal.modal-death[open] .dd-line{animation:ddIn .5s ease-out 1s backwards}
+.modal.modal-death[open] .dd-acts{animation:ddIn .4s ease-out 1.25s backwards}
+@keyframes ddPrint{from{clip-path:inset(0 100% 0 0)} to{clip-path:inset(0 0 0 0)}}
+/* Reduced motion: every state is there and nothing moves. Each moving rule is named (the W43 guard reads them one by one). */
+@media (prefers-reduced-motion:reduce){
+  .dd-layer, .dd-layer *, .dd-back, .dd-back *{animation:none !important; transition:none !important}
+  :root[data-dying="0"] .dd-veins .g0 path, :root[data-dying="1"] .dd-veins .g0 path, :root[data-dying="1"] .dd-veins .g1 path, :root[data-dying]:not([data-dying="0"]):not([data-dying="1"]) .dd-veins path{transition:none}
+  :root.dd-beat .dd-pulse, :root.dd-beat .dd-veins svg, :root.dd-beat .dd-tunnel, :root.dd-rise .dd-wave{animation:none}
+  .dd-back.play, .dd-back.play b, .dd-back.play span{animation:none}
+  .dd-back.out{transition:none}
+  .modal.modal-death[open] .modal-head, .modal.modal-death[open] .dd-bars, .modal.modal-death[open] .dd-rec, .modal.modal-death[open] .dd-line, .modal.modal-death[open] .dd-acts{animation:none}
+}
