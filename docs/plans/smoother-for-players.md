@@ -3,7 +3,7 @@
 **Status:** **approved 2026-12-24** by Ken, all seven sessions in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
 for our players") and two critiques run that day. Nothing here is a decision until the session that
 builds it numbers it in `SCHEMA.md` §4. Its sessions are `SM`_n_ (SM for smooth) and its questions `SMQ`_n_ (§5).
-**Covers:** PT14, PT15, PT18, PT25 and PT36, held since the first playtest; PT38–PT53, new here (§2); and the wishes W117,
+**Covers:** PT14, PT15, PT18, PT25 and PT36, held since the first playtest; PT38–PT55, new here (§2); and the wishes W117,
 W188, W191, W213, W214 and W215.
 **Sources:** the critiques, in `../../.impeccable/critique/`: `2026-12-25T04-43-52Z__src-ui-sheet-js.md` and
 `2026-12-25T04-43-52Z__src-ui-wizard-js.md` (stamped in UTC); `../audits/2026-12-07_playtest-feedback-audit.md`; `PRODUCT.md`, *The
@@ -66,6 +66,13 @@ reviewers did; the rest is one reviewer's measurement, for the order's pre-fligh
 | 20 | `PT36` | All | **On iPhone and iPad, Cancel in a confirm loses focus** | P2 | SM1 |
 | 21 | `PT45` | Both | **A shadow down the right edge** below 1280, from the closed Vitals drawer. Plain in the light theme. *Checked in the code* | P3 | SM1 |
 
+**Added 2026-12-26,** after SM6, outside the ranking:
+
+| Id | Surface | What a player meets | Session |
+|---|---|---|---|
+| `PT54` | Wizard | **A stat's strip doesn't say what its small numbers are.** At Body 10 the modifier reads "+4", and so does the price under the 8. *Ken, on a phone* | SM7 |
+| `PT55` | Wizard, GM | **Typing in a filter can lose the results.** From low on Character Points on a phone, "st" lands about 30,000px past the first match. *Claude, reviewing SM6 B; on `main` before it* | SM7 |
+
 ## 3. The sessions
 
 In the order to build them. SM1 comes first because it's small, certain and needs no answers. SM2 and SM3 fix what hurts most.
@@ -78,7 +85,7 @@ In the order to build them. SM1 comes first because it's small, certain and need
 | **SM4** | **The wizard explains itself** (✅ built 2026-12-25, app 0.123.0, Decisions 393–395: [`SM4-the-wizard-explains-itself.md`](smoother-for-players/SM4-the-wizard-explains-itself.md)) | Tap a word, get its rule, as on the sheet. Help is in the header. Stats says what each archetype wants before you spend. The lock says where your file is and what to do next | PT15, PT14, PT52 | Rule or shape | `clarify`, `onboard` |
 | **SM5** | **What do I roll?** ✅ built 2026-12-25, app 0.124.0 ([`SM5-what-do-i-roll.md`](smoother-for-players/SM5-what-do-i-roll.md)) | Dodge, Parry and armor in the encounter panel; the last hit in HP's popover; "sneak" finds Stealth; a cast says what it did | PT40, PT18, PT42, PT41 | Rule or shape | `layout`, `clarify` |
 | **SM6** | **Room on a phone** ✅ built 2026-12-26, two parts, apps 0.125.0 and 0.126.0, Decisions 400 to 404 ([`SM6-room-on-a-phone.md`](smoother-for-players/SM6-room-on-a-phone.md)) | Smaller pinned bars, a choice in view on every step, stats in two taps, bigger descriptions, weapon rows as cards, a header that fits | PT43, PT49, PT53, W214, W215 | Rule or shape | `adapt`, `typeset` |
-| **SM7** | **Loose ends** | Talented asks for its pick; your own spell's top line shows the numbers you'll cast at; Master warns when it won't lower anything | W117, W188, W191 | Fix | `clarify` |
+| **SM7** | **Loose ends** (order approved 2026-12-26: [`SM7-loose-ends.md`](smoother-for-players/SM7-loose-ends.md)) | Talented asks for its pick; your own spell's top line shows the numbers you'll cast at; Master warns when it won't lower anything; a stat's prices are explained; a filter shows its first match | W117, W188, W191, PT54, PT55 | Fix | `clarify` |
 
 **Then measure:** the same two critiques and the same jobs, and the plan closes on what moved.
 
@@ -127,5 +134,6 @@ can run side by side only if neither touches `shared.js` or `shadows.css`, and m
 
 ## 7. What this can't tell you
 
-No real player, real phone keyboard or screen reader was used. The characters were Dead Air's, and only a Professional and an
+No real player, real phone keyboard or screen reader was used. (Since then Ken has tried SM6 on a phone: "everything was looking
+good from the phone", 2026-12-26. Nobody has tried a screen reader.) The characters were Dead Air's, and only a Professional and an
 Arcanist went through the wizard. If a table has played since 2026-12-07, what it got stuck on outranks this list.
