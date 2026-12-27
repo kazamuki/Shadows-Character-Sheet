@@ -1,8 +1,8 @@
-/* The skims' rules in words, once, for the screen and the printed sheet. Neither keeps a copy of its own: change a line here
-   and both change. build.mjs runs check() and won't build if a line breaks. No DOM in here. */
-globalThis.SkimWords = (() => {
+/* The skims' rules in words, once, for the sheet, the lab and the printed page. Neither keeps a copy of its own: change a line here
+   and both change. tools/skim-lab/check-words.mjs and tests/skims.test.mjs check that no line breaks. No DOM in here. */
+const SkimWords = (() => {
   'use strict';
-  const S = globalThis.Skims, T = S.TIERS, KEYED = ['ghost', 'hound', 'split'];
+  const S = Skims, T = S.TIERS;
   /* tier 0 is the printed sheet: it lists all five tiers, and says which way things face, because paper never gets turned. */
   let tier = 0, lock = 'cipher', hunter = 'tracer';
   const cap = w => w[0].toUpperCase() + w.slice(1);
@@ -33,18 +33,5 @@ globalThis.SkimWords = (() => {
   const BURN = 'Your Trace fills. You score nothing and your streak ends.';
   const OUT = 'Leave any time. Hold both caches and you score one. Otherwise nothing. Your streak ends.';
 
-  /* Words we've dropped. They come back by accident, on one of the two and not the other, so the build looks for them. */
-  const GONE = /laser grid|clock \+1|the clock|trace ticks|sight line|cyan brackets/i, GONE_IN_RULES = /\b(hounds?|vaults?|walls?|squares?|pipes?|beams?|dogs?)\b/i;
-  function check(source) {
-    const bad = [], names = ['Cipher', 'Tracer'], old = GONE.exec(source); if (old) bad.push(`lab.js still says "${old[0]}"`);
-    for (const { id } of S.GAMES) for (let t = 0; t <= 5; t++) {
-      const where = `${id} ${t ? 'T' + t : 'on paper'}`, lines = rules(id, t, names); if (t) lines.push(goal(S.start({ game: id, tier: t, board: 0, buffer: 1, hand: [1, 2, 3, 4, 5, 6] }), names));
-      const text = lines.join(' '), none = t && KEYED.includes(id) && !S.RULES[id].keys[t - 1], hit = GONE.exec(text) || GONE_IN_RULES.exec(text);
-      if (hit) bad.push(`${where}: "${hit[0]}"`);
-      if (none && /take (the|every)[^.]*key|keys:/i.test(text)) bad.push(`${where}: asks for a key, and has none`);
-      if (/undefined|NaN/.test(text)) bad.push(`${where}: a hole in the text`);
-    }
-    return bad;
-  }
-  return { rules, goal, WIN, BURN, OUT, check };
+  return { rules, goal, WIN, BURN, OUT };
 })();

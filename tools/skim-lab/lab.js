@@ -1,19 +1,14 @@
 /* The lab's screens. The rules are all the app's, in src/engine/skims.js; this only draws them, rolls, and keeps score in this browser. */
 {
-  const S = globalThis.Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
+  const S = Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const T = S.TIERS, pts = n => n.toLocaleString('en-US') + (n === 1 ? ' point' : ' points'), many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const d10 = () => 1 + Math.floor(Math.random() * 10);
-  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['paper', 'Paper'], ['words', 'Words'], ['balance', 'Balance']];
-  const NAMES = [['Cipher', 'Tracer'], ['Lock', 'Daemon'], ['Gate', 'Sentinel']];
-  const INTROS = [
-    'CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.',
-    'Full contracts pay the rent. Skims are for three in the morning. Orphaned nodes, dead-drop ledgers, caches nobody hired a crew to crack. Reach the core before the Trace fills.',
-    'Somebody left a port open. It’s five nodes wide, and it’s already looking for you. Take what you can carry.'
-  ];
+  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['paper', 'Paper'], ['balance', 'Balance']];
+  const TEXT = window.SHADOWS_DATA.resources.crank.skims, NAMES = [TEXT.names.lock, TEXT.names.hunter];
 
   /* ── kept in this browser ── */
-  const blank = { who: 'Ghostline', runs: [], opts: { game: 'any', tier: 1, board: 'any', deck: 1, visor: false, own: false, bonus: 8 }, names: 0, mark: 0, intro: 0, run: null, chk: null, ask: null };
+  const blank = { who: 'Ghostline', runs: [], opts: { game: 'any', tier: 1, board: 'any', deck: 1, visor: false, own: false, bonus: 8 }, run: null, chk: null, ask: null };
   let mem = { ...blank };
   try { const k = JSON.parse(localStorage.getItem(KEEP)); if (k && Array.isArray(k.runs)) mem = { ...blank, ...k, opts: { ...blank.opts, ...k.opts } }; } catch { /* a new browser, or none to keep it in */ }
   const save = () => { mem.run = run && { s: run.s, turnBy: run.turnBy, log: run.log.slice(0, 40), saved: run.saved, trail: run.trail, fate: run.fate, past: run.past, say, pipe, placing, sure, ask: ask && ask.kind ? { kind: ask.kind, got: ask.got } : null }; mem.chk = run ? null : chk; mem.ask = ask && ask.pre ? { pre: ask.pre, got: ask.got } : null; try { localStorage.setItem(KEEP, JSON.stringify(mem)); } catch { /* plays fine unsaved */ } };
@@ -21,13 +16,13 @@
   const kept = mem.run && mem.run.s ? mem.run : {};
   let run = kept.s ? { ...kept, log: kept.log || [], past: kept.past || [] } : null, ask = null, view = 'play', placing = !!kept.placing, pipe = kept.pipe || null, sure = !!kept.sure, chk = mem.chk, say = kept.say || '', before = null, fresh = '', menu = false;
   if (run && mem.opts.own) run.turnBy = 0;
-  const lockName = () => NAMES[mem.names][0], hunterName = () => NAMES[mem.names][1];
+  const lockName = () => NAMES[0], hunterName = () => NAMES[1];
 
-  /* ── the rules, once, for the screen and the sheet: words.js ── */
-  const W = globalThis.SkimWords, rulesFor = (id, t = 0) => W.rules(id, t, NAMES[mem.names]), goal = s => W.goal(s, NAMES[mem.names]);
+  /* ── the rules, once, for the screen and the sheet: src/ui/skims-words.js ── */
+  const W = SkimWords, rulesFor = (id, t = 0) => W.rules(id, t, NAMES), goal = s => W.goal(s, NAMES);
 
-  /* ── the board: art.js draws it ── */
-  const A = globalThis.SkimArt;
+  /* ── the board: src/ui/skims-art.js draws it, motion.js moves it ── */
+  const A = SkimArt;
   const KEYS = {
     ghost: s => s.cloaked ? 'Cloaked: no grid can see you this turn' : `<span>${A.NOW}Grid now: +1 to enter</span><span>${A.SOON}At turn’s end: +2</span>`,
     hound: s => s.phased ? 'Phased: nothing can touch you this turn' : `<span>${A.RUN}Where ${s.hounds.length > 1 ? 'they run' : 'it runs'} at turn’s end: +2 if you’re on it</span>`,
@@ -40,7 +35,7 @@
   const settle = () => { const s = run && run.s; if (s && idle(s)) setTimeout(() => { if (run && run.s === s) act({ type: 'END' }, true); }, 700); };
   const layIt = s => pipe && S.step(s, { type: 'PLACE', ...pipe });
   const layCost = s => { const n = layIt(s), has = c => n && n.events.some(e => e.code === c); return n ? `<small>${has('win') ? 'Reaches the core' : has('zap') ? 'Then dead cable burns' : has('surge') ? 'Then a surge hits' : has('drag') ? 'Then +1 Trace' : 'No static'}${n.state.status === 'BURNOUT' ? '. You burn' : ''}</small>` : ''; };
-  const board = s => A.board(s, { q: run.turnBy, hits: S.targets(s, placing), trail: run.trail || [], draft: pipe, placing, hunter: hunterName().toLowerCase(), mark: mem.mark, fresh, axes: s.phase === 'SPIKE', zap: ((s.phase === 'PLACE' && layIt(s) || { events: [] }).events.find(e => e.code === 'zap') || {}).at }) + (KEYS[s.game] && s.status === 'ACTIVE' ? `<div class="key">${KEYS[s.game](s)}</div>` : '');
+  const board = s => A.board(s, { q: run.turnBy, hits: S.targets(s, placing), trail: run.trail || [], draft: pipe, placing, hunter: hunterName().toLowerCase(), fresh, axes: s.phase === 'SPIKE', zap: ((s.phase === 'PLACE' && layIt(s) || { events: [] }).events.find(e => e.code === 'zap') || {}).at }) + (KEYS[s.game] && s.status === 'ACTIVE' ? `<div class="key">${KEYS[s.game](s)}</div>` : '');
 
   /* ── dice: the app's, or yours ── */
   function dice(n, label, then, kind, pre) {
@@ -98,12 +93,11 @@
     }, '', { check: got });
   }
 
-  const marks = () => `<fieldset><legend class="vh">Your icon</legend><div class="marks">${A.MARKS.map(([n, art], i) => press(mem.mark === i, `data-mark="${i}" id="m${i}"`, art + n)).join('')}</div></fieldset>`;
   const press = (on, attrs, text, small) => `<button aria-pressed="${on}" ${attrs}>${text}${small ? `<small>${small}</small>` : ''}</button>`;
   function setup() {
     const o = mem.opts, opt = (v, t, now) => `<option value="${v}"${String(now) === String(v) ? ' selected' : ''}>${t}</option>`;
     const c = chk && chk.result, about = { any: 'Roll for which one', packet: 'Six packets, one stack', ghost: 'Slip between turning scanners', hound: 'Outrun it, block it off', split: 'One die moves you, one hurts', circuit: 'Run cable to the core' };
-    return `<p class="lead">${INTROS[mem.intro]}</p>
+    return `<p class="lead">${TEXT.introText}</p>
     <fieldset><legend>Tier</legend><div class="opts tiers">${T.name.map((n, i) => press(o.tier === i + 1, `data-tier="${i + 1}" id="t${i + 1}"`, 'T' + (i + 1), T.win[i].toLocaleString('en-US') + ' <span>pts</span>')).join('')}</div></fieldset>
     <fieldset><legend>Game</legend><div class="opts">${[{ id: 'any', name: 'Any' }, ...S.GAMES].map(g => press(o.game === g.id, `data-game="${g.id}" id="g-${g.id}" class="pick"`, A.GAME[g.id] + `<span>${g.name}<small>${about[g.id]}</small></span>`)).join('')}</div></fieldset>
     <p class="note about">${esc(about[o.game])}.</p>
@@ -116,8 +110,7 @@
     <label class="tick"><input type="checkbox" id="o-visor"${o.visor ? ' checked' : ''}> Hacking Visor, or Interface 6 or more: +1 Buffer (3 is the most you can hold)</label>
     ${c ? `<div class="say"><b>${{ fail: 'Failed', pass: 'Passed', crit: 'Critical' }[c]}</b>: ${chk.dice.join(' + ')} + ${mem.opts.bonus} is ${chk.total} against ${chk.diff}. ${{ fail: 'You go in with what you’ve got.', pass: 'Pick one:', crit: '+1 Buffer, and your Trace limit goes up 1.' }[c]}</div>${c === 'pass' ? `<div class="acts">${press(!!chk.buffer, `data-do="chkbuf" id="cb"${o.deck + (o.visor ? 1 : 0) >= 3 ? ' disabled' : ''}`, '+1 Buffer', o.deck + (o.visor ? 1 : 0) >= 3 ? 'You’re at 3 already' : '')}${press(!!chk.trace, 'data-do="chktr" id="ct"', 'Trace limit +1')}</div>` : ''}`
       : `<div class="row"><label class="f" style="flex:0 1 150px"><span>Interface bonus</span><input type="number" id="o-bonus" min="0" max="30" value="${o.bonus}"></label><button data-do="check" id="do-check">Roll the check, against ${T.diff[o.tier - 1]}</button><span class="note">Optional. A pass gives +1 Buffer or a Trace limit 1 higher.</span></div>`}
-    </details>
-    <details id="d-mark0"><summary>Your icon: <span class="dim">${A.MARKS[mem.mark][0]}</span></summary>${marks()}</details>`;
+    </details>`;
   }
 
   const btn = (type, text, small, on = true, more = '') => `<button data-act="${type}" id="a-${type}"${on ? '' : ' disabled'} ${more}>${text}${small ? `<small>${small}</small>` : ''}</button>`;
@@ -151,7 +144,7 @@
   }
   function runHTML() {
     const s = run.s, g = S.GAMES.find(g => g.id === s.game), over = s.status !== 'ACTIVE', me = tally().find(r => r.who === mem.who);
-    const table = s.game !== 'packet' ? board(s) : `${A.corridor(s, run.fate || [], lockName(), mem.mark)}
+    const table = s.game !== 'packet' ? board(s) : `${A.corridor(s, run.fate || [], lockName())}
       <div class="hand">${s.hand.map((c, i) => { const n = over ? null : S.step(s, { type: 'PLAY', card: i }), has = c => n && n.events.some(e => e.code === c), w = has('beat'); return `<button data-card="${i}" id="card${i}" class="${w && !over ? 'win' : ''}"${over ? ' disabled' : ''}>${c}<small>${over ? '' : w ? has('scrub') ? 'cracks it, clears 1' : 'cracks it' : n.state.status === 'BURNOUT' ? 'burns you' : '+1 Trace'}</small></button>`; }).join('')}</div>`;
     const lost = s.status === 'BURNOUT', last = mem.runs[mem.runs.length - 1] || {};
     const why = lost ? `${say} Trace hit ${s.maxTrace}.${run.tip ? ` Next time: ${run.tip}` : ''}` : s.status === 'WIN' ? `${T.win[s.tier - 1].toLocaleString('en-US')} for the win${s.held ? `, ${s.held * T.cache[s.tier - 1]} for ${many(s.held, 'cache')}` : ''}.` : s.points ? 'You kept one cache.' : 'You left with nothing.';
@@ -166,7 +159,6 @@
       <div class="table">${table}</div><div class="right">${end || `<div class="dock">${ask ? padHTML() : `<div class="say" id="say" tabindex="-1">${s.phase === 'PLACE' ? A.held(s.piece, pipe ? pipe.rot + run.turnBy : 0) : ''}<p>${first ? `${goal(s)}<br>` : say ? `<span class="dim">${esc(say)}</span><br>` : ''}<b>${prompt(s)}</b></p></div><div class="acts n${s.phase === 'ASSIGN' ? ' pairs' : ''}">${actions(s)}</div>`}</div>
       <div class="acts">${run.past.length && !ask && !idle(s) ? '<button class="quiet" data-do="back" id="do-back">Undo</button>' : ''}${sure ? `<button data-act="JACK" id="a-JACK">${s.held >= 2 ? `Leave with ${pts(T.cache[s.tier - 1])}` : 'Leave with nothing'}${streak ? `<small>Ends your streak of ${streak}</small>` : ''}</button><button class="quiet" data-do="stay" id="do-stay">Stay in</button>` : '<button class="quiet" data-do="jack" id="do-jack">Jack out</button>'}</div>`}
       <details id="d-rules"><summary>How it works</summary><ul>${rulesFor(s.game, s.tier).map(t => `<li>${t}</li>`).join('')}<li>Jack out: ${W.OUT}</li></ul></details>
-      <details id="d-mark"><summary>Change your icon</summary>${marks()}</details>
       <details id="d-log"><summary>What happened</summary><ol class="log">${run.log.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join('') || '<li>Nothing yet.</li>'}</ol></details></div></div>`;
   }
 
@@ -204,7 +196,7 @@
     const R = S.RULES, box = (n, c = '') => `<span class="boxes ${c}">${'<i></i>'.repeat(n)}</span>`, g = id => `<h3>${S.GAMES.find(g => g.id === id).roll}: ${S.GAMES.find(g => g.id === id).name}</h3>${rulesFor(id).map(t => `<p>${t}</p>`).join('')}`;
     const tiers = f => [0, 1, 2, 3, 4].map(f).join('');
     $('#v-paper').innerHTML = `<div class="row"><h2>On paper</h2>${window.self === window.top ? '<button data-do="print">Print both pages</button>' : ''}</div><p class="lead">You need a pencil and a few d10s. ${window.self === window.top ? '' : 'To print it, open the lab’s own file in a browser. This page can’t.'}</p>
-    <div class="sheet"><h2>CRANK skims</h2><p><i>${INTROS[mem.intro]}</i></p>
+    <div class="sheet"><h2>CRANK skims</h2><p><i>${TEXT.introText}</i></p>
       <div class="two"><div><h3>Set up</h3><p><b>1.</b> Pick a tier.</p><p><b>2.</b> Roll 1d10 for the game (overleaf) and 1d10 for the board: 1–2 is BP1, 3–4 BP2, 5–6 BP3, 7–8 BP4, 9–10 BP5.</p><p><b>3.</b> Buffer: SMART Deck I, II or III gives 1, 2 or 3. A Hacking Visor, or Interface 6 or more, gives +1. Start with 3 at most.</p><p><b>4.</b> If you like, roll Interface against the tier’s Diff. Pass: +1 Buffer or +1 Trace box. Critical (a 10, or beat it by 5): both. Still 3 Buffer at most.</p><p><b>5.</b> Copy what the game uses onto the grid. Each square is a node. IN is the entry port, where you start.</p>
         <h3>Win, burn, or jack out</h3><p><b>Win:</b> ${W.WIN}</p><p><b>Burn:</b> ${W.BURN}</p><p><b>Jack out:</b> ${W.OUT}</p></div>
       <div><h3>Your run</h3><div class="blank">${map(null)}</div><p style="margin-top:8px"><b>Trace</b> ${box(6)}</p><p style="margin-top:6px"><b>Buffer</b> ${box(3, 'r')}</p><p style="margin-top:6px"><b>Packets</b> ${box(6)}</p></div></div>
@@ -215,12 +207,6 @@
       <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If one shares a node with something you’re using, leave it off.</p>
       <div class="scroll"><table><thead><tr><th>Firewalls</th>${tiers(i => `<th class="n">T${i + 1}</th>`)}</tr></thead><tbody>${['ghost', 'hound', 'split', 'circuit'].map(k => `<tr><td>${S.GAMES.find(g => g.id === k).name}</td>${tiers(i => `<td class="n">${R[k].walls[i]}</td>`)}</tr>`).join('')}</tbody></table></div>
       <div class="maps" style="margin-top:8px">${S.BOARDS.map(b => `<div>${map(b)}<b>${b.id}</b> ${b.name}</div>`).join('')}</div></div>`;
-  }
-
-  function words() {
-    $('#v-words').innerHTML = `<h2>Words to pick</h2><p class="lead">These are drafts. Pick one of each and the whole lab uses it, the sheet included.</p>
-    <fieldset><legend>What guards a system</legend><p class="note" style="margin-bottom:8px">In place of “ICE”. The first is a number you beat in Packet War, the second chases you in Split-Die Breach.</p><div class="opts">${NAMES.map(([a, b], i) => press(mem.names === i, `data-names="${i}" id="n${i}"`, `${a}s and ${b}s`)).join('')}</div></fieldset>
-    <fieldset><legend>The opening</legend><div class="opts" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${INTROS.map((t, i) => press(mem.intro === i, `data-intro="${i}" id="i${i}"`, t)).join('')}</div></fieldset>`;
   }
 
   /* ── balance ── */
@@ -248,7 +234,7 @@
     for (const [id] of VIEWS) $('#v-' + id).hidden = id !== view;
     if (view === 'play') {
       $('#v-play').innerHTML = run ? (ask && run.s.status !== 'ACTIVE' ? padHTML() : runHTML()) : ask ? padHTML() : setup();
-      const room = $('#v-play .room'); if (room && before) { A.move(room, before, run.s, run.turnBy); } before = null;
+      const room = $('#v-play .room'); if (room && before) { SkimMotion(room, before, run.s, run.turnBy); } before = null;
       for (const id of open) { const d = document.getElementById(id); if (d) d.open = true; }
       const el = held && document.getElementById(held), s = run && run.s, live = run && s.status === 'ACTIVE' && !ask;
       const spot = live && sure ? $('#a-JACK') : held === 'do-stay' ? $('#do-jack') : live && Object.keys(S.targets(s, placing)).length ? $('.hot[tabindex="0"]') : $('#say') || $('.pad button') || $('#do-begin'); let told = false;
@@ -256,7 +242,7 @@
       /* read out what just happened, unless focus is about to do it */
       const laid = live && pipe ? ` ${s.piece} joins ${S.ports({ type: s.piece, rot: pipe.rot }).map(d => ['up', 'right', 'down', 'left'][(d + run.turnBy) % 4]).join(' and ')}.` : '';
       const now = ask ? `${ask.label}${ask.got.length ? ` So far: ${ask.got.join(', ')}.` : ''}` : live ? `${say}${laid} ${sure ? 'Leave now?' : prompt(s)}`.trim() : run ? $('.end').innerText.split('Run another')[0] : ''; if (now !== heard) { heard = now; $('#live').textContent = told && live ? '' : now; }
-    } else { ({ points, paper, words, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
+    } else { ({ points, paper, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
   }
   const DO = {
     back: undo, begin: () => { run = null; begin(); }, setup: () => { run = null; ask = null; save(); draw(); }, check: () => check(),
@@ -270,12 +256,10 @@
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button,.tap'); if (!b || b.disabled) return; const d = b.dataset, s = run && run.s;
-    if (d.mark) { mem.mark = +d.mark; save(); return draw(); }
     if (d.view) { view = d.view; menu = false; job++; draw(); window.scrollTo(0, 0); }
     else if (d.do) DO[d.do]();
     else if (d.die) { ask.got.push(+d.die); if (ask.got.length === ask.n) { const a = ask; ask = null; a.then(a.got); } else { save(); draw(); } }
     else if (d.tier) { mem.opts.tier = +d.tier; chk = null; save(); draw(); } else if (d.game) { mem.opts.game = d.game; save(); draw(); }
-    else if (d.names) { mem.names = +d.names; save(); draw(); } else if (d.intro) { mem.intro = +d.intro; save(); draw(); }
     else if (d.feel) { mem.runs[mem.runs.length - 1].feel = d.feel; save(); draw(); }
     else if (ask) return;
     else if (d.card) act({ type: 'PLAY', card: +d.card }); else if (d.sig) act({ type: 'ASSIGN', signal: +d.sig }); else if (d.act) act({ type: d.act });
@@ -289,9 +273,9 @@
   });
   document.addEventListener('keydown', e => {                    // arrows walk the board; Enter or Space taps
     const on = e.target.closest && e.target.closest('.hot'); if (on && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (on.classList.contains('tap')) on.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
-    const at = /^c(\d+)$/.exec(document.activeElement && document.activeElement.id), go = { ArrowUp: -5, ArrowDown: 5, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const at = /^sk-c(\d+)$/.exec(document.activeElement && document.activeElement.id), go = { ArrowUp: -5, ArrowDown: 5, ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!at || !go) return; const i = +at[1], n = i + go; e.preventDefault();
-    if (n < 0 || n > 24 || (Math.abs(go) === 1 && Math.floor(n / 5) !== Math.floor(i / 5))) return; document.getElementById('c' + n).focus();
+    if (n < 0 || n > 24 || (Math.abs(go) === 1 && Math.floor(n / 5) !== Math.floor(i / 5))) return; document.getElementById('sk-c' + n).focus();
   });
   document.addEventListener('change', e => {
     const o = mem.opts, v = e.target.value, id = e.target.id;

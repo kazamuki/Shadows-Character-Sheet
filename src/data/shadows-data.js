@@ -309,6 +309,9 @@ window.SHADOWS_DATA = {
           { "id": "split", "name": "Split-Die Breach" },
           { "id": "circuit", "name": "Circuit Breach" }
         ],
+        // What guards a system: the number you beat in Packet War, and what chases you in Split-Die.
+        "names": { "lock": "Cipher", "hunter": "Daemon" },
+        "introText": "CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.",
         "tiers": {
           "name": ["Novice", "Competent", "Skilled", "Expert", "Legendary"],
           "win": [25, 75, 200, 500, 1000],
