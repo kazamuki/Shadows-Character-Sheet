@@ -264,3 +264,15 @@ test("CF1: no two Master buttons share a name", () => {
   assert.equal(new Set(names).size, names.length, names.join(" | "));
   assert.deepEqual(app.errors, []);
 });
+
+test("CF1: a search word's plural finds the weapons of its categories", () => {
+  const app = sheet("loadout");
+  app.click('[data-lobrowse="weapons"]');
+  const cats = D.weaponCategories.filter(c => c.searchWords);
+  for (const w of new Set(cats.flatMap(c => Array.from(c.searchWords)))) {
+    const found = cfSearch(app, `${w}s`), held = cats.filter(c => c.searchWords.includes(w)).map(c => c.id);
+    for (const x of D.weapons.filter(x => held.includes(x.category))) assert.ok(found.includes(x.id), `"${w}s" doesn't find ${x.id}`);
+  }
+  for (const w of ["gun", "pistol"]) assert.deepEqual(cfSearch(app, `${w}s`), cfSearch(app, w), w);
+  assert.deepEqual(app.errors, []);
+});

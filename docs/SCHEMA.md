@@ -7349,6 +7349,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. The Covers fallback stays, last.
      - **Revisit if:** playtesters type words that find nothing.
      - **Built:** app 0.124.0, `docs/log/2026.md` (SM5).
+     → **Superseded in part by Decision 405** — a search word with an "s" on it matches too.
 
 400. **Under 900px a weapon on Loadout is a card: its name, then what you press, then its numbers.**
      *2026-12-26 · Ken + Claude · Touches: weaponRowsHtml, weaponOpenRowHtml, WEAPON_HEAD, WEAPON_OPEN_HEAD, lo-weapons, lo-wopen, lo-wscroll, roundsHtml, Fire, Throw, Reload, Remove, lo-modrow, data-k, data-blank, Loadout, PT43*
@@ -7410,14 +7411,15 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** players miss typing a score on a phone.
      - **Built:** app 0.126.0, no game-data or schema move, SM6 part B, `docs/log/2026.md` (2026-12-26).
 
-405. **The weapons catalog answers to players' words, held on each category.**
-     *2026-12-26 · Ken + Claude · Touches: weaponCategories searchWords, catalogMatches, catalogGroups, data-catq, searchWords, skillFinds, PT56, Decision 399*
-     - **Decided:** A weapon category may hold `searchWords`. A catalog search also shows every weapon in a category with a word that starts with it. Skills get more words, as Decision 399 allows.
-     - **Why:** "pistol" found none of 54 weapons, because the book says Handguns.
+405. **The weapons catalog answers to players' words, held on each category, and both searches take a word's plural.**
+     *2026-12-26 · Ken + Claude · Touches: weaponCategories searchWords, catalogMatches, catalogGroups, data-catq, searchWords, wordFinds, skillFinds, plural, PT56, Decision 399*
+     - **Decided:** A weapon category may hold `searchWords`. A catalog search also shows every weapon in a category with a word that starts with it. In this search and in Find a skill, a search word with an "s" on it ("guns") is the same word, read by one helper. Skills get more words, as Decision 399 allows.
+     - **Why:** "pistol" found none of 54 weapons, because the book says Handguns. "pistols" still found none, and "guns" only Handguns among the skills.
      - **Rejected:**
        - Reading the skill's words: "shotgun" is a Rifles word, so it would list sniper rifles.
        - Words on each weapon: 54 lists to keep, saying the same dozen things.
-     - **Replaces:** nothing. Decision 399's reader and order stand; this is its *Revisit if*, met by the 2026-12-26 critique.
+       - Storing the plurals as words: it fixes only the catalog, and every new word would need both.
+     - **Replaces:** Decision 399 in part (its reader also takes a word's plural; its order stands). This is its *Revisit if*, met by the 2026-12-26 critique.
      - **Revisit if:** players search armor or gear for words that find nothing.
      - **Built:** app 0.126.2, no game-data or schema move, CF1, `docs/log/2026.md` (2026-12-26).
 

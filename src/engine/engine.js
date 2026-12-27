@@ -1842,15 +1842,19 @@ const Engine = (() => {
     return null;
   }
   // ── Find a skill (SM5, Decision 399) ──────────────────────────────────
-  // The skills a search means, as ids: a name that contains the text, or one of the skill's `searchWords` that starts
-  // with it; when none does, the skills whose Covers contains it. No text is every skill. One reader for the Skills tab,
+  // Whether a search means one of these `searchWords`: the word starts with the text, or the text is the word with an "s"
+  // on it (Decision 405). `text` is trimmed and lower case. Skills and the catalog both ask here.
+  function wordFinds(words, text){
+    return Array.isArray(words) && words.some(w=>typeof w==="string" && (w.toLowerCase().startsWith(text) || `${w.toLowerCase()}s`===text));
+  }
+  // The skills a search means, as ids: a name that contains the text, or one of the skill's `searchWords` it means
+  // (wordFinds); when none does, the skills whose Covers contains it. No text is every skill. One reader for the Skills tab,
   // a GM's seat and the wizard.
   function skillFinds(text){
     const all = Array.isArray(D().skills) ? D().skills.filter(isPlainObj) : [];
     const k = String(text==null ? "" : text).trim().toLowerCase();
     if (!k) return all.map(s=>s.id);
-    const starts = w => typeof w==="string" && w.toLowerCase().startsWith(k);
-    const named = all.filter(s=>String(s.name||"").toLowerCase().includes(k) || (Array.isArray(s.searchWords) && s.searchWords.some(starts)));
+    const named = all.filter(s=>String(s.name||"").toLowerCase().includes(k) || wordFinds(s.searchWords, k));
     const found = named.length ? named : all.filter(s=>[].concat(s.covers||[]).join(", ").toLowerCase().includes(k));
     return found.map(s=>s.id);
   }
@@ -14638,7 +14642,7 @@ const Engine = (() => {
     originOptions, originChosen, setOrigin, archetypeLine, originChanges, interventions, intervene, waitingInterventions, useIntervention,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
-    hlState, armorState, defenses, lastHit, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
+    hlState, armorState, defenses, lastHit, wordFinds, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,
     essenceRoll, naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,

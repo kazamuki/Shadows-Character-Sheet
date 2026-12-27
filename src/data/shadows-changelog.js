@@ -10,7 +10,7 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "The Sheet",
         "items": [
-          "**Find a skill knows more everyday words,** such as persuade, swim and first aid.",
+          "**Find a skill knows more everyday words,** such as persuade, swim and first aid, and takes a plural such as swords.",
           "**The weapons catalog finds pistols, guns, lasers and bombs** by those words.",
           "**The boxes for damage taken and SAN lost** now say what they are.",
           "**On a phone, a message no longer cuts off its last words,** such as the rounds you have left."

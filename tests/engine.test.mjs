@@ -21040,3 +21040,14 @@ test("CF1: a roll its dice can't make is refused", () => {
     }
   } finally { delete row.statBonusRoll; }
 });
+
+// Ken, on the CF1 review: a search word with an "s" on the end is the same word, in both searches.
+test("CF1: a search word's plural finds the skills that hold it", () => {
+  const words = [...new Set(D.skills.flatMap(s => s.searchWords || []))];
+  for (const w of words) {
+    const found = Engine.skillFinds(`${w}s`);
+    for (const s of D.skills.filter(x => (x.searchWords || []).includes(w))) assert.ok(found.includes(s.id), `"${w}s" doesn't find ${s.id}`);
+  }
+  same(Engine.skillFinds("guns").sort(), Engine.skillFinds("gun").sort());
+  same(Engine.skillFinds("pistols"), ["handguns"]);
+});
