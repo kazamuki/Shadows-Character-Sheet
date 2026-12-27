@@ -2899,7 +2899,10 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
   :root:not([data-theme="light"])[data-dying]:not([data-dead]) .hdr-strip .vpill.helpless{background:#8E3473}
   /* The tab row and the pinned panel's head sit in the top corners: the full text color, as the name has. */
   :root:not([data-theme="light"])[data-dying]:not([data-dead]) :is(nav.topnav .tab, .vdrawer .dhead button){color:var(--text)}
-  :root[data-dying]:not([data-dead]) .footer{z-index:65}
+  /* The footer stands above the dark without its ground, which would cut the tunnel off along the bottom. Open, its line keeps a
+     small plate of its own, so the page's words behind it don't run through it. */
+  :root[data-dying]:not([data-dead]) .footer{z-index:65; background:none}
+  :root[data-dying]:not([data-dead]) .footer:not(.collapsed) .fmeta{background:var(--panel); border:1px solid var(--frame); border-radius:4px; padding:3px 8px}
   :root[data-dying]:not([data-dead]) .popover:not(.from-strip):not(.from-rail){z-index:66}
   :root[data-dying]:not([data-dead]) header.top:has(.hdr-menu:not([hidden])){z-index:66}
   /* A dialog is drawn above every layer, so the gray layer can't reach it. Its contents are filtered one by one (a filter on the

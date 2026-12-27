@@ -2057,6 +2057,12 @@ const dyingAudit = () => {
     const scrolls = !above && (!!e.closest("#main") || pinnedDrawer) && rWorst > 87 && b.top + b.height / 2 > H / 2;
     if (ratio < (big ? 3 : 4.5) && !scrolls) bad.push(`${ratio.toFixed(1)} ${text.slice(0, 24)} @${Math.round(b.left)},${Math.round(b.top)}`);
   }
+  // Nothing lifted over the dark may paint a band across the screen: that cuts the tunnel off.
+  for (const e of document.body.querySelectorAll("*")) {
+    const q = getComputedStyle(e);
+    if (q.position !== "fixed" || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.getBoundingClientRect().right <= 0 || e.getBoundingClientRect().left >= W || e.closest("dialog, .dd-layer") || !(Number(q.zIndex) > Number(getComputedStyle(plain).zIndex))) continue;
+    if (e.getBoundingClientRect().width >= W / 2 && (q.backgroundImage !== "none" || P(q.backgroundColor).a > 0)) bad.push(`${e.id || e.className} paints a band over the tunnel`);
+  }
   if (top.length < 4 || body.length < 4) bad.push(`couldn't read the tunnel's stops (${top.length}, ${body.length})`);
   return { seen, bad };
 };
@@ -2069,7 +2075,8 @@ async function dyingFloors(browser, file, rows, sizes = DYING_SIZES) {
     for (const theme of ["dark", "light"]) {
       for (const section of ["main", "trackers"]) {
         const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch, colorScheme: theme });
-        await c.addInitScript(([s, t]) => { try { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.theme", t); } catch (e) {} }, [JSON.stringify({ ch, section }), theme]);
+        // Trackers is measured with the footer open, Main with it shut.
+        await c.addInitScript(([s, t, f]) => { try { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.theme", t); localStorage.setItem("shadows.footer", f); } catch (e) {} }, [JSON.stringify({ ch, section }), theme, section === "trackers" ? "open" : "closed"]);
         const page = await c.newPage(), errors = [];
         page.on("pageerror", e => errors.push(e.message));
         await page.goto(pathToFileURL(file).href);
