@@ -194,6 +194,21 @@ test("DD1: each button does its job, and focus lands where §9 says", () => {
   assert.match(fresh.$("#main .roster-card").textContent, /Dead/);
 });
 
+test("DD1: with an encounter open, looking around lands in the panel", () => {
+  const app = openSheet(dying(2), "main");
+  app.click("[data-encstart]");
+  assert.ok(app.$("#vdrawer [data-encpanel]"));
+  app.click(`#vdrawer [data-condmarks="${condIndex(app)}|3"]`);
+  press(app);
+  app.click('#modal [data-dd="look"]');
+  assert.equal(focused(app), app.$("#vdrawer [data-whatnow]"), "after the kill");
+  app.click("#vdrawer [data-whatnow]");
+  modal(app).dispatchEvent(new app.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.equal(modal(app), null);
+  assert.equal(focused(app), app.$("#vdrawer [data-whatnow]"), "from the panel's What now?");
+  assert.deepEqual(app.errors, []);
+});
+
 test("DD1: Undo from the prompt gives two marks, and no band", () => {
   const app = openSheet(dying(2), "main");
   const before = activeChar(app);

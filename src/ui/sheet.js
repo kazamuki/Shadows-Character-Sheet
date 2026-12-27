@@ -289,7 +289,10 @@ function deathPrompt(ch){
   // Look around is what the first button, Escape and the backdrop do. The others act after the dialog is gone.
   const land=()=>{
     if (chose) return;
-    takeFocus(document.querySelector("#main [data-whatnow]") || document.querySelector("#main h1, #main h2, #main .sect"), true);
+    // An open encounter panel covers the sheet (as toastLanding has it): land in the panel, on its own What now?.
+    takeFocus(S.vitalsOpen && encounterHere()
+      ? document.querySelector("#vdrawer [data-whatnow]") || document.querySelector("#vdrawer [data-enchead]")
+      : document.querySelector("#main [data-whatnow]") || document.querySelector("#main h1, #main h2, #main .sect"), true);
   };
   openModal({ title:charName(ch, "Unnamed"), html, size:"death", land, bind(body){
     document.getElementById("modal").setAttribute("aria-describedby", "dd-line");
