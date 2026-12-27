@@ -3025,7 +3025,7 @@ function catalogGroups(kind){
     .filter(g=>g.items.length);
   if (kind==="weapons"){
     const known = new Set((D.weaponCategories||[]).map(c=>c.id));
-    return (D.weaponCategories||[]).map(c=>({ id:c.id, label:c.name, note:c.note||"", items:D.weapons.filter(w=>w.category===c.id) }))
+    return (D.weaponCategories||[]).map(c=>({ id:c.id, label:c.name, note:c.note||"", words:c.searchWords||[], items:D.weapons.filter(w=>w.category===c.id) }))
       .concat([{ id:"other", label:"Other", items:D.weapons.filter(w=>!known.has(w.category)) }]).filter(g=>g.items.length);
   }
   const slots = [...new Set(D.armor.map(a=>a.slot||"body"))];
@@ -3044,7 +3044,9 @@ function catalogMatches(ch, kind){
   const st = S.loPick || {}, k = String(st.q||"").toLowerCase().trim();
   const rows = catalogGroups(kind).filter(g=>!st.group || g.id===st.group)
     .flatMap(g=>g.items.map(d=>({ g, l: Engine.catalogLine(ch, kind, d.id) }))).filter(x=>x.l);
-  const hit = x => !k || [x.l.name, x.g.label, x.l.skill&&x.l.skill.name, x.l.style, x.l.damageType, x.l.quality,
+  // Decision N: a category's words (PT56) show all its weapons, matched from a word's start.
+  const byWord = x => (x.g.words||[]).some(w=>String(w).toLowerCase().startsWith(k));
+  const hit = x => !k || byWord(x) || [x.l.name, x.g.label, x.l.skill&&x.l.skill.name, x.l.style, x.l.damageType, x.l.quality,
     ...(x.l.tags||[]), ...(x.l.features||[]), x.l.flavorLine, x.l.itemNotes, x.l.spellName, x.l.material, x.l.categoryName, x.l.effect].filter(Boolean).join(" ").toLowerCase().includes(k);
   const list = rows.filter(x=>hit(x) && (!st.afford || x.l.buy.ok));
   const key = { price: x=>x.l.price==null?Infinity:x.l.price, damage: x=>x.l.damage==null?-Infinity:x.l.damage,

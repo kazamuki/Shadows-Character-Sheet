@@ -838,7 +838,7 @@ window.SHADOWS_DATA = {
     {
       "id": "medical",
       "name": "Medical",
-      "searchWords": ["heal", "doctor"],
+      "searchWords": ["heal", "doctor", "first aid", "medicine", "surgery"],
       "category": "utility",
       "primaryStat": "TECH",
       "synergyStat": "COOL",
@@ -882,6 +882,7 @@ window.SHADOWS_DATA = {
     {
       "id": "security",
       "name": "Security",
+      "searchWords": ["lockpick", "alarm"],
       "category": "utility",
       "primaryStat": "REF",
       "synergyStat": "INT",
@@ -910,6 +911,7 @@ window.SHADOWS_DATA = {
     {
       "id": "athletics",
       "name": "Athletics",
+      "searchWords": ["swim"],
       "category": "general",
       "primaryStat": "BOD",
       "synergyStat": "REF",
@@ -939,7 +941,7 @@ window.SHADOWS_DATA = {
     {
       "id": "deception",
       "name": "Deception",
-      "searchWords": ["lie"],
+      "searchWords": ["lie", "deceive"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "INT",
@@ -973,7 +975,7 @@ window.SHADOWS_DATA = {
     {
       "id": "intimidation",
       "name": "Intimidation",
-      "searchWords": ["scare", "threaten"],
+      "searchWords": ["scare", "threaten", "intimidate", "bully"],
       "category": "general",
       "primaryStat": "COOL",
       "synergyStat": "MAG",
@@ -1007,6 +1009,7 @@ window.SHADOWS_DATA = {
     {
       "id": "investigation",
       "name": "Investigation",
+      "searchWords": ["investigate", "clue"],
       "category": "general",
       "primaryStat": "INT",
       "synergyStat": "TECH",
@@ -1035,7 +1038,7 @@ window.SHADOWS_DATA = {
     {
       "id": "persuasion",
       "name": "Persuasion",
-      "searchWords": ["convince"],
+      "searchWords": ["convince", "persuade", "negotiate", "haggle", "bribe"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "COOL",
@@ -1070,7 +1073,7 @@ window.SHADOWS_DATA = {
     {
       "id": "seduction",
       "name": "Seduction",
-      "searchWords": ["flirt"],
+      "searchWords": ["flirt", "seduce", "charm"],
       "category": "general",
       "primaryStat": "MAG",
       "synergyStat": "EMP",
@@ -1090,7 +1093,7 @@ window.SHADOWS_DATA = {
     {
       "id": "stealth",
       "name": "Stealth",
-      "searchWords": ["sneak", "hide"],
+      "searchWords": ["sneak", "hide", "follow", "tail"],
       "category": "general",
       "primaryStat": "REF",
       "synergyStat": "COOL",
@@ -1105,6 +1108,7 @@ window.SHADOWS_DATA = {
     {
       "id": "streetwise",
       "name": "Streetwise",
+      "searchWords": ["bribe", "contacts", "rumor"],
       "category": "general",
       "primaryStat": "INT",
       "synergyStat": "EMP",
@@ -1133,6 +1137,7 @@ window.SHADOWS_DATA = {
     {
       "id": "tracking",
       "name": "Tracking",
+      "searchWords": ["follow", "trail", "hunt"],
       "category": "general",
       "primaryStat": "INT",
       "synergyStat": "EMP",
@@ -4684,18 +4689,18 @@ window.SHADOWS_DATA = {
   "weaponCategories": [
     { "id": "melee", "skill": "melee", "name": "Melee" },
     { "id": "martialArts", "skill": "martial-arts", "name": "Martial Arts" },
-    { "id": "handguns", "skill": "handguns", "name": "Handguns" },
-    { "id": "smgs", "skill": "smgs", "name": "Submachine Guns" },
-    { "id": "grenades", "skill": "melee", "name": "Grenades", "counted": true, "note": "Every grenade escalates on the throw. Each 10 on the Melee check explodes and moves it one step up its column: 1x for the first, 2x+ for the second and any past it. One throw, one result, for everyone who didn't get clear. Damage and duration stack as it climbs; Conditions replace rather than pile up. BOD doesn't add to a grenade's damage. A grenade's blast is Massive damage." },
-    { "id": "urbanRifles", "skill": "rifles", "name": "Urban Combat Rifles" },
-    { "id": "shotguns", "skill": "rifles", "name": "Shotguns" },
-    { "id": "sniperRifles", "skill": "rifles", "name": "Sniper Rifles" },
-    { "id": "heavyWeapons", "skill": "heavy-weapons", "name": "Heavy Weapons" },
-    { "id": "beamSidearms", "skill": "beam-weapons", "name": "Beam Sidearms" },
-    { "id": "beamLongarms", "skill": "beam-weapons", "name": "Beam Longarms" },
-    { "id": "beamSpecialist", "skill": "beam-weapons", "name": "Beam Specialist" },
-    { "id": "beamHeavy", "skill": "beam-weapons", "name": "Beam Heavy" },
-    { "id": "archery", "skill": "archery", "name": "Archery" }
+    { "id": "handguns", "skill": "handguns", "name": "Handguns", "searchWords": ["pistol", "sidearm", "gun"] },
+    { "id": "smgs", "skill": "smgs", "name": "Submachine Guns", "searchWords": ["smg", "gun"] },
+    { "id": "grenades", "skill": "melee", "name": "Grenades", "searchWords": ["bomb", "explosive"], "counted": true, "note": "Every grenade escalates on the throw. Each 10 on the Melee check explodes and moves it one step up its column: 1x for the first, 2x+ for the second and any past it. One throw, one result, for everyone who didn't get clear. Damage and duration stack as it climbs; Conditions replace rather than pile up. BOD doesn't add to a grenade's damage. A grenade's blast is Massive damage." },
+    { "id": "urbanRifles", "skill": "rifles", "name": "Urban Combat Rifles", "searchWords": ["gun"] },
+    { "id": "shotguns", "skill": "rifles", "name": "Shotguns", "searchWords": ["gun"] },
+    { "id": "sniperRifles", "skill": "rifles", "name": "Sniper Rifles", "searchWords": ["gun"] },
+    { "id": "heavyWeapons", "skill": "heavy-weapons", "name": "Heavy Weapons", "searchWords": ["gun"] },
+    { "id": "beamSidearms", "skill": "beam-weapons", "name": "Beam Sidearms", "searchWords": ["pistol", "laser", "gun"] },
+    { "id": "beamLongarms", "skill": "beam-weapons", "name": "Beam Longarms", "searchWords": ["rifle", "laser", "gun"] },
+    { "id": "beamSpecialist", "skill": "beam-weapons", "name": "Beam Specialist", "searchWords": ["laser", "gun"] },
+    { "id": "beamHeavy", "skill": "beam-weapons", "name": "Beam Heavy", "searchWords": ["laser", "gun"] },
+    { "id": "archery", "skill": "archery", "name": "Archery", "searchWords": ["bow"] }
   ],
 
   "weapons": [
