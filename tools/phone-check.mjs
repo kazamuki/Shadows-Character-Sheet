@@ -2010,6 +2010,94 @@ const seed = JSON.stringify({ ch: lockedCharacter("arcanist", 0, ["long-lived"],
 const majorSeed = JSON.stringify({ ch: lockedCharacter("professional", 10), section: "main" });
 const MAJOR = "progression: a Major";
 
+// DD1: every visible word at two Death Marks passes the contrast rule (4.5:1, 3:1 when large) with the dark laid over it, in both
+// themes, at the top of Main and of Trackers; and the death prompt fits a 320x640 phone without a sideways scroll. Only page
+// content in a bottom corner (past 87% of the way there, where the tunnel may go as dark as it likes) may fall below, because a
+// scroll brings it out. Words in what stands above the dark (the footer, a popover, an open drawer) are measured without it.
+const DYING_SIZES = [{ name: "320px", width: 320, height: 640, touch: true }, { name: "375px", width: 375, height: 812, touch: true }, { name: "1280px", width: 1280, height: 800 }];
+const dyingAudit = () => {
+  const P = s => { const m = (s.match(/-?[\d.]+/g) || []).map(Number), k = s.startsWith("color(") ? 255 : 1;
+    return { c: m.slice(0, 3).map(v => v * k), a: m[3] === undefined ? 1 : m[3] }; };
+  const over = (top, under) => top.c.map((v, i) => v * top.a + under[i] * (1 - top.a));
+  const L = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+  const cr = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const [plain, capped] = [...document.querySelectorAll(".dd-tunnel")];
+  const W = plain.clientWidth, H = plain.clientHeight, cs = getComputedStyle(plain), v = k => parseFloat(cs.getPropertyValue(k));
+  const hdrH = document.querySelector("header.top").offsetHeight;
+  const stopsFor = cap => [[v("--dd-in"), [0, 0, 0], 0], [70, [34, 37, 46], Math.min(v("--dd-a1"), cap)], [87, [14, 15, 20], Math.min(v("--dd-a2"), cap)], [100, [4, 5, 8], Math.min(v("--dd-a3"), cap)]];
+  const at = (r, st) => { if (r <= st[0][0]) return [[0, 0, 0], 0];
+    for (let k = 1; k < st.length; k++) if (r <= st[k][0]) { const t = (r - st[k - 1][0]) / (st[k][0] - st[k - 1][0]); return [st[k][1], st[k - 1][2] + (st[k][2] - st[k - 1][2]) * t]; }
+    return [st[3][1], st[3][2]]; };
+  const bad = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, seen = 0;
+  while ((n = walk.nextNode())) {
+    const text = n.textContent.trim(), e = n.parentElement;
+    if (!text || !e || e.closest(":disabled,[aria-hidden=true],[inert],[hidden],svg,option,script,style,.sr-only,#printSheet")) continue;
+    const range = document.createRange(); range.selectNodeContents(n); const b = range.getBoundingClientRect();
+    if (!b.width || b.bottom < 1 || b.top > H - 1 || b.right < 1 || b.left > W - 1) continue;
+    const hit = document.elementFromPoint(Math.max(0, Math.min(W - 1, b.left + b.width / 2)), Math.max(0, Math.min(H - 1, b.top + b.height / 2)));
+    if (hit && !hit.contains(e) && !e.contains(hit)) continue;   // covered
+    let op = 1; for (let x = e; x && x !== document.body; x = x.parentElement) op *= +getComputedStyle(x).opacity; if (op < .99) continue;
+    const chain = []; let ground = [13, 23, 49];
+    for (let x = e; x; x = x.parentElement) { const c = P(getComputedStyle(x).backgroundColor); if (c.a > 0) { chain.push(c); if (c.a === 1) break; } }
+    chain.reverse().forEach(c => { ground = over(c, ground); });
+    const s = getComputedStyle(e), px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700);
+    const above = !!e.closest(".footer,#undotoast,.popover,.tip,.vdrawer.open:not(.pinned),#modal");
+    const pinnedDrawer = !!e.closest(".vdrawer") && document.body.classList.contains("vitals-pinned");
+    let worst = [[0, 0, 0], 0], rWorst = 0;
+    if (!above || pinnedDrawer) for (const x of [b.left, b.right]) for (const y of [b.top, b.bottom]) {
+      const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / Math.SQRT2 * 100;
+      const got = at(r, stopsFor(y < hdrH ? .45 : 1)); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
+    }
+    const lay = c => c.map((ch, i) => ch * (1 - worst[1]) + worst[0][i] * worst[1]);
+    const ratio = cr(lay(P(s.color).c), lay(ground)); seen++;
+    const scrolls = !above && (!!e.closest("#main") || pinnedDrawer) && rWorst > 87 && b.top + b.height / 2 > H / 2;
+    if (ratio < (big ? 3 : 4.5) && !scrolls) bad.push(`${ratio.toFixed(1)} ${text.slice(0, 24)} @${Math.round(b.left)},${Math.round(b.top)}`);
+  }
+  return { seen, bad };
+};
+async function dyingFloors(browser, file, rows, sizes = DYING_SIZES) {
+  const ch = lockedCharacter("arcanist");
+  const { Engine } = loadEngine();
+  ch.trackers.damage = Engine.health(ch).total;
+  ch.trackers.conditions = [{ id: "dying", marks: 2 }, { id: "disoriented" }];
+  for (const w of sizes) {
+    for (const theme of ["dark", "light"]) {
+      for (const section of ["main", "trackers"]) {
+        const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch, colorScheme: theme });
+        await c.addInitScript(([s, t]) => { try { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.theme", t); } catch (e) {} }, [JSON.stringify({ ch, section }), theme]);
+        const page = await c.newPage(), errors = [];
+        page.on("pageerror", e => errors.push(e.message));
+        await page.goto(pathToFileURL(file).href);
+        await page.click("[data-open]");
+        await page.waitForTimeout(1600);   // the tunnel's .9s and the veins
+        const got = await page.evaluate(dyingAudit);
+        const bad = [...got.bad, ...errors];
+        if (got.seen < 15) bad.push(`only ${got.seen} words measured`);
+        rows.push({ width: w.name, screen: `two Death Marks, ${theme}, ${section}`, layout: bad.length ? bad.slice(0, 8).join("; ") + (bad.length > 8 ? ` (+${bad.length - 8})` : "") : `ok, ${got.seen} words`, ok: !bad.length });
+        await c.close();
+      }
+    }
+  }
+  if (sizes.some(z => z.name === "320px")) {
+    const c = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch, section: "main" }));
+    const page = await c.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.click('#main [data-condmarks$="|3"]');
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Shift");   // a key during the drain brings the prompt
+    await page.waitForSelector("#modal[open]");
+    const m = await page.evaluate(() => { const d = document.getElementById("modal"), b = d.querySelector(".modal-body");
+      return { page: document.documentElement.scrollWidth - 320, dialog: d.scrollWidth - d.clientWidth, body: b.scrollWidth - b.clientWidth,
+        out: [...d.querySelectorAll("button")].filter(x => x.offsetParent && (x.getBoundingClientRect().left < -.5 || x.getBoundingClientRect().right > 320.5)).map(x => x.textContent.trim()) }; });
+    const bad = [...(m.page > 0 ? ["page scrolls sideways"] : []), ...(m.dialog > 0 || m.body > 0 ? ["the prompt scrolls sideways"] : []), ...m.out.map(t => `${t} off screen`), ...errors];
+    rows.push({ width: "320px", screen: "the death prompt", layout: bad.join("; ") || "ok", ok: !bad.length });
+    await c.close();
+  }
+}
+
 // I2 (Decision 317): where the night's end lands, measured in a real layout (jsdom has none, and I1's float went wrong twice for want of
 // this). Log a session at 4 MP (a Minor) and at 9 MP (a Major), at 1280px and 375px: the register line above the track and inside the
 // viewport, the Minor burst on the new point, the Major burst inside the track, the plate on the Log block's content edge, each
@@ -4465,6 +4553,7 @@ const PASSES = [
   { name: "barRests", parts: BAR_WIDTHS, secs: 3, run: (o, z) => barRests(browser, file, o.rows, [z]) },
   { name: "hitForm", parts: FORM_WIDTHS, secs: 29, run: (o, z) => hitForm(browser, file, o.rows, [z]) },
   { name: "takeHit", parts: TAKE_HIT_SIZES, secs: 6, run: (o, z) => takeHit(browser, file, o.rows, [z]) },
+  { name: "dyingFloors", parts: DYING_SIZES, secs: 14, run: (o, z) => dyingFloors(browser, file, o.rows, [z]) },
 ];
 
 const names = PASSES.map(p => p.name), args = phoneArgs(process.argv.slice(2), names);

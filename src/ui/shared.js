@@ -433,8 +433,10 @@ function commit(kind, label, fn, opts){
   if (r && r.ok){ if (!ch.meta || typeof ch.meta!=="object") ch.meta={}; ch.meta.updated=new Date().toISOString(); }
   S.landed=landedFrom(before, ch);
   S.beats=beatsFrom(before, ch);      // Decision 316: the render after this takes it once (renderMain), playBeats plays it (update)
+  const d=S.beats && S.beats.death, killed=!!(d && d.to.dead && !d.from.dead);   // read before update() takes the beat
   if (opts && opts.typed){ saveChar(); afterPress(update); } else update();
-  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label);
+  // DD1: the commit that fills the counter raises no toast, because the prompt has the Undo. An older toast goes too.
+  if (r && r.ok){ if (killed) hideUndoToast(); else showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label); }
 }
 // A typed field commits as it's left, often by the press on the next control. A redraw right then would replace that
 // control before its click, or take focus from where Tab was going, so it waits until the press or the Tab has landed.
@@ -583,9 +585,12 @@ function beatsFrom(before, ch){
     const hb=Engine.hlState(before), ha=Engine.hlState(ch), was=hlCells(before), cells=[];
     hlCells(ch).forEach((c,i)=>{ const from=was[i] ? was[i].frac : 0; if (from!==c.frac) cells.push({ i, from, to:c.frac }); });
     const night=nightFrom(before, ch);
-    if (!Object.keys(counts).length && !cells.length && !night.logged && !night.opened && !night.taken) return null;
+    // DD1: a Death Mark or a way out of Dying moves no number, so it's a beat of its own.
+    const from=Engine.deathState(before), to=Engine.deathState(ch);
+    const death = from.dying!==to.dying || from.marks!==to.marks ? { from, to } : null;
+    if (!Object.keys(counts).length && !cells.length && !night.logged && !night.opened && !night.taken && !death) return null;
     const up=ha.damage>hb.damage || ha.massive>hb.massive;
-    return { counts, cells: up ? cells : cells.reverse(), healed: ha.damage<hb.damage && !up, ...night };
+    return { counts, cells: up ? cells : cells.reverse(), healed: ha.damage<hb.damage && !up, death, ...night };
   } catch(e){ return null; }
 }
 // The number, wrapped so playBeats finds every twin. `text` is already formatted and escaped by the caller.
@@ -599,6 +604,7 @@ function stopBeats(){
     beatRun=null;
   }
   document.querySelectorAll(".beat-float, .beat-tail, .beat-burst").forEach(el=>el.remove());
+  deathQuiet();   // sheet.js: the heartbeat and the recovery band stop with the rest
 }
 const beatKeyed = (root, attr, key) => root ? [...root.querySelectorAll(`[${attr}]`)].find(e=>e.getAttribute(attr)===key) : null;
 const beatText = (key, n) => key==="cred" || key==="ip" || key.startsWith("wz:") ? numText(Math.round(n)) : String(Math.round(n));
@@ -608,8 +614,10 @@ function playBeats(){
   const b=beatsNow; beatsNow=null;
   // The screen reader hears a Milestone open whether or not anything moves (Decision 317): reduced motion drops the motion, not the news.
   if (b && b.opened) announce(msCopy(b.opened.major>0 ? "majorReady" : "minorReady"));
-  if (!b || calm() || typeof requestAnimationFrame!=="function") return;
+  if (!b) return;
   stopBeats();
+  if (b.death) deathBeat(b.death);   // sheet.js (DD1): its words and its prompt come with reduced motion too
+  if (calm() || typeof requestAnimationFrame!=="function") return;
   const run=beatRun={ raf:0, timers:[] };
   const later=(fn, ms)=>run.timers.push(setTimeout(fn, ms));
   // The count: tag every twin now (an attribute, not its text), and let the first frame rewind and run it.
@@ -924,12 +932,15 @@ function modalEl(){
 // halves, since a footer's buttons can depend on the body's inputs.
 // `size` (Q10): "wide" for the catalogs; anything else is the usual width.
 // `viaKey` (Decision 259): a key opened it, so focus comes back without moving the page.
-function openModal({ title, html, foot, bind, returnTo, onClose, viaKey, size }){
+// `land` (DD1): where focus goes once it's closed, in place of the opener.
+function openModal({ title, html, foot, bind, returnTo, onClose, viaKey, size, land }){
   const el=modalEl();
-  el.classList.remove("modal-wide");           // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
+  el.classList.remove("modal-wide", "modal-death");           // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
+  el.removeAttribute("aria-describedby");
   if (size==="wide") el.classList.add("modal-wide");
+  if (size==="death") el.classList.add("modal-death");
   const hit=lastEvent && lastEvent.type==="click" && lastEvent.target;
-  modalState={ opener: document.activeElement, pressed: hit && hit.closest ? hit.closest("button") : null, returnTo, onClose, viaKey: !!viaKey };
+  modalState={ opener: document.activeElement, pressed: hit && hit.closest ? hit.closest("button") : null, returnTo, onClose, viaKey: !!viaKey, land };
   el.innerHTML=`<div class="modal-inner"><div class="modal-head"><h2 id="modal-title">${esc(title)}</h2>
     <button class="modal-x" data-modalclose aria-label="Close">×</button></div>
     <div class="modal-body">${html}</div>${foot!=null?`<div class="modal-foot">${foot}</div>`:""}</div>`;
@@ -948,8 +959,11 @@ function closeModal(){
   if (tipNode && el.contains(tipNode)){ hideTip(); document.body.appendChild(tipNode); }
   if (typeof el.close==="function") el.close(); else el.removeAttribute("open");
   el.innerHTML="";
-  el.classList.remove("modal-wide");
+  el.classList.remove("modal-wide", "modal-death");
+  el.removeAttribute("aria-describedby");
   if (st && st.onClose) st.onClose();
+  deathAfterDialog();   // sheet.js (DD1): the death prompt waits for any other dialog
+  if (st && st.land){ st.land(); return; }
   // Not every browser focuses a clicked button (Safari doesn't), so <body>
   // doesn't count as an opener.
   // The button that was pressed is the last resort (PT36): askFirst's callers name no returnTo.

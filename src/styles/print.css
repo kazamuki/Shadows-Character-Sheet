@@ -16,7 +16,7 @@
  * That rule still matches during print — only this stylesheet's own rules
  * are print-only — so it must be un-hidden here, and the rest of the app
  * chrome hidden, or window.print() just prints whatever screen was up. */
-#app, #vscrim, #vsplit, #vdrawer, #ghscrim, #ghelp, #footer, #undotoast, #modal{ display:none }
+#app, #vscrim, #vsplit, #vdrawer, #ghscrim, #ghelp, #footer, #undotoast, #modal, .dd-layer, .dd-back{ display:none }
 .locked-next{ display:none }   /* Decision 395: the line about your file is the screen's */
 
 #printSheet{

@@ -1511,10 +1511,11 @@ const stepOf = (n, max=STEPS.length-1) => { n=Number(n); return Number.isInteger
 function rosterCardHtml(e){
   const c=Engine.migrate(clone(e.ch)), locked=!!c.creation.locked, id=esc(e.id);
   const arch=D.archetypes.find(a=>a.id===c.identity.archetype);
-  const where = locked ? "Sheet · "+((SHEET_SECTIONS.find(s=>s.id===normSection(e.section))||SHEET_SECTIONS[0]).label)
+  const dead=Engine.deathState(c).dead;   // DD1: computed here, never stored
+  const where = dead ? deathCopy().dead : locked ? "Sheet · "+((SHEET_SECTIONS.find(s=>s.id===normSection(e.section))||SHEET_SECTIONS[0]).label)
                        : `Draft · step ${stepOf(e.step)+1} of ${STEPS.length}`;
   const bits=[arch?Engine.archetypeContent(c).name:"", whenText(e.changed)?"changed "+whenText(e.changed):""].filter(Boolean).map(esc).join(" · ");
-  return `<li class="roster-card" data-card="${id}">
+  return `<li class="roster-card${dead?" dead":""}" data-card="${id}">
     <div class="roster-top"><b class="roster-name">${esc(charName(c, "Unnamed"))}</b><span class="roster-where">${esc(where)}</span></div>
     <div class="roster-meta"><span class="roster-tag">${esc(Engine.tagNumber(c)||e.id)}</span>${bits?" · "+bits:""}</div>
     ${unexported(e)?`<div class="roster-unexported">Changes not exported yet</div>`:""}
@@ -1570,7 +1571,16 @@ function askRemove(e){
       foot.querySelector("[data-modalclose]").focus();
     } });
 }
+// Home's New character, and the death prompt's (DD1).
+function startNewCharacter(){
+  // A new character is saved once the player changes something, so a
+  // stray click leaves no empty entry behind.
+  const fresh=Engine.newCharacter();
+  lastSaved=null; untouched=JSON.stringify(fresh);
+  S={screen:"wizard", ch:fresh, step:0, maxReached:0, section:"main"}; update();
+}
 function renderHome(){
+  paintDeath(null);   // DD1: goHome comes here without renderMain
   const app=$("app"); if (app){ app.classList.remove("sheet-mode", "table-mode"); app.classList.add("home-mode"); }
   renderTopChrome(); closeVitals(); renderDrawer();   // a pinned panel goes with the sheet
   syncHelp();   // and a table's Help goes with the table (gm.js, Decision 278)
@@ -1593,13 +1603,7 @@ function renderHome(){
     <div class="home-news" id="homenews">${whatsNewHomeHtml()}</div>
     <p class="step-note" style="margin-top:14px">Playing at the table instead? <button class="btn sm" id="btn-print-blank">Print a blank character sheet</button></p>${gmDoorHtml()}
     </div>`;
-  $("btn-new").onclick=()=>{
-    // A new character is saved once the player changes something, so a
-    // stray click leaves no empty entry behind.
-    const fresh=Engine.newCharacter();
-    lastSaved=null; untouched=JSON.stringify(fresh);
-    S={screen:"wizard", ch:fresh, step:0, maxReached:0, section:"main"}; update();
-  };
+  $("btn-new").onclick=startNewCharacter;
   $("btn-print-blank").onclick=()=>printSheet(null);
   const byId = id => roster.find(e=>e.id===id);
   const main=$("main");

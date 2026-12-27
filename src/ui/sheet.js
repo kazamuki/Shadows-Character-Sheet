@@ -154,7 +154,8 @@ document.addEventListener("keydown", e=>{
 // rule line, if it has one. A rule line states a rule and stays when the guide lines are off; a guide line only says what a tab is.
 function sheetHeader(title, note, under){
   const id=sheetHelpContext(), c=sheetGuide().contexts[id];
-  const guide = c && S.screen!=="table" && sheetGuideOn() ? `<p class="step-note guide-line" data-guide="${id}">${termsHtml(c.intro)}</p>` : "";
+  const intro = c && id==="main" && sheetDeath().dead ? deathCopy().intro : c && c.intro;   // DD1: "Who you were."
+  const guide = c && S.screen!=="table" && sheetGuideOn() ? `<p class="step-note guide-line" data-guide="${id}">${termsHtml(intro)}</p>` : "";
   const noteHtml = note ? `<p class="step-note">${note}</p>` : "";   // HTML: a caller escapes what it took from appCopy
   let h = importIssuesHtml() + focusedOwedHtml(S.ch);
   h += `<h1 class="step-title">${esc(title)}</h1>${under||""}`;
@@ -177,6 +178,194 @@ const painChip = pain => pain.level
 // Decision 386 (EN7): on Main and in the panel the list is a popout, opened by a
 // button; in Pain & Conditions it stays folded in place (S.condPalette keeps it
 // open across the re-render a click causes). Both have the filter (S.condQ).
+// ── Dying, death and coming back (DD1) ──────────────────────────────
+// Engine.deathState says where the open character stands; nothing about it is stored. The sheet alone draws it: the root's
+// data-dying and data-dead turn on the tunnel, the veins and the gray (shadows.css), and a commit that moves it plays a beat
+// (deathBeat, from playBeats). The words are appCopy.death.
+const deathCopy = () => (D.appCopy||{}).death || {};
+const deathFill = (s, vars) => String(s||"").replace(/\{(\w+)\}/g, (m, k)=>Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m);
+// The open character's state on the sheet. A GM's seat, the wizard and Home are never Dying here.
+const sheetDeath = () => Engine.deathState(S.screen==="sheet" ? S.ch : null);
+const DEATH_BEAT_S = [0.95, 1.15, 1.45];   // a heartbeat, by marks: slower as it fails
+const DEATH_LAST_BEAT_S = 1.6, DEATH_OPEN_MS = 2250, DEATH_BACK_MS = 3200, DEATH_RISE_MS = 1450;
+let deathPending = null;   // { ch, waiting }: the third mark is draining, or its prompt waits for another dialog
+let deathHeartMarks = 0;
+const deathTimers = { beat:0, rise:0, open:0, back:0, out:0 };
+const deathRoot = () => document.documentElement;
+function deathStopHeart(){ clearTimeout(deathTimers.beat); deathRoot().classList.remove("dd-beat"); }
+function deathClearBand(now){
+  const b=document.getElementById("ddback"); if (!b) return;
+  clearTimeout(deathTimers.back); clearTimeout(deathTimers.out);
+  if (now || calm()){ b.remove(); return; }
+  b.classList.add("out"); deathTimers.out=setTimeout(()=>b.remove(), 300);
+}
+// Called by stopBeats: a new commit's beats start clean.
+function deathQuiet(){ deathStopHeart(); deathClearBand(true); }
+// Puts away a prompt that hasn't opened yet, and one that has.
+function deathCancel(){
+  clearTimeout(deathTimers.open); deathPending=null;
+  deathRoot().classList.remove("dd-drain");
+  const m=document.getElementById("modal");
+  if (m && m.open && m.classList.contains("modal-death")) closeModal();
+}
+
+// The root's two attributes, on every render of every screen (renderMain, renderHome). The classes that shape a change go on
+// first, so its transitions are in place when the values move.
+function paintDeath(death){
+  const root=deathRoot(), st=sheetDeath();
+  if (death && death.to.dead && !death.from.dead && !calm()) root.classList.add("dd-drain");
+  if (death && death.from.dying && !death.to.dying && !calm()) root.classList.add("dd-rise");
+  if (st.dying){ deathVeins(); root.setAttribute("data-dying", String(st.marks)); } else root.removeAttribute("data-dying");
+  root.toggleAttribute("data-dead", st.dead);
+  if (!st.dead) deathCancel();
+  if (st.dying){ root.classList.remove("dd-rise"); deathClearBand(true); }
+  if (!st.dying || st.marks<deathHeartMarks) deathStopHeart();
+  if (S.screen!=="sheet"){ root.classList.remove("dd-rise"); deathClearBand(true); }
+}
+
+function deathHeartbeat(seconds, times, marks){
+  if (calm()) return;
+  const root=deathRoot();
+  deathStopHeart(); deathHeartMarks=marks;
+  root.style.setProperty("--dd-bt", seconds+"s"); root.style.setProperty("--dd-bn", String(times));
+  void root.offsetWidth; root.classList.add("dd-beat");
+  deathTimers.beat=setTimeout(deathStopHeart, seconds*times*1000+80);
+}
+
+// What a commit did to Dying (playBeats). Undo takes no beat, and a mark lowered is only said.
+function deathBeat({ from, to }){
+  const C=deathCopy();
+  if (to.dead && !from.dead) return deathStart();
+  if (from.dying && !to.dying) return deathComeBack(from);
+  if (!to.dying) return;
+  announce(deathFill(C.said, { label:to.label, n:to.marks, max:to.max }));
+  if (!from.dying || to.marks>from.marks) deathHeartbeat(DEATH_BEAT_S[Math.min(to.marks, DEATH_BEAT_S.length-1)], 3, to.marks);
+}
+
+// The third mark: one last beat while the color drains, then the prompt. A tap or a key brings it at once.
+function deathStart(){
+  deathPending={ ch:S.ch, waiting:false };
+  deathHeartbeat(DEATH_LAST_BEAT_S, 1, deathHeartMarks);
+  deathTimers.open=setTimeout(deathOpen, calm() ? 0 : DEATH_OPEN_MS);
+}
+function deathOpen(){
+  clearTimeout(deathTimers.open);
+  if (!deathPending) return;
+  const ch=deathPending.ch;
+  // An Undo by keyboard, or Home, can come first.
+  if (S.screen!=="sheet" || S.ch!==ch || !Engine.deathState(ch).dead){ deathCancel(); return; }
+  if (document.querySelector("dialog.modal[open]")){ deathPending.waiting=true; return; }
+  deathPending=null;
+  deathRoot().classList.remove("dd-drain");
+  deathPrompt(ch);
+}
+function deathAfterDialog(){ if (deathPending && deathPending.waiting) deathTimers.open=setTimeout(deathOpen, 0); }
+// While it drains, a press does one thing: it opens the prompt. A dialog that's up keeps its own presses.
+["pointerdown","mousedown","click","keydown"].forEach(type=>window.addEventListener(type, ev=>{
+  if (!deathPending || document.querySelector("dialog.modal[open]")) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if (type==="click" || (type==="keydown" && !ev.repeat)) deathOpen();
+}, true));
+
+// The newest activity entry that raised the marks, found by taking the log back on a copy: { entry, newest } or null.
+// `newest` is true only while undoing it would bring the character back.
+function deathEntry(ch){
+  const c=clone(ch), n=Array.isArray(c.audit) ? c.audit.length : 0;
+  for (let i=n-1;i>=0;i--){
+    const now=Engine.deathState(c); if (!Engine.undoLastAction(c).ok) break;
+    const was=Engine.deathState(c);
+    if (now.marks>was.marks) return { entry:ch.audit[i], newest: i===n-1 && !was.dead };
+  }
+  return null;
+}
+function deathDate(iso){
+  const d=new Date(iso);
+  return iso && !isNaN(d) ? d.toLocaleDateString(undefined, { year:"numeric", month:"long", day:"numeric" }) : "";
+}
+function deathPrompt(ch){
+  const C=deathCopy(), tag=Engine.tagNumber(ch), n=Array.isArray(ch.sessions) ? ch.sessions.length : 0;
+  const hit=deathEntry(ch), date=hit ? deathDate(hit.entry && hit.entry.date) : "";
+  const record=[n ? deathFill(n===1 ? C.session1 : C.sessions, { n }) : "", date ? deathFill(C.died, { date }) : ""].filter(Boolean);
+  closePopover(false);
+  const html=`<div class="dd-file">${tag ? `<div class="dd-bars">${intakeBarsSvg(intakeOf(ch))}</div><p class="dd-rec">${esc(tag)}</p>` : ""}
+    ${record.map(t=>`<p class="dd-rec">${esc(t)}</p>`).join("")}
+    <p class="dd-line" id="dd-line">${esc(C.line)}</p>
+    <div class="dd-acts"><button type="button" class="dd-btn main" data-dd="look" autofocus>${esc(C.look)}</button>
+      <div class="dd-two"><button type="button" class="dd-btn" data-dd="home">${esc(C.home)}</button><button type="button" class="dd-btn" data-dd="new">${esc(C.new)}</button></div>
+      ${hit && hit.newest ? `<button type="button" class="dd-btn dd-undo" data-dd="undo">${esc(C.undo)}</button>` : ""}</div></div>`;
+  let chose=null;
+  // Look around is what the first button, Escape and the backdrop do. The others act after the dialog is gone.
+  const land=()=>{
+    if (chose) return;
+    takeFocus(document.querySelector("#main [data-whatnow]") || document.querySelector("#main h1, #main h2, #main .sect"), true);
+  };
+  openModal({ title:charName(ch, "Unnamed"), html, size:"death", land, bind(body){
+    document.getElementById("modal").setAttribute("aria-describedby", "dd-line");
+    body.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{
+      const what=b.dataset.dd;
+      if (what!=="look") chose=what;
+      closeModal();
+      if (what==="home"){ goHome(); takeFocus(document.querySelector("#main h1"), true); }
+      else if (what==="new"){ goHome(); startNewCharacter(); }
+      else if (what==="undo") deathUndo(ch, hit.entry);
+    });
+  } });
+}
+function deathUndo(ch, entry){
+  const log=ch.audit||[];
+  if (S.ch!==ch || log[log.length-1]!==entry) return;
+  if (!Engine.undoLastAction(ch).ok) return;
+  update(); showUndoToast(ch, entry, entry.label || "the last change", true);
+  toastLanding();
+}
+
+// Coming back: the tunnel opens, color floods in, a green wave runs out and a band says so. It blocks nothing.
+function deathComeBack(from){
+  const C=deathCopy(), lines=Array.isArray(C.recovery) ? C.recovery : [];
+  const line=lines[Math.min(from.marks, lines.length-1)] || "";
+  deathClearBand(true);
+  const el=document.createElement("div");
+  el.id="ddback"; el.className="dd-back"+(calm()?"":" play"); el.setAttribute("aria-hidden","true");
+  el.innerHTML=`<b>${esc(C.back)}</b><span>${esc(line)}</span>`;
+  document.body.appendChild(el);
+  announce(`${C.back} ${line}`);
+  deathTimers.back=setTimeout(deathClearBand, DEATH_BACK_MS);
+  clearTimeout(deathTimers.rise);
+  deathTimers.rise=setTimeout(()=>deathRoot().classList.remove("dd-rise"), DEATH_RISE_MS);
+}
+// Any tap or key ends the band early, and still does what it was for.
+["pointerdown","keydown"].forEach(type=>window.addEventListener(type, ()=>deathClearBand(), { capture:true, passive:true }));
+
+// The veins: grown once from a fixed seed, from the edges in, longest in the corners. Each mark shows another third of them.
+let deathVeinSize="";
+function deathVeins(){
+  const box=document.querySelector(".dd-veins"); if (!box) return;
+  const W=window.innerWidth||1024, H=window.innerHeight||768, size=W+"x"+H;
+  if (size===deathVeinSize) return;
+  deathVeinSize=size;
+  let seed=77; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  const reach=Math.min(W,H)*.2, per=2*(W+H), count=Math.max(8, Math.min(22, Math.round(per/190))), out=["","",""];
+  const grow=(x,y,a,len,w,g,depth,delay)=>{
+    const steps=Math.max(4, Math.round(len/11)), pts=[[x,y]];
+    for (let i=0;i<steps;i++){
+      a+=(rnd()-.5)*.85; x+=Math.cos(a)*len/steps; y+=Math.sin(a)*len/steps; pts.push([x,y]);
+      if (depth<3 && i>0 && rnd()<.3) grow(x, y, a+(rnd()<.5?-1:1)*(.45+rnd()*.6), len*(1-i/steps)*(.5+rnd()*.35), w*.6, g, depth+1, delay+i/steps*.5);
+    }
+    let d=`M${pts[0].map(v=>v.toFixed(1)).join(" ")}`;
+    for (let i=1;i<pts.length-1;i++){ const [px,py]=pts[i], [qx,qy]=pts[i+1]; d+=`Q${px.toFixed(1)} ${py.toFixed(1)} ${((px+qx)/2).toFixed(1)} ${((py+qy)/2).toFixed(1)}`; }
+    out[g]+=`<path pathLength="1" d="${d}" stroke-width="${Math.max(.5,w).toFixed(2)}" style="--dd-d:${delay.toFixed(2)}s"/>`;
+  };
+  for (let i=0;i<count*3;i++){
+    const g=i%3, p=((i+rnd()*.8)/(count*3))*per; let x, y;
+    if (p<W){ x=p; y=-3; } else if (p<W+H){ x=W+3; y=p-W; } else if (p<2*W+H){ x=2*W+H-p; y=H+3; } else { x=-3; y=per-p; }
+    const corner=Math.min(1, Math.abs(x/W-.5)+Math.abs(y/H-.5)), a=Math.atan2(H/2-y, W/2-x)+(rnd()-.5)*1.1;
+    grow(x, y, a, reach*(.35+g*.22+rnd()*.35)*(corner*corner+.15), 2.6-g*.3, g, 0, rnd()*.25);
+  }
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" focusable="false">${out.map((s,g)=>`<g class="g${g}">${s}</g>`).join("")}</svg>`;
+  void box.offsetWidth;
+}
+window.addEventListener("resize", ()=>{ if (deathRoot().hasAttribute("data-dying")) deathVeins(); });
+
 function condStateFor(ch){
   if (S.condFor!==ch){ S.condFor=ch; S.condPick=null; S.condQ=""; }
 }
@@ -296,21 +485,26 @@ function conditionInfoHtml(st){
     <input type="text" class="cond-note" data-condnote="${a.index}" value="${esc(a.note)}" placeholder="note — source, poison, who did it" aria-label="${esc(a.label)} note">${conditionRoundsHtml(a)}${
     penalised ? ruleHtml([(R.rollPenalty||{}).text, (R.penaltyStacking||{}).text].filter(Boolean).join(" ")) : ""}</div>`;
 }
-function conditionCounterHtml(c){
+// `dead`: the alert says what the line under a full counter would.
+function conditionCounterHtml(c, dead){
   let pips = "";
   for (let n=1;n<=c.max;n++)
     pips += `<button class="pip${n<=c.marks?" on":""}" data-condmarks="${c.index}|${n<=c.marks?n-1:n}" aria-label="${esc(c.label)} ${n}" aria-pressed="${n<=c.marks}"></button>`;
   return `<div class="cond-counter${c.full?" full":""}"><span class="k">${esc(c.label)}</span>${pips}
-    <span class="v">${c.marks} / ${c.max}</span>${c.full&&c.atMax?`<span class="at-max">${esc(c.atMax)}</span>`:""}</div>`;
+    <span class="v">${c.marks} / ${c.max}</span>${c.full&&c.atMax&&!dead?`<span class="at-max">${esc(c.atMax)}</span>`:""}</div>`;
 }
 function conditionsHtml(ch, { fold }={}){
   const st = Engine.conditionState(ch), R = D.conditionRules||{};
   let h = "";
   followCondInfo(ch);
   condStateFor(ch);
-  if (st.isHelpless)
+  const ds = S.screen==="sheet" ? Engine.deathState(ch) : null, dead = !!(ds && ds.dead), C = deathCopy();
+  if (dead)
+    h += `<div class="cond-alert" role="status"><b>${esc(C.alertWord)} ${esc(deathFill(C.alert, { count: (C.counts||[])[ds.max] || ds.max, label: ds.label }))}</b>
+      <button type="button" class="btn sm" data-whatnow>${esc(C.whatNow)}</button></div>`;
+  else if (st.isHelpless)
     h += `<div class="cond-alert" role="status"><b>${esc(st.helpless.join(" · "))}</b> — ${esc(R.helpless||"")}</div>`;
-  for (const c of st.counters) h += conditionCounterHtml(c);
+  for (const c of st.counters) h += conditionCounterHtml(c, dead);
   if (!st.active.length) h += `<p class="step-note cond-none">No Conditions.</p>`;
   else {
     h += `<div class="cond-chips">` + st.active.map(a=>`<span class="cond-chip${a.def&&a.def.helpless?" bad":""}${S.condInfo===a.index?" on":""}">
@@ -6201,6 +6395,7 @@ function bindVitalControls(root){
     const next = host && (host.querySelector("[data-condinfo]") || host.querySelector('[data-condpalette] > summary, [data-vpop="condadd"]'));
     if (next) next.focus();
   });
+  root.querySelectorAll("[data-whatnow]").forEach(b=>b.onclick=()=>deathPrompt(ch));
   root.querySelectorAll("[data-condmarks]").forEach(b=>b.onclick=()=>{
     const [i,n]=b.dataset.condmarks.split("|").map(Number), e=ch.trackers.conditions[i];
     const d=Engine.conditionById(e&&e.id);
