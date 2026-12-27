@@ -7489,7 +7489,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Decision 172 turned down a second engine file for GM mode because it needed `engine.js`'s private
        helpers; this needs none.
      - **Revisit if:** a skim ever pays Çredits, moves rep, or reads the character inside the rules.
-     - **Built:** no version moves; SK1, log entry 2026-12-27.
+     - **Built:** no version moves; PR #581, log entry 2026-12-27.
 
 ## 5. Open Flags
 
