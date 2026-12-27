@@ -20976,3 +20976,50 @@ test("SM5: the words find the skills", () => {
   same(Engine.skillFinds("xyz"), []);
   assert.equal(Engine.skillFinds("").length, D.skills.length);
 });
+
+// ── CF1: What the critiques found ────────────────────────────────────
+// PT56: the words the critique tried, and the order's §8 table.
+const CF1_WORDS = {
+  persuade: ["persuasion"], negotiate: ["persuasion"], haggle: ["persuasion"], bribe: ["persuasion", "streetwise"],
+  intimidate: ["intimidation"], bully: ["intimidation"], deceive: ["deception"], seduce: ["seduction"], charm: ["seduction"],
+  follow: ["stealth", "tracking"], tail: ["stealth"], trail: ["tracking"], hunt: ["tracking"],
+  "first aid": ["medical"], medicine: ["medical"], surgery: ["medical"], lockpick: ["security"], alarm: ["security"],
+  swim: ["athletics"], investigate: ["investigation"], clue: ["investigation"], contacts: ["streetwise"], rumor: ["streetwise"],
+};
+
+test("CF1: the words players use find the skills", () => {
+  for (const [word, ids] of Object.entries(CF1_WORDS)) same(Engine.skillFinds(word).sort(), [...ids].sort(), word);
+});
+
+// PT63: every die the data rolls for a Focus Stat or starting spells, and the range of each, computed here.
+const cf1Range = die => { const [, n, s, k] = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(die); return [Number(n) + Number(k || 0), Number(n) * Number(s) + Number(k || 0)]; };
+const cf1Rows = key => D.archetypes.flatMap(a => Object.entries((a.campaignPowerScaling || {}).byPowerLevel || {})
+  .filter(([, row]) => row && row[key]).map(([pl, row]) => ({ a: a.id, pl, die: row[key] })));
+const cf1Char = (a, pl) => { const ch = subject(); ch.creation.locked = false; ch.identity.archetype = a; ch.creation.powerLevel = pl; ch.skills = {}; return ch; };
+
+test("CF1: a roll its dice can't make is refused", () => {
+  for (const [key, field, step, counted] of [
+    ["focusStatBonusRoll", "focusStatBonus", "archetype", /Focus Stat bonus (point|overspent)/],
+    ["startingSpellsRoll", "startingSpells", "character-points", /starting spells? left|Too many starting spells/],
+  ]) {
+    const rows = cf1Rows(key);
+    assert.ok(rows.length, `no data rolls ${key}`);
+    for (const { a, pl, die } of rows) {
+      const [lo, hi] = cf1Range(die), words = `A ${die} roll is ${lo} to ${hi}. Enter what you rolled.`;
+      for (const roll of [lo - 1, lo, hi, hi + 1]) {
+        const ch = cf1Char(a, pl);
+        ch.archetypeChoices.rolls[field] = roll;
+        const out = Engine.validate(step, ch), bad = roll < lo || roll > hi, said = JSON.stringify(out.map(i => i.msg));
+        assert.equal(out.some(i => i.level === "error" && i.msg === words), bad, `${a} ${pl} ${die} ${roll}: ${said}`);
+        if (bad) {
+          assert.equal(out.some(i => counted.test(i.msg)), false, `${a} ${pl} ${die} ${roll} still counts points or spells: ${said}`);
+          assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && i.msg === words), `${a} ${pl} ${die} ${roll}: the lock doesn't wait`);
+        }
+      }
+    }
+  }
+  // The pre-flight's case: 60 spells on a 1d4 is one line, and none about spells left.
+  const ch = cf1Char("arcanist", D.powerLevels[0].id);
+  ch.archetypeChoices.rolls.startingSpells = 60;
+  same(Engine.validate("character-points", ch).map(i => i.msg).filter(m => /starting spell|roll is/.test(m)), ["A 1d4 roll is 1 to 4. Enter what you rolled."]);
+});
