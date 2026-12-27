@@ -12,7 +12,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // The currency sign, from the data (Decision 135), escaped once for markup.
 const CR = esc(Engine.creditSymbol());
-// The die (Decision 297): the one place the app rolls, for the GM's Job Generator. A plain function, so a test
+// The die (Decision 297): the app rolls for the GM's Job Generator, and for a player in a CRANK skim only. A plain function, so a test
 // stubs it; the engine never rolls. Whole numbers 1 to `sides`, with no modulo bias.
 function rollD(sides){
   const n=Math.max(2, Math.floor(Number(sides))||10), c=window.crypto;
@@ -126,7 +126,7 @@ function announceStep(dataStep){
 // one withdrawn until the team decides (crank). Decision 239: the team kept
 // CRANK, so its switch is on for everyone.
 // Decision 359: the encounter on the player's sheet was built behind its own switch. Decision 375: it's launched, and on for everyone.
-const FEATURES = { gm:true, crank:true, encounter:true };
+const FEATURES = { gm:true, crank:true, encounter:true, skims:false };
 const FEATURE_PREFIX = "shadows.feature.";
 function featureOn(name){
   if (!Object.prototype.hasOwnProperty.call(FEATURES, name)) return false;
@@ -135,6 +135,8 @@ function featureOn(name){
 }
 // Decision 214: CRANK is shown only with its switch on.
 const crankOn = () => featureOn("crank");
+// The skims' way in is on CRANK, so it needs both switches.
+const skimsOn = () => crankOn() && featureOn("skims");
 function applyFeatureQuery(search){
   let q; try{ q=new URLSearchParams(search||""); }catch(e){ return; }
   for (const name of Object.keys(FEATURES)){
@@ -930,15 +932,16 @@ function modalEl(){
 // The head and the footer stay put while the body scrolls. `foot` is the
 // footer's HTML; any [data-modalclose] in it closes, and `bind` gets both
 // halves, since a footer's buttons can depend on the body's inputs.
-// `size` (Q10): "wide" for the catalogs; anything else is the usual width.
+// `size` (Q10): "wide" for the catalogs, "death" for the prompt, "skims" for the CRANK skims' dark one; anything else is the usual width.
 // `viaKey` (Decision 259): a key opened it, so focus comes back without moving the page.
 // `land` (DD1): where focus goes once it's closed, in place of the opener.
 function openModal({ title, html, foot, bind, returnTo, onClose, viaKey, size, land }){
   const el=modalEl();
-  el.classList.remove("modal-wide", "modal-death");           // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
+  el.classList.remove("modal-wide", "modal-death", "modal-skims");   // Q10 (PT27): one element serves every dialog, so a width class never outlives its dialog
   el.removeAttribute("aria-describedby");
   if (size==="wide") el.classList.add("modal-wide");
   if (size==="death") el.classList.add("modal-death");
+  if (size==="skims") el.classList.add("modal-skims");
   const hit=lastEvent && lastEvent.type==="click" && lastEvent.target;
   modalState={ opener: document.activeElement, pressed: hit && hit.closest ? hit.closest("button") : null, returnTo, onClose, viaKey: !!viaKey, land };
   el.innerHTML=`<div class="modal-inner"><div class="modal-head"><h2 id="modal-title">${esc(title)}</h2>
@@ -959,7 +962,7 @@ function closeModal(){
   if (tipNode && el.contains(tipNode)){ hideTip(); document.body.appendChild(tipNode); }
   if (typeof el.close==="function") el.close(); else el.removeAttribute("open");
   el.innerHTML="";
-  el.classList.remove("modal-wide", "modal-death");
+  el.classList.remove("modal-wide", "modal-death", "modal-skims");
   el.removeAttribute("aria-describedby");
   if (st && st.onClose) st.onClose();
   deathAfterDialog();   // sheet.js (DD1): the death prompt waits for any other dialog

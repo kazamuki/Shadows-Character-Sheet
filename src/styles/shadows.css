@@ -2959,3 +2959,165 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
   .dd-back.out{transition:none}
   .modal.modal-death[open] .modal-head, .modal.modal-death[open] .dd-bars, .modal.modal-death[open] .dd-rec, .modal.modal-death[open] .dd-line, .modal.modal-death[open] .dd-acts{animation:none}
 }
+
+/* ── CRANK skims (order SK2) ────────────────────────────────────────────
+   One dialog, dark in both themes: the drawings' colours are fixed (src/ui/skims-art.js), so the class sets the dark tokens
+   again inside it. Every rule here is scoped to .modal-skims, and nothing in it moves (SK3 adds motion). */
+.modal.modal-skims{--ground:#0D1731; --panel:#111E3D; --panel-2:#16264C; --frame:#203F7B; --violet:#712B8C; --violet-hi:#9B4DBA; --violet-text:#B47AD0;
+  --magenta-text:#D36FB3; --magenta:#BC489A; --cyan:#1BBBC4; --green:#71C388; --gold:#F2C94C; --text:#E7E7E7; --dim:#A3ADC8; --ink:#111111;
+  --on-accent:#FFFFFF; --toggle-ring:#4F72B8; --toggle-on:#A050C0; --sk-harm:#E58CC8; color-scheme:dark; background:var(--ground); color:var(--text)}
+@media (min-width:641px){ .modal.modal-skims{width:min(1040px, calc(100vw - 32px))} }
+.modal-skims .modal-body{padding-bottom:0; overscroll-behavior:contain}
+.modal-skims .sk{font-size:1rem; line-height:1.5; padding-bottom:16px}
+.modal-skims .sk *{min-width:0}
+.modal-skims #sk-view{display:grid; gap:14px}
+.modal-skims .sk-vh{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+.modal-skims .sk-dim, .modal-skims .sk-note{color:var(--dim)}
+.modal-skims .sk-note{font-size:.9rem}
+.modal-skims .sk-lead{max-width:62ch; color:var(--dim)}
+.modal-skims .sk-about{display:none}
+.modal-skims fieldset{border:0; padding:0}
+.modal-skims legend, .modal-skims .sk-field>span{font-weight:600; margin-bottom:6px; display:block; padding:0}
+.modal-skims .sk-btn{min-height:44px; border:1px solid var(--toggle-ring); border-radius:8px; background:var(--panel-2); color:var(--text); padding:8px 14px; font:inherit; line-height:1.25; cursor:pointer}
+.modal-skims .sk-btn:hover:not(:disabled){border-color:var(--cyan)}
+.modal-skims .sk-btn:disabled{opacity:.45; cursor:default}
+.modal-skims .sk-btn small{display:block; font-size:.85rem; font-weight:400}
+.modal-skims .sk :focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.modal-skims .sk [tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.modal-skims .sk-btn.sk-go{background:var(--cyan); border-color:var(--cyan); color:var(--ink); font-weight:700}
+.modal-skims .sk-btn.sk-quiet{background:none}
+.modal-skims .sk-btn[aria-pressed="true"]{border-color:var(--toggle-on); background:rgba(160,80,192,.34)}
+.modal-skims .sk-opts{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.modal-skims .sk-tiers{grid-template-columns:repeat(5,minmax(0,1fr))}
+.modal-skims .sk-tiers .sk-btn{padding:8px; text-align:center}
+.modal-skims .sk-games .sk-btn{display:grid; grid-template-columns:46px 1fr; gap:12px; align-items:center; text-align:left; padding:8px 12px}
+.modal-skims .sk-games .ico{width:46px; height:46px; font-family:var(--numeric)}
+.modal-skims .sk-games small{color:var(--dim)}
+.modal-skims .sk-row{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:end}
+.modal-skims .sk-field{flex:1 1 170px}
+.modal-skims .sk-field.sk-bonus{flex:0 1 150px}
+.modal-skims .sk-field select, .modal-skims .sk-field input{width:100%; min-height:44px}
+.modal-skims details{border-top:1px solid var(--frame)}
+.modal-skims summary{cursor:pointer; font-weight:600; padding:10px 0; min-height:44px}
+.modal-skims details p, .modal-skims details li{font-size:.9rem; margin-top:8px}
+.modal-skims details ul{padding-left:20px}
+.modal-skims details>.sk-row, .modal-skims details>.sk-say, .modal-skims details>.sk-acts{margin-top:8px}
+/* the run */
+.modal-skims .sk-run{display:grid; gap:14px}
+.modal-skims .sk-hud{display:grid; grid-template-columns:auto 1fr; gap:4px 14px; align-items:baseline; max-width:520px}
+.modal-skims .sk-hud h3{font-family:var(--display); font-size:1.1rem}
+.modal-skims .sk-meter, .modal-skims .sk-kit{grid-column:1/-1}
+.modal-skims .sk-meter{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; font-weight:600}
+.modal-skims .sk-meter div{display:flex; border:2px solid var(--toggle-ring); height:24px; background:#060A16}
+.modal-skims .sk-meter i{flex:1; border-right:2px solid var(--toggle-ring)}
+.modal-skims .sk-meter i:last-child{border:0}
+.modal-skims .sk-meter i.on{background:var(--magenta)}
+.modal-skims .sk-meter b, .modal-skims .sk-got b{font:700 1.15rem var(--numeric)}
+.modal-skims .sk-meter small, .modal-skims .sk-got small{color:var(--dim); font-size:.85rem}
+.modal-skims .sk-kit{display:flex; flex-wrap:wrap; gap:4px 24px; min-height:30px}
+.modal-skims .sk-got{display:inline-flex; gap:8px; align-items:center; font-weight:600}
+.modal-skims .sk-got .ico{width:28px; height:28px}
+.modal-skims .sk-got .ico.off{opacity:.7}
+.modal-skims .sk-cells{display:inline-flex; gap:5px; font-family:var(--numeric)}
+.modal-skims .sk-cells i{width:12px; height:18px; background:var(--gold); border-radius:2px}
+.modal-skims .sk-right{display:grid; gap:12px; align-content:start}
+.modal-skims .room{display:block; width:100%; max-width:min(520px, 62vh); margin:0 auto; font-family:var(--numeric)}
+.modal-skims .room .cost, .modal-skims .room .halo, .modal-skims .room .flood{pointer-events:none}
+.modal-skims .room .hot{outline:none}
+.modal-skims .room .pad0{fill:transparent}
+.modal-skims .room .tap{cursor:pointer}
+.modal-skims .room .ring{fill:none; stroke:var(--cyan); stroke-width:5}
+.modal-skims .room.many .ring{stroke-width:2.5; opacity:.75}
+.modal-skims .room .tap:hover .ring{stroke-width:8; opacity:1}
+.modal-skims .room .ring.SCRAMBLE, .modal-skims .room .ring.ERASE{stroke:var(--gold)}
+.modal-skims .room .frame{fill:none; pointer-events:none}
+.modal-skims .room .hot:focus-visible .frame{stroke:#FFFFFF; stroke-width:5}
+.modal-skims .die{width:38px; height:42px; flex:none; font-family:var(--numeric)}
+.modal-skims .sk-say{min-height:3em; display:flex; gap:12px; align-items:center}
+.modal-skims .sk-say .ico{width:44px; height:44px; flex:none}
+.modal-skims .sk-acts{display:flex; flex-wrap:wrap; gap:8px}
+.modal-skims .sk-acts .sk-btn{flex:1 1 140px}
+.modal-skims .sk-split{display:grid; gap:8px; text-align:left; padding:10px 12px}
+.modal-skims .sk-pairs .sk-split{flex:1 1 220px}
+.modal-skims .sk-split>span{display:flex; gap:10px; align-items:center}
+.modal-skims .sk-hurt{color:#F0B5DA}
+.modal-skims .sk-pad{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; max-width:440px}
+.modal-skims .sk-pad .sk-btn{font:700 1.15rem var(--numeric)}
+.modal-skims .sk-dock{display:grid; gap:10px}
+.modal-skims .sk-dock>.sk-quiet{justify-self:start}
+.modal-skims .sk-hand{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px}
+.modal-skims .sk-card{width:72px; min-height:96px; padding:18px 2px 6px; font:700 1.8rem/1.1 var(--numeric); border-radius:6px; background:linear-gradient(#070C1B,#070C1B) 0 7px/100% 8px no-repeat, var(--panel-2)}
+.modal-skims .sk-card small{display:block; font:500 .8rem/1.2 var(--body)}
+.modal-skims .sk-card.sk-win{border:2px solid var(--cyan)}
+.modal-skims .sk-end{border:2px solid var(--cyan); border-radius:8px; padding:16px; display:grid; gap:12px; background:var(--panel)}
+.modal-skims .sk-end.sk-lost{border-color:var(--sk-harm)}
+.modal-skims .sk-end h3{font-family:var(--display); font-size:1.3rem}
+.modal-skims .sk-big{font:700 2.4rem/1 var(--numeric)}
+.modal-skims .sk-key{display:flex; flex-wrap:wrap; gap:4px 18px; justify-content:center; max-width:520px; margin:8px auto 0; font-size:.85rem}
+.modal-skims .sk-key>span{display:inline-flex; gap:8px; align-items:center}
+.modal-skims .sk-key .die{width:22px; height:24px}
+.modal-skims .sk-key .mini{width:34px; height:26px}
+/* wide, or a phone on its side: the board and the buttons side by side */
+@media (min-width:860px), (min-width:600px) and (orientation:landscape){
+  .modal-skims .sk-run{grid-template-columns:minmax(0,520px) minmax(0,1fr); gap:14px 30px}
+  .modal-skims .sk-hud{grid-column:1/-1}
+}
+/* an upright phone: one column, the message and buttons stuck to the bottom */
+@media (max-width:599px), (max-width:859px) and (orientation:portrait){
+  .modal-skims .sk-run{display:flex; flex-direction:column; gap:8px}
+  .modal-skims .sk-right{display:contents}
+  .modal-skims .sk-leave{margin-top:4px}
+  .modal-skims .sk-hud{grid-template-columns:1fr auto; gap:2px 12px; align-items:center; max-width:none}
+  .modal-skims .sk-boardname{display:none}
+  .modal-skims .sk-meter div{height:18px}
+  .modal-skims .sk-kit{min-height:26px; gap:0 20px}
+  .modal-skims .sk-got .ico{width:24px; height:24px}
+  .modal-skims .sk-cells i{height:14px}
+  .modal-skims .sk-table .room:not([role=img]){max-width:max(244px, min(520px, 100vh - 420px)); max-width:max(244px, min(520px, 100svh - 420px))}
+  .modal-skims .sk-g-ghost .sk-table .room, .modal-skims .sk-g-hound .sk-table .room{max-width:max(244px, min(520px, 100svh - 440px))}
+  .modal-skims .sk-g-circuit .sk-table .room{max-width:max(244px, min(520px, 100svh - 470px))}
+  .modal-skims .sk-g-split .sk-table .room{max-width:max(244px, min(520px, 100svh - 495px))}   /* its key sits under the board, over the tallest pairs */
+  .modal-skims .sk-key{gap:4px 14px; margin-top:4px; font-size:.8rem}
+  .modal-skims .sk-key>span{gap:6px}
+  .modal-skims .sk-dock{position:sticky; bottom:0; z-index:2; background:var(--ground); border-top:1px solid var(--frame); margin:0 -16px; padding:8px 16px max(10px, env(safe-area-inset-bottom))}
+  .modal-skims .sk-dock .sk-say{min-height:0}
+  .modal-skims .sk-dock .sk-acts{display:grid; grid-template-columns:1fr 1fr}
+  .modal-skims .sk-dock .sk-acts>:only-child, .modal-skims .sk-dock .sk-acts>:last-child:nth-child(odd){grid-column:1/-1}
+  .modal-skims .sk-dock .sk-btn{padding:6px 8px}
+  .modal-skims .sk-dock .sk-split{padding:6px 8px; gap:6px}
+  .modal-skims .sk-dock .sk-split .die{width:28px; height:31px}
+  .modal-skims .sk-dock .sk-split>span{gap:8px; font-size:.86rem; line-height:1.2}
+  .modal-skims .sk-hand{gap:6px; margin-top:10px}
+  .modal-skims .sk-card{width:calc(33% - 4px); min-height:66px; padding-top:12px; font-size:1.5rem}
+}
+@media (max-width:520px){
+  .modal-skims .sk-tiers .sk-btn{padding:8px 2px; font-size:.85rem}
+  .modal-skims .sk-tiers small{font-size:.8rem}
+  .modal-skims .sk-about{display:block; margin-top:-6px}
+  .modal-skims .sk-games{grid-template-columns:1fr 1fr}
+  .modal-skims .sk-games .sk-btn{grid-template-columns:34px 1fr; gap:8px; padding:6px 8px}
+  .modal-skims .sk-games .ico{width:34px; height:34px}
+  .modal-skims .sk-games small{display:none}
+}
+/* too short to pin the buttons without covering the board */
+@media (max-width:599px) and (max-height:700px){ .modal-skims .sk-dock{position:static} }
+@media (min-width:600px) and (max-height:560px) and (orientation:landscape){
+  .modal.modal-skims{width:100vw; max-width:100vw; height:100vh; max-height:100vh; margin:0; border-radius:0}
+  .modal-skims .modal-inner{height:100%; max-height:100vh}
+  .modal-skims .modal-head{padding:8px 16px 0}
+  .modal-skims .sk-run{grid-template-columns:auto minmax(0,1fr); gap:8px 20px; align-items:start}
+  .modal-skims .sk-run .sk-table{grid-column:1; grid-row:1/3; width:min(50vw, calc(100vh - 80px))}
+  .modal-skims .sk-run .sk-hud{grid-column:2; grid-row:1}
+  .modal-skims .sk-right{grid-column:2; grid-row:2; gap:8px}
+  .modal-skims .sk-boardname{display:none}
+  .modal-skims .sk-hud{grid-template-columns:1fr auto; gap:0 12px}
+  .modal-skims .sk-meter div{height:16px}
+  .modal-skims .room{max-width:100%}
+  .modal-skims .sk-key{font-size:.8rem; margin-top:4px}
+  .modal-skims .sk-dock{gap:6px}
+  .modal-skims .sk-dock .sk-btn{padding:4px 8px}
+  .modal-skims .sk-say{min-height:0}
+}
+/* CRANK's popout: the way in, a dim prompt in the corner (SKQ11). */
+.popover .sk-way{display:block; margin:8px 0 -6px auto; min-width:44px; min-height:44px; background:none; border:0; border-radius:4px; color:var(--dim); font:700 1rem var(--mono); cursor:pointer}
+.popover .sk-way:hover{color:var(--cyan)}

@@ -2652,7 +2652,7 @@ test("P20a 3: a trait's cap binds at creation, and only a lift binds in play", (
   const inEngine = readers("src/engine/engine.js");
   assert.equal(inEngine.length, 1, "only statMax reads statRules.max: " + inEngine.map(([n]) => n));
   assert.match(inEngine[0][1], /const base = D\(\)\.statRules\.max, none/);
-  for (const f of ["src/ui/wizard.js", "src/ui/sheet.js", "src/ui/shared.js", "src/ui/app.js", "src/ui/gm.js"]) assert.deepEqual(readers(f), [], `${f} reads statRules.max`);
+  for (const f of ["src/ui/wizard.js", "src/ui/sheet.js", "src/ui/shared.js", "src/ui/app.js", "src/ui/gm.js", "src/ui/skims.js"]) assert.deepEqual(readers(f), [], `${f} reads statRules.max`);
 });
 
 test("P20a 4: a cap already passed refuses the lock", () => {

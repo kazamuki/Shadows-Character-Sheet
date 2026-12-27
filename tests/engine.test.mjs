@@ -12132,7 +12132,7 @@ const callers = (src, name) => [...src.matchAll(new RegExp(String.raw`(?<!functi
   .map(m => [...src.slice(0, m.index).matchAll(/^function (\w+)\(/gm)].pop()[1]);
 
 test("256: bindSheet and bindMain are each called from renderMain alone", () => {
-  const ui = ["app", "gm", "sheet", "shared", "wizard"].map(f => code(`src/ui/${f}.js`)).join("\n");
+  const ui = ["app", "gm", "sheet", "shared", "skims", "wizard"].map(f => code(`src/ui/${f}.js`)).join("\n");
   for (const name of ["bindSheet", "bindMain"]) {
     const from = [...new Set(callers(ui, name))];
     assert.deepEqual(from, ["renderMain"], `${name} is called from ${from}`);
@@ -15300,7 +15300,7 @@ test("328: importing an unnamed file seats it under the label", () => {
 });
 
 test("328: no src line compares a seat's name to its tag", () => {
-  for (const f of ["engine/engine.js", "ui/gm.js", "ui/shared.js", "ui/sheet.js", "ui/app.js"]) {
+  for (const f of ["engine/engine.js", "ui/gm.js", "ui/shared.js", "ui/sheet.js", "ui/app.js", "ui/skims.js"]) {
     const src = readFileSync(join(ROOT, "src", f), "utf8");
     assert.doesNotMatch(src, /\b(?:v|view|seat)\.name\s*[!=]==?\s*(?:v|view|seat)\.tag|\.tag\s*[!=]==?\s*(?:v|view|seat)\.name/, f);
   }
@@ -15364,7 +15364,7 @@ test("O1: every write of trackers.san.loss goes through the one writer (Decision
   const eng = at("src/engine/engine.js");
   assert.equal(eng.length, 1, `writes outside sanSetLost: ${eng.map(([n, l]) => `${n}: ${l.trim()}`).join(" | ")}`);
   assert.match(eng[0][1], /ch\.trackers\.san\.loss = next;/);
-  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) assert.deepEqual(at(f), [], f);
+  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js", "src/ui/skims.js"]) assert.deepEqual(at(f), [], f);
   // Replacing trackers.san whole writes the loss too (CH2b's review): in the engine only the writer's own `{ loss:0 }` and
   // migrate()'s normalization may assign a `.san`; the UI never assigns trackers.san.
   const lines = (file, re) => readFileSync(join(ROOT, file), "utf8").replace(/\r/g, "").split("\n").filter(l => re.test(l)).map(l => l.trim());
@@ -15372,7 +15372,7 @@ test("O1: every write of trackers.san.loss goes through the one writer (Decision
     'if (!ch.trackers.san || typeof ch.trackers.san!=="object") ch.trackers.san = { loss:0 };',
     "t.san     = Object.assign({loss:0}, t.san);",
   ]);
-  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js"]) same(lines(f, /trackers\.san\s*=(?!=)/), [], f);
+  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/wizard.js", "src/ui/skims.js"]) same(lines(f, /trackers\.san\s*=(?!=)/), [], f);
 });
 
 // ── Q2: the stats step knows the archetype (Decision 333) ─────────────────
@@ -18814,7 +18814,7 @@ test("CH5: the one-writer guard: marks and trauma are written in one place, and 
   const at = i => { const head = [...src.slice(0, i).matchAll(/\n  (?:async )?function (\w+)\(/g)].pop(); return head ? head[1] : ""; };
   for (const m of src.matchAll(/\.(rejected|postOp)\s*=[^=]/g)) assert.ok(ok.includes(at(m.index)), `a ${m[1]} write in ${at(m.index)}`);
   for (const m of src.matchAll(/\.trauma\s*=[^=]|\btrauma\s*:\s*[\[\w]/g)) assert.ok(ok.includes(at(m.index)), `a trauma write in ${at(m.index)}`);
-  for (const f of ["shared", "wizard", "sheet", "gm", "app"]) {
+  for (const f of ["shared", "wizard", "sheet", "gm", "app", "skims"]) {
     const ui = readFileSync(join(ROOT, `src/ui/${f}.js`), "utf8");
     assert.doesNotMatch(ui, /\.(rejected|postOp|trauma)\s*=[^=]/, `${f}.js writes a mark`);
     assert.doesNotMatch(ui, /\.trackers\.chrome\s*=[^=]/, `${f}.js replaces trackers.chrome`);
@@ -21050,4 +21050,28 @@ test("CF1: a search word's plural finds the skills that hold it", () => {
   }
   same(Engine.skillFinds("guns").sort(), Engine.skillFinds("gun").sort());
   same(Engine.skillFinds("pistols"), ["handguns"]);
+});
+
+// ── CRANK skims: what gear gives a run (Decision 411, order SK2) ─────────
+test("SK2 1: gear fills Buffer and the check", () => {
+  const read = set => { const ch = Engine.newCharacter(); ch.stats.INT.base = 1; set(ch); const g = Engine.skimGear(Engine.migrate(ch)); return [g.buffer, g.bonus]; };
+  const deck = (id, more = {}) => ({ id, qty: 1, inUse: true, ...more });
+  const visor = more => ({ id: "hacking-visor", worn: true, ...more });
+  const skill = rank => ch => { ch.skills.interface = { rank, ipe: 0 }; };
+  eq(read(() => {}), [0, 1]);
+  eq(read(ch => ch.gear.push(deck("smart-deck-ii", { inUse: false }))), [0, 1]);
+  eq(read(ch => ch.gear.push(deck("smart-deck-ii"))), [2, 3]);
+  eq(read(ch => ch.gear.push(deck("smart-deck-ii", { qty: 0 }))), [0, 3], "a row of none gives no Buffer");
+  eq(read(ch => ch.gear.push(deck("smart-deck-i"), deck("smart-deck-iii"))), [3, 5], "the best deck, not the sum");
+  eq(read(ch => ch.gear.push(deck("smart-deck-i"), deck("smart-deck-ii"))), [2, 4], "I and II add to 3 and the cap would hide it: the best is 2");
+  eq(read(ch => ch.armor.push(visor())), [1, 1]);
+  eq(read(ch => ch.armor.push(visor({ scrapped: true }))), [0, 1]);
+  eq(read(ch => ch.armor.push(visor({ worn: false }))), [0, 1]);
+  eq(read(ch => { ch.armor.push(visor()); ch.gear.push(deck("smart-deck-ii")); }), [3, 3]);
+  assert.equal(read(skill(5))[0], 0);
+  assert.equal(read(skill(6))[0], 1);
+  assert.equal(read(ch => { skill(6)(ch); ch.armor.push(visor()); })[0], 1, "once, not twice");
+  eq(read(ch => ch.gear.push({ custom: true, name: "SMART Deck III", inUse: true, qty: 1 })), [0, 1], "a written-in deck gives nothing");
+  for (const bad of [null, undefined, 7, "x", [], {}]) { const g = Engine.skimGear(bad); assert.equal(typeof g.buffer, "number"); assert.equal(typeof g.bonus, "number"); }
+  eq([Engine.skimGear(null).buffer, Engine.skimGear(null).bonus], [0, 0]);
 });

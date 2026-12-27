@@ -4791,6 +4791,26 @@ const Engine = (() => {
     let burned = false; try { burned = cranksDown(ch).length > 0; } catch (e){ burned = false; }
     return { rep, tier, next, toNext: next ? next.rep - rep : null, below: rep < 0, paidOff: burned && rep >= 0 };
   }
+  // What a character's gear gives a CRANK skim (resources.crank.skims.gear): Buffer from the best SMART Deck in use, 1 more, once, for
+  // the armor worn and not scrapped or the skill at its rank, 3 at most; and the check's bonus as the sheet words that Skill. A written-in
+  // deck has no id, so it gives nothing. Total.
+  function skimGear(ch){
+    const none = { buffer:0, bonus:0 };
+    try {
+      const gear = ((crankData().skims)||{}).gear;
+      if (!isPlainObj(ch) || !gear || !Array.isArray(gear.decks)) return none;
+      const extra = gear.extra || {};
+      let best = 0;
+      listOf(ch, "gear").forEach(e=>{
+        const d = isPlainObj(e) && e.inUse===true && e.qty!==0 && !writtenGear(e) && gear.decks.find(x=>x.id===e.id);
+        if (d) best = Math.max(best, d.buffer);
+      });
+      const line = skillById(extra.skill) ? skillLine(ch, extra.skill) : null;
+      const worn = listOf(ch, "armor").some(e=>isPlainObj(e) && !e.custom && e.id===extra.armor && e.worn===true && e.scrapped!==true);
+      const buffer = Math.min(3, best + (worn || (line && line.rank>=extra.rank) ? extra.buffer : 0));
+      return { buffer, bonus: line ? line.checkBonus : 0 };
+    } catch (e) { return none; }
+  }
   // Decision 296: what a held trait starts CRANK rep at, read from its `crankStart` grant, one entry a trait with its rank
   // capped at maxRank (an old Reputation rank 4 reads as 3). Read only; the lock is what writes it (buildExport).
   function crankStart(ch){
@@ -14676,7 +14696,7 @@ const Engine = (() => {
     ipState, ipCost, spendIP, grantIP, advantageOffer,
     milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
-    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, resetHp, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
+    logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, skimGear, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, resetHp, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it
     toggleOptions, toggleView, formState, formView, setToggle,
     // Audit trail and undo

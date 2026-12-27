@@ -22,6 +22,9 @@ const BROWSER_JS = [
   "src/ui/wizard.js",
   "src/ui/sheet.js",
   "src/ui/gm.js",
+  "src/ui/skims-words.js",
+  "src/ui/skims-art.js",
+  "src/ui/skims.js",
   "src/ui/app.js",
   "src/data/shadows-data.js",
   "src/data/shadows-changelog.js",
@@ -118,7 +121,7 @@ test("inlining keeps a stylesheet's media gate (the blank demo site, v0.13.0–v
       assert.match(attrs, /media=["']print["']/, "a stylesheet hiding #app is not gated to print");
 });
 
-test("script order in the shell is theme-init → data → icons → engine → ui (gm.js between sheet.js and app.js)", () => {
+test("script order in the shell is theme-init → data → icons → engine → ui (gm.js and the skims' three between sheet.js and app.js)", () => {
   // theme-init.js runs first and alone, in <head> before the shadows.css
   // <link> — it has to beat first paint (Decision 90), which is a different
   // concern from the data → icons → engine → ui pipeline that follows it in
@@ -136,6 +139,9 @@ test("script order in the shell is theme-init → data → icons → engine → 
     "src/ui/wizard.js",
     "src/ui/sheet.js",
     "src/ui/gm.js",
+    "src/ui/skims-words.js",
+    "src/ui/skims-art.js",
+    "src/ui/skims.js",
     "src/ui/app.js",
   ]);
 });
@@ -230,7 +236,7 @@ test("every rule that paints a token background leaves readable text on it, in b
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const base = s => s.replace(/:(hover|focus|active|focus-visible)\b/g, "").replace(/:not\([^)]*\)/g, "");
   // Filled shapes that never hold text (checked in the renderers, 2026-09-23).
-  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond", ".enc-mini.down", ".ledger-mark", ".clock-pips i.on"]);
+  const textless = new Set([".admin-banner .dot", ".cond-counter .pip.on", ".chb-pip.on", ".chb-ceil", ".chbar .chb-fill", ".enc-chip-bar", ".enc-mark", ".enc-chip-cond", ".enc-mini.down", ".ledger-mark", ".clock-pips i.on", ".modal-skims .sk-meter i.on"]);
   const hex = /^#[0-9a-f]{6}$/i, bad = [];
   let checked = 0;
   for (const r of rules) {
@@ -416,13 +422,13 @@ test("no screen blocks the page with alert() or confirm() (C5)", () => {
   }
 });
 
-test("a feature ships switched off until its launch line is in: FEATURES.gm, crank and encounter (Decisions 173, 214, 375)", () => {
+test("a feature ships switched off until its launch line is in: FEATURES.gm, crank, encounter and skims (Decisions 173, 214, 375)", () => {
   const src = readFileSync(join(ROOT, "src/ui/shared.js"), "utf8");
   const m = /const FEATURES = \{([^}]*)\}/.exec(src);
   assert.ok(m, "shared.js lost its FEATURES object");
   const log = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8");
   // Anywhere in the file: release:prep renames [Unreleased], so after the launch release the line sits under a version heading.
-  const launches = { gm: "Run a table.", crank: "CRANK is back.", encounter: "Start an encounter." };
+  const launches = { gm: "Run a table.", crank: "CRANK is back.", encounter: "Start an encounter.", skims: "A second list." };
   for (const [name, line] of Object.entries(launches)) {
     assert.match(m[1], new RegExp("\\b" + name + ":\\s*(true|false)\\b"), `FEATURES lost its ${name} switch: dropping it would turn the feature back on for everyone`);
     const on = new RegExp("\\b" + name + ":\\s*true\\b").test(m[1]);
@@ -741,7 +747,7 @@ test("Q7: an encounter row's name is a link at rest, and only there", () => {
 // replaces the first: TM4's slideMark took the wizard's, and the step list's marker stopped sliding.
 test("no two src/ui scripts declare the same top-level name", () => {
   const seen = new Map(), twice = [];
-  for (const f of ["shared.js", "wizard.js", "sheet.js", "gm.js", "app.js"]) {
+  for (const f of ["shared.js", "wizard.js", "sheet.js", "gm.js", "skims-words.js", "skims-art.js", "skims.js", "app.js"]) {
     for (const [, name] of readFileSync(join(ROOT, "src/ui", f), "utf8").matchAll(/^(?:async )?(?:function\*? +|var |let |const )([A-Za-z_$][\w$]*)/gm)) {
       if (seen.has(name)) twice.push(`${name}: ${seen.get(name)} and ${f}`);
       seen.set(name, f);

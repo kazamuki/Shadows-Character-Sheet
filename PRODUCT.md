@@ -47,7 +47,7 @@ the player is:
   the learner needs must never block the veteran's path.
 
 **CRANK skims are a diversion, not a feature the sheet needs** (Ken,
-2026-12-24; `docs/plans/crank-skims.md`, not in the app yet). Five small solo
+2026-12-24; `docs/plans/crank-skims.md`, in the app, switched off until its launch). Five small solo
 hacking games to play between your turns, or just for fun, on screen or with
 pencil and dice. They are judged on different jobs from the sheet's:
 

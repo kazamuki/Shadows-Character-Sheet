@@ -312,6 +312,12 @@ window.SHADOWS_DATA = {
         // What guards a system: the number you beat in Packet War, and what chases you in Split-Die.
         "names": { "lock": "Cipher", "hunter": "Daemon" },
         "introText": "CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.",
+        // What a character's gear gives a run (Engine.skimGear): the best SMART Deck in use, and 1 more, once, for a worn
+        // Hacking Visor or Interface 6. The visor's +1 is this game's own; F49 is still open.
+        "gear": {
+          "decks": [{ "id": "smart-deck-i", "buffer": 1 }, { "id": "smart-deck-ii", "buffer": 2 }, { "id": "smart-deck-iii", "buffer": 3 }],
+          "extra": { "armor": "hacking-visor", "skill": "interface", "rank": 6, "buffer": 1 }
+        },
         "tiers": {
           "name": ["Novice", "Competent", "Skilled", "Expert", "Legendary"],
           "win": [25, 75, 200, 500, 1000],

@@ -2756,7 +2756,7 @@ function vitalPopover(ch, key){
   if (key==="crank"){ if (!crankOn()) return null; const st=Engine.crankState(ch);
     return { title:D.resources.crank.name,
       html: now(`${st.rep} · <span data-tip="crank" tabindex="0">${esc(st.tier?st.tier.name:"")}</span>`, "", crankSubHtml(st)) + crankNoteHtml(st) + `<div class="trk-row pop-cred">${crankControlsHtml()}</div>
-      <button class="btn sm" data-popgo="trackers">Ledger on Trackers</button>` }; }
+      <button class="btn sm" data-popgo="trackers">Ledger on Trackers</button>${skimsOn() ? `<button type="button" class="sk-way" data-skims aria-label="Prompt">&gt;_</button>` : ""}` }; }
   // A named pool's popover (Decision 313), keyed `pool:<id>`: its count and −1/+1. Only a pool the player named answers,
   // so a key of `pool:sfr` is nothing, never SFR's popover. Its title is the pool's name, escaped where it's drawn.
   if (key.indexOf("pool:")===0){
@@ -6685,6 +6685,9 @@ function openVitalPopover(key, scope="#main"){
     bindVitalControls(body);
     body.querySelectorAll("[data-pophit]").forEach(b=>b.onclick=()=>{
       closePopover(true); openHitModal(`${scope} [data-vpop="${key}"]`);
+    });
+    body.querySelectorAll("[data-skims]").forEach(b=>b.onclick=()=>{
+      closePopover(false); openSkims(`${scope} [data-vpop="${key}"]`);
     });
     body.querySelectorAll("[data-popcast]").forEach(b=>b.onclick=()=>{
       closePopover(false); openCast({ pick:null, menu:true, returnTo:`${scope} [data-vpop="${key}"]` });

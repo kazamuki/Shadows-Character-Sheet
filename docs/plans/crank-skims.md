@@ -161,7 +161,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 |---|---|---|---|
 | **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot | Done. Playtesting it goes on beside the rest |
 | **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
-| **SK2** | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md), approved 2026-12-27) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Nothing: approved, ready to build |
+| **SK2** ✅ | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md)), built 2026-12-27 (Decisions 411 and 412) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Done |
 | **SK3** | **Motion** | An `/impeccable animate` pass on SK2's page, in the app: what a roll, a move, a hit, a cache, a win and a burn look like. It reads `archive/motion.md` and `DESIGN.md`, holds still under reduced motion, never makes a player wait, and is proposed to Ken before it's built | SK2 |
 | **SK4** | **Points, paper and the launch** | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on | SK3 |
 
@@ -215,7 +215,7 @@ and a full Trace floods the board. Magenta is only ever harm. **The words are a 
 Right-Turn Hound is **Hunter-Killer**, and its hounds are hunter-killer programs, not dogs. A square is a node, a wall a firewall,
 the vault the core, a beam a scan, pipe cable, and a Packet War card a packet. The tables below keep the old names. The player's
 icon is still open: the lab has six to try (Prompt, Cursor, Hash, Branch, Moon, Moth). **Warnings say when they bite:** a laser grid costs Trace
-as you step in, a dashed outline only if you're there when the turn ends, and End turn says what it will cost. `tools/skim-lab/art.js` draws every board, piece, die and icon, apart from the rules, so SK2
+as you step in, a dashed outline only if you're there when the turn ends, and End turn says what it will cost. `src/ui/skims-art.js` draws every board, piece, die and icon, apart from the rules, so SK2
 can start from it. The paper sheet stays plain.
 
 **The critique, and what it changed** (2026-12-24; 23 of 40, report in `.impeccable/critique/`). Ken asked for every fix except the
@@ -234,7 +234,7 @@ odds, and no rule moved: old engine and new gave the same answer to 846,662 move
 rule moved: 847,585 moves compared, none different. SK2 should keep these too:
 - **A turn with nothing left in it ends itself** (Ken). It waits while there's an action, a move, a block or Buffer that could still do something.
 - **Every tap says what it does** (Ken): Move, "Scramble: 2", Erase. Anything that would fill the Trace says "Burns".
-- **The screen and the printed sheet share one file of words** (Ken), `tools/skim-lab/words.js`. The build stops if a dropped word comes back or
+- **The screen and the printed sheet share one file of words** (Ken), `src/ui/skims-words.js`. The build stops if a dropped word comes back or
   a tier with no keys mentions one, and `check-sheet.mjs` fails if the sheet runs past two pages.
 - **Undo, as far back as the last roll.** Nothing hidden turns up between rolls, so it gives nothing away. Packet War has none: each play shows
   a new one.
