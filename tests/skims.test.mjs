@@ -298,6 +298,59 @@ test("SK1 15b: a saved pipe is only where one can be laid", () => {
   assert.equal(S.readRun({ ...relay, pipes: [{ k: relay.relays[0], type: "Cross", rot: 0 }] }), null);
 });
 
+test("SK1 15c: a field just outside its bound reads as null", () => {
+  const begin = o => plain(S.start(o));
+  const next = (run, a) => plain(play(run, a).state);
+  const packet = begin({ game: "packet" }), ghost = begin({ game: "ghost", tier: 3 }), hound = begin({ game: "hound", tier: 3 });
+  const split = begin({ game: "split", tier: 3 }), assign = next(split, { type: "ROLL", dice: [9, 3] });
+  const circuit = begin({ game: "circuit" }), place = next(next(circuit, { type: "ROLL", dice: [9, 6] }), { type: "ASSIGN", signal: 0 });
+  const over = { ...packet, status: "BURNOUT" };
+  const [s0, ...scanners] = ghost.scanners, [h0, ...hounds] = hound.hounds;
+  const pipe = { k: "1,4", type: "Cross", rot: 0 };
+  const squares = ["1,2", "3,4"];   // neither is a cache or a key on the first board
+  const rows = [
+    [ghost, { tier: 0 }], [packet, { tier: 6 }], [ghost, { board: 5 }], [ghost, { status: "DONE" }],
+    [ghost, { maxTrace: ghost.maxTrace - 1 }], [ghost, { maxTrace: ghost.maxTrace + 2 }],
+    [ghost, { trace: -1 }], [ghost, { trace: ghost.maxTrace }], [over, { trace: over.maxTrace + 5 }],
+    [ghost, { turn: 0 }], [ghost, { turn: 10000 }], [ghost, { buffer: -1 }], [ghost, { buffer: 4 }],
+
+    [packet, { stack: [...packet.stack.slice(1), 9] }], [packet, { stack: packet.stack.map(String) }],
+    [packet, { hand: packet.hand.slice(1) }], [packet, { hand: [...packet.hand.slice(1), 11] }],
+    [over, { next: -1, hand: [1, 1, 1, 1, 1, 1, 1] }], [over, { next: packet.stack.length + 1, hand: [] }],
+    [packet, { next: packet.stack.length, hand: packet.hand.slice(packet.stack.length) }],
+    [packet, { held: 1 }], [packet, { boost: 0 }],
+
+    [ghost, { phase: "MOVE" }], [split, { phase: "ACT" }],
+    [ghost, { caches: [ghost.caches[0], squares[0]] }], [ghost, { caches: [ghost.caches[0], ghost.caches[0]] }], [ghost, { caches: [ghost.caches[0]] }],
+    [ghost, { keys: [squares[1]] }], [hound, { keys: [hound.keys[0], hound.keys[0]] }],
+    [split, { walls: [...split.walls, S.IN] }], [ghost, { walls: [...ghost.walls, S.VAULT] }], [ghost, { walls: [...ghost.walls, "9,9"] }],
+    [split, { at: "9,9" }], [ghost, { at: ghost.walls[0] }], [circuit, { at: "1,4" }],
+
+    [ghost, { scanners: ghost.scanners.slice(1) }], [ghost, { scanners: [...ghost.scanners, s0] }], [ghost, { scanners: [{ ...s0, dir: 4 }, ...scanners] }],
+    [ghost, { scanners: [{ ...s0, blind: 3 }, ...scanners] }], [ghost, { ap: 7 }], [ghost, { cloaked: 0 }],
+
+    [hound, { hounds: hound.hounds.slice(1) }], [hound, { hounds: [...hound.hounds, h0] }], [hound, { hounds: [{ ...h0, x: 5 }, ...hounds] }],
+    [hound, { hounds: [{ ...h0, y: -1 }, ...hounds] }], [hound, { hounds: [{ ...h0, dir: 4 }, ...hounds] }],
+    [hound, { blocks: [] }], [hound, { blocks: { "9,9": 1 } }], [hound, { blocks: { "1,0": 0 } }], [hound, { blocks: { "1,0": 3 } }],
+    [hound, { ap: 4 }], [hound, { blocksLeft: 5 }], [hound, { phased: 0 }],
+
+    [split, { dice: [1, 2] }], [assign, { dice: null }], [assign, { dice: [1] }],
+    [split, { hunters: split.hunters.slice(1) }], [split, { hunters: ["9,9", ...split.hunters.slice(1)] }],
+    [split, { moves: 3 }], [split, { spoof: 0 }], [split, { slip: 0 }],
+
+    [circuit, { dice: [1, 2] }], [place, { dice: null }],
+    [circuit, { pipes: [{ ...pipe, k: "9,9" }] }], [circuit, { pipes: [{ ...pipe, type: "Tee" }] }], [circuit, { pipes: [{ ...pipe, rot: 4 }] }],
+    [circuit, { pipes: [pipe, pipe] }],
+    [circuit, { piece: "Tee" }], [circuit, { stat: -1 }], [circuit, { stat: 11 }],
+    [place, { piece: null }], [place, { stat: 0 }],
+  ];
+  for (const [run, change] of rows) {
+    const what = `${run.game} ${JSON.stringify(change)}`;
+    assert.ok(S.readRun(run), `${what}: the run it starts from doesn't read`);
+    assert.equal(S.readRun({ ...run, ...change }), null, what);
+  }
+});
+
 test("SK1 16: start, step, readRun and check are total", () => {
   const odd = [undefined, null, 0, 5, NaN, "", "ghost", [], {}, { game: "constructor" }, { game: "__proto__" }, { game: ["ghost"] }, { status: "ACTIVE" }, { status: "ACTIVE", game: "constructor" }];
   for (const v of odd) {
