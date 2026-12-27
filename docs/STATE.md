@@ -112,7 +112,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.126.2** (data 0.77, schema 0.51), released 2026-12-26: searches know more of players' words, and messages, labels and rolls are clearer. **Not released:** 0.127.0 (DD1, Decisions 407–409).
+**The live site is v0.127.0** (data 0.77, schema 0.51), released 2026-12-27: Dying, death and coming back (Decisions 407–409).
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic** (`plans/magic-glow-up-v2.md`): only AE7 is left, and it waits on the book. The magic wishes that wait on nobody are listed in its §3.
