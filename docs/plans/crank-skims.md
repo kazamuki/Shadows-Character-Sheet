@@ -2,7 +2,8 @@
 
 **Status:** **proposed 2026-12-24** by Claude (Opus), from Ken's ask and the prototype he built with Gemini that day; revised
 the same day after Ken's first answers (§7) and the full engine. Ken approved **SK0** the same day and it's built (§9).
-The rest isn't approved, and nothing is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are `SK`_n_ and its questions `SKQ`_n_.
+**Trimmed 2026-12-27** on Ken's ask: an easter egg, as streamlined as it can be, with a motion pass of its own (§6). SK1's order is drafted
+([`crank-skims/SK1-the-rules.md`](crank-skims/SK1-the-rules.md)) and **approved** the same day. Nothing is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are `SK`_n_ and its questions `SKQ`_n_.
 **Sources,** all Ken's, outside the repo: the v11 lab (a playable page), its engine and config exports, the print sheet, the
 simulation reports and Gemini's handoff summary. `2625`, `0550`, `0460`. Decisions 11, 169, 173, 239, 297.
 **Tier:** *Rule or shape*, SK1 on. SK0 is a page outside the app.
@@ -122,13 +123,10 @@ the team like it."
 
 - **A burnout scores nothing and ends your streak.** That replaces the lockouts: with points there's nothing to lock.
 - **Play as often as you like, at any tier.** Once a session, and tier by rep, only matter if it ever pays.
-- **The score lives on the character:** points, runs, wins, streak and best streak. That's a character schema bump and a
-  `migrate()` step.
-- **The board needs no server.** The app makes no network request, so it ranks what a device already has:
-  - **On Home,** the characters saved in that browser.
-  - **In GM mode,** the table's players, from the character files they already hand over. This is the crew's real board, and
-    it's as fresh as their last file.
-  - A live online board would need accounts (`accounts-and-sync.md`).
+- **The score lives in the browser** (changed 2026-12-27, SKQ10): points, runs, wins, streak and best streak under one storage key, by
+  the character's TAG. No character schema moves. The cost: a score doesn't travel with an exported file.
+- **The board needs no server.** It ranks the characters this browser keeps. A crew's board in GM mode needs the score on the
+  character file, so it waits until people play (§8). A live online one would need accounts (`accounts-and-sync.md`).
 - **Played on paper?** Enter the tier, the caches and the result, and it scores the same.
 - **It's on trust,** like the rest of a character file.
 - **If it becomes Çredits later:** Deighton rules on it first, it pays once a session, and points already scored don't
@@ -137,7 +135,7 @@ the team like it."
 ## 5. What it must respect
 
 - **Decision 11, a player's rolls are physical.** Ken, 2026-12-24: the app can roll inside a skim, since it's a mini-game,
-  and a player can use their own dice. That covers the Interface check too. SK1 numbers it, replacing 11 in part.
+  and a player can use their own dice. That covers the Interface check too. SK2 numbers it, replacing 11 in part, since that's where the app first rolls: SK1's engine only takes dice.
 - **Deighton's authority.** Points touch no rule, so nothing waits on him. He should still see the lab: it uses his CRANK
   tiers and gives SMART Decks something new to do. The Hacking Visor's +1 Buffer is the game's own and doesn't settle F49.
 - **The setting.** Gemini's intro and T5 burnout line said more about the setting than a player should read. The lab's are rewritten
@@ -147,21 +145,28 @@ the team like it."
 - **Rep doesn't move.** `2625`: "Rep is earned at the table."
 
 **The shape:** the numbers and boards in the game data (`resources.crank.skims`); the rules in `src/engine/skims.js`; the
-screen in `src/ui/skims.js`; `tools/skim-sim.mjs` for the balance; all behind `FEATURES.skims`, off until launch (173). A
-player opens it from CRANK's popover on Main and its section on Trackers, as its own page. Run setup is one short step, not
-the lab's strip of six menus, which fills most of a phone before the board. Tap and keyboard both work, nothing is told by
-colour alone, and motion follows `motion.md`.
+screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab/`, a workbench that never ships. The screen sits behind
+`FEATURES.skims`, off until launch (173).
+
+**Streamlined** (Ken, 2026-12-27) means, for SK2:
+- **Two taps from CRANK to the first roll:** open it, press Start. It remembers your last tier and game.
+- **The sheet fills in your gear.** Buffer and the Interface bonus come from the character, not from menus. You can change them.
+- **One line says how to win** before the first roll. The rest of the rules are a tap away.
+- **Everything else folds away:** board, your own dice, the check, your icon.
+- Tap and keyboard both work, nothing is told by colour alone, and §9's two lists from the critiques still hold.
 
 ## 6. Sessions
 
 | # | Session | What it builds | Waits on |
 |---|---|---|---|
-| **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot. Ken, Deighton and the playtesters try it, on screen and on paper | Playtesting |
-| **SK1** | **The rules** | The data, the pure engine, the simulator, and tests: every board can be won from every corner, a hostile state can't throw | SK0 |
-| **SK2** | **First two on the sheet** | The page, the setup, your own dice, Packet War and Ghost Sweep. Behind the switch | SK1 |
-| **SK3** | **The other three** | Hound, Split-Die, Circuit | SK2 |
-| **SK4** | **Points and the board** | The score on the character, Home's board, GM mode's, a paper run's entry. Character schema bump | SK2 |
-| **SK5** | **Paper, and the launch** | The two-page sheet, printed from the same data; Help; the voice pass; the switch on | SK3, SK4 |
+| **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot | Done. Playtesting it goes on beside the rest |
+| **SK1** 📋 | **The rules** ([order](crank-skims/SK1-the-rules.md)) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Nothing: approved 2026-12-27, ready to build |
+| **SK2** | **All five on the sheet** | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch. Decision 11 replaced in part | SK1 |
+| **SK3** | **Motion** | An `/impeccable animate` pass on SK2's page, in the app: what a roll, a move, a hit, a cache, a win and a burn look like. It reads `archive/motion.md` and `DESIGN.md`, holds still under reduced motion, never makes a player wait, and is proposed to Ken before it's built | SK2 |
+| **SK4** | **Points, paper and the launch** | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on | SK3 |
+
+*Trimmed from five sessions left to four on 2026-12-27:* the old SK2 and SK3 are one, since the lab already plays all five; the old SK4 and SK5
+are one, since the score no longer moves the character file; motion is new. No tuning waits on a session: the numbers are data.
 
 Each session from SK1 gets a work order (`WORK-ORDERS.md`).
 
@@ -173,6 +178,8 @@ T5 25–48%.
 **Answered by Ken, 2026-12-24:** the app may roll, and players may use their own dice (SKQ2); points for now, not Çredits
 (SKQ1, set aside until the team wants pay); the playable page exists, and SK0 starts from it (SKQ8).
 
+**Answered by Ken, 2026-12-27,** with SK1's approval: SKQ3, SKQ4, SKQ6 and SKQ9, all **Default**.
+
 One left blank is answered "Default".
 
 | # | Question | Default |
@@ -183,10 +190,15 @@ One left blank is answered "Default".
 | **SKQ6** | Is **Jack out** in? | **Yes,** tried in the lab first |
 | **SKQ9** | Ghost Sweep and Hound are close to automatic with 3 Buffer (§9). Cap a run at 2? | **No, until playtesters say so.** Good gear should show |
 | **SKQ7** | Who renames ICE and rewrites the intro? | **Claude drafts options in the lab, Ken picks** |
+| **SKQ10** | Where does the score live? | **In the browser,** by TAG. It moves onto the character if people play enough to want a crew board |
+| **SKQ11** | How hidden is it? | **Unmarked, not secret:** something on CRANK that rewards a tap, with no label and no tip. SK2's order draws two or three for Ken to pick from |
+| **SKQ12** | Does What's new give it away? | **A wink, not directions.** A launched switch needs its changelog line (`build.test.mjs`), so SK4 writes one that hints |
+
+The rest wait for SK2 and SK4.
 
 ## 8. Out of scope
 
-Paying Çredits, a live online board, crew skims, skims a GM hands out, rep, IP or gear as a prize, Luck spent on a skim, and
+Paying Çredits, a crew board in GM mode, a live online board, crew skims, skims a GM hands out, rep, IP or gear as a prize, Luck spent on a skim, and
 using these games for hacking during a session. The last is a rules question of its own.
 
 ## 9. What SK0 built, and what it changed
