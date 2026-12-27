@@ -2031,6 +2031,21 @@ const dyingAudit = () => {
     for (let k = 1; k < st.length; k++) if (r <= st[k][0]) { const t = (r - st[k - 1][0]) / (st[k][0] - st[k - 1][0]); return [st[k][1], st[k - 1][2] + (st[k][2] - st[k - 1][2]) * t]; }
     return [st[st.length - 1][1], st[st.length - 1][2]]; };
   const bad = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, seen = 0;
+  // A phone's encounter panel over the whole screen: the dark has to be above it, and its sticky head and bar take the capped layer.
+  const panel = document.querySelector(".vdrawer.encounter.open");
+  const full = panel && panel.getBoundingClientRect().height >= H - 1;
+  const head = full && panel.querySelector(".dhead"), bar = full && panel.querySelector(".encp-bar");
+  const headB = head ? head.getBoundingClientRect().bottom : hdrH, barT = bar ? bar.getBoundingClientRect().top : H;
+  const more = full && panel.scrollTop < panel.scrollHeight - panel.clientHeight - 1;
+  if (full) {
+    const Z = el => Number(getComputedStyle(el).zIndex);
+    for (const l of [plain, capped, document.querySelector(".dd-veins"), document.querySelector(".dd-pulse")]) if (!(Z(l) > Z(panel))) bad.push(`${l.className} is under the encounter panel`);
+    const toast = document.getElementById("undotoast");
+    if (toast && !toast.hidden && !(Z(toast) > Z(document.querySelector(".dd-veins")))) bad.push("the Undo toast is under the veins");
+    const inset = (getComputedStyle(plain).clipPath.match(/[\d.]+px/g) || []).map(parseFloat), cap = getComputedStyle(capped).clipPath;
+    if (inset[0] !== head.offsetHeight || inset[2] !== bar.offsetHeight) bad.push(`the tunnel stops at ${inset} for a ${head.offsetHeight}px head and ${bar.offsetHeight}px bar`);
+    if (!cap.startsWith("polygon") || !cap.includes(`${head.offsetHeight}px`) || !cap.includes(`${bar.offsetHeight}px`)) bad.push("the capped layer doesn't cover the panel's head and bar");
+  }
   while ((n = walk.nextNode())) {
     const text = n.textContent.trim(), e = n.parentElement;
     if (!text || !e || e.closest(":disabled,[aria-hidden=true],[inert],[hidden],svg,option,script,style,.sr-only,#printSheet")) continue;
@@ -2046,11 +2061,12 @@ const dyingAudit = () => {
     // Above the dark or under it, by the stacking order the page really has: the outermost positioned z-index, against the tunnel's.
     let z = 0; for (let x = e; x && x !== document.body; x = x.parentElement) { const q = getComputedStyle(x); if (q.position !== "static" && q.zIndex !== "auto") z = Number(q.zIndex); }
     const above = !!e.closest("dialog") || z > Number(getComputedStyle(plain).zIndex);
-    const pinnedDrawer = !!e.closest(".vdrawer") && !above;
+    const stuck = full && !!e.closest(".vdrawer.encounter .dhead, .vdrawer.encounter .encp-bar");
+    const pinnedDrawer = !!e.closest(".vdrawer") && !above && !stuck && (!full || more);
     let worst = [[0, 0, 0], 0], rWorst = 0;
     if (!above) for (const x of [b.left, b.right]) for (const y of [b.top, b.bottom]) {
       const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / Math.SQRT2 * 100;
-      const got = at(r, y < hdrH ? top : body); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
+      const got = at(r, (full ? y < headB || y > barT : y < hdrH) ? top : body); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
     }
     const lay = c => c.map((ch, i) => ch * (1 - worst[1]) + worst[0][i] * worst[1]);
     const ratio = cr(lay(P(s.color).c), lay(ground)); seen++;
@@ -2060,7 +2076,7 @@ const dyingAudit = () => {
   // Nothing lifted over the dark may paint a band across the screen: that cuts the tunnel off.
   for (const e of document.body.querySelectorAll("*")) {
     const q = getComputedStyle(e);
-    if (q.position !== "fixed" || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.getBoundingClientRect().right <= 0 || e.getBoundingClientRect().left >= W || e.closest("dialog, .dd-layer") || !(Number(q.zIndex) > Number(getComputedStyle(plain).zIndex))) continue;
+    if (q.position !== "fixed" || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.getBoundingClientRect().right <= 0 || e.getBoundingClientRect().left >= W || e.closest("dialog, .dd-layer, .toast") || !(Number(q.zIndex) > Number(getComputedStyle(plain).zIndex))) continue;
     if (e.getBoundingClientRect().width >= W / 2 && (q.backgroundImage !== "none" || P(q.backgroundColor).a > 0)) bad.push(`${e.id || e.className} paints a band over the tunnel`);
   }
   if (top.length < 4 || body.length < 4) bad.push(`couldn't read the tunnel's stops (${top.length}, ${body.length})`);
@@ -2088,6 +2104,29 @@ async function dyingFloors(browser, file, rows, sizes = DYING_SIZES) {
         rows.push({ width: w.name, screen: `two Death Marks, ${theme}, ${section}`, layout: bad.length ? bad.slice(0, 8).join("; ") + (bad.length > 8 ? ` (+${bad.length - 8})` : "") : `ok, ${got.seen} words`, ok: !bad.length });
         await c.close();
       }
+    }
+  }
+  // The same two marks in a fight, with the panel over the whole phone: at its top and its foot, and with Turn Reset's form open.
+  for (const w of sizes.filter(z => z.width < 640)) {
+    for (const theme of ["dark", "light"]) {
+      const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: true, isMobile: true, colorScheme: theme });
+      await c.addInitScript(([s, t]) => { try { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.theme", t); } catch (e) {} }, [JSON.stringify({ ch, section: "main" }), theme]);
+      const page = await c.newPage(), errors = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      await page.click("[data-open]");
+      await page.click("[data-encstart]");
+      await page.waitForSelector("#vdrawer.open [data-encpanel]");
+      for (const [what, form, end] of [["top", false, false], ["foot", false, true], ["Reset open, top", true, false], ["Reset open, foot", true, true]]) {
+        if (form && !(await page.$("#vdrawer [data-actpanel]"))) await page.click('#vdrawer [data-actopen="reset"]');
+        await page.evaluate(end => { const d = document.getElementById("vdrawer"); d.scrollTop = end ? d.scrollHeight : 0; }, end);
+        await page.waitForTimeout(1300);   // the panel's slide, the tunnel and the veins
+        const got = await page.evaluate(dyingAudit);
+        const bad = [...got.bad, ...errors];
+        if (got.seen < 10) bad.push(`only ${got.seen} words measured`);
+        rows.push({ width: w.name, screen: `two Death Marks in a fight, ${theme}, ${what}`, layout: bad.length ? bad.slice(0, 8).join("; ") + (bad.length > 8 ? ` (+${bad.length - 8})` : "") : `ok, ${got.seen} words`, ok: !bad.length });
+      }
+      await c.close();
     }
   }
   if (sizes.some(z => z.name === "320px")) {

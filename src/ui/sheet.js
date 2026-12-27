@@ -361,6 +361,20 @@ function deathVeins(){
 }
 window.addEventListener("resize", ()=>{ if (deathRoot().hasAttribute("data-dying")) deathVeins(); });
 
+// Over a phone's encounter panel the tunnel is capped where the panel can't scroll, its head and its bottom bar: the CSS needs
+// their heights, which change with the text size and the screen. Each render of the panel watches the new pair.
+let deathPanelRO=null;
+function deathWatchPanel(dr){
+  if (deathPanelRO) deathPanelRO.disconnect();
+  const head=dr.querySelector(".dhead"), bar=dr.querySelector(".encp-bar");
+  if (!head || !bar || !window.ResizeObserver) return;
+  deathPanelRO=new ResizeObserver(()=>{
+    const s=deathRoot().style;
+    s.setProperty("--dd-ph", head.offsetHeight+"px"); s.setProperty("--dd-pf", bar.offsetHeight+"px");
+  });
+  deathPanelRO.observe(head, { box:"border-box" }); deathPanelRO.observe(bar, { box:"border-box" });
+}
+
 // ── Conditions (Decision 95) — one renderer, Main's, the panel's and the Pain &
 // Conditions popover's: chips that open their text (Decision 283). Everything shown
 // comes from Engine.conditionState() and the catalog; nothing is decided here.

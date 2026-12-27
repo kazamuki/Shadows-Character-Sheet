@@ -178,6 +178,9 @@ Nothing is added to a character. There's no `migrate()` step.
   measured with the tunnel and without the vein lines (Ken, 2026-12-26, on PR 578: the veins stay at .34). While Dying, the word colors take a
   brighter set, and a filled magenta pill takes a darker fill. Only page content scrolled into a bottom corner may fall below, because a scroll brings
   it out. **The header can't scroll, so its corners stop at .45** and the name takes the full text color. This last part is new since the mockup.
+- **A phone's encounter panel** (under 640px it fills the screen) shows the tunnel, veins and heartbeat over itself, with these numbers (Ken, 2026-12-26, on
+  PR 578). Its head and bottom bar can't scroll, so they stop at .45 as the header does. The plain vitals drawer, Help, the pinned panel and the 640 to
+  1279px bottom sheet are as above.
 - **Light theme:** the same numbers. It looks more like smoke than a tunnel, and the green moments are deep blue, as green is everywhere in that theme.
 
 **Dying to dead,** on the commit that fills the counter:
@@ -270,7 +273,8 @@ close-out. Commit after each step, and test as `CLAUDE.md` says.
 - **`filter` on `#app` breaks every fixed and sticky part inside it.** Drain the color with a full-window layer that has `backdrop-filter: grayscale(1)`.
 - **A dialog is drawn above every layer,** so that layer doesn't reach it. Dialogs need their own `filter` while dead.
 - **The tunnel's place in the stack.** Over the header (60) and under the toast, the open drawer and popovers. The drawer, Help and the encounter panel drop to
-  30 when they're pinned, so there the tunnel does cover them, and their words need the brighter colors. The gray layer goes over all of it, menus (90) included.
+  30 when they're pinned, so there the tunnel does cover them, and their words need the brighter colors. The gray layer goes over all of it, menus (90) included. The one exception is a phone's
+  encounter panel, which the tunnel, beat and veins come up over (§9).
 - **The drawer, Help and the footer are outside `#app`.** Put the attributes and the brighter colors on the root.
 - Both layers need `pointer-events: none` and `aria-hidden`, and must be left out of print.
 - **`goHome` doesn't call `renderMain`.**

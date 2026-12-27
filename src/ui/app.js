@@ -331,6 +331,7 @@ function renderDrawer(skipStrip){
       dr.querySelectorAll("[data-encstats]").forEach(d=>d.ontoggle=()=>{ S.encStatsOpen=d.open; });
       // Decision 382: the fold's choice is read from the press, never `ontoggle`, which the fold opening itself fires too.
       dr.querySelectorAll("[data-encncihead]").forEach(s=>s.onclick=()=>{ if (S.encNci) S.encNci.open = !s.parentElement.open; });
+      deathWatchPanel(dr);   // DD1: the dark over a phone's panel stops short of its head and bar
     }
     dr.querySelectorAll("[data-vitals-close]").forEach(b=>b.onclick=closeVitals);
     dr.querySelectorAll("[data-vitals-pin]").forEach(b=>b.onclick=()=>setVitalsPinned(!vitalsPinned()));
