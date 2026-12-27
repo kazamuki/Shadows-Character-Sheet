@@ -7507,18 +7507,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 412. **A skim opens from an unmarked spot in CRANK's popout, fills in the character's gear, and is kept in the browser, never on the character.**
      *2026-12-27 · Ken + Claude · Touches: CRANK skims, FEATURES.skims, the CRANK popover, openModal, shadows.skims.v1, readSkimKeep, Engine.skimGear, SMART Deck, Hacking Visor, Interface, src/ui/skims.js, Decision 169, Decision 172, Decision 173, Decision 410, F49*
-     - **Decided:** The way in is a dim `>_` prompt in the corner of CRANK's popout, with an honest name for a screen reader and no tip. It opens a dialog that's dark in both themes.
+     - **Decided:** The way in is a dim `>_` prompt in the corner of CRANK's popout, with no tip, and opens a dialog that's dark in both themes.
        Buffer comes from the best SMART Deck in use, +1 for a worn Hacking Visor or Interface 6, 3 at most; the check uses the sheet's Interface
-       bonus. Both can be changed there. One run in total is kept in the browser under `shadows.skims.v1`, for the character who started it: another
+       bonus. Both can be changed. One run in total is kept in the browser under `shadows.skims.v1`, for the character who started it: another
        character starting one, or changing a setting, replaces it, since a run is two minutes long. It comes back only through `readSkimKeep`. A turn
-       with nothing left ends itself, except when ending it would burn the run: then it waits for End turn. In place of ICE there are Ciphers and
-       Daemons; the player is always the prompt mark.
+       with nothing left ends itself, except when ending it would burn the run: then it waits for End turn. In place of ICE: Ciphers and Daemons.
      - **Why:** an easter egg should reward a curious tap and then get out of the way. A run is two minutes long, and costs the character nothing.
-     - **Rejected:** a tab or a card of its own (it competes with the table); a new screen in place of the dialog (it would need its own
-       way back, focus and Escape); keeping the run on the character (a schema move, for a toy); adding decks together (one deck runs a skim);
-       six icons to pick from (the lab's; one more choice before the first roll); a run per character (more to store and read back, for a two-minute
-       game); ending every empty turn, the burning one included (the player loses Undo and Jack out to a timer).
-     - **Replaces:** nothing. 410 kept a run off the character and named `readRun` as its gate; both hold.
+     - **Rejected:** a tab or a card of its own (it competes with the table); a new screen (its own way back and focus); keeping the run on the character (a schema move, for a toy); adding decks together (one deck runs a skim);
+       six player icons to pick from (one more choice before the first roll); a run per character (more to keep,
+       for a two-minute game); ending the burning turn too (a timer takes Undo and Jack out).
+     - **Replaces:** nothing. 410's two rules on a run hold.
      - **Revisit if:** skims pay out, a crew board needs scores on the character, or Deighton rules on F49.
      - **Built:** no version moves (switched off); PR #583, log entry 2026-12-27.
 
