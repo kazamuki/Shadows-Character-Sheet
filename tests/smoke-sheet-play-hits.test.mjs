@@ -3113,3 +3113,40 @@ test("SM5 15: a cast that changes nothing says so and writes nothing", () => {
     assert.deepEqual(app.errors, []);
   }
 });
+
+// ── SM7: an own spell's top line says the numbers it is cast at (W188), and Master says when it won't lower one (W191). ──
+test("SM7: an own spell's top line is what the cast uses", () => {
+  const cols = Engine.archPanels(lockedCharacter()).find(x => x.type === "grimoire").columns;
+  const row = (name, tn, th, stage = "improvised") => ownSpell({ [cols[0]]: name, [cols[2]]: tn, [cols[3]]: th, stage });
+  const ch = castFixture([row("Printed", "8", "2"), row("Held low", "3", "1"), row("Words", "7+", "half"), row("No TH", "8", ""), row("Known", "8", "2", "known")], 3);
+  ch.archetypeChoices.origin = "book";
+  const app = openSheet(ch, "character");
+  const top = i => app.$$("#main .spell.own .sp-line")[i].querySelector(".sub").textContent;
+  assert.match(top(0), /TN 8 \/ TH 3$/);
+  assert.match(top(2), /TN 7\+ \/ TH half$/);
+  assert.match(top(3), /TN 8$/);
+  assert.match(top(4), /TN 8 \/ TH 2$/);
+  for (const i of [0, 1, 4]) {
+    const [, tn, th] = top(i).match(/TN (\d+) \/ TH (\d+)/);
+    app.click(`[data-castopen="${i}"]`);
+    assert.match(app.$("[data-castroll]").textContent, new RegExp(`TN ${tn} · need ${th}\\b`), `row ${i}: ${top(i)}`);
+    app.click("#modal [data-modalclose]");
+  }
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM7: Master says when it won't lower a spell's TH, and only there", () => {
+  const ch = castFixture(["everlight", "firebolt"], 3);
+  ch.archetypeChoices.origin = "book";
+  ch.archetypeChoices.disciplines = { evocation: 3, enchantment: 1 };
+  ch.progression.ip.log.push({ date: "2026-01-01T00:00:00.000Z", kind: "grant", amount: 500, note: "" });
+  const app = openSheet(ch, "character");
+  const btn = id => app.$(`#main [data-spellmaster="${id}"]`);
+  const said = app.$$("#main .master-idle");
+  assert.deepEqual(said.map(p => p.textContent), ["Mastering it won't lower its TH: 2 is as low as Enchantment goes."]);
+  assert.equal(btn("everlight").getAttribute("aria-describedby"), said[0].id);
+  assert.ok(!btn("everlight").disabled, "Master can still be pressed");
+  assert.equal(btn("everlight").getAttribute("title"), null);
+  assert.equal(btn("firebolt").getAttribute("aria-describedby"), null);
+  assert.deepEqual(app.errors, []);
+});

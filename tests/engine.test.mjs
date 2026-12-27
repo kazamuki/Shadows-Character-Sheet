@@ -8326,8 +8326,68 @@ test("Decision 217: Talented counts a trait held on two rows (Natural Advantage 
   ch.advantages[1].rank = 3;
   const o = Engine.minorChoice(ch, "talented").options.find(x => x.id === "favored-skill");
   assert.equal(o.move, "rank 4 → 5", "the summed rank is shown");
-  Engine.takeMinorChoice(ch, "talented", "favored-skill");
+  Engine.takeMinorChoice(ch, "talented", { id: "favored-skill", picks: { skill: "handguns" } });
   same(ch.advantages.map(a => a.rank), [1, 4], "the rank landed on the natural row");
+});
+
+// ── SM7 (docs/plans/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117), Master says when it won't
+// lower anything (W191). ──
+const sm7Skills = ch => Engine.picksFor(ch, "advantage", "favored-skill")[0].chosen.filter(Boolean);
+const sm7Fav = (skill, id = "favored-skill") => ({ id, picks: skill === undefined ? {} : { skill } });
+
+test("SM7: Talented refuses a missing skill, a skill already chosen and an unknown one, and changes nothing", () => {
+  const ch = msChar();
+  for (const [pick, why] of [["favored-skill", "a bare id"], [sm7Fav(), "no picks"], [sm7Fav(""), "a blank one"], [sm7Fav("nope"), "unknown"]])
+    refusesAndKeeps(ch, () => Engine.takeMinorChoice(ch, "talented", pick), why);
+  refusesAndKeeps(ch, () => Engine.takeMinorChoice(ch, "talented", { id: 7, picks: {} }), "a junk id");
+  ch.advantages = [{ id: "favored-skill", rank: 1, notes: "", selections: { skill: ["handguns"] } }];
+  refusesAndKeeps(ch, () => Engine.takeMinorChoice(ch, "talented", sm7Fav("handguns")), "already chosen");
+});
+
+test("SM7: raising Favored Skill from 2 fills the third slot, natural row and bought row alike", () => {
+  for (const extra of [{ source: "natural" }, {}]) {
+    const ch = msChar();
+    ch.advantages = [{ id: "favored-skill", rank: 2, notes: "", ...extra, selections: { skill: ["dodge", "stealth"] } }];
+    assert.equal(Engine.minorChoice(ch, "talented").options.find(o => o.id === "favored-skill").picks[0].indices.join(), "2", JSON.stringify(extra));
+    assert.equal(Engine.takeMinorChoice(ch, "talented", sm7Fav("handguns")).ok, true);
+    same(sm7Skills(ch), ["dodge", "stealth", "handguns"], JSON.stringify(extra));
+    assert.equal(ch.advantages.reduce((n, a) => n + a.rank, 0), 3);
+  }
+});
+
+test("SM7: Talented's Followers/Minion can stay unnamed, and Charismatic asks nothing", () => {
+  const ch = msChar();
+  const opt = id => Engine.minorChoice(ch, "talented").options.find(o => o.id === id);
+  same(opt("charismatic").picks, []);
+  assert.equal(opt("followers-minion").picks[0].gmApproval, true);
+  assert.equal(Engine.takeMinorChoice(ch, "talented", "followers-minion").ok, true);
+  assert.equal(Engine.takeMinorChoice(ch, "talented", "charismatic").ok, true);
+  same(ch.advantages.map(a => a.id), ["followers-minion", "charismatic"]);
+});
+
+const sm7Arc = (origin, enchantment, rows) => {
+  const ch = ae5.ch(origin, rows);
+  ch.archetypeChoices.disciplines = { ...ch.archetypeChoices.disciplines, enchantment };
+  return ch;
+};
+
+test("SM7: Master says when it won't lower anything", () => {
+  const idle = (ch) => Engine.grimoire(ch).lines[0];
+  assert.equal(idle(sm7Arc("book", 1, ["everlight"])).masteryIdle, true, "Everlight, Book, Enchantment 1");
+  assert.equal(idle(sm7Arc("book", 0, ["everlight"])).masteryIdle, false, "Enchantment 0");
+  assert.equal(idle(sm7Arc("blood", 1, ["everlight"])).masteryIdle, false, "Blood");
+  assert.equal(idle(sm7Arc("book", 1, [{ spellId: "everlight", stage: "mastered", notes: "" }])).masteryIdle, false, "already Mastered");
+  assert.equal(idle(sm7Arc("book", 1, ["firebolt"])).masteryIdle, false, "Firebolt");
+  // Every book spell, each Origin, three Enchantment ranks: idle exactly where a row really Mastered keeps its TH.
+  const found = {};
+  for (const origin of ["book", "blood", "bound"]) for (const rank of [0, 1, 3]) for (const s of D.spells) {
+    const known = Engine.grimoire(sm7Arc(origin, rank, [s.id])).lines[0];
+    const done = Engine.grimoire(sm7Arc(origin, rank, [{ spellId: s.id, stage: "mastered", notes: "" }])).lines[0];
+    const want = known.th != null && known.th === done.th;
+    assert.equal(!!known.masteryIdle, want, `${s.id}, ${origin}, Enchantment ${rank}`);
+    if (want && known.masteryCost != null) (found[`${origin}|${rank}`] ||= []).push(s.id);
+  }
+  assert.ok((found["book|1"] || []).length > 1 && !found["blood|1"] && !found["book|0"], JSON.stringify(found));
 });
 
 test("Decision 217: Redeemed trims the selections a lower rank can no longer show", () => {
@@ -16051,6 +16111,7 @@ test("AE2: a spell's TN and TH are read in one place", () => {
     "ui/sheet.js: chromeStateHtml": "the BOD check's TH, said in Chrome's popover (CH4)",
     "ui/sheet.js: spellRollHtml": "the line's fields",
     "ui/sheet.js: tnth": "the line's fields",
+    "ui/sheet.js: grimoireHtml": "an own spell's top line says the numbers it is cast at, the reader's result (SM7, W188)",
     "ui/sheet.js: spellNumbersLines": "the numbers lines, for the open card and the cast panel: the reader's result",
     "ui/sheet.js: buildHtml": "the builder says its suggestion: the potency table's tier numbers, never a spell's (AE6)",
     "ui/sheet.js: buildCells": "a suggestion's TN and TH as field and cell text: the potency table's, never a spell's (AE6)",
