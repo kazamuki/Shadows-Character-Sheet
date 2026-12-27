@@ -980,6 +980,43 @@ async function defenseFloors(browser, file, rows) {
   }
 }
 
+// CF1 (PT57): the toast after a shot shows all its words: not cut, three lines at most, Undo and × beside them, and the
+// page no wider. jsdom gives nothing a size, so only this can see it.
+async function toastFloors(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter();
+  for (const id of ["cheapshot", "ads-lp9-viper"]) if (!Engine.addLoadout(ch, "weapons", id).ok) throw new Error(`phone-check's toast: ${id}`);
+  for (const w of [{ name: "320px", width: 320, height: 640, touch: true }, { name: "375px", width: 375, height: 812, touch: true }, { name: "1280px", width: 1280, height: 900 }]) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "loadout" }));
+    const page = await c.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.click('[data-sec="loadout"]');
+    const guns = await page.locator("[data-fire]").count();
+    for (let i = 0; i < guns; i++) {
+      await page.locator("[data-fire]").nth(i).click();
+      await page.waitForSelector("#undotoast [data-toastundo]");
+      const m = await page.evaluate(() => {
+        const t = document.querySelector("#undotoast"), s = t.querySelector(".toast-msg"), u = t.querySelector("[data-toastundo]"), x = t.querySelector("[data-toastclose]");
+        const R = el => el.getBoundingClientRect(), de = document.documentElement, b = R(t), lines = Math.round(R(s).height / parseFloat(getComputedStyle(s).lineHeight));
+        const out = [];
+        if (s.scrollWidth > s.clientWidth || s.scrollHeight > s.clientHeight) out.push(`cut (${s.scrollWidth}x${s.scrollHeight} of ${s.clientWidth}x${s.clientHeight})`);
+        if (lines > 3) out.push(`${lines} lines`);
+        if (R(u).left < R(s).right - 0.5 || R(x).left < R(u).right - 0.5) out.push("Undo or × isn't beside the words");
+        if (b.left < -0.5 || b.right > de.clientWidth + 0.5) out.push("the toast is off the screen");
+        if (de.scrollWidth > de.clientWidth) out.push("the page scrolls sideways");
+        return { out, info: `${lines} line(s), ${Math.round(b.width)}x${Math.round(b.height)}` };
+      });
+      rows.push({ width: w.name, screen: `toast after shot ${i + 1} (${m.info})`, header: "", overflow: "", name: "", targets: [...m.out, ...errors].join(", ") || "ok", text: "", fold: "", ok: !m.out.length && !errors.length });
+    }
+    if (guns < 2) rows.push({ width: w.name, screen: "toast after a shot", header: "", overflow: "", name: "", targets: `only ${guns} weapon(s) to fire`, text: "", fold: "", ok: false });
+    await c.close();
+  }
+}
+
 // EN3 (Decisions 366, 367): the panel with a chip open, two effects counting and a die to roll, and End's form with three
 // timers listed. Targets, text size and sideways overflow, at the same sizes as EN2's.
 async function encounterTimerFloors(browser, file, rows) {
@@ -4380,6 +4417,7 @@ const PASSES = [
   { name: "wizardExplains", parts: EXPLAIN_SIZES, secs: 6, run: (o, z) => wizardExplains(browser, file, o.rows, [z]) },
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
+  { name: "toastFloors", secs: 3, run: o => toastFloors(browser, file, o.rows) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
   { name: "sm7Filters", parts: SM7_SIZES, secs: 12, run: (o, z) => sm7Filters(browser, file, o.rows, [z]) },
