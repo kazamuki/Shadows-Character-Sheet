@@ -3479,8 +3479,9 @@ test("SM3: a step's points say they hold the lock", () => {
     }, "Stat Point", "unspent"],
     skills: [base, "skills", null, (ch, n) => { ch.skills = { stealth: { rank: Engine.skillPool(ch).total - n, ipe: 0 } }; }, "Skill Point", "unspent"],
     cp: [base, "character-points", null, (ch, n) => { spendCp(ch, n); }, "Character Point", "unspent"],
-    focusBonus: [base, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.focusStatBonus = n; ch.archetypeChoices.focusAllocation = {}; }, "Focus Stat bonus point", "unallocated"],
-    statBonus: [() => { const ch = base(); ch.identity.archetype = "werewolf"; ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.statBonus = n; ch.archetypeChoices.statBonusAllocation = {}; }, "Stat Bonus point", "unallocated"],
+    // CF1 (PT63): a roll has to be one the die can make, so n left over is a legal roll with the rest placed.
+    focusBonus: [() => { const ch = base(); ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { const r = Math.max(n, 3); ch.archetypeChoices.rolls.focusStatBonus = r; ch.archetypeChoices.focusAllocation = r > n ? { INT: r - n } : {}; }, "Focus Stat bonus point", "unallocated"],
+    statBonus: [() => { const ch = base(); ch.identity.archetype = "werewolf"; ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { const r = Math.max(n, 5); ch.archetypeChoices.rolls.statBonus = r; ch.archetypeChoices.statBonusAllocation = r > n ? { BOD: r - n } : {}; }, "Stat Bonus point", "unallocated"],
     basePowers: [() => vampire("draugur", { pl: "heroic", locked: false }), "archetype", null, (ch, n) => {
       const need = Engine.basePowerState(ch).count - n;
       ch.archetypeChoices.basePowers = Object.fromEntries(Engine.basePowerState(ch).rows.slice(0, need).map(r => [r.id, 1]));
@@ -20964,6 +20965,11 @@ test("SM5: the words find the skills", () => {
     fix: ["basic-tech"], mechanic: ["basic-tech"], notice: ["awareness"], perception: ["awareness"], spot: ["awareness"], listen: ["awareness"],
     sneak: ["stealth"], hide: ["stealth"], drive: ["pilot"], driving: ["pilot"], car: ["pilot"], lie: ["deception"], convince: ["persuasion"],
     scare: ["intimidation"], threaten: ["intimidation"], flirt: ["seduction"],
+    // CF1 (PT56): the order's §8 table. A word two skills share lists both.
+    persuade: ["persuasion"], negotiate: ["persuasion"], haggle: ["persuasion"], bribe: ["persuasion", "streetwise"], contacts: ["streetwise"], rumor: ["streetwise"],
+    intimidate: ["intimidation"], bully: ["intimidation"], deceive: ["deception"], seduce: ["seduction"], charm: ["seduction"],
+    follow: ["stealth", "tracking"], tail: ["stealth"], trail: ["tracking"], hunt: ["tracking"], "first aid": ["medical"], medicine: ["medical"], surgery: ["medical"],
+    lockpick: ["security"], alarm: ["security"], swim: ["athletics"], investigate: ["investigation"], clue: ["investigation"],
   };
   // every word in the data is in the table above, and every row of it finds exactly these
   const inData = new Set(D.skills.flatMap(s => s.searchWords || []));
