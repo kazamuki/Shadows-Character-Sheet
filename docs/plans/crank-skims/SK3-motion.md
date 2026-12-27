@@ -2,8 +2,7 @@
 
 **Plan:** [crank-skims](../crank-skims.md), session SK3. Its §9 (your route lights the line behind you; a full Trace floods the board).
 
-**Status:** **proposed 2026-12-27** by Claude (Opus). **Ken answered §4 the same day: A for all four,** with one change, to Circuit Breach's win. That's in (row 18).
-**Waiting for his approval,** once he's seen it on the page.
+**Status:** **approved 2026-12-27** by Ken ("Approve it", in the conductor's session, after seeing the fixed page). Not built yet. Drafted the same day by Claude (Opus). **Ken answered §4 the same day: A for all four,** with one change, to Circuit Breach's win. That's in (row 18).
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** anything that stays out of `src/ui/skims*.js`, the skims' styles and `tools/skim-lab/`. SK4 waits on it.
 **Tier:** Rule or shape (a new script, the app's first motion made in JavaScript, and a look Ken picks). **Switched off,** so no player sees it.
