@@ -170,14 +170,6 @@ const painWhyLine = pain => [painExtra(pain) ? `${signed(painExtra(pain))} Lv fr
 const painChip = pain => pain.level
   ? ` <span class="chip pain">Pain Lv ${pain.level} · ${signed(pain.skillPenalty)} skill</span>` : "";
 
-// ── Conditions (Decision 95) — one renderer, Main's, the panel's and the Pain &
-// Conditions popover's: chips that open their text (Decision 283). Everything shown
-// comes from Engine.conditionState() and the catalog; nothing is decided here.
-// W14: adding is one click on a chip from the catalog. A body-part Condition
-// asks where first (S.condPick), and one you already have is greyed out.
-// Decision 386 (EN7): on Main and in the panel the list is a popout, opened by a
-// button; in Pain & Conditions it stays folded in place (S.condPalette keeps it
-// open across the re-render a click causes). Both have the filter (S.condQ).
 // ── Dying, death and coming back (DD1) ──────────────────────────────
 // Engine.deathState says where the open character stands; nothing about it is stored. The sheet alone draws it: the root's
 // data-dying and data-dead turn on the tunnel, the veins and the gray (shadows.css), and a commit that moves it plays a beat
@@ -366,6 +358,14 @@ function deathVeins(){
 }
 window.addEventListener("resize", ()=>{ if (deathRoot().hasAttribute("data-dying")) deathVeins(); });
 
+// ── Conditions (Decision 95) — one renderer, Main's, the panel's and the Pain &
+// Conditions popover's: chips that open their text (Decision 283). Everything shown
+// comes from Engine.conditionState() and the catalog; nothing is decided here.
+// W14: adding is one click on a chip from the catalog. A body-part Condition
+// asks where first (S.condPick), and one you already have is greyed out.
+// Decision 386 (EN7): on Main and in the panel the list is a popout, opened by a
+// button; in Pain & Conditions it stays folded in place (S.condPalette keeps it
+// open across the re-render a click causes). Both have the filter (S.condQ).
 function condStateFor(ch){
   if (S.condFor!==ch){ S.condFor=ch; S.condPick=null; S.condQ=""; }
 }

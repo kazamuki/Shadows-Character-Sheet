@@ -3139,7 +3139,6 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      → **Superseded in part by Decision 406** — W12's six seconds don't run while the mouse or focus is on the toast.
      → **Superseded in part by Decision 408** — the commit that kills a character raises no Undo toast; the death prompt has the Undo.
 
-
 108. **(The Grimoire reads the book — magic plan Session 1, schema 0.9,
     data + engine + app)** **A Grimoire row is a book spell or your own, and
     a book spell stores only which spell it is.** Ken agreed the plan
@@ -6166,7 +6165,6 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Built:** app 0.78.0 (unreleased), PR (this one), log entry 2026-11-25.
      → **Superseded in part by Decision 409** — a Major is no longer the only beat past a second.
 
-
 318. **The table moves once too: the acting row and the round, a clock's segment and its Full, a row going down, and the award log printing in.**
      *2026-11-26 · Ken + Claude · Touches: tableChange, tableBeatsFrom, playTableBeats, tableBeat, enc-bar, enc-status, enc-row.active, toActive, enc-row.out, enc-down, clockHtml, clockLineHtml, data-clockfull, data-cline-n, Tonight, paintTonight, closeEndHtml, co-log, co-mp, coJustWritten, announce, appCopy.tableRound, phone-check, I3*
      - **Decided:** A table press that moves the turn stamps the bar's actor name and draws the acting row's cyan edge; Finish the round (and Start) stamps the round. A clock's + draws its segment in on the clock's block, and a clock that fills stamps Full, on the block and the line. A row marked out fades; a row gone Down stamps it. Writing a close-out prints the award log's lines in on its end page, one by one, under a stamped heading. The acting row is kept clear of the undo toast. Nothing moves on undo, typing, a later render or under reduced motion; the screen reader hears the turn and the round.
@@ -7439,7 +7437,6 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** players on phones lose Undo too.
      - **Built:** app 0.126.2, no game-data or schema move, CF1, `docs/log/2026.md` (2026-12-26).
      → **Superseded in part by Decision 408** — the commit that kills a character raises no Undo toast.
-
 
 407. **While a character is Dying, the sheet closes in: its edges darken with each Death Mark, and a heartbeat plays three times and stops.**
      *2026-12-26 · Ken + Claude · Touches: Dying, Death Marks, deathState, data-dying, the tunnel, the heartbeat, veins, beatsFrom, prefers-reduced-motion, contrast, DD1*
