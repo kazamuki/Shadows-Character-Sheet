@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-function run(path, after = '') {
+export function run(path, after = '') {
   const url = new URL(path, import.meta.url);
   vm.runInThisContext(readFileSync(url, 'utf8') + after, { filename: fileURLToPath(url) });
 }

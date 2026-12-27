@@ -176,7 +176,6 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;
 [tabindex="-1"]:is(h1,h2,h3,p,div):focus:not(:focus-visible){outline:none}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;max-width:520px;margin:8px auto 0;color:var(--text);font-size:.85rem}.key>span{display:inline-flex;gap:8px;align-items:center}.key .die{width:22px;height:24px}.mini{width:34px;height:26px}
 .go small{color:inherit}.flow{stroke-dasharray:7 17;animation:flow 1.1s linear infinite}@keyframes flow{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}
-.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(min-width:900px){.marks{grid-template-columns:repeat(6,1fr)}}.marks button{display:grid;justify-items:center;gap:4px;padding:8px 4px}.marks .ico{width:46px;height:46px}
 /* a run: what just happened, what's next and the buttons stay together */
 .dock{display:grid;gap:10px}.dock>.quiet{justify-self:start}.menu{display:none}
 @media(max-width:599px),(max-width:859px) and (orientation:portrait){
@@ -213,10 +212,9 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;
   <section class="view" id="v-play"></section>
   <section class="view" id="v-points" hidden></section>
   <section class="view" id="v-paper" hidden></section>
-  <section class="view" id="v-words" hidden></section>
   <section class="view" id="v-balance" hidden></section>
 </main>
-<script>window.SHADOWS_DATA = { resources: { crank: { skims: {"games":[{"id":"packet","name":"Packet War"},{"id":"ghost","name":"Ghost Sweep"},{"id":"hound","name":"Hunter-Killer"},{"id":"split","name":"Split-Die Breach"},{"id":"circuit","name":"Circuit Breach"}],"tiers":{"name":["Novice","Competent","Skilled","Expert","Legendary"],"win":[25,75,200,500,1000],"cache":[15,25,50,100,250],"diff":[12,12,15,20,25]},"rules":{"packet":{"trace":[2,2,2,2,2]},"ghost":{"trace":[5,4,4,4,3],"keys":[0,1,1,2,2],"walls":[2,3,4,4,4],"scanners":[2,2,3,4,4],"beam":[2,2,3,3,3]},"hound":{"trace":[4,4,3,3,3],"keys":[0,0,1,2,2],"walls":[3,4,4,5,5],"hounds":[1,2,2,2,2],"speed":[2,3,3,5,6],"blocks":[1,1,1,1,0]},"split":{"trace":[3,3,3,2,2],"keys":[1,1,1,2,2],"walls":[3,4,5,5,6],"hunters":[1,2,2,2,2],"speed":[2,3,3,3,4]},"circuit":{"trace":[5,5,5,5,5],"walls":[3,4,4,5,5],"relays":[2,2,1,1,0],"clean":[2,2,0,0,0]}},"stacks":[[[3,4,5,3,5],[2,5,4,4,5],[4,3,5,4,5],[3,5,3,5,5],[4,4,4,4,5]],[[4,5,6,4,5,5],[3,6,5,5,5,5],[5,4,6,5,4,5],[4,6,4,6,4,5],[5,5,5,4,5,5]],[[5,6,7,5,6,6],[4,7,6,6,6,6],[6,5,7,6,5,6],[5,7,5,7,5,6],[6,5,6,5,6,6]],[[6,7,8,6,7,7],[5,8,7,7,7,6],[7,6,8,7,6,7],[6,8,6,8,6,7],[7,6,7,6,7,7]],[[7,8,9,7,8,9],[6,9,8,8,9,8],[8,7,9,8,8,8],[7,9,7,9,8,8],[8,8,8,7,9,8]]],"boards":[{"id":"BP1","name":"Metro Core Transit Relay","walls":[[1,2],[3,2],[2,0],[2,4],[0,1],[4,3]],"caches":[[0,3],[3,0]],"keys":[[2,2],[1,3]],"relays":[[2,2],[3,1]],"scanners":[[0,2,1],[4,2,3],[1,0,2],[3,4,0]]},{"id":"BP2","name":"Covenant Medical Clinical Ledger","walls":[[1,1],[3,3],[1,3],[4,2],[0,2],[4,4]],"caches":[[0,3],[4,1]],"keys":[[2,2],[3,1]],"relays":[[1,2],[3,2]],"scanners":[[2,0,2],[0,1,1],[4,3,3],[2,4,0]]},{"id":"BP3","name":"Hyde Dynomat Discreet Node","walls":[[1,2],[3,2],[3,3],[0,1],[4,3],[1,4]],"caches":[[0,3],[4,1]],"keys":[[2,1],[2,3]],"relays":[[2,2],[3,1]],"scanners":[[0,2,1],[4,2,3],[1,0,2],[3,4,0]]},{"id":"BP4","name":"Atlantix Freight Manifest","walls":[[2,1],[2,3],[3,3],[1,1],[4,2],[0,2]],"caches":[[0,3],[4,1]],"keys":[[1,2],[3,2]],"relays":[[2,2],[3,1]],"scanners":[[0,1,1],[4,3,3],[3,0,2],[1,4,0]]},{"id":"BP5","name":"Garden State Black-Manifest","walls":[[1,1],[2,2],[1,3],[0,1],[4,4],[4,3]],"caches":[[0,3],[3,0]],"keys":[[3,2],[2,3]],"relays":[[2,3],[3,1]],"scanners":[[2,0,2],[0,2,1],[4,2,3],[3,4,0]]}]} } } };
+<script>window.SHADOWS_DATA = { resources: { crank: { skims: {"games":[{"id":"packet","name":"Packet War"},{"id":"ghost","name":"Ghost Sweep"},{"id":"hound","name":"Hunter-Killer"},{"id":"split","name":"Split-Die Breach"},{"id":"circuit","name":"Circuit Breach"}],"names":{"lock":"Cipher","hunter":"Daemon"},"introText":"CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.","gear":{"decks":[{"id":"smart-deck-i","buffer":1},{"id":"smart-deck-ii","buffer":2},{"id":"smart-deck-iii","buffer":3}],"extra":{"armor":"hacking-visor","skill":"interface","rank":6,"buffer":1}},"tiers":{"name":["Novice","Competent","Skilled","Expert","Legendary"],"win":[25,75,200,500,1000],"cache":[15,25,50,100,250],"diff":[12,12,15,20,25]},"rules":{"packet":{"trace":[2,2,2,2,2]},"ghost":{"trace":[5,4,4,4,3],"keys":[0,1,1,2,2],"walls":[2,3,4,4,4],"scanners":[2,2,3,4,4],"beam":[2,2,3,3,3]},"hound":{"trace":[4,4,3,3,3],"keys":[0,0,1,2,2],"walls":[3,4,4,5,5],"hounds":[1,2,2,2,2],"speed":[2,3,3,5,6],"blocks":[1,1,1,1,0]},"split":{"trace":[3,3,3,2,2],"keys":[1,1,1,2,2],"walls":[3,4,5,5,6],"hunters":[1,2,2,2,2],"speed":[2,3,3,3,4]},"circuit":{"trace":[5,5,5,5,5],"walls":[3,4,4,5,5],"relays":[2,2,1,1,0],"clean":[2,2,0,0,0]}},"stacks":[[[3,4,5,3,5],[2,5,4,4,5],[4,3,5,4,5],[3,5,3,5,5],[4,4,4,4,5]],[[4,5,6,4,5,5],[3,6,5,5,5,5],[5,4,6,5,4,5],[4,6,4,6,4,5],[5,5,5,4,5,5]],[[5,6,7,5,6,6],[4,7,6,6,6,6],[6,5,7,6,5,6],[5,7,5,7,5,6],[6,5,6,5,6,6]],[[6,7,8,6,7,7],[5,8,7,7,7,6],[7,6,8,7,6,7],[6,8,6,8,6,7],[7,6,7,6,7,7]],[[7,8,9,7,8,9],[6,9,8,8,9,8],[8,7,9,8,8,8],[7,9,7,9,8,8],[8,8,8,7,9,8]]],"boards":[{"id":"BP1","name":"Metro Core Transit Relay","walls":[[1,2],[3,2],[2,0],[2,4],[0,1],[4,3]],"caches":[[0,3],[3,0]],"keys":[[2,2],[1,3]],"relays":[[2,2],[3,1]],"scanners":[[0,2,1],[4,2,3],[1,0,2],[3,4,0]]},{"id":"BP2","name":"Covenant Medical Clinical Ledger","walls":[[1,1],[3,3],[1,3],[4,2],[0,2],[4,4]],"caches":[[0,3],[4,1]],"keys":[[2,2],[3,1]],"relays":[[1,2],[3,2]],"scanners":[[2,0,2],[0,1,1],[4,3,3],[2,4,0]]},{"id":"BP3","name":"Hyde Dynomat Discreet Node","walls":[[1,2],[3,2],[3,3],[0,1],[4,3],[1,4]],"caches":[[0,3],[4,1]],"keys":[[2,1],[2,3]],"relays":[[2,2],[3,1]],"scanners":[[0,2,1],[4,2,3],[1,0,2],[3,4,0]]},{"id":"BP4","name":"Atlantix Freight Manifest","walls":[[2,1],[2,3],[3,3],[1,1],[4,2],[0,2]],"caches":[[0,3],[4,1]],"keys":[[1,2],[3,2]],"relays":[[2,2],[3,1]],"scanners":[[0,1,1],[4,3,3],[3,0,2],[1,4,0]]},{"id":"BP5","name":"Garden State Black-Manifest","walls":[[1,1],[2,2],[1,3],[0,1],[4,4],[4,3]],"caches":[[0,3],[3,0]],"keys":[[3,2],[2,3]],"relays":[[2,3],[3,1]],"scanners":[[2,0,2],[0,2,1],[4,2,3],[3,4,0]]}]} } } };
 /* Shadows — the CRANK skims' rules. Pure: no DOM, no dice of its own, no words for a player, and it never changes the run it's given.
    Skims.start(opts) makes a run. Skims.step(run, action) returns { state, events }, and a refused action returns the same
    run with no events. An action that needs dice carries them (action.dice, 1 to 10); Skims.diceFor() says how many.
@@ -715,11 +713,11 @@ globalThis.SkimBot = (() => {
   return { play, trip, pipesLeft };
 })();
 </script>
-<script>/* The skims' rules in words, once, for the screen and the printed sheet. Neither keeps a copy of its own: change a line here
-   and both change. build.mjs runs check() and won't build if a line breaks. No DOM in here. */
-globalThis.SkimWords = (() => {
+<script>/* The skims' rules in words, once, for the sheet, the lab and the printed page. Neither keeps a copy of its own: change a line here
+   and both change. tools/skim-lab/check-words.mjs and tests/skims.test.mjs check that no line breaks. No DOM in here. */
+const SkimWords = (() => {
   'use strict';
-  const S = globalThis.Skims, T = S.TIERS, KEYED = ['ghost', 'hound', 'split'];
+  const S = Skims, T = S.TIERS;
   /* tier 0 is the printed sheet: it lists all five tiers, and says which way things face, because paper never gets turned. */
   let tier = 0, lock = 'cipher', hunter = 'tracer';
   const cap = w => w[0].toUpperCase() + w.slice(1);
@@ -750,44 +748,24 @@ globalThis.SkimWords = (() => {
   const BURN = 'Your Trace fills. You score nothing and your streak ends.';
   const OUT = 'Leave any time. Hold both caches and you score one. Otherwise nothing. Your streak ends.';
 
-  /* Words we've dropped. They come back by accident, on one of the two and not the other, so the build looks for them. */
-  const GONE = /laser grid|clock \+1|the clock|trace ticks|sight line|cyan brackets/i, GONE_IN_RULES = /\b(hounds?|vaults?|walls?|squares?|pipes?|beams?|dogs?)\b/i;
-  function check(source) {
-    const bad = [], names = ['Cipher', 'Tracer'], old = GONE.exec(source); if (old) bad.push(`lab.js still says "${old[0]}"`);
-    for (const { id } of S.GAMES) for (let t = 0; t <= 5; t++) {
-      const where = `${id} ${t ? 'T' + t : 'on paper'}`, lines = rules(id, t, names); if (t) lines.push(goal(S.start({ game: id, tier: t, board: 0, buffer: 1, hand: [1, 2, 3, 4, 5, 6] }), names));
-      const text = lines.join(' '), none = t && KEYED.includes(id) && !S.RULES[id].keys[t - 1], hit = GONE.exec(text) || GONE_IN_RULES.exec(text);
-      if (hit) bad.push(`${where}: "${hit[0]}"`);
-      if (none && /take (the|every)[^.]*key|keys:/i.test(text)) bad.push(`${where}: asks for a key, and has none`);
-      if (/undefined|NaN/.test(text)) bad.push(`${where}: a hole in the text`);
-    }
-    return bad;
-  }
-  return { rules, goal, WIN, BURN, OUT, check };
+  return { rules, goal, WIN, BURN, OUT };
 })();
 </script>
-<script>/* The lab's drawings: a dark network, square by square. A scanner's grid is what hurts you. Cyan is you and what you can do,
+<script>/* The skims' drawings, for the sheet and the lab (tools/skim-lab/): a dark network, square by square. A scanner's grid is what hurts you. Cyan is you and what you can do,
    magenta is harm, green is the vault, gold is what you spend or hold, violet is a cache. No rules in here. */
-globalThis.SkimArt = (() => {
+const SkimArt = (() => {
   'use strict';
-  const S = globalThis.Skims;
+  const S = Skims;
   const C = { harm: '#D36FB3', fill: '#BC489A', cy: '#1BBBC4', cyHi: '#8CE6EA', gr: '#71C388', go: '#F2C94C', vi: '#B47AD0', rail: '#4163AE', edge: '#4F72B8', dim: '#8C97B5', ink: '#060A16', night: '#0D1731', text: '#E7E7E7' };
   const spin = ([x, y], q) => { for (let i = 0; i < q; i++) [x, y] = [4 - y, x]; return [x, y]; };
   const P = v => 50 + v * 100;
   const g = (x, y, body, cls = '', rot = 0) => `<g transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''}"><g class="${cls}">${body}</g></g>`;
 
   /* ── things in the room, each drawn around 0,0 in a 100 square ── */
-  /* What you look like in there. The ring stays; the mark inside is yours to pick. */
-  const ln = (d, w = 5.5) => `<path d="${d}" fill="none" stroke="${C.cy}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, sh = d => `<path d="${d}" fill="${C.cy}"/>`;
-  const MARKS = [
-    ['Prompt', ln('M-14 -11L-3 0 -14 11M3 12H15', 6)],
-    ['Cursor', sh('M-10 -18L16 5 5 7 11 18 3 22 -3 11 -10 18Z')],
-    ['Hash', ln('M-6 -16L-10 16M10 -16L6 16M-16 -6H16M-16 7H16', 5)],
-    ['Branch', ln('M-9 -8V9M-9 6Q9 5 9 -6', 5) + `<g fill="${C.ink}" stroke="${C.cy}" stroke-width="4"><circle cx="-9" cy="-13" r="5"/><circle cx="-9" cy="13" r="5"/><circle cx="9" cy="-11" r="5"/></g>`],
-    ['Moon', sh('M6 -19A19 19 0 1 0 17 11A16 16 0 0 1 6 -19Z')],
-    ['Moth', sh('M0 -7L-21 -14Q-22 3 -7 5Q-15 10 -10 18Q-3 17 0 9Q3 17 10 18Q15 10 7 5Q22 3 21 -14Z') + ln('M-2 -10L-7 -19M2 -10L7 -19', 2.5)]
-  ];
-  const YOU = (m, veiled) => `<path d="M-38 0H-30M30 0H38M0 -38V-30M0 30V38" stroke="${C.cy}" stroke-width="9"/><circle r="30" fill="${C.ink}" stroke="${C.cy}" stroke-width="5"${veiled ? ' stroke-dasharray="7 6"' : ''}/>${(MARKS[m] || MARKS[0])[1]}`;
+  /* What you look like in there: the prompt mark in a ring. */
+  const ln = (d, w = 5.5) => `<path d="${d}" fill="none" stroke="${C.cy}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const MARK = ln('M-14 -11L-3 0 -14 11M3 12H15', 6);
+  const YOU = veiled => `<path d="M-38 0H-30M30 0H38M0 -38V-30M0 30V38" stroke="${C.cy}" stroke-width="9"/><circle r="30" fill="${C.ink}" stroke="${C.cy}" stroke-width="5"${veiled ? ' stroke-dasharray="7 6"' : ''}/>${MARK}`;
   const HUNTER = `<path d="M0 -41L9 -20 29 -29 20 -9 41 0 20 9 29 29 9 20 0 41 -9 20 -29 29 -20 9 -41 0 -20 -9 -29 -29 -9 -20Z" fill="${C.fill}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><circle r="17" fill="${C.ink}"/><circle r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M0 -14V-5M0 14V5M-14 0H-5M14 0H5" stroke="#fff" stroke-width="3"/>`;
   /* A chip with legs and jaws. The jaws point where it goes next. Its number stays upright. */
   const KILLER = `<path d="M-27 -2H-38M-27 11H-39M-26 24H-37M27 -2H38M27 11H39M26 24H37" stroke="${C.harm}" stroke-width="5"/><path d="M-4 -15L-12 -44 -29 -20 -27 26 -12 37H12L27 26 29 -20 12 -44 4 -15Z" fill="${C.fill}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-20 -13L-9 -6M20 -13L9 -6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
@@ -798,11 +776,11 @@ globalThis.SkimArt = (() => {
   const VAULT = open => { const c = open ? '#143222' : C.gr; return `<path d="M0 -42L36 -21V21L0 42 -36 21V-21Z" fill="${open ? C.gr : '#14291F'}" stroke="${C.gr}" stroke-width="6" stroke-linejoin="round"/><path d="M-19 -14V14Q0 27 19 14V-14M-19 0Q0 13 19 0" fill="none" stroke="${c}" stroke-width="5"/><ellipse cy="-14" rx="19" ry="8" fill="${open ? C.gr : '#14291F'}" stroke="${c}" stroke-width="5"/>`; };
   const LOCK = `<g transform="translate(25 25)"><circle r="17" fill="${C.ink}"/><path d="M-6 -1V-6Q-6 -11 0 -11Q6 -11 6 -6V-1" fill="none" stroke="${C.go}" stroke-width="3.5"/><rect x="-9" y="-2" width="18" height="13" rx="2" fill="${C.go}"/></g>`;
   const DOOR = `<path d="M-42 -42H42V30H24V42H-24V30H-42Z" fill="#101B38" stroke="${C.dim}" stroke-width="5" stroke-linejoin="round"/><path d="M-27 -42V-28M-14 -42V-28M0 -42V-28M14 -42V-28M27 -42V-28" stroke="${C.dim}" stroke-width="5"/>`;
-  const WALL = `<rect x="-48" y="-48" width="96" height="96" fill="url(#brick)" stroke="${C.edge}" stroke-width="4"/>`;
+  const WALL = `<rect x="-48" y="-48" width="96" height="96" fill="url(#sk-brick)" stroke="${C.edge}" stroke-width="4"/>`;
   const BLOCK = left => `<rect x="-38" y="-20" width="76" height="54" rx="3" fill="${C.ink}" stroke="${C.go}" stroke-width="4"/><path d="M-38 -2H38M-38 16H38M-12 -20V-2M14 -20V-2M-24 -2V16M1 -2V16M26 -2V16M-12 16V34M14 16V34" stroke="${C.go}" stroke-width="3"/>${Array.from({ length: left }, (_, i) => `<circle cx="${(i - (left - 1) / 2) * 15}" cy="-32" r="5" fill="${C.go}"/>`).join('')}`;
   const RELAY = lit => `<path d="M0 -50V50M-50 0H50" stroke="${lit ? C.cy : C.edge}" stroke-width="15"/><rect x="-25" y="-25" width="50" height="50" rx="5" fill="${C.ink}" stroke="${lit ? C.cy : C.edge}" stroke-width="6"/><path d="M5 -16L-9 3H0L-5 16L9 -3H0Z" fill="${lit ? C.cyHi : C.edge}"/>`;
   const PIPE = (p, live, draft) => { const arms = S.ports(p).map(d => `M0 0${['V-50', 'H50', 'V50', 'H-50'][d]}`).join(''), c = live ? C.cy : C.dim; return `<path d="${arms}" stroke="${C.ink}" stroke-width="27" stroke-linejoin="round" fill="none"/><path class="wire" pathLength="1" d="${arms}" stroke="${c}" stroke-width="${draft ? 15 : 17}" fill="none"${draft ? ' stroke-dasharray=".09 .05"' : ''}/>${live && !draft ? `<path d="${arms}" stroke="${C.cyHi}" stroke-width="4" fill="none"/>` : ''}<circle r="12" fill="${draft ? C.ink : c}" stroke="${c}" stroke-width="4"/>`; };
-  const DEFS = `<defs><pattern id="tiles" width="25" height="25" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#84367A"/><path d="M0 0H25V25" fill="none" stroke="#BE63A6" stroke-width="1.5"/></pattern><pattern id="brick" width="32" height="24" x="2" y="2" patternUnits="userSpaceOnUse"><rect width="32" height="24" fill="#0F1B3A"/><path d="M1 1H29V9H1ZM-15 13H13V21H-15ZM17 13H45V21H17Z" fill="#1F3568"/></pattern><pattern id="code" width="20" height="18" patternUnits="userSpaceOnUse"><rect width="20" height="18" fill="#0F1B3A"/><path d="M4 3V8M10 3V8M14 3H18V8H14ZM2 12H6V17H2ZM11 12V17M17 12V17" fill="none" stroke="#3A5CA8" stroke-width="1.6"/></pattern><clipPath id="floor"><rect width="500" height="500"/></clipPath></defs>`;
+  const DEFS = `<defs><pattern id="sk-tiles" width="25" height="25" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#84367A"/><path d="M0 0H25V25" fill="none" stroke="#BE63A6" stroke-width="1.5"/></pattern><pattern id="sk-brick" width="32" height="24" x="2" y="2" patternUnits="userSpaceOnUse"><rect width="32" height="24" fill="#0F1B3A"/><path d="M1 1H29V9H1ZM-15 13H13V21H-15ZM17 13H45V21H17Z" fill="#1F3568"/></pattern><pattern id="sk-code" width="20" height="18" patternUnits="userSpaceOnUse"><rect width="20" height="18" fill="#0F1B3A"/><path d="M4 3V8M10 3V8M14 3H18V8H14ZM2 12H6V17H2ZM11 12V17M17 12V17" fill="none" stroke="#3A5CA8" stroke-width="1.6"/></pattern><clipPath id="sk-floor"><rect width="500" height="500"/></clipPath></defs>`;
   const cost = (n, x, y, now) => `<g class="cost"><circle cx="${x}" cy="${y}" r="19" fill="${now ? C.fill : C.ink}" stroke="${C.harm}" stroke-width="2.5"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">+${n}</text></g>`;
 
   /* How far a scanner's beam runs, `turn` quarter turns from now. */
@@ -834,7 +812,7 @@ globalThis.SkimArt = (() => {
     const q = o.q, at = k => spin(S.xy(k), q).map(P), pos = (x, y) => spin([x, y], q).map(P), dir = d => (d + q) % 4;
     const over = s.status !== 'ACTIVE', wire = s.game === 'circuit', beam = s.game === 'ghost' && !s.cloaked && !over ? S.beams(s) : new Set(), soon = s.game === 'ghost' && !s.cloaked && !over ? S.danger(s) : new Set();
     let out = DEFS + `<rect width="500" height="500" fill="${C.ink}"/>`, top = '';
-    if (s.status === 'BURNOUT') out += '<rect class="flood" width="500" height="500" fill="url(#tiles)" opacity=".62"/>';
+    if (s.status === 'BURNOUT') out += '<rect class="flood" width="500" height="500" fill="url(#sk-tiles)" opacity=".62"/>';
     out += `<path d="${[1, 2, 3, 4].map(i => `M${i * 100} 0V500M0 ${i * 100}H500`).join('')}" stroke="#15234A" stroke-width="1.5"/>`;
     /* the lines in the floor */
     const open = k => !s.walls.includes(k); let rails = '', stops = '';
@@ -847,7 +825,7 @@ globalThis.SkimArt = (() => {
     /* light */
     if (s.scanners) {
       const cone = (c, t) => { const { d, n } = reach(s, c, t); return n ? { n, d: `M-10 -40L-43 -57V${-n * 100 - 43}H43V-57L10 -40Z`, r: dir(d) * 90 } : null; };
-      out += '<g clip-path="url(#floor)">';
+      out += '<g clip-path="url(#sk-floor)">';
       for (const c of s.scanners) { const n = cone(c, 1), [X, Y] = pos(c.x, c.y); if (n && !s.cloaked && !over) out += g(X, Y, `<path d="${n.d}" fill="${C.fill}" fill-opacity=".1" stroke="${C.harm}" stroke-width="3" stroke-dasharray="10 8"/>`, '', n.r); }
       for (const c of s.scanners) { const n = cone(c, 0), [X, Y] = pos(c.x, c.y); if (n) out += g(X, Y, `<g opacity="${s.cloaked ? .35 : 1}">${lasers(n)}</g>`, 'turns', n.r); }
       out += '</g>';
@@ -860,10 +838,10 @@ globalThis.SkimArt = (() => {
       const path = S.houndPath(s, h).path, off = i ? 9 : -9; for (const k of new Set(path)) warn[k] = (warn[k] || 0) + 2;
       if (path.length) { const [X, Y] = pos(h.x, h.y), pts = edge([[X, Y], ...path.map(at)]).map(([a, b]) => [a + off, b + off]), [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1]; top += `<g opacity="${s.phased ? .6 : 1}"><path d="M${pts.map(p => p.join(' ')).join('L')}" fill="none" stroke="${C.harm}" stroke-width="5" stroke-dasharray="${i ? '15 9' : '2 11'}" stroke-linecap="${i ? 'butt' : 'round'}" stroke-linejoin="round"/><path d="M-12 11L0 -8 12 11Z" fill="${C.harm}" transform="translate(${bx} ${by}) rotate(${Math.atan2(by - ay, bx - ax) * 180 / Math.PI + 90})"/></g>`; if (s.hounds.length > 1 && !s.phased) top += `<circle cx="${bx + (i ? 19 : -19)}" cy="${by + (i ? 19 : -19)}" r="14" fill="none" stroke="${C.harm}" stroke-width="2.5"/>` + core1(i + 1, bx + (i ? 19 : -19), by + (i ? 19 : -19)); }
     });
-    if (o.zap) { const [X, Y] = at(o.zap); tell(o.zap, 'burns into a firewall if you lay it there'); top += `<rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="url(#brick)" fill-opacity=".45" stroke="${C.harm}" stroke-width="4" stroke-dasharray="10 8"/>`; }
+    if (o.zap) { const [X, Y] = at(o.zap); tell(o.zap, 'burns into a firewall if you lay it there'); top += `<rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="url(#sk-brick)" fill-opacity=".45" stroke="${C.harm}" stroke-width="4" stroke-dasharray="10 8"/>`; }
     /* Split-Die: what each die would do to you, tagged with that die, before you choose */
     if (s.game === 'split' && s.phase === 'ASSIGN' && !over) for (const [n, stat] of [...new Set(s.dice)].map((d, i) => [i, d])) {
-      if (stat > 4 && stat < 8) { const next = S.step(s, { type: 'ASSIGN', signal: s.dice[0] === stat ? 1 : 0 }).state, k = next.walls.find(w => !s.walls.includes(w)); if (k) { const [X, Y] = at(k); tell(k, `a firewall lands here if the ${stat} hurts you`); out += `<rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="url(#brick)" opacity=".55"/><rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="none" stroke="${C.harm}" stroke-width="4" stroke-dasharray="10 8"/>`; top += tag(stat, X + 27, Y + 25); } }
+      if (stat > 4 && stat < 8) { const next = S.step(s, { type: 'ASSIGN', signal: s.dice[0] === stat ? 1 : 0 }).state, k = next.walls.find(w => !s.walls.includes(w)); if (k) { const [X, Y] = at(k); tell(k, `a firewall lands here if the ${stat} hurts you`); out += `<rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="url(#sk-brick)" opacity=".55"/><rect x="${X - 43}" y="${Y - 43}" width="86" height="86" fill="none" stroke="${C.harm}" stroke-width="4" stroke-dasharray="10 8"/>`; top += tag(stat, X + 27, Y + 25); } }
       if (stat > 7 && !(n && s.dice[0] > 7)) s.hunters.forEach((h, i) => { const path = S.huntPath(s, h); if (!path.length) return; const off = i ? 9 : -9, pts = edge([h, ...path].map(at)).map(([a, b]) => [a + off, b + off]), [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1]; for (const k of path) tell(k, `${o.hunter} comes this way if the ${stat} hurts you`); top += `<path d="M${pts.map(p => p.join(' ')).join('L')}" fill="none" stroke="${C.harm}" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round" stroke-linejoin="round"/>`; top += (path[path.length - 1] === s.at ? '' : `<path d="M-12 11L0 -8 12 11Z" fill="${C.harm}" stroke="${C.ink}" stroke-width="2" transform="translate(${bx} ${by}) rotate(${Math.atan2(by - ay, bx - ax) * 180 / Math.PI + 90})"/>`) + `${tag(stat, bx + (i ? 22 : -22), by + (i ? 22 : -22))}`; });
     }
     /* everything standing in it */
@@ -887,7 +865,7 @@ globalThis.SkimArt = (() => {
       (s.hunters || []).forEach((h, n) => { if (h === k) put(small(HUNTER), o.hunter, 'hunter h' + n); });
       for (const [h, n] of dogs) { const to = S.houndPath(s, h).path[0], turn = to ? S.DIRS.findIndex(([a, b]) => S.key(h.x + a, h.y + b) === to) : h.dir, f = dir(turn), [a, c] = [[0, 12], [-12, 0], [0, -12], [12, 0]][f]; put(small(`<g transform="rotate(${f * 90})">${KILLER}</g>${s.hounds.length > 1 ? core1(n + 1, a, c) : ''}`), `hunter-killer${s.hounds.length > 1 ? ' ' + (n + 1) : ''} facing ${FACE[f]}`, 'dog d' + n); }
       if (cam && cam.blind) b += Array.from({ length: cam.blind }, (_, i) => `<circle cx="${X + (i - (cam.blind - 1) / 2) * 15}" cy="${Y - 41}" r="5" fill="${C.text}"/>`).join('');
-      if (k === s.at && !wire) { const veil = s.cloaked || s.phased, you = YOU(o.mark, veil), shared = dogs.length || (s.hunters || []).includes(k); put(shared ? `<g transform="translate(${onCore ? -20 : 17} ${onCore ? 22 : 17}) scale(.62)">${you}</g>` : you, s.cloaked ? 'you, cloaked' : s.phased ? 'you, phased' : 'you', 'you'); }
+      if (k === s.at && !wire) { const veil = s.cloaked || s.phased, you = YOU(veil), shared = dogs.length || (s.hunters || []).includes(k); put(shared ? `<g transform="translate(${onCore ? -20 : 17} ${onCore ? 22 : 17}) scale(.62)">${you}</g>` : you, s.cloaked ? 'you, cloaked' : s.phased ? 'you, phased' : 'you', 'you'); }
       if (k === S.IN) top += `<text x="${X - 45}" y="${Y + 45}" font-size="19" font-weight="700" fill="${C.text}" stroke="${C.ink}" stroke-width="5" paint-order="stroke">IN</text>`;
       if (k === S.VAULT && s.keys.length) top += `<g transform="translate(${X + (onCore ? 10 : 0)} ${Y + (onCore ? 10 : 0)})">${LOCK}</g>`;
       if (o.fresh === k && !over) top += `<rect x="${X - 46}" y="${Y - 46}" width="92" height="92" fill="none" stroke="${C.harm}" stroke-width="6"/>`;
@@ -898,7 +876,7 @@ globalThis.SkimArt = (() => {
       const end = soon.has(k) ? 2 : !s.phased && warn[k]; if (end) { const dead = s.trace + end + 1 >= s.maxTrace; if ((t || k === s.at) && !(dead && beam.has(k) && k !== s.at && s.trace + 1 >= s.maxTrace)) top += dead ? burns(X + 16, Y - (beam.has(k) && k !== s.at ? 4 : 32)) : cost(end, X + 30, Y - 30); what.push(`${end} Trace if you end here${dead ? ', and you burn' : ''}`); }
       if (notes[k]) what.push(...notes[k]);
       if (t) { const [word, aria] = DOES[t]; if (word) top += verb(word, X + (k === S.IN ? 12 : 0), Y + 38, t === 'MOVE' ? C.cy : C.go); what.push(aria); }
-      out += `<g class="hot${t ? ' tap' : ''}" id="c${i}" data-cell="${k}" role="button" tabindex="${k === stop ? 0 : -1}"${t ? '' : ' aria-disabled="true"'} aria-label="Row ${Math.floor(i / 5) + 1}, column ${i % 5 + 1}: ${what.join(', ') || 'open'}"><rect class="pad0" x="${X - 47}" y="${Y - 47}" width="94" height="94"/>${b}<rect class="frame" x="${X - 45}" y="${Y - 45}" width="90" height="90"/></g>`;
+      out += `<g class="hot${t ? ' tap' : ''}" id="sk-c${i}" data-cell="${k}" role="button" tabindex="${k === stop ? 0 : -1}"${t ? '' : ' aria-disabled="true"'} aria-label="Row ${Math.floor(i / 5) + 1}, column ${i % 5 + 1}: ${what.join(', ') || 'open'}"><rect class="pad0" x="${X - 47}" y="${Y - 47}" width="94" height="94"/>${b}<rect class="frame" x="${X - 45}" y="${Y - 45}" width="90" height="90"/></g>`;
     }
     /* rolling your own surge: which die is which */
     if (o.axes) for (let i = 0; i < 5; i++) for (const [x, y] of [[P(i), 16], [27, P(i) + 6]]) top += `<g><rect x="${x - 25}" y="${y - 15}" width="50" height="24" rx="4" fill="${C.ink}" stroke="${C.go}" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">${i * 2 + 1}–${i * 2 + 2}</text></g>`;
@@ -907,16 +885,16 @@ globalThis.SkimArt = (() => {
   }
 
   /* Packet War: a corridor of doors on one line. fate: 'beat' or 'lost' for each one behind you. */
-  function corridor(s, fate, name, mark) {
+  function corridor(s, fate, name) {
     const n = s.stack.length, X = i => 104 + i * 62, me = X(s.next) - 47, end = X(n) + 6;
-    let o = DEFS + `<rect width="${end + 56}" height="230" fill="${C.ink}"/>`; if (s.status === 'BURNOUT') o += `<rect class="flood" width="${end + 56}" height="230" fill="url(#tiles)" opacity=".62"/>`;
+    let o = DEFS + `<rect width="${end + 56}" height="230" fill="${C.ink}"/>`; if (s.status === 'BURNOUT') o += `<rect class="flood" width="${end + 56}" height="230" fill="url(#sk-tiles)" opacity=".62"/>`;
     o += `<path d="M0 116H${end}" stroke="${C.rail}" stroke-width="15"/><path d="M0 116H${end}" stroke="${C.ink}" stroke-width="9"/><path d="M0 116H${end}" stroke="${C.rail}" stroke-width="3"/><path d="M0 116H${s.status === 'WIN' ? end : me}" stroke="${C.cy}" stroke-width="9"/><path class="flow" d="M0 116H${s.status === 'WIN' ? end : me}" stroke="${C.cyHi}" stroke-width="4"/>`;
     s.stack.forEach((v, i) => {
       const past = i < s.next, seen = i <= s.next + 1, now = i === s.next, x = X(i), c = now ? C.harm : seen ? C.edge : C.rail;
       if (past) { const lost = fate[i] === 'lost', c = lost ? C.harm : C.cy; o += `<path d="M${x} 74V112" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="56" r="20" fill="${C.ink}" stroke="${c}" stroke-width="4"/>` + (lost ? `<path d="M${x - 7} 49l14 14M${x + 7} 49l-14 14" stroke="${c}" stroke-width="5"/>` : `<path d="M${x - 9} 57l7 7 12-15" stroke="${c}" stroke-width="5" fill="none"/>`); return; }
-      o += `<path d="M${x} 24L${x + 25} 46V186L${x} 208 ${x - 25} 186V46Z" fill="${seen ? 'url(#code)' : C.night}" stroke="${c}" stroke-width="${now ? 6 : 4}" stroke-linejoin="round"/>${now ? `<path d="M${x} 24L${x + 25} 46V186L${x} 208 ${x - 25} 186V46Z" fill="${C.fill}" opacity=".45"/>` : ''}<circle cx="${x}" cy="116" r="21" fill="${C.ink}" stroke="${c}" stroke-width="4"/><text x="${x}" y="126" text-anchor="middle" font-size="28" font-weight="700" fill="${seen ? '#fff' : C.dim}">${seen ? v : '?'}</text>`;
+      o += `<path d="M${x} 24L${x + 25} 46V186L${x} 208 ${x - 25} 186V46Z" fill="${seen ? 'url(#sk-code)' : C.night}" stroke="${c}" stroke-width="${now ? 6 : 4}" stroke-linejoin="round"/>${now ? `<path d="M${x} 24L${x + 25} 46V186L${x} 208 ${x - 25} 186V46Z" fill="${C.fill}" opacity=".45"/>` : ''}<circle cx="${x}" cy="116" r="21" fill="${C.ink}" stroke="${c}" stroke-width="4"/><text x="${x}" y="126" text-anchor="middle" font-size="28" font-weight="700" fill="${seen ? '#fff' : C.dim}">${seen ? v : '?'}</text>`;
     });
-    o += g(end, 116, VAULT(s.status === 'WIN') + (s.status === 'WIN' ? '' : LOCK)); o += g(s.status === 'WIN' ? end - 58 : me, 116, `<g transform="scale(.72)">${YOU(mark)}</g>`, 'you');
+    o += g(end, 116, VAULT(s.status === 'WIN') + (s.status === 'WIN' ? '' : LOCK)); o += g(s.status === 'WIN' ? end - 58 : me, 116, `<g transform="scale(.72)">${YOU()}</g>`, 'you');
     const say = s.stack.map((v, i) => i < s.next ? `${v} ${fate[i] === 'lost' ? 'cost you' : 'beaten'}` : i === s.next ? `${v} now` : i === s.next + 1 ? `${v} next` : 'hidden').join(', ');
     return `<svg class="room" viewBox="-2 -2 ${end + 60} 234" role="img" aria-label="${name}s: ${say}">${o}<rect width="${end + 56}" height="230" fill="none" stroke="${C.edge}" stroke-width="5"/></svg>`;
   }
@@ -933,6 +911,18 @@ globalThis.SkimArt = (() => {
     circuit: icon(`<path d="M-34 28H-4V-18H22" fill="none" stroke="${C.cy}" stroke-width="13" stroke-linejoin="round"/><path d="M-34 28H-4V-18H22" fill="none" stroke="${C.cyHi}" stroke-width="3"/><circle cx="-34" cy="28" r="11" fill="${C.cyHi}" stroke="${C.cy}" stroke-width="5"/><path d="M27 -38L45 -28V-8L27 2 9 -8V-28Z" fill="${C.gr}" stroke="${C.ink}" stroke-width="3"/>`)
   };
 
+  const mini = b => `<svg class="mini" viewBox="0 0 34 26" aria-hidden="true">${b}</svg>`;
+  const NOW = mini(`<rect x="3" y="2" width="28" height="22" fill="#4A2148"/><path d="M3 2V24M12.3 2V24M21.7 2V24M31 2V24M2 2H32M2 9.3H32M2 16.7H32M2 24H32" stroke="#F08CCB" stroke-width="2"/>`), SOON = mini(`<path d="M3 2H31V24H3Z" fill="#2A1330" stroke="${C.harm}" stroke-width="2.5" stroke-dasharray="5 3"/>`), RUN = mini(`<path d="M2 13H22" stroke="${C.harm}" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round"/><path d="M22 5L33 13 22 21Z" fill="${C.harm}"/>`);
+  const held = (type, rot = 0) => icon(PIPE({ type, rot }, true), '-54 -54 108 108');
+  return { held, NOW, SOON, RUN, C, board, corridor, die, GAME, KEY: icon(KEY), CASE: icon(CASE) };
+})();
+</script>
+<script>/* The lab's motion for a turn, on the drawings in src/ui/skims-art.js. The app holds still until SK3, which starts from this. */
+globalThis.SkimMotion = (() => {
+  'use strict';
+  const S = Skims;
+  const spin = ([x, y], q) => { for (let i = 0; i < q; i++) [x, y] = [4 - y, x]; return [x, y]; };
+  const P = v => 50 + v * 100;
   /* ── what moves ── */
   const still = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
   const EASE = 'cubic-bezier(.16,1,.3,1)';
@@ -950,28 +940,20 @@ globalThis.SkimArt = (() => {
     }
     if (b.status !== a.status) { for (const e of all('.flood')) e.animate([{ opacity: 0 }, { opacity: .85, offset: .25 }, { opacity: .3, offset: .45 }, { opacity: .62 }], { duration: 480 }); for (const e of all('.halo')) e.animate([{ opacity: 0, strokeWidth: 60 }, { opacity: 1, strokeWidth: 7 }], { duration: 450, easing: EASE }); }
   }
-  const mini = b => `<svg class="mini" viewBox="0 0 34 26" aria-hidden="true">${b}</svg>`;
-  const NOW = mini(`<rect x="3" y="2" width="28" height="22" fill="#4A2148"/><path d="M3 2V24M12.3 2V24M21.7 2V24M31 2V24M2 2H32M2 9.3H32M2 16.7H32M2 24H32" stroke="#F08CCB" stroke-width="2"/>`), SOON = mini(`<path d="M3 2H31V24H3Z" fill="#2A1330" stroke="${C.harm}" stroke-width="2.5" stroke-dasharray="5 3"/>`), RUN = mini(`<path d="M2 13H22" stroke="${C.harm}" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round"/><path d="M22 5L33 13 22 21Z" fill="${C.harm}"/>`);
-  const held = (type, rot = 0) => icon(PIPE({ type, rot }, true), '-54 -54 108 108');
-  return { held, MARKS: MARKS.map(([n], i) => [n, icon(YOU(i), '-40 -40 80 80')]), NOW, SOON, RUN, C, board, corridor, die, GAME, move, KEY: icon(KEY), CASE: icon(CASE) };
+  return move;
 })();
 </script>
 <script>/* The lab's screens. The rules are all the app's, in src/engine/skims.js; this only draws them, rolls, and keeps score in this browser. */
 {
-  const S = globalThis.Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
+  const S = Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const T = S.TIERS, pts = n => n.toLocaleString('en-US') + (n === 1 ? ' point' : ' points'), many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const d10 = () => 1 + Math.floor(Math.random() * 10);
-  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['paper', 'Paper'], ['words', 'Words'], ['balance', 'Balance']];
-  const NAMES = [['Cipher', 'Tracer'], ['Lock', 'Daemon'], ['Gate', 'Sentinel']];
-  const INTROS = [
-    'CRANK’s feed never sleeps. Under the paying jobs there’s a second list: small systems, badly guarded, no client. Nobody pays you for these. People do keep score.',
-    'Full contracts pay the rent. Skims are for three in the morning. Orphaned nodes, dead-drop ledgers, caches nobody hired a crew to crack. Reach the core before the Trace fills.',
-    'Somebody left a port open. It’s five nodes wide, and it’s already looking for you. Take what you can carry.'
-  ];
+  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['paper', 'Paper'], ['balance', 'Balance']];
+  const TEXT = window.SHADOWS_DATA.resources.crank.skims, NAMES = [TEXT.names.lock, TEXT.names.hunter];
 
   /* ── kept in this browser ── */
-  const blank = { who: 'Ghostline', runs: [], opts: { game: 'any', tier: 1, board: 'any', deck: 1, visor: false, own: false, bonus: 8 }, names: 0, mark: 0, intro: 0, run: null, chk: null, ask: null };
+  const blank = { who: 'Ghostline', runs: [], opts: { game: 'any', tier: 1, board: 'any', deck: 1, visor: false, own: false, bonus: 8 }, run: null, chk: null, ask: null };
   let mem = { ...blank };
   try { const k = JSON.parse(localStorage.getItem(KEEP)); if (k && Array.isArray(k.runs)) mem = { ...blank, ...k, opts: { ...blank.opts, ...k.opts } }; } catch { /* a new browser, or none to keep it in */ }
   const save = () => { mem.run = run && { s: run.s, turnBy: run.turnBy, log: run.log.slice(0, 40), saved: run.saved, trail: run.trail, fate: run.fate, past: run.past, say, pipe, placing, sure, ask: ask && ask.kind ? { kind: ask.kind, got: ask.got } : null }; mem.chk = run ? null : chk; mem.ask = ask && ask.pre ? { pre: ask.pre, got: ask.got } : null; try { localStorage.setItem(KEEP, JSON.stringify(mem)); } catch { /* plays fine unsaved */ } };
@@ -979,13 +961,13 @@ globalThis.SkimArt = (() => {
   const kept = mem.run && mem.run.s ? mem.run : {};
   let run = kept.s ? { ...kept, log: kept.log || [], past: kept.past || [] } : null, ask = null, view = 'play', placing = !!kept.placing, pipe = kept.pipe || null, sure = !!kept.sure, chk = mem.chk, say = kept.say || '', before = null, fresh = '', menu = false;
   if (run && mem.opts.own) run.turnBy = 0;
-  const lockName = () => NAMES[mem.names][0], hunterName = () => NAMES[mem.names][1];
+  const lockName = () => NAMES[0], hunterName = () => NAMES[1];
 
-  /* ── the rules, once, for the screen and the sheet: words.js ── */
-  const W = globalThis.SkimWords, rulesFor = (id, t = 0) => W.rules(id, t, NAMES[mem.names]), goal = s => W.goal(s, NAMES[mem.names]);
+  /* ── the rules, once, for the screen and the sheet: src/ui/skims-words.js ── */
+  const W = SkimWords, rulesFor = (id, t = 0) => W.rules(id, t, NAMES), goal = s => W.goal(s, NAMES);
 
-  /* ── the board: art.js draws it ── */
-  const A = globalThis.SkimArt;
+  /* ── the board: src/ui/skims-art.js draws it, motion.js moves it ── */
+  const A = SkimArt;
   const KEYS = {
     ghost: s => s.cloaked ? 'Cloaked: no grid can see you this turn' : `<span>${A.NOW}Grid now: +1 to enter</span><span>${A.SOON}At turn’s end: +2</span>`,
     hound: s => s.phased ? 'Phased: nothing can touch you this turn' : `<span>${A.RUN}Where ${s.hounds.length > 1 ? 'they run' : 'it runs'} at turn’s end: +2 if you’re on it</span>`,
@@ -998,7 +980,7 @@ globalThis.SkimArt = (() => {
   const settle = () => { const s = run && run.s; if (s && idle(s)) setTimeout(() => { if (run && run.s === s) act({ type: 'END' }, true); }, 700); };
   const layIt = s => pipe && S.step(s, { type: 'PLACE', ...pipe });
   const layCost = s => { const n = layIt(s), has = c => n && n.events.some(e => e.code === c); return n ? `<small>${has('win') ? 'Reaches the core' : has('zap') ? 'Then dead cable burns' : has('surge') ? 'Then a surge hits' : has('drag') ? 'Then +1 Trace' : 'No static'}${n.state.status === 'BURNOUT' ? '. You burn' : ''}</small>` : ''; };
-  const board = s => A.board(s, { q: run.turnBy, hits: S.targets(s, placing), trail: run.trail || [], draft: pipe, placing, hunter: hunterName().toLowerCase(), mark: mem.mark, fresh, axes: s.phase === 'SPIKE', zap: ((s.phase === 'PLACE' && layIt(s) || { events: [] }).events.find(e => e.code === 'zap') || {}).at }) + (KEYS[s.game] && s.status === 'ACTIVE' ? `<div class="key">${KEYS[s.game](s)}</div>` : '');
+  const board = s => A.board(s, { q: run.turnBy, hits: S.targets(s, placing), trail: run.trail || [], draft: pipe, placing, hunter: hunterName().toLowerCase(), fresh, axes: s.phase === 'SPIKE', zap: ((s.phase === 'PLACE' && layIt(s) || { events: [] }).events.find(e => e.code === 'zap') || {}).at }) + (KEYS[s.game] && s.status === 'ACTIVE' ? `<div class="key">${KEYS[s.game](s)}</div>` : '');
 
   /* ── dice: the app's, or yours ── */
   function dice(n, label, then, kind, pre) {
@@ -1056,12 +1038,11 @@ globalThis.SkimArt = (() => {
     }, '', { check: got });
   }
 
-  const marks = () => `<fieldset><legend class="vh">Your icon</legend><div class="marks">${A.MARKS.map(([n, art], i) => press(mem.mark === i, `data-mark="${i}" id="m${i}"`, art + n)).join('')}</div></fieldset>`;
   const press = (on, attrs, text, small) => `<button aria-pressed="${on}" ${attrs}>${text}${small ? `<small>${small}</small>` : ''}</button>`;
   function setup() {
     const o = mem.opts, opt = (v, t, now) => `<option value="${v}"${String(now) === String(v) ? ' selected' : ''}>${t}</option>`;
     const c = chk && chk.result, about = { any: 'Roll for which one', packet: 'Six packets, one stack', ghost: 'Slip between turning scanners', hound: 'Outrun it, block it off', split: 'One die moves you, one hurts', circuit: 'Run cable to the core' };
-    return `<p class="lead">${INTROS[mem.intro]}</p>
+    return `<p class="lead">${TEXT.introText}</p>
     <fieldset><legend>Tier</legend><div class="opts tiers">${T.name.map((n, i) => press(o.tier === i + 1, `data-tier="${i + 1}" id="t${i + 1}"`, 'T' + (i + 1), T.win[i].toLocaleString('en-US') + ' <span>pts</span>')).join('')}</div></fieldset>
     <fieldset><legend>Game</legend><div class="opts">${[{ id: 'any', name: 'Any' }, ...S.GAMES].map(g => press(o.game === g.id, `data-game="${g.id}" id="g-${g.id}" class="pick"`, A.GAME[g.id] + `<span>${g.name}<small>${about[g.id]}</small></span>`)).join('')}</div></fieldset>
     <p class="note about">${esc(about[o.game])}.</p>
@@ -1074,8 +1055,7 @@ globalThis.SkimArt = (() => {
     <label class="tick"><input type="checkbox" id="o-visor"${o.visor ? ' checked' : ''}> Hacking Visor, or Interface 6 or more: +1 Buffer (3 is the most you can hold)</label>
     ${c ? `<div class="say"><b>${{ fail: 'Failed', pass: 'Passed', crit: 'Critical' }[c]}</b>: ${chk.dice.join(' + ')} + ${mem.opts.bonus} is ${chk.total} against ${chk.diff}. ${{ fail: 'You go in with what you’ve got.', pass: 'Pick one:', crit: '+1 Buffer, and your Trace limit goes up 1.' }[c]}</div>${c === 'pass' ? `<div class="acts">${press(!!chk.buffer, `data-do="chkbuf" id="cb"${o.deck + (o.visor ? 1 : 0) >= 3 ? ' disabled' : ''}`, '+1 Buffer', o.deck + (o.visor ? 1 : 0) >= 3 ? 'You’re at 3 already' : '')}${press(!!chk.trace, 'data-do="chktr" id="ct"', 'Trace limit +1')}</div>` : ''}`
       : `<div class="row"><label class="f" style="flex:0 1 150px"><span>Interface bonus</span><input type="number" id="o-bonus" min="0" max="30" value="${o.bonus}"></label><button data-do="check" id="do-check">Roll the check, against ${T.diff[o.tier - 1]}</button><span class="note">Optional. A pass gives +1 Buffer or a Trace limit 1 higher.</span></div>`}
-    </details>
-    <details id="d-mark0"><summary>Your icon: <span class="dim">${A.MARKS[mem.mark][0]}</span></summary>${marks()}</details>`;
+    </details>`;
   }
 
   const btn = (type, text, small, on = true, more = '') => `<button data-act="${type}" id="a-${type}"${on ? '' : ' disabled'} ${more}>${text}${small ? `<small>${small}</small>` : ''}</button>`;
@@ -1109,7 +1089,7 @@ globalThis.SkimArt = (() => {
   }
   function runHTML() {
     const s = run.s, g = S.GAMES.find(g => g.id === s.game), over = s.status !== 'ACTIVE', me = tally().find(r => r.who === mem.who);
-    const table = s.game !== 'packet' ? board(s) : `${A.corridor(s, run.fate || [], lockName(), mem.mark)}
+    const table = s.game !== 'packet' ? board(s) : `${A.corridor(s, run.fate || [], lockName())}
       <div class="hand">${s.hand.map((c, i) => { const n = over ? null : S.step(s, { type: 'PLAY', card: i }), has = c => n && n.events.some(e => e.code === c), w = has('beat'); return `<button data-card="${i}" id="card${i}" class="${w && !over ? 'win' : ''}"${over ? ' disabled' : ''}>${c}<small>${over ? '' : w ? has('scrub') ? 'cracks it, clears 1' : 'cracks it' : n.state.status === 'BURNOUT' ? 'burns you' : '+1 Trace'}</small></button>`; }).join('')}</div>`;
     const lost = s.status === 'BURNOUT', last = mem.runs[mem.runs.length - 1] || {};
     const why = lost ? `${say} Trace hit ${s.maxTrace}.${run.tip ? ` Next time: ${run.tip}` : ''}` : s.status === 'WIN' ? `${T.win[s.tier - 1].toLocaleString('en-US')} for the win${s.held ? `, ${s.held * T.cache[s.tier - 1]} for ${many(s.held, 'cache')}` : ''}.` : s.points ? 'You kept one cache.' : 'You left with nothing.';
@@ -1124,7 +1104,6 @@ globalThis.SkimArt = (() => {
       <div class="table">${table}</div><div class="right">${end || `<div class="dock">${ask ? padHTML() : `<div class="say" id="say" tabindex="-1">${s.phase === 'PLACE' ? A.held(s.piece, pipe ? pipe.rot + run.turnBy : 0) : ''}<p>${first ? `${goal(s)}<br>` : say ? `<span class="dim">${esc(say)}</span><br>` : ''}<b>${prompt(s)}</b></p></div><div class="acts n${s.phase === 'ASSIGN' ? ' pairs' : ''}">${actions(s)}</div>`}</div>
       <div class="acts">${run.past.length && !ask && !idle(s) ? '<button class="quiet" data-do="back" id="do-back">Undo</button>' : ''}${sure ? `<button data-act="JACK" id="a-JACK">${s.held >= 2 ? `Leave with ${pts(T.cache[s.tier - 1])}` : 'Leave with nothing'}${streak ? `<small>Ends your streak of ${streak}</small>` : ''}</button><button class="quiet" data-do="stay" id="do-stay">Stay in</button>` : '<button class="quiet" data-do="jack" id="do-jack">Jack out</button>'}</div>`}
       <details id="d-rules"><summary>How it works</summary><ul>${rulesFor(s.game, s.tier).map(t => `<li>${t}</li>`).join('')}<li>Jack out: ${W.OUT}</li></ul></details>
-      <details id="d-mark"><summary>Change your icon</summary>${marks()}</details>
       <details id="d-log"><summary>What happened</summary><ol class="log">${run.log.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join('') || '<li>Nothing yet.</li>'}</ol></details></div></div>`;
   }
 
@@ -1162,7 +1141,7 @@ globalThis.SkimArt = (() => {
     const R = S.RULES, box = (n, c = '') => `<span class="boxes ${c}">${'<i></i>'.repeat(n)}</span>`, g = id => `<h3>${S.GAMES.find(g => g.id === id).roll}: ${S.GAMES.find(g => g.id === id).name}</h3>${rulesFor(id).map(t => `<p>${t}</p>`).join('')}`;
     const tiers = f => [0, 1, 2, 3, 4].map(f).join('');
     $('#v-paper').innerHTML = `<div class="row"><h2>On paper</h2>${window.self === window.top ? '<button data-do="print">Print both pages</button>' : ''}</div><p class="lead">You need a pencil and a few d10s. ${window.self === window.top ? '' : 'To print it, open the lab’s own file in a browser. This page can’t.'}</p>
-    <div class="sheet"><h2>CRANK skims</h2><p><i>${INTROS[mem.intro]}</i></p>
+    <div class="sheet"><h2>CRANK skims</h2><p><i>${TEXT.introText}</i></p>
       <div class="two"><div><h3>Set up</h3><p><b>1.</b> Pick a tier.</p><p><b>2.</b> Roll 1d10 for the game (overleaf) and 1d10 for the board: 1–2 is BP1, 3–4 BP2, 5–6 BP3, 7–8 BP4, 9–10 BP5.</p><p><b>3.</b> Buffer: SMART Deck I, II or III gives 1, 2 or 3. A Hacking Visor, or Interface 6 or more, gives +1. Start with 3 at most.</p><p><b>4.</b> If you like, roll Interface against the tier’s Diff. Pass: +1 Buffer or +1 Trace box. Critical (a 10, or beat it by 5): both. Still 3 Buffer at most.</p><p><b>5.</b> Copy what the game uses onto the grid. Each square is a node. IN is the entry port, where you start.</p>
         <h3>Win, burn, or jack out</h3><p><b>Win:</b> ${W.WIN}</p><p><b>Burn:</b> ${W.BURN}</p><p><b>Jack out:</b> ${W.OUT}</p></div>
       <div><h3>Your run</h3><div class="blank">${map(null)}</div><p style="margin-top:8px"><b>Trace</b> ${box(6)}</p><p style="margin-top:6px"><b>Buffer</b> ${box(3, 'r')}</p><p style="margin-top:6px"><b>Packets</b> ${box(6)}</p></div></div>
@@ -1173,12 +1152,6 @@ globalThis.SkimArt = (() => {
       <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If one shares a node with something you’re using, leave it off.</p>
       <div class="scroll"><table><thead><tr><th>Firewalls</th>${tiers(i => `<th class="n">T${i + 1}</th>`)}</tr></thead><tbody>${['ghost', 'hound', 'split', 'circuit'].map(k => `<tr><td>${S.GAMES.find(g => g.id === k).name}</td>${tiers(i => `<td class="n">${R[k].walls[i]}</td>`)}</tr>`).join('')}</tbody></table></div>
       <div class="maps" style="margin-top:8px">${S.BOARDS.map(b => `<div>${map(b)}<b>${b.id}</b> ${b.name}</div>`).join('')}</div></div>`;
-  }
-
-  function words() {
-    $('#v-words').innerHTML = `<h2>Words to pick</h2><p class="lead">These are drafts. Pick one of each and the whole lab uses it, the sheet included.</p>
-    <fieldset><legend>What guards a system</legend><p class="note" style="margin-bottom:8px">In place of “ICE”. The first is a number you beat in Packet War, the second chases you in Split-Die Breach.</p><div class="opts">${NAMES.map(([a, b], i) => press(mem.names === i, `data-names="${i}" id="n${i}"`, `${a}s and ${b}s`)).join('')}</div></fieldset>
-    <fieldset><legend>The opening</legend><div class="opts" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${INTROS.map((t, i) => press(mem.intro === i, `data-intro="${i}" id="i${i}"`, t)).join('')}</div></fieldset>`;
   }
 
   /* ── balance ── */
@@ -1206,7 +1179,7 @@ globalThis.SkimArt = (() => {
     for (const [id] of VIEWS) $('#v-' + id).hidden = id !== view;
     if (view === 'play') {
       $('#v-play').innerHTML = run ? (ask && run.s.status !== 'ACTIVE' ? padHTML() : runHTML()) : ask ? padHTML() : setup();
-      const room = $('#v-play .room'); if (room && before) { A.move(room, before, run.s, run.turnBy); } before = null;
+      const room = $('#v-play .room'); if (room && before) { SkimMotion(room, before, run.s, run.turnBy); } before = null;
       for (const id of open) { const d = document.getElementById(id); if (d) d.open = true; }
       const el = held && document.getElementById(held), s = run && run.s, live = run && s.status === 'ACTIVE' && !ask;
       const spot = live && sure ? $('#a-JACK') : held === 'do-stay' ? $('#do-jack') : live && Object.keys(S.targets(s, placing)).length ? $('.hot[tabindex="0"]') : $('#say') || $('.pad button') || $('#do-begin'); let told = false;
@@ -1214,7 +1187,7 @@ globalThis.SkimArt = (() => {
       /* read out what just happened, unless focus is about to do it */
       const laid = live && pipe ? ` ${s.piece} joins ${S.ports({ type: s.piece, rot: pipe.rot }).map(d => ['up', 'right', 'down', 'left'][(d + run.turnBy) % 4]).join(' and ')}.` : '';
       const now = ask ? `${ask.label}${ask.got.length ? ` So far: ${ask.got.join(', ')}.` : ''}` : live ? `${say}${laid} ${sure ? 'Leave now?' : prompt(s)}`.trim() : run ? $('.end').innerText.split('Run another')[0] : ''; if (now !== heard) { heard = now; $('#live').textContent = told && live ? '' : now; }
-    } else { ({ points, paper, words, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
+    } else { ({ points, paper, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
   }
   const DO = {
     back: undo, begin: () => { run = null; begin(); }, setup: () => { run = null; ask = null; save(); draw(); }, check: () => check(),
@@ -1228,12 +1201,10 @@ globalThis.SkimArt = (() => {
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button,.tap'); if (!b || b.disabled) return; const d = b.dataset, s = run && run.s;
-    if (d.mark) { mem.mark = +d.mark; save(); return draw(); }
     if (d.view) { view = d.view; menu = false; job++; draw(); window.scrollTo(0, 0); }
     else if (d.do) DO[d.do]();
     else if (d.die) { ask.got.push(+d.die); if (ask.got.length === ask.n) { const a = ask; ask = null; a.then(a.got); } else { save(); draw(); } }
     else if (d.tier) { mem.opts.tier = +d.tier; chk = null; save(); draw(); } else if (d.game) { mem.opts.game = d.game; save(); draw(); }
-    else if (d.names) { mem.names = +d.names; save(); draw(); } else if (d.intro) { mem.intro = +d.intro; save(); draw(); }
     else if (d.feel) { mem.runs[mem.runs.length - 1].feel = d.feel; save(); draw(); }
     else if (ask) return;
     else if (d.card) act({ type: 'PLAY', card: +d.card }); else if (d.sig) act({ type: 'ASSIGN', signal: +d.sig }); else if (d.act) act({ type: d.act });
@@ -1247,9 +1218,9 @@ globalThis.SkimArt = (() => {
   });
   document.addEventListener('keydown', e => {                    // arrows walk the board; Enter or Space taps
     const on = e.target.closest && e.target.closest('.hot'); if (on && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (on.classList.contains('tap')) on.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
-    const at = /^c(\d+)$/.exec(document.activeElement && document.activeElement.id), go = { ArrowUp: -5, ArrowDown: 5, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const at = /^sk-c(\d+)$/.exec(document.activeElement && document.activeElement.id), go = { ArrowUp: -5, ArrowDown: 5, ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!at || !go) return; const i = +at[1], n = i + go; e.preventDefault();
-    if (n < 0 || n > 24 || (Math.abs(go) === 1 && Math.floor(n / 5) !== Math.floor(i / 5))) return; document.getElementById('c' + n).focus();
+    if (n < 0 || n > 24 || (Math.abs(go) === 1 && Math.floor(n / 5) !== Math.floor(i / 5))) return; document.getElementById('sk-c' + n).focus();
   });
   document.addEventListener('change', e => {
     const o = mem.opts, v = e.target.value, id = e.target.id;

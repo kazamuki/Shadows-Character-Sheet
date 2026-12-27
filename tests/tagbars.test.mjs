@@ -113,7 +113,7 @@ test("Z1 11: every word the Scan button says is read, and the engine's table is 
   const { D } = loadEngine();
   const ui = readFileSync(new URL("../src/ui/shared.js", import.meta.url), "utf8");
   for (const k of Object.keys(D.appCopy.tagScan)) assert.match(ui, new RegExp("\\bT\\." + k + "\\b"), `appCopy.tagScan.${k} isn't read by the UI`);
-  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/wizard.js", "src/ui/gm.js", "src/ui/app.js"])
+  for (const f of ["src/ui/shared.js", "src/ui/sheet.js", "src/ui/wizard.js", "src/ui/gm.js", "src/ui/app.js", "src/ui/skims.js"])
     assert.doesNotMatch(readFileSync(new URL("../" + f, import.meta.url), "utf8"), /zxing|2331112/, `${f} carries the decoder or a pattern table`);
 });
 

@@ -400,3 +400,21 @@ test("SK1 18: the numbers are the data's", () => {
   assert.equal(won.status, "WIN");
   assert.equal(won.points, 37);
 });
+
+// ── The words (src/ui/skims-words.js) ──
+test("SK2 14: the words fit every game and tier", async () => {
+  const vm = await import("node:vm");
+  const sandbox = { window: {}, console }; sandbox.globalThis = sandbox; vm.createContext(sandbox);
+  for (const [f, after] of [["src/data/shadows-data.js", ""], ["src/engine/skims.js", "\nglobalThis.Skims = Skims;"], ["src/ui/skims-words.js", "\nglobalThis.W = SkimWords;"]])
+    vm.runInContext(readFileSync(join(ROOT, f), "utf8") + after, sandbox);
+  const { Skims: K, W } = sandbox, names = ["Cipher", "Daemon"], KEYED = ["ghost", "hound", "split"];
+  const GONE = /laser grid|clock \+1|the clock|trace ticks|sight line|cyan brackets|\b(hounds?|vaults?|walls?|squares?|pipes?|beams?|dogs?)\b|\bICE\b/i;
+  for (const { id } of K.GAMES) for (let t = 0; t <= 5; t++) {
+    const lines = [...W.rules(id, t, names)];
+    if (t) lines.push(W.goal(K.start({ game: id, tier: t, board: 0, buffer: 1, hand: [1, 2, 3, 4, 5, 6] }), names));
+    const text = lines.join(" "), where = `${id} ${t ? "T" + t : "on paper"}`;
+    assert.doesNotMatch(text, GONE, where);
+    assert.doesNotMatch(text, /undefined|NaN/, where);
+    if (t && KEYED.includes(id) && !K.RULES[id].keys[t - 1]) assert.doesNotMatch(text, /take (the|every)[^.]*key|keys:/i, where);
+  }
+});

@@ -4549,6 +4549,90 @@ async function sm7Filters(browser, file, rows, sizes = SM7_SIZES) {
 // long one of them takes alone: it only decides which start first. A new pass is a line here, split by size if it's over 15 seconds.
 let browser, file, record = false;
 const tableNumbers = [];
+// SK2: the CRANK skims' dialog, switched on. §9's targets, all five games at T3 with seeded dice: on an upright 375×812 the board's
+// bottom edge is at or above the button bar's top in every phase, with Split-Die and Circuit Breach over every pair of dice, and the
+// setup needs no scrolling; at every size no sideways scroll, and squares and buttons 44px or more (the dialog's own × is the app's).
+const SKIM_SIZES = [
+  { name: "320×640", width: 320, height: 640, touch: true }, { name: "375×667", width: 375, height: 667, touch: true },
+  { name: "375×812", width: 375, height: 812, touch: true, share: true }, { name: "768×1024", width: 768, height: 1024 },
+  { name: "1280×900", width: 1280, height: 900 }, { name: "844×390", width: 844, height: 390, touch: true },
+];
+async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter();
+  if (!Engine.addLoadout(ch, "gear", "smart-deck-ii").ok) throw new Error("phone-check's skims: no deck");
+  ch.gear[ch.gear.length - 1].inUse = true;
+  const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  for (const w of sizes) {
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    await c.addInitScript(STILL);
+    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    const page = await c.newPage(), errors = [], bad = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    await page.evaluate(() => { let n = 7; window.rollD = sides => { n = (n * 75 + 74) % 65537; return n % sides + 1; }; });
+    await page.click('[data-vpop="crank"]');
+    await page.click("[data-skims]");
+    const measure = (phase, bar) => page.evaluate(({ phase, bar }) => {
+      const out = [], body = document.querySelector("#modal .modal-body"), box = document.querySelector("#modal [data-sk]");
+      body.scrollTop = 0;
+      if (body.scrollWidth > body.clientWidth + 0.5 || document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push("scrolls sideways");
+      for (const el of box.querySelectorAll("button, select, input, summary, .hot.tap")) {
+        const b = el.getBoundingClientRect();
+        if (!b.width && !b.height) continue;                                   // in a shut fold
+        if (b.height < 43.5 || (el.matches(".hot, button") && b.width < 43.5)) out.push(`${el.id || el.tagName} is ${Math.round(b.width)}×${Math.round(b.height)}`);
+      }
+      const table = box.querySelector(".sk-table"), dock = box.querySelector(".sk-dock");
+      let over = null;
+      if (bar && table && dock && getComputedStyle(dock).position === "sticky") {
+        over = Math.round(table.getBoundingClientRect().bottom - dock.getBoundingClientRect().top);                  // the key under the board too
+        if (over > 0.5) out.push(`the board and its key are ${over}px under the buttons`);
+        const size = table.querySelector("svg.room[role=group]");
+        if (size && size.getBoundingClientRect().width < 243.5) out.push(`the board is ${Math.round(size.getBoundingClientRect().width)}px`);
+      }
+      return out.map(x => `${phase}: ${x}`);
+    }, { phase, bar });
+    bad.push(...await measure("setup", false));
+    if (w.share) bad.push(...await page.evaluate(() => {
+      const b = document.querySelector("#sk-begin").getBoundingClientRect(), body = document.querySelector("#modal .modal-body").getBoundingClientRect();
+      return b.bottom > body.bottom + 0.5 ? [`setup: Start is ${Math.round(b.bottom - body.bottom)}px below the fold`] : [];
+    }));
+    await page.click("#sk-gear > summary");
+    bad.push(...await measure("setup, fold open", false));
+    for (const game of ["packet", "ghost", "hound", "split", "circuit"]) {
+      await page.evaluate(() => { if (skim.run) { skim.run = null; skimDraw(""); } });
+      await page.click("#sk-t3");
+      await page.click(`#sk-g-${game}`);
+      await page.click("#sk-begin");
+      const seen = new Set();
+      for (let i = 0; i < 60; i++) {
+        const state = await page.evaluate(() => skim.run && (skim.run.s.status === "ACTIVE" ? skim.run.s.phase || "cards" : "over"));
+        if (!state) break;
+        if (!seen.has(state)) { seen.add(state); bad.push(...await measure(`${game} ${state}`, w.share && state !== "over")); }
+        if (state === "ASSIGN" && w.share && !seen.has("pairs")) {
+          seen.add("pairs");
+          for (let a = 1; a <= 10; a++) for (let b = 1; b <= 10; b++) {
+            await page.evaluate(d => { skim.run.s.dice = d; skimDraw(""); }, [a, b]);
+            bad.push(...await measure(`${game} ${a} and ${b}`, true));
+          }
+        }
+        if (state === "over") break;
+        await page.evaluate(() => {
+          const q = s => document.querySelector(`#modal ${s}`), tap = el => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          const hot = q(".hot.tap");
+          const el = q("[data-card]:not([disabled])") || q("#sk-lay:not([disabled])") || q("#sk-roll") || q("#sk-sig0") || hot || q("#sk-a-END");
+          if (el) tap(el);
+        });
+      }
+      if (seen.size < 2) bad.push(`${game}: only ${[...seen].join(", ")} was drawn`);
+    }
+    const out = [...new Set([...bad, ...errors])];
+    rows.push({ width: w.name, screen: "skims", header: "", overflow: "", name: "", targets: out.slice(0, 8).join("; ") || "ok", text: "", fold: "", ok: !out.length });
+    await c.close();
+  }
+}
+
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
@@ -4557,6 +4641,7 @@ const PASSES = [
   { name: "phoneFloors", secs: 1, run: o => phoneFloors(browser, file, o.rows) },
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "toastFloors", secs: 3, run: o => toastFloors(browser, file, o.rows) },
+  { name: "skimsFloors", parts: SKIM_SIZES, secs: 15, run: (o, z) => skimsFloors(browser, file, o.rows, [z]) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
   { name: "sm7Filters", parts: SM7_SIZES, secs: 12, run: (o, z) => sm7Filters(browser, file, o.rows, [z]) },
