@@ -4,6 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Engine, D, lockedCharacter, openSheet, sheet, activeChar, focused, press, clickIn, search, wizCss, pickFromCatalog, castFixture } from "./smokekit.mjs";
 
 const flat = el => el.textContent.replace(/\s+/g, " ").trim();
@@ -189,6 +190,8 @@ const cfPointer = (app, type, pointerType = "mouse") => {
 };
 
 test("CF1: a toast waits for the mouse and the keyboard", () => {
+  // One place sets the toast's timer, so no painter can lose a hold (a note has no button, so only the source can say this for it).
+  assert.equal((readFileSync(new URL("../src/ui/shared.js", import.meta.url), "utf8").match(/setTimeout\(hideUndoToast/g) || []).length, 1);
   const app = sheet("main"), run = cfClock(app);
   const toast = () => app.$("#undotoast"), up = () => !toast().hidden;
   const hurt = '#main .vital-verbs [data-dmg="1"]';
