@@ -772,6 +772,9 @@ test("SK3 1: a move slides your mark from where it was", () => {
     const real = anims(app).find(a => has(a, "you") && !inBeat(a));
     assert.deepEqual([...real.frames].map(f => f.opacity), [0, 0]);
     assert.equal(real.options.duration, 200, "hidden as long as the copy slides");
+    const lit = on(app, ".route");
+    assert.equal(lit.length, 2, "both lines of your route light behind you");
+    for (const a of lit) { assert.equal(a.options.duration, 200); assert.equal(a.frames[0].strokeDashoffset, 100); assert.equal(a.frames[1].strokeDashoffset, 0); }
     const after = [];
     for (let el = copies[0].el.parentNode.nextElementSibling; el; el = el.nextElementSibling) after.push(el);
     assert.deepEqual(after.filter(el => !(el.tagName === "circle" && el.classList.contains("beat"))), [], "the copy is last in the svg but for rings");
