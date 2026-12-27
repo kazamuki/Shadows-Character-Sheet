@@ -1175,7 +1175,7 @@ reach the Character tab too, or creation only.
 *Built as sheet-wishlist P13.*
 
 **W143 — Buy a power you don't hold yet with 5 CP at creation.** *Ken · → Decisions 264 and 265, app 0.61.0: 5 CP learns a power of your own pool at rank 1, each CP rank on a power is a Boost, a Discipline takes Boosts, and Max Power Rank is retired*\
-**Plan:** [its work order](../plans/w143-powers-bought-with-cp.md), built 2026-11-04.\
+**Plan:** [its work order](../plans/archive/w143-powers-bought-with-cp.md), built 2026-11-04.\
 
 During character creation, a character may spend **5 CP** to take a power they don't hold yet, at rank 1, from the powers their archetype offers (or a custom write-in). A power is rank 0 until learned, so the first rank costs the same 5 CP as every later one (Decision 157's `cpPerPowerRank`).
 **Boosts stay as they are (Ken's second point, a check, not new work):** a Character Point still raises a stat, a skill or LUCK 1 for 1 (`boostRules.cpCostPerPoint`, Decisions 97 and 218), so a stat at 9 goes to 10 for 1 CP, not the 2 Stat Points. The ceilings are the campaign's Max Boost (`maxBoost`, Decision 3), the human cap of 10 for a human, and Max Skill Rank. The work order's job is to confirm the engine does this today and pin it in a test, not to rebuild it.
@@ -1471,7 +1471,7 @@ Disadvantage's buy-off follows it.
 
 ### GM mode
 
-**W140 — Notes that organise themselves: tags, categories, and the session they came from.** *Ken · → S30, Decisions 323 and 324, app 0.81.0 (unreleased): a note has a category and tags, grouped and filtered by them and by session, at the table (323) and on the sheet (324). Order: [S30-notes](plans/archive/gm-mode-next/S30-notes.md)*
+**W140 — Notes that organise themselves: tags, categories, and the session they came from.** *Ken · → S30, Decisions 323 and 324, app 0.81.0 (unreleased): a note has a category and tags, grouped and filtered by them and by session, at the table (323) and on the sheet (324). Order: [S30-notes](../plans/archive/gm-mode-next/S30-notes.md)*
 
 A GM takes notes for many reasons: a name to remember, a rule to look up, a
 hook for later, what a player promised. Today a table note is a dated line
@@ -1487,7 +1487,7 @@ schema bump with a `migrateTable()` step if the note's shape moves (170).
 Look first at how much of this the cast's and threads' links already give
 before inventing a new kind of link.
 
-**W55 — Sticky notes on the Notes tab.** *Ken · → S30 PR 2, Decision 324, app 0.81.0 (unreleased): the Notes tab lists the player's notes with a category, tags and a session, above the free notes. Order: [S30-notes](plans/archive/gm-mode-next/S30-notes.md)*
+**W55 — Sticky notes on the Notes tab.** *Ken · → S30 PR 2, Decision 324, app 0.81.0 (unreleased): the Notes tab lists the player's notes with a category, tags and a session, above the free notes. Order: [S30-notes](../plans/archive/gm-mode-next/S30-notes.md)*
 
 Small notes a player pins as cards at the top of Notes (a contact's number,
 a debt, tonight's lead), with the free-form page still below them. A note is
@@ -1720,7 +1720,7 @@ Below 640px a Reference panel's table is `width:max-content` inside its `.ref-fr
 *Built as E7 (2026-11-14): `.ref-frame table.ref` is `width:100%` for the sheet's and GM's Reference alike, and E6's two overrides are gone. *Checks* is 391px in a 343px frame at 375 and scrolls inside it; every other panel fits.*
 
 **W161 — Reputation and Burned, as CRANK rep.** → *S25, app 0.73.0, Decisions 295 and 296 (2026-11-18)* *Ken + Claude, from moving the mirror to 2026-11-15 · 💡 · Content · raised 2026-11-16*\
-**Plan:** [gm-mode-next S25](plans/archive/gm-mode-next.md), folded into its order, drafted 2026-11-18: [`S25-crank.md`](plans/archive/gm-mode-next/S25-crank.md)
+**Plan:** [gm-mode-next S25](../plans/archive/gm-mode-next.md), folded into its order, drafted 2026-11-18: [`S25-crank.md`](../plans/archive/gm-mode-next/S25-crank.md)
 
 The book rewrote Reputation on 2026-11-01: it runs on CRANK rep, max rank 3, and its ranks start CRANK rep at 5 / 12 / 20 (`0432`). It added **Burned**
 (`0431`: 1 point, max 3, −2 CRANK rep a rank, removed only by earning CRANK rep back to 0). Each says it "can't be taken with" the other. The sheet's
@@ -1741,7 +1741,7 @@ tabs on purpose (Decision 256), so this is a different line for a read-only view
 *Built as K3: a seat's copy draws no sheet guide line, whichever switch is on; Progression's rule line there is `sheetGuide.seat.introProgression` (the player logs sessions on their own sheet); the table's Help on a seat names the open tab and lists its words.*
 
 **W141 — Fix `.form-toggle`'s dark-mode frame, app-wide.** → *S23, app 0.73.0 (2026-11-18): `--toggle-ring` and `--toggle-on`, 3:1 in the dark theme, pinned in `build.test.mjs`* *Ken · 🔎 · Fix · raised 2026-10-31*\
-**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S23, folded into its order, drafted 2026-11-18: [`S23-leftovers.md`](plans/archive/gm-mode-next/S23-leftovers.md)
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S23, folded into its order, drafted 2026-11-18: [`S23-leftovers.md`](../plans/archive/gm-mode-next/S23-leftovers.md)
 
 The shared `.form-toggle` (`shadows.css`) frames its buttons with `--frame`. Measured in Chromium on the
 Keys box (S19): in the dark theme the ring against the box is **1.61:1**, and the pressed On button against the
@@ -1752,7 +1752,7 @@ one box at a time. *To respect:* the contrast guards in `build.test.mjs` parse t
 sizes; every screen that uses `.form-toggle` in both themes.
 
 **W145 — GM tabs with their own icons.** → *S23, app 0.73.0 (2026-11-18): `gmtab_*` Lucide icons, one per GM tab* *Ken · 🔎 · Fix · raised 2026-11-06*\
-**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S23, folded into its order with Lucide icons for now (GQ60, Ken 2026-11-18): [`S23-leftovers.md`](plans/archive/gm-mode-next/S23-leftovers.md)
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S23, folded into its order with Lucide icons for now (GQ60, Ken 2026-11-18): [`S23-leftovers.md`](../plans/archive/gm-mode-next/S23-leftovers.md)
 
 U4 (UQ16) kept the borrowed icons until Scott's set arrives. The GM's section tabs borrow the player sheet's icons (`TABLE_SECTIONS[].ui` → `uiIcon()`, `gm.js`): Players has
 Main's, Encounters has Trackers'. Scott is to draw six of the GM's own; when they come they go into `src/data/`
@@ -1760,7 +1760,7 @@ and the `ui` keys change, with no layout change since the slots are the same siz
 (no `gamedataVersion`, Decision 68), one stroke and weight with the sheet's set.
 
 **W73 — A session can have a name.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken · ⏭ · Rule or shape · raised 2026-10-08 in S5a's review*\
-**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W84, W86
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S26, [order](../plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W84, W86
 
 A table refers to its past by session: *"when did we learn that? Session 2,
 The Ledger."* S5a (Decisions 203–204) gives a session a number the GM sets and
@@ -1772,7 +1772,7 @@ session already there); the number stays the identity and the sort (Ken,
 S5a's review: "last session" is by number), and the title is text only.
 
 **W84 — Print a cast member, an encounter, a session's journal.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken · 🔎 · Fix (UI) · raised 2026-10-09 in S13a's order (SQ4)*\
-**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built (was the first plan's S13b) · **Goes with:** W73, W86
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S26, [order](../plans/archive/gm-mode-next/S26-session-record.md) built (was the first plan's S13b) · **Goes with:** W73, W86
 
 The plan's S13 lists printing beside the GM screen: a cast member's page
 (the stat block, If Pushed, their line), an encounter (its rows, Conditions
@@ -1784,7 +1784,7 @@ markup in `index.html` (constraint 3); and the award log prints in the
 player's words, as the page reads it (205).
 
 **W86 — A session copied out as Markdown.** → *S26, app 0.74.0, Decisions 303–305 (2026-11-19)* *Ken, from Deighton · 🔎 · Fix (UI) · raised 2026-10-09 in S14's order*\
-**Plan:** [gm-mode-next](plans/archive/gm-mode-next.md) S26, [order](plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W73, W84, W140
+**Plan:** [gm-mode-next](../plans/archive/gm-mode-next.md) S26, [order](../plans/archive/gm-mode-next/S26-session-record.md) built · **Goes with:** W73, W84, W140
 
 Deighton keeps his notes in Obsidian, as an outline of bulleted lists. A
 session's journal, its interaction lines and its jotted notes (Decision 208)

@@ -4,7 +4,7 @@
 **Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken, 2026-12-25** ("Approve"), with SM6Q1–SM6Q9
 answered: every default (§4). He added one fix to part A, the Dismiss button (§8.1b). Ready to build, part A first.
 **Branch:** each builder's own, cut from `main`. **Beside other work:** nothing that edits `shadows.css`, `wizard.js`, `shared.js` or `sheet.js` (SM7).
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md). **Two parts, one after the other**, each with its own builder (Sonnet), fresh
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md). **Two parts, one after the other**, each with its own builder (Sonnet), fresh
 reviewer (Opus), PR and version: **SM6 A, the sheet**, then **SM6 B, the wizard**. Too much for one builder, and both edit `shadows.css`.
 
 **In one paragraph.** On a phone, a weapon is a card with Fire, Throw and Reload under its name, and the header's numbers wrap instead of

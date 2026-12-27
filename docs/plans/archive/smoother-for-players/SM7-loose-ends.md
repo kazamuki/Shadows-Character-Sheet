@@ -6,7 +6,7 @@ answered: every default (§2). Ready to build.
 **Tier:** *Fix*. Game data's rules, the save file and the ledger don't move. The three choices in it are §2's, and none needs a numbered decision.
 **Branch:** the builder's own, cut from `main`. One builder, one PR: the prototype was about 60 lines. **Beside other work:** nothing that
 edits `sheet.js`, `wizard.js`, `shared.js` or `gm.js`.
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM7 build** (Sonnet), then a fresh **SM7 review** (Opus).
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **SM7 build** (Sonnet), then a fresh **SM7 review** (Opus).
 
 **In one paragraph.** Talented asks which skill, as the IP buy does. Your own spell's top line shows the numbers you'll cast at. Master says
 when it won't lower anything, before you pay. The small numbers in a stat's strip are explained. Typing in a filter shows the first match,

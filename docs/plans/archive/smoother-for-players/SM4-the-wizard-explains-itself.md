@@ -4,7 +4,7 @@
 **Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken 2026-12-25** ("Approve"), with SM4Q1–SM4Q4 the
 defaults and SM4Q5 the default with one sentence fixed (§4). Ready to build.
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `wizard.js`, `shared.js` or `shadows.css` (SM5, SM6).
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM4 build** (Sonnet), then a fresh **SM4 review** (Opus).
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **SM4 build** (Sonnet), then a fresh **SM4 review** (Opus).
 
 **In one paragraph.** The wizard's game words open their rule, with the same tips the sheet uses. A **?** in its header opens Help for the
 step you're on. Stats says what each archetype wants above the stats, before you spend. After the lock, a line on Main says where your

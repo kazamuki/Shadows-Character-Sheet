@@ -1,5 +1,5 @@
 /**
- * SM6 B (docs/plans/smoother-for-players/SM6-room-on-a-phone.md): the wizard on a phone. A stat is set from a strip of
+ * SM6 B (docs/plans/archive/smoother-for-players/SM6-room-on-a-phone.md): the wizard on a phone. A stat is set from a strip of
  * priced scores (Decision 404), a step's longer text folds behind a button (Decision 403), and a strip's pick draws once.
  * What needs layout (the bars' share of the screen, the chips' row, the text sizes) is phone-check's.
  */

@@ -3,7 +3,7 @@
 **Plan:** [`../smoother-for-players.md`](../smoother-for-players.md), session SM3. It closes PT25 and PT51.
 **Status:** drafted 2026-12-25 by Claude (Opus). **Approved by Ken 2026-12-25** ("Approve, defaults"), with SM3Q1–SM3Q4 all Default (§4). Ready to build.
 **Branch:** the builder's own, cut from `main`. **Beside other work:** nothing that edits `wizard.js` (SM4, SM6).
-**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **SM3 build** (Sonnet), then a fresh **SM3 review** (Opus).
+**Cadence:** [`../../../WORK-ORDERS.md`](../../../WORK-ORDERS.md): **SM3 build** (Sonnet), then a fresh **SM3 review** (Opus).
 
 **In one paragraph.** Changing archetype still clears the old one's picks, but the app now says what went and gives it all back in one
 tap. The step list marks every step you've reached, ahead of you as well as behind. A press that reopens a finished step says so.

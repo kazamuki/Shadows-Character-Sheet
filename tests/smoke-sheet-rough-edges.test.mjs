@@ -1,5 +1,5 @@
 /**
- * SM1 (docs/plans/smoother-for-players.md), the sheet's half: focus stays where you were, and words, names and
+ * SM1 (docs/plans/archive/smoother-for-players.md), the sheet's half: focus stays where you were, and words, names and
  * headings say what's true. Contrast and target sizes are the stylesheet's; what jsdom can see of them is pinned here.
  */
 import { test } from "node:test";
