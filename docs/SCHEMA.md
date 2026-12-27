@@ -7503,7 +7503,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 11 in part: the app now rolls for a player, in a skim only. Decision 297 in part: its generator is no longer
        the one place the app rolls, and "a player's rolls stay physical" gains this exception.
      - **Revisit if:** a skim's result ever reaches the character, or a skim is used to settle hacking in play.
-     - **Built:** no version moves (switched off); PR #PRNUM, log entry 2026-12-27.
+     - **Built:** no version moves (switched off); PR #583, log entry 2026-12-27.
 
 412. **A skim opens from an unmarked spot in CRANK's popout, fills in the character's gear, and is kept in the browser, never on the character.**
      *2026-12-27 · Ken + Claude · Touches: CRANK skims, FEATURES.skims, the CRANK popover, openModal, shadows.skims.v1, readSkimKeep, Engine.skimGear, SMART Deck, Hacking Visor, Interface, src/ui/skims.js, Decision 169, Decision 172, Decision 173, Decision 410, F49*
@@ -7517,7 +7517,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        six icons to pick from (the lab's; one more choice before the first roll).
      - **Replaces:** nothing. 410 kept a run off the character and named `readRun` as its gate; both hold.
      - **Revisit if:** skims pay out, a crew board needs scores on the character, or Deighton rules on F49.
-     - **Built:** no version moves (switched off); PR #PRNUM, log entry 2026-12-27.
+     - **Built:** no version moves (switched off); PR #583, log entry 2026-12-27.
 
 ## 5. Open Flags
 
