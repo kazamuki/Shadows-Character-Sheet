@@ -4353,29 +4353,14 @@ async function sm7Filters(browser, file, rows, sizes = SM7_SIZES) {
         const jump = (await measure()).at - at;
         if (!pressed) bad.push("no stepper low on the page to press");
         else if (Math.abs(jump) > 40) bad.push(`a stepper press moved the page ${Math.round(jump)}px`);
-        // The stepper's value typed and entered: no press for the wizard's own hold to put the page back after, so the redraw
-        // alone must leave it (a call from the redraw would show here).
-        await page.evaluate(() => { const g = __pg(); g.scrollTop = g.scrollHeight / 3; });
-        await page.waitForTimeout(150);
-        const field = await page.evaluate(() => {
-          const list = [...document.querySelectorAll("#main .stepper [data-val]:not([disabled])")].filter(f => {
-            const r = f.getBoundingClientRect(); return r.width && r.top > 140 && r.bottom < document.querySelector("#main .wiznav").getBoundingClientRect().top;
-          });
-          const f = list[list.length - 1];
-          if (!f) return null;
-          f.focus({ preventScroll: true });
-          return { key: f.dataset.val, value: f.value, top: f.getBoundingClientRect().top };
-        });
-        // A phone's Skills have a strip and no field; the other three widths cover them.
-        if (!field && !(pg.step === "skills" && z.width < 640)) bad.push("no stepper field low on the page to type in");
-        else if (field) {
-          await page.keyboard.type(String(Number(field.value) + 1));
-          await page.keyboard.press("Enter");
-          await page.waitForTimeout(260);
-          const top2 = await page.evaluate(k => document.querySelector(`#main [data-val="${k}"]`).getBoundingClientRect().top, field.key);
-          const jump2 = top2 - field.top;
-          if (Math.abs(jump2) > 40) bad.push(`a typed value moved its own field ${Math.round(jump2)}px`);
-        }
+        // A redraw with no press to hold the page: the wizard's own hold puts a pressed button back, which would hide a call
+        // from the redraw (`run()`) doing the moving.
+        await bottom(); await page.waitForTimeout(150);
+        const still = (await measure()).at;
+        await page.evaluate(() => update());
+        await page.waitForTimeout(260);
+        const shift = (await measure()).at - still;
+        if (Math.abs(shift) > 1) bad.push(`a redraw moved the page ${Math.round(shift)}px`);
       }
       row(z.name, `PT55: the filter on ${pg.name} shows its first match`, bad);
       await c.close();
