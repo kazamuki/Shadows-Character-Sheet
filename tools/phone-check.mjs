@@ -4564,7 +4564,7 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
   ch.gear[ch.gear.length - 1].inUse = true;
   const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
   for (const w of sizes) {
-    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch });
+    const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch, reducedMotion: "reduce" });
     await c.addInitScript(STILL);
     await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
     const page = await c.newPage(), errors = [], bad = [];
@@ -4633,6 +4633,79 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
   }
 }
 
+// SK3: motion on, at 375×812, all five games. Right after each press, at 0, 60 and 150 ms, every node on the board answers a tap
+// at its centre and just inside each of its four edges with itself, while pieces slide and firewalls land larger than their
+// nodes (the pointer-events rule, order SK3 §8). The buttons don't move and nothing scrolls sideways. Start isn't probed: the board
+// is still opening, and nothing on it can be tapped yet.
+async function skimsMotion(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter();
+  if (!Engine.addLoadout(ch, "gear", "smart-deck-ii").ok) throw new Error("phone-check's skims: no deck");
+  ch.gear[ch.gear.length - 1].inUse = true;
+  const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  const beats = JSON.parse(readFileSync(new URL("../tests/skims-beats.fixture.json", import.meta.url), "utf8"));
+  const c = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+  const page = await c.newPage(), errors = [], bad = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(pathToFileURL(file).href);
+  await page.click("[data-open]");
+  await page.click('[data-vpop="crank"]');
+  await page.click("[data-skims]");
+  await page.waitForTimeout(400);                                    // the dialog's own entrance
+  let probed = 0, moving = 0;
+  /* One scene from the fixture, then its press, then the probes. */
+  for (const name of ["beat", "move", "crossed", "turn", "key", "cache", "block", "hound", "caught", "daemon", "lands", "erase", "cable", "join", "surge", "winG", "winC", "burnS"]) {
+    const sc = beats[name];
+    await page.evaluate(sc => {
+      const a = sc.act;
+      const dice = (a.dice || sc.spike || []).slice();
+      window.rollD = () => dice.length ? dice.shift() : 2;
+      skim.run = { s: sc.s, fate: sc.fate, turnBy: 0, trail: sc.trail.slice(), past: [], say: "", tip: "", placing: a.type === "BLOCK",
+        pipe: a.type === "PLACE" ? { at: a.at, rot: a.rot } : null };
+      skim.shown = false; skim.rolled = 0; skimDraw("");
+      document.querySelector("#modal .modal-body").scrollTop = 0;
+    }, sc);
+    const a = sc.act;
+    const sel = a.type === "PLAY" ? `#sk-card${a.card}` : a.type === "ROLL" ? "#sk-roll" : a.type === "ASSIGN" ? `#sk-sig${a.signal}`
+      : a.type === "PLACE" ? "#sk-lay" : a.type === "END" || a.type === "SPOOF" ? `#sk-a-${a.type}` : `[data-cell="${a.at}"]`;
+    const out = await page.evaluate(async sel => {
+      const el = document.querySelector(`#modal ${sel}`);
+      if (!el) return { bad: [`no ${sel}`], probed: 0, moving: 0 };
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      const bad = [], body = document.querySelector("#modal .modal-body");
+      const buttons = () => [...document.querySelectorAll("#modal .sk button")].map(b => { const r = b.getBoundingClientRect(); return `${b.id} ${Math.round(r.x)},${Math.round(r.y)}`; }).join(" ");
+      const before = buttons();
+      let probed = 0, moving = 0, at = 0;
+      for (const t of [0, 60, 150]) {
+        await new Promise(r => setTimeout(r, t - at)); at = t;
+        moving = Math.max(moving, document.querySelector("#modal [data-sk]").getAnimations({ subtree: true }).filter(a => a.playState === "running").length);
+        if (body.scrollWidth > body.clientWidth + 0.5) bad.push(`${t} ms: scrolls sideways`);
+        if (buttons() !== before) bad.push(`${t} ms: a button moved`);
+        for (const hot of document.querySelectorAll("#modal g.hot")) {
+          const r = hot.querySelector(".pad0").getBoundingClientRect(), d = 2;
+          for (const [x, y] of [[r.x + r.width / 2, r.y + r.height / 2], [r.x + d, r.y + r.height / 2], [r.right - d, r.y + r.height / 2], [r.x + r.width / 2, r.y + d], [r.x + r.width / 2, r.bottom - d]]) {
+            if (y < body.getBoundingClientRect().top || y > body.getBoundingClientRect().bottom) continue;
+            const got = document.elementFromPoint(x, y), mine = got && got.closest(".hot");
+            if (got && got.closest(".sk-dock, .sk-leave")) continue;               // the buttons stick over the foot of a tall page
+            probed++;
+            if (mine !== hot) bad.push(`${t} ms: node ${hot.dataset.cell} at ${Math.round(x)},${Math.round(y)} is ${mine ? mine.dataset.cell : got && got.getAttribute("class")}`);
+          }
+        }
+      }
+      return { bad: bad.slice(0, 3), probed, moving };
+    }, sel);
+    probed += out.probed; moving += out.moving;
+    bad.push(...out.bad.map(x => `${name}: ${x}`));
+  }
+  if (probed < 1000) bad.push(`only ${probed} probes`);
+  if (!moving) bad.push("nothing was moving");
+  const out = [...new Set([...bad, ...errors])];
+  rows.push({ width: "375×812", screen: "skims in motion", header: "", overflow: "", name: "", targets: out.slice(0, 8).join("; ") || `ok (${probed} probes)`, text: "", fold: "", ok: !out.length });
+  await c.close();
+}
+
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
@@ -4642,6 +4715,7 @@ const PASSES = [
   { name: "weaponFloors", secs: 3, run: o => weaponFloors(browser, file, o.rows) },
   { name: "toastFloors", secs: 3, run: o => toastFloors(browser, file, o.rows) },
   { name: "skimsFloors", parts: SKIM_SIZES, secs: 15, run: (o, z) => skimsFloors(browser, file, o.rows, [z]) },
+  { name: "skimsMotion", secs: 8, run: o => skimsMotion(browser, file, o.rows) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
   { name: "sm7Filters", parts: SM7_SIZES, secs: 12, run: (o, z) => sm7Filters(browser, file, o.rows, [z]) },

@@ -2962,7 +2962,8 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
 
 /* ── CRANK skims (order SK2) ────────────────────────────────────────────
    One dialog, dark in both themes: the drawings' colours are fixed (src/ui/skims-art.js), so the class sets the dark tokens
-   again inside it. Every rule here is scoped to .modal-skims, and nothing in it moves (SK3 adds motion). */
+   again inside it. Every rule here is scoped to .modal-skims, and none of them moves anything: a skim's moves are SkimMotion's (src/ui/skims-motion.js),
+   played once over the drawn page. */
 .modal.modal-skims{--ground:#0D1731; --panel:#111E3D; --panel-2:#16264C; --frame:#203F7B; --violet:#712B8C; --violet-hi:#9B4DBA; --violet-text:#B47AD0;
   --magenta-text:#D36FB3; --magenta:#BC489A; --cyan:#1BBBC4; --green:#71C388; --gold:#F2C94C; --text:#E7E7E7; --dim:#A3ADC8; --ink:#111111;
   --on-accent:#FFFFFF; --toggle-ring:#4F72B8; --toggle-on:#A050C0; --sk-harm:#E58CC8; color-scheme:dark; background:var(--ground); color:var(--text)}
@@ -3024,6 +3025,8 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
 .modal-skims .room{display:block; width:100%; max-width:min(520px, 62vh); margin:0 auto; font-family:var(--numeric)}
 .modal-skims .room .cost, .modal-skims .room .halo, .modal-skims .room .flood{pointer-events:none}
 .modal-skims .room .hot{outline:none}
+/* A piece still arriving, or landing larger than its node, never takes a tap: each node's still square does. */
+.modal-skims .room .hot>:not(.pad0){pointer-events:none}
 .modal-skims .room .pad0{fill:transparent}
 .modal-skims .room .tap{cursor:pointer}
 .modal-skims .room .ring{fill:none; stroke:var(--cyan); stroke-width:5}

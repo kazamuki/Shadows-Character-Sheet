@@ -179,9 +179,10 @@ src/engine/skims.js     The CRANK skims' rules, pure too (Decision 410).
 src/ui/                 Wizard + sheet + GM mode, as five classic scripts sharing
                         one global scope (shared, wizard, sheet, gm, then app
                         for chrome/boot) — no namespace object, see Decisions
-                        86 and 172. The CRANK skims' drawings, words and dialog
-                        are three more (skims-words, skims-art, skims), between
-                        gm and app (Decision 412).
+                        86 and 172. The CRANK skims' words, drawings, motion and
+                        dialog are four more (skims-words, skims-art,
+                        skims-motion, skims), between gm and app (Decisions 412
+                        and 413).
 src/styles/             shadows.css (brand tokens + screen), print.css, and
                         fonts.css, generated, with its licences in fonts/.
 tests/                  Engine units, CRB conformance, hostile files, voice, guards, and

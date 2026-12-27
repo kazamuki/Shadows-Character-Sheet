@@ -1,5 +1,5 @@
 /* The CRANK skims on the sheet (order SK2): the dialog off CRANK's popout, the setup, the run and the saved entry. The
-   rules are Skims' (src/engine/skims.js), the drawings SkimArt's and the words SkimWords'. Nothing here is written on the
+   rules are Skims' (src/engine/skims.js), the drawings SkimArt's, the words SkimWords' and the motion SkimMotion's. Nothing here is written on the
    character: one run is kept in the browser, and comes back only through readSkimKeep(). The app rolls with rollD()
    unless the player takes their own dice. Behind FEATURES.skims (shared.js). */
 const SKIM_KEY = "shadows.skims.v1";
@@ -9,6 +9,12 @@ const SKIM_STEPS = ["game", "board", "hand", "check"];
 const SKIM_TIPS = { seen: "be off the dashed nodes, or cloaked, when the turn ends.", crossed: "go round the grids, or cloak first.", caught: "be off the dotted paths when the turn ends, or block one.", hunted: "the dots show how far they’ll come.", lost: "save the high packets for the high numbers.", drag: "clear Trace with Buffer while there’s room.", feedback: "clear Trace with Buffer while there’s room.", clock: "take fewer turns. Trace goes up on every one." };
 const SKIM_ABOUT = { any: "Roll for which one", packet: "Six packets, one stack", ghost: "Slip between turning scanners", hound: "Outrun it, block it off", split: "One die moves you, one hurts", circuit: "Run cable to the core" };
 let skim = null;   // what the open dialog holds; null when it's shut
+/* The one door to SkimMotion: none under reduced motion or while a saved run is coming back, and a beat that breaks is logged
+   and dropped, so it can't stop a run. */
+function skimMoves(f){
+  if (calm() || (skim && skim.restoring)) return;
+  try { f(); } catch (e) { console.error(e); }
+}
 
 /* ── the saved entry ── every field is read, typed and looked up by hasOwn: it's a file anyone could have edited. */
 const skimObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -126,7 +132,7 @@ function openSkims(returnTo){
     html: `<div class="sk" data-sk><p class="sk-vh" role="status" id="sk-live"></p><div id="sk-view"></div></div>` });
   const box = document.querySelector("#modal [data-sk]");
   skim = { box, who, opts: keep.opts, run: keep.run, chk: keep.run ? null : keep.chk, gear: gear.buffer, buffer: gear.buffer, bonus: gear.bonus,
-    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "" };
+    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "", rolled: 0, beat: null, restoring: true };
   box.addEventListener("click", skimClick);          // every listener is on the box, which goes when the dialog shuts
   box.addEventListener("keydown", skimKeys);
   box.addEventListener("change", skimChanged);
@@ -146,6 +152,7 @@ function openSkims(returnTo){
       if (skim.ask && runAsk && runAsk.kind === kind){ skim.ask.got = runAsk.got.slice(); skimSave(); skimDraw(""); }
     }
   }
+  skim.restoring = false;
   skimSettle();
 }
 function skimClosed(){
@@ -186,10 +193,11 @@ function skimBegin(p = {}){
   const s = Skims.start({ ...p, tier: o.tier, buffer: skim.buffer + extraBuffer, bonusTrace: extraTrace });
   const turnBy = p.game === "packet" || o.own ? 0 : rollD(4) - 1;          // your own dice never get a turned board
   skim.run = { s, fate: [], turnBy, trail: p.game === "packet" ? [] : [Skims.IN], past: [], say: "", tip: "", placing: false, pipe: null };
-  skim.ask = null; skim.chk = null; skim.sure = false; skim.shown = false; skim.fresh = "";
+  skim.ask = null; skim.chk = null; skim.sure = false; skim.shown = false; skim.fresh = ""; skim.rolled = 0;
   skimSave();
   skimDraw("");
   skim.box.closest(".modal-body").scrollTop = 0;
+  skimMoves(() => SkimMotion.open(skim.box, turnBy));
 }
 function skimCheck(got = []){
   skimDice(1, got.length ? "A 10. Roll again and add it" : "Interface check", ([d]) => {
@@ -223,6 +231,10 @@ function skimSaid(e){
 function skimAct(a, auto, focus = ""){
   const run = skim.run, was = run.s, n = Skims.step(was, a);
   if (n.state === was) return;
+  const outer = !skim.beat;                          // a surge rolls inside the lay that caused it: one beat for both
+  if (outer) skim.beat = { a: was, events: [] };
+  skim.beat.events.push(...n.events);
+  skim.rolled = (n.events.find(e => e.code === "ap") || {}).die || 0;
   /* Undo goes back as far as the last roll. Nothing hidden shows up between rolls, so it gives nothing away. Packet War
      turns up a new one every play, so it has none. */
   if (a.dice || was.game === "packet") run.past = [];
@@ -239,13 +251,18 @@ function skimAct(a, auto, focus = ""){
   skimSave();
   skimDraw(a.type === "END" ? "" : focus);
   if (run.s.phase === "SPIKE" && run.s.status === "ACTIVE") skimRoll("SPIKE");
+  if (outer){
+    const beat = skim.beat;
+    skim.beat = null;
+    skimMoves(() => SkimMotion.play(skim.box, { ...beat, b: run.s, turnBy: run.turnBy, trail: run.trail }));
+  }
   skimSettle();
 }
 function skimUndo(focus){
   const run = skim.run, p = run.past.pop();
   if (!p) return;
   run.s = p.s; run.trail = p.trail; run.pipe = null; run.placing = false; run.say = "Taken back."; run.tip = "";
-  skim.sure = false; skim.fresh = "";
+  skim.sure = false; skim.fresh = ""; skim.rolled = 0;
   skimSave();
   skimDraw(focus);
   skimSettle();
@@ -386,7 +403,7 @@ function skimRunHtml(){
       <div class="sk-meter" role="img" aria-label="Trace ${n} of ${s.maxTrace}"><span>Trace</span><div>${Array.from({ length: s.maxTrace }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><b>${n}<small>/${s.maxTrace}</small></b></div>
       <div class="sk-kit"><span class="sk-got" role="img" aria-label="${s.buffer} Buffer"><span>Buffer</span><span class="sk-cells">${"<i></i>".repeat(s.buffer) || "<b>0</b>"}</span></span>${s.need ? count(SkimArt.KEY, s.got, s.need, "keys") : ""}${s.game !== "packet" ? count(SkimArt.CASE, s.held, 2, "caches") : ""}</div></div>
     <div class="sk-table">${s.game === "packet" ? skimPacketHtml(s) : skimBoardHtml(s)}</div>
-    <div class="sk-right">${over ? skimEndHtml(s) : `<div class="sk-dock">${skim.ask ? skimPadHtml() : `<div class="sk-say" id="sk-say" tabindex="-1">${s.phase === "PLACE" ? SkimArt.held(s.piece, run.pipe ? run.pipe.rot + run.turnBy : 0) : ""}<p>${first ? `${esc(SkimWords.goal(s, skimNames()))}<br>` : run.say ? `<span class="sk-dim">${esc(run.say)}</span><br>` : ""}<b>${esc(skimNext(s))}</b></p></div><div class="sk-acts${s.phase === "ASSIGN" ? " sk-pairs" : ""}">${skimActionsHtml(s)}</div>`}</div>
+    <div class="sk-right">${over ? skimEndHtml(s) : `<div class="sk-dock">${skim.ask ? skimPadHtml() : `<div class="sk-say" id="sk-say" tabindex="-1">${s.phase === "PLACE" ? SkimArt.held(s.piece, run.pipe ? run.pipe.rot + run.turnBy : 0) : skim.rolled ? SkimArt.die(skim.rolled) : ""}<p>${first ? `${esc(SkimWords.goal(s, skimNames()))}<br>` : run.say ? `<span class="sk-dim">${esc(run.say)}</span><br>` : ""}<b>${esc(skimNext(s))}</b></p></div><div class="sk-acts${s.phase === "ASSIGN" ? " sk-pairs" : ""}">${skimActionsHtml(s)}</div>`}</div>
       <div class="sk-acts sk-leave">${run.past.length && !skim.ask && (!skimIdle(s) || skimBurns(s)) ? `<button type="button" class="sk-btn sk-quiet" data-do="back" id="sk-back">Undo</button>` : ""}${skim.sure
         ? `<button type="button" class="sk-btn" data-act="JACK" id="sk-a-JACK">${s.held >= 2 ? `Leave with ${skimPts(T.cache[s.tier - 1])}` : "Leave with nothing"}</button><button type="button" class="sk-btn sk-quiet" data-do="stay" id="sk-stay">Stay in</button>`
         : `<button type="button" class="sk-btn sk-quiet" data-do="jack" id="sk-jack">Jack out</button>`}</div>`}
@@ -443,7 +460,7 @@ const SKIM_DO = {
   back: () => skimUndo("sk-back"),
   jack: () => { skim.sure = true; skimDraw(""); skimSettle(); },
   stay: () => { skim.sure = false; skimDraw("sk-stay"); skimSettle(); },
-  turn: () => { skim.run.pipe.rot = (skim.run.pipe.rot + 1) % 4; skimSave(); skimDraw("sk-turn"); },
+  turn: () => { skim.run.pipe.rot = (skim.run.pipe.rot + 1) % 4; skimSave(); skimDraw("sk-turn"); skimMoves(() => SkimMotion.twist(skim.box)); },
   lay: () => skimAct({ type: "PLACE", at: skim.run.pipe.at, rot: skim.run.pipe.rot }, false, "sk-lay"),
 };
 function skimTap(b){
@@ -470,7 +487,7 @@ function skimTap(b){
     const type = Skims.targets(s, skim.run.placing)[d.cell];
     if (!type) return;                                  // a tap that does nothing draws nothing
     if (type !== "PLACE") return skimAct({ type, at: d.cell }, false, id);
-    const pipe = skim.run.pipe;
+    const pipe = skim.run.pipe, turned = pipe && pipe.at === d.cell && s.piece !== "Cross";
     if (pipe && pipe.at === d.cell) pipe.rot = (pipe.rot + 1) % 4;
     else {
       const grow = rot => Skims.power({ ...s, pipes: [...s.pipes.filter(p => p.k !== d.cell), { k: d.cell, type: s.piece, rot }] }).length;
@@ -478,6 +495,7 @@ function skimTap(b){
     }
     skimSave();
     skimDraw(id);
+    if (turned) skimMoves(() => SkimMotion.twist(skim.box));
   }
 }
 function skimClick(e){
