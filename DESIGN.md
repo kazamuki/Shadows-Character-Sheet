@@ -383,7 +383,7 @@ The Night-Shift Readout itself: the numbers a player comes back for.
 
 ### Tips, toasts and the modal
 - **Tip:** Raised Panel, 4px, a 3px cyan left edge, the floating shadow, a mono caps title in cyan, a gold note line when a rule is flagged. It opens on hover, focus or tap, and stays put when pinned.
-- **Undo toast:** bottom-centre, a 3px violet left edge, one line with an Undo action; slides up 8px over .18s.
+- **Undo toast:** bottom-centre, a 3px violet left edge, as wide as its words up to 560px and then wrapping, with Undo and × beside them; slides up 8px over .18s. It leaves after six seconds, and waits while the mouse or the keyboard is on it (a touch doesn't hold it).
 - **Modal:** a native dialog; Underpass Panel, a 3px violet top edge, the head and foot fixed, only the body scrolls; rises 8px over .16s. Full-screen at ≤640px.
 - **What opens (Q10):** one cue, in `--dim` (Ken, PR review; `details.group`'s own ▸ stays `--frame`): a ▸ that turns ▾ when open, on catalog rows (the name is a button, so Tab and Enter reach it), spell cards and the existing folds; a › after a Main tile's label, since a tile opens a popover rather than unfolding. A readout (TOL, SFR) has no border and no button shape. The class is `opens`.
 - **Wide modal (Q10):** `openModal({ size: "wide" })` puts `modal-wide` on the one dialog element, `min(1200px, 100vw − 32px)`, for the catalogs; `openModal` and `closeModal` both clear it. The catalogs are a card list below 900px.

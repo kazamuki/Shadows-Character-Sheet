@@ -814,6 +814,10 @@ select.beat-stamp{animation:nightStamp .3s ease-out both}
 /* Decision 100 — Loadout pickers, armor rows, recovery buttons */
 .trk-actions{display:flex; flex-wrap:wrap; gap:8px; flex-basis:100%}
 .trk-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex-basis:100%}   /* W1: a stepper wraps as one group */
+/* PT58: a box's name sits above it, and the buttons beside it line up with the box, not the name. */
+.trk-field{display:flex; flex-direction:column; gap:2px; font-family:var(--mono); font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+.trk-field > span{width:0; min-width:100%; white-space:nowrap}   /* the name adds no width, so the row's buttons stay where they were */
+.trk-field ~ .btn, .btn:has(~ .trk-field){align-self:flex-end}   /* by the box itself: the SAN card has no row around them */
 .run-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px}   /* Decision 266: Start/Stop beside what it costs */
 .pop-runs{display:flex; flex-direction:column; gap:2px; flex-basis:100%}
 .lo-add{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 14px}
@@ -1764,15 +1768,13 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 }
 /* Undo toast (W12): bottom-centre, above the footer, below the drawer. */
 .toast{position:fixed; left:50%; bottom:44px; transform:translateX(-50%); z-index:75;
-  display:flex; align-items:center; gap:12px; max-width:min(560px, calc(100vw - 32px));
+  display:flex; align-items:center; gap:12px; width:max-content; max-width:min(560px, calc(100vw - 32px));
   padding:8px 10px 8px 16px; background:var(--panel-2); color:var(--text);
   border:1px solid var(--frame); border-left:3px solid var(--violet-hi); border-radius:4px;
   box-shadow:0 6px 24px rgba(5,10,22,.45); font-size:.86rem; animation:toastIn .18s ease-out}
 .toast[hidden]{display:none}
-.toast .toast-msg{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-/* A wrapping message makes the toast as wide as its words, up to its max: at left:50% it would otherwise shrink to a sliver. */
-.toast .toast-msg.wrap{white-space:pre-line}
-.toast:has(> .toast-msg.wrap){width:max-content}
+/* The toast is as wide as its words up to its max, then they wrap (PT57): at left:50% it would otherwise shrink to a sliver. */
+.toast .toast-msg{flex:1; min-width:0; overflow-wrap:anywhere; white-space:pre-line}
 /* A file reads in (Decision 319, I4): a panel under the header, over the page that just opened. No state rule to outrank: over the
    sticky bars (20–30) and the footer (40), under the header (60), the scrims (70), the toast (75) and the drawer and Help (80). */
 .readout{position:fixed; left:50%; transform:translateX(-50%); z-index:55; box-sizing:border-box; width:min(36rem, calc(100vw - 32px));

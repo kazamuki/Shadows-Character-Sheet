@@ -1075,10 +1075,17 @@ const Engine = (() => {
   }
 
   // ── Pools ────────────────────────────────────────────────────────────
-  // "3d10" -> [3, 30]; anything else has no range to check against.
+  // "3d10" -> [3, 30], "1d4+1" -> [2, 5]; anything else has no range to check against.
   function diceRange(die){
-    const m = /^(\d+)d(\d+)$/.exec(String(die||""));
-    return m ? [Number(m[1]), Number(m[1])*Number(m[2])] : null;
+    const m = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(String(die||""));
+    if (!m) return null;
+    const n = Number(m[1]), add = Number(m[3]||0);
+    return [n + add, n*Number(m[2]) + add];
+  }
+  // What's wrong with an entered roll, in the Stat Point roll's words; "" when the die can make it, or has no range.
+  function rollError(die, roll){
+    const r = diceRange(die);
+    return r && (roll < r[0] || roll > r[1]) ? `A ${die} roll is ${r[0]} to ${r[1]}. Enter what you rolled.` : "";
   }
   // Decision 150: the Stat Point pool is flat or rolled, the GM's pick.
   const statMethod = ch => ch.creation.statMethod==="rolled" ? "rolled" : "flat";
@@ -1835,15 +1842,19 @@ const Engine = (() => {
     return null;
   }
   // ── Find a skill (SM5, Decision 399) ──────────────────────────────────
-  // The skills a search means, as ids: a name that contains the text, or one of the skill's `searchWords` that starts
-  // with it; when none does, the skills whose Covers contains it. No text is every skill. One reader for the Skills tab,
+  // Whether a search means one of these `searchWords`: the word starts with the text, or the text is the word with an "s"
+  // on it (Decision 405). `text` is trimmed and lower case. Skills and the catalog both ask here.
+  function wordFinds(words, text){
+    return Array.isArray(words) && words.some(w=>typeof w==="string" && (w.toLowerCase().startsWith(text) || `${w.toLowerCase()}s`===text));
+  }
+  // The skills a search means, as ids: a name that contains the text, or one of the skill's `searchWords` it means
+  // (wordFinds); when none does, the skills whose Covers contains it. No text is every skill. One reader for the Skills tab,
   // a GM's seat and the wizard.
   function skillFinds(text){
     const all = Array.isArray(D().skills) ? D().skills.filter(isPlainObj) : [];
     const k = String(text==null ? "" : text).trim().toLowerCase();
     if (!k) return all.map(s=>s.id);
-    const starts = w => typeof w==="string" && w.toLowerCase().startsWith(k);
-    const named = all.filter(s=>String(s.name||"").toLowerCase().includes(k) || (Array.isArray(s.searchWords) && s.searchWords.some(starts)));
+    const named = all.filter(s=>String(s.name||"").toLowerCase().includes(k) || wordFinds(s.searchWords, k));
     const found = named.length ? named : all.filter(s=>[].concat(s.covers||[]).join(", ").toLowerCase().includes(k));
     return found.map(s=>s.id);
   }
@@ -10001,8 +10012,7 @@ const Engine = (() => {
       const p = statPool(ch);
       if (!p) T("Choose a Campaign Power Level before assigning Stat Points.", "power-level", "Choose a Power Level", "power-level");
       else if (p.total==null) T(`Enter your ${p.rollDie} Stat Point roll.`, "stat-roll", "Enter your Stat Point roll");
-      else if (p.range && (p.roll < p.range[0] || p.roll > p.range[1]))
-        E(`A ${p.rollDie} roll is ${p.range[0]} to ${p.range[1]}. Enter what you rolled.`);
+      else if (rollError(p.rollDie, p.roll)) E(rollError(p.rollDie, p.roll));
       else {
         const left = p.total - statSpent(ch);
         if (left < 0) E(`Stat Points overspent by ${-left}.`);
@@ -10055,6 +10065,7 @@ const Engine = (() => {
       if (row && row.focusStatBonusRoll){
         const r = ch.archetypeChoices.rolls.focusStatBonus;
         if (r==null) T(`Enter your ${row.focusStatBonusRoll} Focus Stat bonus roll.`, "focus-roll", "Enter your Focus Stat roll");
+        else if (rollError(row.focusStatBonusRoll, r)) E(rollError(row.focusStatBonusRoll, r));
         else {
           const used = Object.values(ch.archetypeChoices.focusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Focus Stat bonus overspent by ${used-r}.`);
@@ -10064,6 +10075,7 @@ const Engine = (() => {
       if (row && row.statBonusRoll){
         const r = ch.archetypeChoices.rolls.statBonus;
         if (r==null) T(`Enter your ${row.statBonusRoll} Stat Bonus roll.`, "stat-bonus-roll", "Enter your Stat Bonus roll");
+        else if (rollError(row.statBonusRoll, r)) E(rollError(row.statBonusRoll, r));
         else {
           const used = Object.values(ch.archetypeChoices.statBonusAllocation).reduce((s,v)=>s+v,0);
           if (used > r) E(`Stat Bonus overspent by ${used-r}.`);
@@ -10174,11 +10186,14 @@ const Engine = (() => {
       // like an unspent pool; a spell above the rank or one too many blocks.
       const ss = startingSpells(ch);
       if (ss){
+        const wrong = ss.roll==null ? "" : rollError(ss.rollDie, ss.roll);
         if (ss.roll==null) W(`Enter your ${ss.rollDie} starting spells roll.`);
+        else if (wrong) E(wrong);
         for (const o of ss.over) E(`${o.name} needs ${ss.discipline} ${o.th}. Buy the rank or choose another spell.`);
         for (const o of ss.notCast) E(`${o.name} is made with ${o.form}, never cast, so it can't be a starting spell. Choose another.`);
-        if (ss.count!=null && ss.have > ss.count) E(`Too many starting spells (${ss.have}/${ss.count}).`);
-        else if (ss.count!=null && ss.have < ss.count)
+        const counted = !wrong && ss.count!=null;   // a roll the die can't make says nothing of how many spells are left
+        if (counted && ss.have > ss.count) E(`Too many starting spells (${ss.have}/${ss.count}).`);
+        else if (counted && ss.have < ss.count)
           W(`${ss.count-ss.have} starting spell${ss.count-ss.have>1?"s":""} left to choose (${ss.have}/${ss.count}).`);
       }
       // Locks, gates, and the inputs a trait demands. Reported once
@@ -10216,9 +10231,9 @@ const Engine = (() => {
       // Decision 334: the Çredits roll is the player's, and the lock waits for it, as it does for the Stat Point roll (150).
       const cr = pl && pl.startingCredits;
       if (cr){
-        const rng = diceRange(cr.roll), roll = ch.creation.rolls.credits;
+        const roll = ch.creation.rolls.credits;
         if (roll==null) T(`Enter your starting Çredits roll (${cr.roll} × ${cr.multiplier}).`, "credits", "Enter your Çredits roll");
-        else if (rng && (roll < rng[0] || roll > rng[1])) E(`A ${cr.roll} roll is ${rng[0]} to ${rng[1]}. Enter what you rolled.`);
+        else if (rollError(cr.roll, roll)) E(rollError(cr.roll, roll));
       }
       // Decision 162: a step only warns of points left, so the player can
       // move freely; the lock needs them spent while any can still buy.
@@ -14627,7 +14642,7 @@ const Engine = (() => {
     originOptions, originChosen, setOrigin, archetypeLine, originChanges, interventions, intervene, waitingInterventions, useIntervention,
     // Vitals: Pain, LUCK, Sanity, Conditions, taking a hit, recovery
     painState, luckState, sanState, sanLoss, setSanLost, sanBreak, sanRecovery, conditionState, addCondition, removeCondition, setConditionMarks,
-    hlState, armorState, defenses, lastHit, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
+    hlState, armorState, defenses, lastHit, wordFinds, skillFinds, resolveHit, applyHit, hitAsks, naturalArmor, nanomedKit,
     timers, timerStarts, startTimer, endTimer, setConditionRounds,
     limitedUses, useLimited, putBackUse, passFor,
     essenceRoll, naturalHealing, heal, healStep, resolveReset, applyReset, encounterState, encounterStart, encounterEnd, endEffects, sceneConditions, wearAsked, closedEncounter, encounterSummary,

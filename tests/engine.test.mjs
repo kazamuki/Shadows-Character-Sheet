@@ -2054,7 +2054,7 @@ test("validate: short of the count and no roll warn; a spell over the rank and t
   assert.ok(spellIssues(ch).some(([l, m]) => l === "error" && m === `${name} needs Evocation 2. Buy the rank or choose another spell.`));
   assert.equal(ch.panelData.grimoire.length, 2, "validate dropped a pick");
 
-  ch.archetypeChoices.rolls.startingSpells = 0;
+  ch.archetypeChoices.rolls.startingSpells = 1;
   ch.panelData.grimoire = D.spells.filter(s => s.th === 1 && castable(s)).slice(0, Engine.startingSpells(ch).count + 1)
     .map(s => ({ spellId: s.id, stage: "known", notes: "" }));
   assert.ok(spellIssues(ch).some(([l, m]) => l === "error" && /^Too many starting spells/.test(m)));
@@ -3479,8 +3479,9 @@ test("SM3: a step's points say they hold the lock", () => {
     }, "Stat Point", "unspent"],
     skills: [base, "skills", null, (ch, n) => { ch.skills = { stealth: { rank: Engine.skillPool(ch).total - n, ipe: 0 } }; }, "Skill Point", "unspent"],
     cp: [base, "character-points", null, (ch, n) => { spendCp(ch, n); }, "Character Point", "unspent"],
-    focusBonus: [base, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.focusStatBonus = n; ch.archetypeChoices.focusAllocation = {}; }, "Focus Stat bonus point", "unallocated"],
-    statBonus: [() => { const ch = base(); ch.identity.archetype = "werewolf"; ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { ch.archetypeChoices.rolls.statBonus = n; ch.archetypeChoices.statBonusAllocation = {}; }, "Stat Bonus point", "unallocated"],
+    // CF1 (PT63): a roll has to be one the die can make, so n left over is a legal roll with the rest placed.
+    focusBonus: [() => { const ch = base(); ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { const r = Math.max(n, 3); ch.archetypeChoices.rolls.focusStatBonus = r; ch.archetypeChoices.focusAllocation = r > n ? { INT: r - n } : {}; }, "Focus Stat bonus point", "unallocated"],
+    statBonus: [() => { const ch = base(); ch.identity.archetype = "werewolf"; ch.creation.powerLevel = "heroic"; return ch; }, "archetype", null, (ch, n) => { const r = Math.max(n, 5); ch.archetypeChoices.rolls.statBonus = r; ch.archetypeChoices.statBonusAllocation = r > n ? { BOD: r - n } : {}; }, "Stat Bonus point", "unallocated"],
     basePowers: [() => vampire("draugur", { pl: "heroic", locked: false }), "archetype", null, (ch, n) => {
       const need = Engine.basePowerState(ch).count - n;
       ch.archetypeChoices.basePowers = Object.fromEntries(Engine.basePowerState(ch).rows.slice(0, need).map(r => [r.id, 1]));
@@ -20964,6 +20965,11 @@ test("SM5: the words find the skills", () => {
     fix: ["basic-tech"], mechanic: ["basic-tech"], notice: ["awareness"], perception: ["awareness"], spot: ["awareness"], listen: ["awareness"],
     sneak: ["stealth"], hide: ["stealth"], drive: ["pilot"], driving: ["pilot"], car: ["pilot"], lie: ["deception"], convince: ["persuasion"],
     scare: ["intimidation"], threaten: ["intimidation"], flirt: ["seduction"],
+    // CF1 (PT56): the order's §8 table. A word two skills share lists both.
+    persuade: ["persuasion"], negotiate: ["persuasion"], haggle: ["persuasion"], bribe: ["persuasion", "streetwise"], contacts: ["streetwise"], rumor: ["streetwise"],
+    intimidate: ["intimidation"], bully: ["intimidation"], deceive: ["deception"], seduce: ["seduction"], charm: ["seduction"],
+    follow: ["stealth", "tracking"], tail: ["stealth"], trail: ["tracking"], hunt: ["tracking"], "first aid": ["medical"], medicine: ["medical"], surgery: ["medical"],
+    lockpick: ["security"], alarm: ["security"], swim: ["athletics"], investigate: ["investigation"], clue: ["investigation"],
   };
   // every word in the data is in the table above, and every row of it finds exactly these
   const inData = new Set(D.skills.flatMap(s => s.searchWords || []));
@@ -20975,4 +20981,73 @@ test("SM5: the words find the skills", () => {
   assert.equal(Engine.skillFinds("neak").includes("stealth"), false, "a word matches from its start only");
   same(Engine.skillFinds("xyz"), []);
   assert.equal(Engine.skillFinds("").length, D.skills.length);
+});
+
+// ── CF1: What the critiques found ────────────────────────────────────
+// PT56: the words the critique tried, and the order's §8 table.
+const CF1_WORDS = {
+  persuade: ["persuasion"], negotiate: ["persuasion"], haggle: ["persuasion"], bribe: ["persuasion", "streetwise"],
+  intimidate: ["intimidation"], bully: ["intimidation"], deceive: ["deception"], seduce: ["seduction"], charm: ["seduction"],
+  follow: ["stealth", "tracking"], tail: ["stealth"], trail: ["tracking"], hunt: ["tracking"],
+  "first aid": ["medical"], medicine: ["medical"], surgery: ["medical"], lockpick: ["security"], alarm: ["security"],
+  swim: ["athletics"], investigate: ["investigation"], clue: ["investigation"], contacts: ["streetwise"], rumor: ["streetwise"],
+};
+
+test("CF1: the words players use find the skills", () => {
+  for (const [word, ids] of Object.entries(CF1_WORDS)) same(Engine.skillFinds(word).sort(), [...ids].sort(), word);
+});
+
+// PT63: every die the data rolls for a Focus Stat or starting spells, and the range of each, computed here.
+const cf1Range = die => { const [, n, s, k] = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(die); return [Number(n) + Number(k || 0), Number(n) * Number(s) + Number(k || 0)]; };
+const cf1Rows = key => D.archetypes.flatMap(a => Object.entries((a.campaignPowerScaling || {}).byPowerLevel || {})
+  .filter(([, row]) => row && row[key]).map(([pl, row]) => ({ a: a.id, pl, die: row[key] })));
+const cf1Char = (a, pl) => { const ch = subject(); ch.creation.locked = false; ch.identity.archetype = a; ch.creation.powerLevel = pl; ch.skills = {}; return ch; };
+
+test("CF1: a roll its dice can't make is refused", () => {
+  for (const [key, field, step, counted] of [
+    ["focusStatBonusRoll", "focusStatBonus", "archetype", /Focus Stat bonus (point|overspent)/],
+    ["startingSpellsRoll", "startingSpells", "character-points", /starting spells? left|Too many starting spells/],
+  ]) {
+    const rows = cf1Rows(key);
+    assert.ok(rows.length, `no data rolls ${key}`);
+    for (const { a, pl, die } of rows) {
+      const [lo, hi] = cf1Range(die), words = `A ${die} roll is ${lo} to ${hi}. Enter what you rolled.`;
+      for (const roll of [lo - 1, lo, hi, hi + 1]) {
+        const ch = cf1Char(a, pl);
+        ch.archetypeChoices.rolls[field] = roll;
+        const out = Engine.validate(step, ch), bad = roll < lo || roll > hi, said = JSON.stringify(out.map(i => i.msg));
+        assert.equal(out.some(i => i.level === "error" && i.msg === words), bad, `${a} ${pl} ${die} ${roll}: ${said}`);
+        if (bad) {
+          assert.equal(out.some(i => counted.test(i.msg)), false, `${a} ${pl} ${die} ${roll} still counts points or spells: ${said}`);
+          assert.ok(Engine.validate("review", ch).some(i => i.level === "error" && i.msg === words), `${a} ${pl} ${die} ${roll}: the lock doesn't wait`);
+        }
+      }
+    }
+  }
+  // The pre-flight's case: 60 spells on a 1d4 is one line, and none about spells left.
+  const ch = cf1Char("arcanist", D.powerLevels[0].id);
+  ch.archetypeChoices.rolls.startingSpells = 60;
+  same(Engine.validate("character-points", ch).map(i => i.msg).filter(m => /starting spell|roll is/.test(m)), ["A 1d4 roll is 1 to 4. Enter what you rolled."]);
+  // No row in the data rolls a Stat Bonus, so one is given a die here: its check is the same, and nothing else would notice it gone.
+  const row = D.archetypes.find(a => a.id === "werewolf").campaignPowerScaling.byPowerLevel.heroic;
+  row.statBonusRoll = "1d4+4";
+  try {
+    for (const [roll, bad] of [[4, true], [5, false], [8, false], [9, true]]) {
+      const w = cf1Char("werewolf", "heroic"); w.archetypeChoices.rolls.statBonus = roll;
+      const said = Engine.validate("archetype", w).map(i => i.msg);
+      assert.equal(said.includes("A 1d4+4 roll is 5 to 8. Enter what you rolled."), bad, `${roll}: ${JSON.stringify(said)}`);
+      assert.equal(said.some(m => /Stat Bonus point/.test(m)), !bad, `${roll}: ${JSON.stringify(said)}`);
+    }
+  } finally { delete row.statBonusRoll; }
+});
+
+// Ken, on the CF1 review: a search word with an "s" on the end is the same word, in both searches.
+test("CF1: a search word's plural finds the skills that hold it", () => {
+  const words = [...new Set(D.skills.flatMap(s => s.searchWords || []))];
+  for (const w of words) {
+    const found = Engine.skillFinds(`${w}s`);
+    for (const s of D.skills.filter(x => (x.searchWords || []).includes(w))) assert.ok(found.includes(s.id), `"${w}s" doesn't find ${s.id}`);
+  }
+  same(Engine.skillFinds("guns").sort(), Engine.skillFinds("gun").sort());
+  same(Engine.skillFinds("pistols"), ["handguns"]);
 });

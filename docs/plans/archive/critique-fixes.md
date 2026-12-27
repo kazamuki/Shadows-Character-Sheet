@@ -1,12 +1,12 @@
 # Work order CF1: What the critiques found
 
 **Plan:** none. A one-session order that stands on its own (CF for critique fixes). It closes PT56, PT57, PT58, PT59, PT63 and PT64, six of the
-eleven findings of the 2026-12-26 critiques ([`archive/smoother-for-players.md`](archive/smoother-for-players.md) §8).
+eleven findings of the 2026-12-26 critiques ([`smoother-for-players.md`](smoother-for-players.md) §8).
 **Status:** drafted 2026-12-26 by Claude (Opus). **Approved by Ken, 2026-12-26** ("Approve"), with CFQ1 to CFQ4
-answered: every default (§4). Ready to build once PR 573 has merged.
+answered: every default (§4). **Built 2026-12-26** (CF1, Decisions 405 and 406, app 0.126.2).
 **Branch:** the builder's own, cut from `main`, once [PR 573](https://github.com/kazamuki/Shadows-Character-Sheet/pull/573), which records the
 findings, has merged. One builder, one PR. **Beside other work:** nothing that edits `shared.js`, `sheet.js` or the skills' data.
-**Cadence:** [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **CF1 build** (Sonnet), then a fresh **CF1 review** (Opus).
+**Cadence:** [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md): **CF1 build** (Sonnet), then a fresh **CF1 review** (Opus).
 
 **In one paragraph.** Searches answer to more of the words players use, in the weapons catalog too. A phone's message shows all of its words. The
 box beside HP says what it holds. Undo stays while you're on it. A roll the dice can't make is refused on the last two rolls that let it
@@ -214,4 +214,4 @@ isn't here:
 
 ## 15. Handing it over
 
-The two prompts in [`../WORK-ORDERS.md`](../WORK-ORDERS.md), with this order's path and §13's traps.
+The two prompts in [`../../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this order's path and §13's traps.

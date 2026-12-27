@@ -423,7 +423,6 @@ const andList = names => names.length>1 ? names.slice(0, -1).join(", ") + " and 
 function stoppedNames(ch, ids){
   return andList(Engine.runnablePowers(ch).filter(r=>(ids||[]).includes(r.id)).map(r=>r.name));
 }
-// Q4: opts.wrap lets a long label (a hit's, with its outcome) wrap in the toast, not end in an ellipsis.
 function commit(kind, label, fn, opts){
   const ch=S.ch; if(!ch) return;
   const before=clone(ch);
@@ -435,7 +434,7 @@ function commit(kind, label, fn, opts){
   S.landed=landedFrom(before, ch);
   S.beats=beatsFrom(before, ch);      // Decision 316: the render after this takes it once (renderMain), playBeats plays it (update)
   if (opts && opts.typed){ saveChar(); afterPress(update); } else update();
-  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label, false, !!(opts && opts.wrap));
+  if (r && r.ok) showUndoToast(ch, ch.audit[ch.audit.length-1], (opts && opts.toast) || label);
 }
 // A typed field commits as it's left, often by the press on the next control. A redraw right then would replace that
 // control before its click, or take focus from where Tab was going, so it waits until the press or the Tab has landed.
@@ -791,18 +790,36 @@ function toastAboveFoot(){
   if (rest > at.top - 8 && rest - el.offsetHeight < at.bottom) el.style.bottom=`${Math.ceil(window.innerHeight - at.top) + 8}px`;
 }
 const TOAST_MS = 6000;
-let toastTimer = null;
+// Decision 406: every timer is set here. A toast with a button stays while the mouse is over it or focus is inside it, and gets
+// its full time again once both have left. toastMs is the current toast's time; a held one has no timer.
+let toastTimer = null, toastMs = TOAST_MS, toastOver = false;
+function syncToast(){
+  const el=document.getElementById("undotoast"); if (!el || el.hidden) return;
+  if (el.querySelector("button") && (toastOver || el.contains(document.activeElement))){ clearTimeout(toastTimer); toastTimer=null; }
+  else if (toastTimer===null) toastTimer=setTimeout(hideUndoToast, toastMs);
+}
+function armToast(ms){ clearTimeout(toastTimer); toastTimer=null; toastMs=ms; syncToast(); }
+// Into a dialog or out of one: the mouse isn't known to be on it there.
+function moveToast(el, host){
+  if (el.parentNode===host) return;
+  host.appendChild(el); toastOver=false; syncToast();
+}
 function undoToastEl(){
   let el=document.getElementById("undotoast");
   if (!el){
-    el=document.createElement("div");
+    el=document.createElement("div"); toastOver=false;   // a new element (a dialog's redraw takes the old one) has no mouse on it
     el.id="undotoast"; el.className="toast"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite");
     el.hidden=true;
+    // A touch doesn't hold it, and :hover sticks after a tap, so the pointer's own events and type say.
+    for (const [type, over] of [["pointerenter", true], ["pointerleave", false]])
+      el.addEventListener(type, e=>{ if (e.pointerType==="mouse"){ toastOver=over; syncToast(); } });
+    el.addEventListener("focusin", syncToast);
+    el.addEventListener("focusout", ()=>setTimeout(syncToast, 0));   // where focus went is known after the event
   }
   // A modal makes the page behind it inert, so the toast rides inside an open
   // one and comes back out when it closes (closeModal).
   const host=document.querySelector("dialog.modal[open]") || document.body;
-  if (el.parentNode!==host) host.appendChild(el);
+  moveToast(el, host);
   return el;
 }
 // W47: the toast's buttons go when it does, and it doesn't know where the
@@ -814,28 +831,28 @@ function toastLanding(){
     : S.vitalsOpen && encounterHere() ? document.querySelector("#vdrawer [data-enchead]") : document.querySelector("#main h1, #main h2, #main .sect"), true);
 }
 function hideUndoToast(){
-  clearTimeout(toastTimer); toastTimer=null; tableToast=null;
+  clearTimeout(toastTimer); toastTimer=null; tableToast=null; toastOver=false;
   const el=document.getElementById("undotoast"); if (!el) return;
   const had=el.contains(document.activeElement);
   el.hidden=true; el.innerHTML="";
   toastAboveFoot();
   if (had) toastLanding();
 }
-function showUndoToast(ch, entry, label, done, wrap){
-  const el=undoToastEl(), mc = wrap ? "toast-msg wrap" : "toast-msg";
+function showUndoToast(ch, entry, label, done){
+  const el=undoToastEl();
   el.innerHTML = done
-    ? `<span class="${mc}">Undone: ${esc(label)}</span>`
-    : `<span class="${mc}">${esc(label)}</span><button class="btn sm" data-toastundo>Undo</button>
+    ? `<span class="toast-msg wrap">Undone: ${esc(label)}</span>`
+    : `<span class="toast-msg wrap">${esc(label)}</span><button class="btn sm" data-toastundo>Undo</button>
        <button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, done ? 2500 : TOAST_MS);
+  armToast(done ? 2500 : TOAST_MS);
   const u=el.querySelector("[data-toastundo]");
   if (u) u.onclick=()=>{
     const log=ch.audit||[];
     if (S.ch!==ch || !entry || log[log.length-1]!==entry){ hideUndoToast(); return; }
     const r=Engine.undoLastAction(ch); if (!r.ok){ hideUndoToast(); return; }
     const had=el.contains(document.activeElement);
-    update(); showUndoToast(ch, entry, label, true, wrap);
+    update(); showUndoToast(ch, entry, label, true);
     if (had && !el.contains(document.activeElement)) toastLanding();
     closeStaleWrapUp();   // sheet.js: an Undo that took back End takes its wrap-up with it
   };
@@ -858,7 +875,7 @@ function paintTableToast(msg, table, entry, fresh, act){
   el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span><button class="btn sm" data-toastundo>Undo</button>${act ? `<button class="btn sm" data-toastact>${esc(act.label)}</button>` : ""}
     <button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
+  armToast(TOAST_MS);
   tableToast={ table, entry, fresh };
   el.querySelector("[data-toastundo]").onclick=()=>{
     const had=el.contains(document.activeElement);
@@ -875,9 +892,9 @@ function showTableDone(label){ showTableNote("Undone: "+label); }
 // A line in the toast, without an Undo: it says a key was heard (Decision 272).
 function showTableNote(msg){
   const el=undoToastEl();
-  el.innerHTML=`<span class="toast-msg">${esc(msg)}</span>`;
+  el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span>`;
   el.hidden=false; tableToast=null;
-  clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, 2500);
+  armToast(2500);
   toastAboveFoot();
 }
 
@@ -927,7 +944,7 @@ function closeModal(){
   if (!el || !el.open) return;
   modalState=null;
   const toast=document.getElementById("undotoast");
-  if (toast && el.contains(toast)) document.body.appendChild(toast);
+  if (toast && el.contains(toast)) moveToast(toast, document.body);
   if (tipNode && el.contains(tipNode)){ hideTip(); document.body.appendChild(tipNode); }
   if (typeof el.close==="function") el.close(); else el.removeAttribute("open");
   el.innerHTML="";
@@ -1244,7 +1261,7 @@ function notice(msg, act){
   const el=undoToastEl();
   el.innerHTML=`<span class="toast-msg wrap">${esc(msg)}</span>${act ? `<button class="btn sm" data-toastact>${esc(act.label)}</button>` : ""}<button class="toast-x" data-toastclose aria-label="Dismiss">×</button>`;
   el.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(hideUndoToast, TOAST_MS);
+  armToast(TOAST_MS);
   el.querySelector("[data-toastclose]").onclick=hideUndoToast;
   toastActBind(el, act);
   toastAboveFoot();
