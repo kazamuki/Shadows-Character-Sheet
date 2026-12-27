@@ -112,11 +112,11 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.126.1** (data 0.77, schema 0.51), released 2026-12-26: the sheet and character creation are easier to use, most of all on a phone.
+**The live site is v0.126.2** (data 0.77, schema 0.51), released 2026-12-26: searches know more of players' words, and messages, labels and rolls are clearer.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic** (`plans/magic-glow-up-v2.md`): only AE7 is left, and it waits on the book. The magic wishes that wait on nobody are listed in its §3.
-- **The last plan is measured** (`plans/archive/smoother-for-players.md` §8): the sheet 29 → 30/40, the wizard 24 → 32/40; scored blind side by side, 26 → 30 and 24 → 30. Of its eleven findings, PT56–PT59, PT63 and PT64 are fixed (CF1, `plans/archive/critique-fixes.md`, app 0.126.2, not yet released); PT60–PT62, PT65 and PT66 wait on Ken's pick.
+- **The last plan is measured** (`plans/archive/smoother-for-players.md` §8): the sheet 29 → 30/40, the wizard 24 → 32/40; scored blind side by side, 26 → 30 and 24 → 30. Of its eleven findings, PT56–PT59, PT63 and PT64 are fixed (CF1, `plans/archive/critique-fixes.md`, app 0.126.2); PT60–PT62, PT65 and PT66 wait on Ken's pick.
 - **Sanity on the sheet** (`plans/archive/sanity-on-the-sheet.md`, O1, W134) is built (0.85.0, Decision 331, the PR open for review): the floor of 10, a SAN Breaker Check by severity, the low-SAN bands and Recover by days of rest. Maximum SAN from chrome is the cybernetics plan's CH2b (built, 0.104.0).
 - **GM mode's loose ends** (`plans/archive/gm-loose-ends.md`, S32) are built (0.84.0, Decisions 328–330, the PR open for review): an unnamed seat reads as its player's character, the browser's own Print works on every page, Find reads gear, Exposure takes seats as buttons, a downed piece's RES is struck, and "slot in" is "import". What waits on Scott is W183–W185.
 - **Loadout and gear** (`plans/loadout-and-gear-v2.md`; the first plan, L1–L5b, is archived): what's left is the natural-weapon follow-ons, each waiting on Deighton: L8 the Werewolf's damage (LQ40) and L9 a trained weapon as natural (W160). Bone Spines' grappling waits on Deighton (F55).
