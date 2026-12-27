@@ -162,7 +162,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 | **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot | Done. Playtesting it goes on beside the rest |
 | **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
 | **SK2** ✅ | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md)), built 2026-12-27 (Decisions 411 and 412) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Done |
-| **SK3** | **Motion** ([order](crank-skims/SK3-motion.md)), drafted 2026-12-27 | What a roll, a move, a hit, a cache, a win and a burn look like, all five games. Still under reduced motion, and it never makes a player wait. [A page to play each one](crank-skims/SK3-screens/motion.html) | Ken's answers to SKQ15 to SKQ18 |
+| **SK3** | **Motion** ([order](crank-skims/SK3-motion.md)), drafted 2026-12-27 | What a roll, a move, a hit, a cache, a win and a burn look like, all five games. Still under reduced motion, and it never makes a player wait. [A page to play each one](crank-skims/SK3-screens/motion.html) | Ken's approval |
 | **SK4** | **Points, paper and the launch** | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on | SK3 |
 
 *Trimmed from five sessions left to four on 2026-12-27:* the old SK2 and SK3 are one, since the lab already plays all five; the old SK4 and SK5
@@ -182,6 +182,8 @@ T5 25–48%.
 
 **Answered by Ken, 2026-12-27,** with SK2's approval: SKQ7 (**Cipher and Daemon**, and the lab's first intro), SKQ11 (**the prompt**, a dim `>_` in
 CRANK's popout), SKQ13 and SKQ14, all at the order's **Default**.
+
+**Answered by Ken, 2026-12-27,** after playing SK3's page: SKQ15 to SKQ18, all **Default**, with Circuit Breach's win changed to light from the way in.
 
 One left blank is answered "Default".
 
