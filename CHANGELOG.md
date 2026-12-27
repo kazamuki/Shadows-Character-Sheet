@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.126.0
+## [Unreleased] — app 0.126.1
 
 ### The Sheet
 
@@ -46,6 +46,7 @@ own in the footer.
 - **Casting a spell says what it did,** the Overflow you reached and the Spell Attack to roll. A Fizzle says so too.
 - **Find a skill knows everyday words.** Type "sneak" and you get Stealth.
 - **A hit's line in the Activity Log says whether you passed the Shock Check.**
+- **Master tells you when it won't lower a spell's TH,** before you pay.
 
 #### Look and feel
 
@@ -62,6 +63,8 @@ own in the footer.
 - **A Fizzle you spent TOL on Aid for is logged as a Fizzle.** The Activity Log called it a Manifest.
 - **A character with both chrome and SFR no longer makes a phone's page slide sideways.**
 - **On a phone, the Dismiss button on a warning no longer runs off the edge.**
+- **Taking Talented asks which skill,** when the Advantage needs one.
+- **Your own spell's top line shows the TN and TH you'll cast at.**
 
 ### Character Creation
 
@@ -82,6 +85,7 @@ own in the footer.
 - **The Stats step shows what each archetype wants** before you spend.
 - **After you lock, a note on Main says which file is yours** and what to do next, and stays until you close it.
 - **Finding a skill knows everyday words too.**
+- **On a phone, picking a stat's score says what the small numbers mean.**
 
 #### Look and feel
 
@@ -97,6 +101,13 @@ own in the footer.
 - **Moving through a step with Tab keeps your place in view.** The bar at the bottom could cover it.
 - **"To fix first" takes the keyboard to the list of what's wrong.**
 - **Pressing Home, Expert mode, Vitals, Show all or Choose from the book right after typing a number works,** and keeps the number.
+- **Typing in a filter shows the first match,** not the end of the list.
+
+### GM Mode
+
+#### Fixed
+
+- **Searching the Reference or the City shows the first match.**
 
 ### Shadows Character App
 

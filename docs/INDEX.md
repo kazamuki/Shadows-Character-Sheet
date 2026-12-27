@@ -216,8 +216,8 @@ Each id is defined in exactly one place and referenced everywhere.
 | `PT51` | What's undone isn't said: later steps you broke, a CP Boost reopening Skills, "unspent" that will block the lock | **closed** | SM3 · D392 |
 | `PT52` | What each archetype asks of your stats is closed, below all eight stats | **closed** | SM4 · D394 |
 | `PT53` | The wizard's descriptions are 11.84px, its pool note 10.67px | **closed** | SM6 B · D403 |
-| `PT54` | A stat's strip doesn't say what its small numbers are | **open** | SM7 · `plans/smoother-for-players/SM7-loose-ends.md` |
-| `PT55` | Typing in a filter can scroll past every match: Character Points, Skills, the GM's Reference and City | **open** | SM7 · `plans/smoother-for-players/SM7-loose-ends.md` |
+| `PT54` | A stat's strip doesn't say what its small numbers are | **closed** | SM7, app 0.126.1 · `plans/smoother-for-players/SM7-loose-ends.md` |
+| `PT55` | Typing in a filter can scroll past every match: Character Points, Skills, the GM's Reference and City | **closed** | SM7, app 0.126.1 · `plans/smoother-for-players/SM7-loose-ends.md` |
 
 ### Open flags
 

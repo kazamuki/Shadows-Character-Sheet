@@ -1495,7 +1495,7 @@ function wheelSideways(el){
 // A sticky bar's own `top` already counts what's pinned above it: the
 // header, and on a narrow wizard the rail's line (Decision 161).
 // A bar that the CSS lets go (the Reference's on a phone, Decision 209) counts for nothing.
-function pinnedFoot(){
+function jumpBarFoot(){
   const hdr=document.querySelector("header.top"), stuck=document.querySelector(".jumpbar.sticky");
   const bar=stuck && getComputedStyle(stuck).position!=="static" ? stuck : null;
   const barTop=bar ? parseFloat(getComputedStyle(bar).top) : NaN;
@@ -1513,7 +1513,7 @@ function showFirstMatch(root, sel){
     if (at) break;
   }
   if (!at) return;
-  const top=at.getBoundingClientRect().top, foot=pinnedFoot(), nav=document.querySelector(".wiznav");
+  const top=at.getBoundingClientRect().top, foot=jumpBarFoot(), nav=document.querySelector(".wiznav");
   const limit=Math.min(window.innerHeight, nav ? nav.getBoundingClientRect().top : window.innerHeight);
   if (top>=foot && limit-top>=44) return;
   try{ pageScrollTo(pageScrollTop() + top - foot - 8, true); }catch(e){}
@@ -1522,7 +1522,7 @@ function showFirstMatch(root, sel){
 // give it focus, so the keyboard carries on from there.
 function jumpTo(id){
   const el=document.getElementById(id); if (!el) return;
-  const off=pinnedFoot()+8;
+  const off=jumpBarFoot()+8;
   const calm=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   try{ pageScrollTo(el.getBoundingClientRect().top + pageScrollTop() - off, calm); }catch(e){}
   el.focus({ preventScroll:true });
