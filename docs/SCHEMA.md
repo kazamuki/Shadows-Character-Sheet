@@ -3137,6 +3137,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      → **Superseded in part by Decision 283**: the palette is on Main only.
     → **Superseded in part by Decision 386** — W14's palette is a popout on Main and in the encounter panel, and stays folded in place only in Pain & Conditions.
      → **Superseded in part by Decision 406** — W12's six seconds don't run while the mouse or focus is on the toast.
+     → **Superseded in part by Decision 408** — the commit that kills a character raises no Undo toast; the death prompt has the Undo.
+
 
 108. **(The Grimoire reads the book — magic plan Session 1, schema 0.9,
     data + engine + app)** **A Grimoire row is a book spell or your own, and
@@ -6162,6 +6164,8 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. It extends Decision 316's kit with IP and MP.
      - **Revisit if:** W129 or W124 is ruled (money arrives on this beat), or a Milestone can be crossed without a commit.
      - **Built:** app 0.78.0 (unreleased), PR (this one), log entry 2026-11-25.
+     → **Superseded in part by Decision 409** — a Major is no longer the only beat past a second.
+
 
 318. **The table moves once too: the acting row and the round, a clock's segment and its Full, a row going down, and the award log printing in.**
      *2026-11-26 · Ken + Claude · Touches: tableChange, tableBeatsFrom, playTableBeats, tableBeat, enc-bar, enc-status, enc-row.active, toActive, enc-row.out, enc-down, clockHtml, clockLineHtml, data-clockfull, data-cline-n, Tonight, paintTonight, closeEndHtml, co-log, co-mp, coJustWritten, announce, appCopy.tableRound, phone-check, I3*
@@ -7434,6 +7438,45 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 107 in part (W12's six seconds no longer run while you're on it).
      - **Revisit if:** players on phones lose Undo too.
      - **Built:** app 0.126.2, no game-data or schema move, CF1, `docs/log/2026.md` (2026-12-26).
+     → **Superseded in part by Decision 408** — the commit that kills a character raises no Undo toast.
+
+
+407. **While a character is Dying, the sheet closes in: its edges darken with each Death Mark, and a heartbeat plays three times and stops.**
+     *2026-12-26 · Ken + Claude · Touches: Dying, Death Marks, deathState, data-dying, the tunnel, the heartbeat, veins, beatsFrom, prefers-reduced-motion, contrast, DD1*
+     - **Decided:** On the sheet, Dying draws a dark edge over the page that deepens with each mark and stays until Dying ends. Starting to die, and each new mark, plays three heartbeats, slower as marks rise. Words keep 4.5:1. A GM's view of a seat, print and the wizard never show it.
+     - **Why:** Ken: the player should see the state they're in without reading for it. The mockup made him panic for a character he wasn't playing.
+     - **Rejected:**
+       - A heartbeat that never stops: motion over five seconds needs a pause control, and it wears on a table for a whole fight.
+       - A tunnel as dark as the first mockup: it hid HP and the Death Marks, the two things a dying player needs.
+       - A color change with no dark: easy to miss, and it says nothing to someone who can't see the color.
+     - **Replaces:** nothing. The tunnel is a state, as the Pain band is, and the heartbeat is a beat that ends.
+     - **Revisit if:** players turn it off with reduced motion because it's too much, or a phone can't draw it smoothly.
+     - **Built:** app 0.127.0, no game-data or schema move, DD1, `docs/log/2026.md` (2026-12-26).
+
+408. **The last Death Mark drains the app to gray and asks once: look around, go Home, or start a new character.**
+     *2026-12-26 · Ken + Claude · Touches: Dying, atMax, deathState, data-dead, the death prompt, openModal, undotoast, Undo, goHome, New character, roster card, cond-alert, sheetGuide, appCopy.death, Decisions 107, 406, DD1*
+     - **Decided:** The commit that fills the counter drains the color and opens a prompt with the character's name, TAG, sessions survived and date. It offers Look around the sheet, Go to Home, New character, and Undo. The sheet stays gray and usable after. Opening a dead character is gray with no prompt, and its card on Home is gray and says Dead. Dead is computed, never stored.
+     - **Why:** Ken: death was one line under three dots. It's the biggest thing that can happen, and the player needs a moment and a way on.
+     - **Rejected:**
+       - Locking the sheet: a mark can be a slip, and players look back over a dead character.
+       - Asking again at every open: once is a moment, twice is a nag.
+       - The Undo toast beside the prompt: two Undos, and the toast leaves on a timer.
+       - Storing a "dead" flag: it could disagree with the marks.
+     - **Replaces:** Decisions 107 and 406 in part: this one commit raises no Undo toast, because the prompt has the Undo.
+     - **Revisit if:** Deighton writes how the dead come back.
+     - **Built:** app 0.127.0, no game-data or schema move, DD1, `docs/log/2026.md` (2026-12-26).
+
+409. **Coming back from Dying gets a moment as big as a Major Milestone.**
+     *2026-12-26 · Ken + Claude · Touches: removeCondition, Dying, Nanomed Kit, beatsFrom, playBeats, the recovery band, announce, prefers-reduced-motion, DD1*
+     - **Decided:** A commit that ends Dying opens the tunnel, runs one green wave out from the middle (1.35s) and shows a band, "Not tonight.", with a line that says how close it was. It goes after 3.2 seconds, or at any tap or key, and blocks nothing. Coming back from three marks plays the same.
+     - **Why:** Ken: the player will feel a lot of relief, and the sheet said "Cleared: Dying".
+     - **Rejected:**
+       - Playing it when a mark is lowered or undone: that's a correction, not a rescue.
+       - A dialog to dismiss: the fight is still going.
+       - Gold: gold is earned or spent. Green is health.
+     - **Replaces:** Decision 317 in part: a Major is no longer the only beat past a second.
+     - **Revisit if:** Dying starts and ends several times a night and the band wears thin.
+     - **Built:** app 0.127.0, no game-data or schema move, DD1, `docs/log/2026.md` (2026-12-26).
 
 ## 5. Open Flags
 

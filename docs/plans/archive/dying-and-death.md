@@ -5,7 +5,7 @@
 DDQ7 answered: every default (§4).
 **Branch:** the builder's own, cut from `main`. One builder, one PR. **Beside other work:** nothing that edits `shared.js`, `app.js`, or the
 Conditions in `sheet.js`.
-**Cadence:** [`../WORK-ORDERS.md`](../WORK-ORDERS.md): **DD1 build** (Sonnet), then a fresh **DD1 review** (Opus).
+**Cadence:** [`../WORK-ORDERS.md`](../../WORK-ORDERS.md): **DD1 build** (Sonnet), then a fresh **DD1 review** (Opus).
 **The mockup:** <https://claude.ai/artifact/SwGXKX2yWrab8JccX9WLBA> (private to Ken). It shows how this should feel. Where it and this order
 differ, the order wins; §9 has every value the builder needs.
 
@@ -305,4 +305,4 @@ close-out. Commit after each step, and test as `CLAUDE.md` says.
 
 ## 15. Handing it over
 
-The two prompts in [`../WORK-ORDERS.md`](../WORK-ORDERS.md), with this order's path and §13's traps.
+The two prompts in [`../WORK-ORDERS.md`](../../WORK-ORDERS.md), with this order's path and §13's traps.

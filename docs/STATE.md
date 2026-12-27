@@ -1,7 +1,7 @@
 # State of the build
 
 **Updated:** 2026-12-26
-**Versions:** app `0.126.2` · game data `0.77` · character schema `0.51` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
+**Versions:** app `0.127.0` · game data `0.77` · character schema `0.51` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
 
@@ -26,7 +26,7 @@ topic. What shipped when is `log/shipped.md`. Don't add a clause here per
 decision; that's how this section reached 1,500 words (`log/archive.md` §4).
 
 - **The player sheet** is built and covered by tests: the whole wizard; every
-  sheet tab; damage, Pain, armor, Conditions, healing and Take a hit; Sanity,
+  sheet tab; damage, Pain, armor, Conditions, healing and Take a hit; Dying and death; Sanity,
   Luck, Çredits, IP, Milestones and the session log; loadout with the gear
   catalog; encounter mode (rounds, timers, limited uses, End and its wrap-up); Expert mode; Help and Guide lines; an undoable audit trail; a
   printable sheet, filled or blank. Traits' effects are data (`grants`),
@@ -112,7 +112,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.126.2** (data 0.77, schema 0.51), released 2026-12-26: searches know more of players' words, and messages, labels and rolls are clearer.
+**The live site is v0.126.2** (data 0.77, schema 0.51), released 2026-12-26: searches know more of players' words, and messages, labels and rolls are clearer. **Not released:** 0.127.0 (DD1, Decisions 407–409).
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic** (`plans/magic-glow-up-v2.md`): only AE7 is left, and it waits on the book. The magic wishes that wait on nobody are listed in its §3.

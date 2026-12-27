@@ -2,6 +2,36 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.127.0",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "The Sheet",
+        "items": [
+          "On your third Death Mark the color drains away, and you choose what's next: look around, go Home or make a new character. Undo is there too.",
+          "When you're Dying, the edges of the sheet close in and your heart pounds, more with every Death Mark.",
+          "Pull through, and the sheet lets you know it."
+        ],
+        "types": [
+          "new",
+          "look",
+          "look"
+        ]
+      },
+      {
+        "title": "Shadows Character App",
+        "items": [
+          "Home shows which of your characters are dead."
+        ],
+        "types": [
+          "improved"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.126.2",
     "date": "2026-12-26",
     "intro": [],

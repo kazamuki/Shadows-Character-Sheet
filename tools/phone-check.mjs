@@ -2043,10 +2043,12 @@ const dyingAudit = () => {
     for (let x = e; x; x = x.parentElement) { const c = P(getComputedStyle(x).backgroundColor); if (c.a > 0) { chain.push(c); if (c.a === 1) break; } }
     chain.reverse().forEach(c => { ground = over(c, ground); });
     const s = getComputedStyle(e), px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700);
-    const above = !!e.closest(".footer,#undotoast,.popover,.tip,.vdrawer.open:not(.pinned),#modal");
-    const pinnedDrawer = !!e.closest(".vdrawer") && document.body.classList.contains("vitals-pinned");
+    // Above the dark or under it, by the stacking order the page really has: the outermost positioned z-index, against the tunnel's.
+    let z = 0; for (let x = e; x && x !== document.body; x = x.parentElement) { const q = getComputedStyle(x); if (q.position !== "static" && q.zIndex !== "auto") z = Number(q.zIndex); }
+    const above = !!e.closest("dialog") || z > Number(getComputedStyle(plain).zIndex);
+    const pinnedDrawer = !!e.closest(".vdrawer") && !above;
     let worst = [[0, 0, 0], 0], rWorst = 0;
-    if (!above || pinnedDrawer) for (const x of [b.left, b.right]) for (const y of [b.top, b.bottom]) {
+    if (!above) for (const x of [b.left, b.right]) for (const y of [b.top, b.bottom]) {
       const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / Math.SQRT2 * 100;
       const got = at(r, y < hdrH ? top : body); if (got[1] > worst[1]) worst = got; if (r > rWorst) rWorst = r;
     }
