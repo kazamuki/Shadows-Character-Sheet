@@ -2907,7 +2907,7 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
   :root[data-dead] .modal > *{filter:grayscale(1)}
   :root[data-dead] .modal:not(.modal-death){background:#1d1d1f; border-color:#6a6a6a; border-top-color:#8a8a8a}
   :root[data-theme="light"][data-dead] .modal:not(.modal-death){background:#FFFFFF}
-  :root[data-dead] .modal::backdrop{background:rgba(10,10,12,.62)}
+  :root[data-dead] .modal:not(.modal-death)::backdrop{background:rgba(10,10,12,.62)}
 }
 /* The prompt: the name, the record, one line and three ways on. Its own dark in both themes. */
 .modal.modal-death{width:min(520px, calc(100vw - 32px)); background:transparent; border:0; box-shadow:none; color:#E9E9E9}
