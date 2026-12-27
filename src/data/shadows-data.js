@@ -298,6 +298,46 @@ window.SHADOWS_DATA = {
       ],
       "belowText": "Below 0: Novice, and every payout is halved.",
       "paidOffText": "Burned is paid off.",
+      // The CRANK skims' numbers, read by Skims (src/engine/skims.js). Every list of five runs T1 to T5.
+      // A square is [column, row], both 0 to 4, from the top left. A scanner's third number is the way it
+      // faces: 0 is north, then clockwise. A board's way in is [0, 4] and its vault [4, 0].
+      "skims": {
+        "games": [
+          { "id": "packet", "name": "Packet War" },
+          { "id": "ghost", "name": "Ghost Sweep" },
+          { "id": "hound", "name": "Hunter-Killer" },
+          { "id": "split", "name": "Split-Die Breach" },
+          { "id": "circuit", "name": "Circuit Breach" }
+        ],
+        "tiers": {
+          "name": ["Novice", "Competent", "Skilled", "Expert", "Legendary"],
+          "win": [25, 75, 200, 500, 1000],
+          "cache": [15, 25, 50, 100, 250],
+          "diff": [12, 12, 15, 20, 25]
+        },
+        "rules": {
+          "packet": { "trace": [2, 2, 2, 2, 2] },
+          "ghost": { "trace": [5, 4, 4, 4, 3], "keys": [0, 1, 1, 2, 2], "walls": [2, 3, 4, 4, 4], "scanners": [2, 2, 3, 4, 4], "beam": [2, 2, 3, 3, 3] },
+          "hound": { "trace": [4, 4, 3, 3, 3], "keys": [0, 0, 1, 2, 2], "walls": [3, 4, 4, 5, 5], "hounds": [1, 2, 2, 2, 2], "speed": [2, 3, 3, 5, 6], "blocks": [1, 1, 1, 1, 0] },
+          "split": { "trace": [3, 3, 3, 2, 2], "keys": [1, 1, 1, 2, 2], "walls": [3, 4, 5, 5, 6], "hunters": [1, 2, 2, 2, 2], "speed": [2, 3, 3, 3, 4] },
+          "circuit": { "trace": [5, 5, 5, 5, 5], "walls": [3, 4, 4, 5, 5], "relays": [2, 2, 1, 1, 0], "clean": [2, 2, 0, 0, 0] }
+        },
+        // Packet War's stack: by tier, then by board.
+        "stacks": [
+          [[3, 4, 5, 3, 5], [2, 5, 4, 4, 5], [4, 3, 5, 4, 5], [3, 5, 3, 5, 5], [4, 4, 4, 4, 5]],
+          [[4, 5, 6, 4, 5, 5], [3, 6, 5, 5, 5, 5], [5, 4, 6, 5, 4, 5], [4, 6, 4, 6, 4, 5], [5, 5, 5, 4, 5, 5]],
+          [[5, 6, 7, 5, 6, 6], [4, 7, 6, 6, 6, 6], [6, 5, 7, 6, 5, 6], [5, 7, 5, 7, 5, 6], [6, 5, 6, 5, 6, 6]],
+          [[6, 7, 8, 6, 7, 7], [5, 8, 7, 7, 7, 6], [7, 6, 8, 7, 6, 7], [6, 8, 6, 8, 6, 7], [7, 6, 7, 6, 7, 7]],
+          [[7, 8, 9, 7, 8, 9], [6, 9, 8, 8, 9, 8], [8, 7, 9, 8, 8, 8], [7, 9, 7, 9, 8, 8], [8, 8, 8, 7, 9, 8]]
+        ],
+        "boards": [
+          { "id": "BP1", "name": "Metro Core Transit Relay", "walls": [[1, 2], [3, 2], [2, 0], [2, 4], [0, 1], [4, 3]], "caches": [[0, 3], [3, 0]], "keys": [[2, 2], [1, 3]], "relays": [[2, 2], [3, 1]], "scanners": [[0, 2, 1], [4, 2, 3], [1, 0, 2], [3, 4, 0]] },
+          { "id": "BP2", "name": "Covenant Medical Clinical Ledger", "walls": [[1, 1], [3, 3], [1, 3], [4, 2], [0, 2], [4, 4]], "caches": [[0, 3], [4, 1]], "keys": [[2, 2], [3, 1]], "relays": [[1, 2], [3, 2]], "scanners": [[2, 0, 2], [0, 1, 1], [4, 3, 3], [2, 4, 0]] },
+          { "id": "BP3", "name": "Hyde Dynomat Discreet Node", "walls": [[1, 2], [3, 2], [3, 3], [0, 1], [4, 3], [1, 4]], "caches": [[0, 3], [4, 1]], "keys": [[2, 1], [2, 3]], "relays": [[2, 2], [3, 1]], "scanners": [[0, 2, 1], [4, 2, 3], [1, 0, 2], [3, 4, 0]] },
+          { "id": "BP4", "name": "Atlantix Freight Manifest", "walls": [[2, 1], [2, 3], [3, 3], [1, 1], [4, 2], [0, 2]], "caches": [[0, 3], [4, 1]], "keys": [[1, 2], [3, 2]], "relays": [[2, 2], [3, 1]], "scanners": [[0, 1, 1], [4, 3, 3], [3, 0, 2], [1, 4, 0]] },
+          { "id": "BP5", "name": "Garden State Black-Manifest", "walls": [[1, 1], [2, 2], [1, 3], [0, 1], [4, 4], [4, 3]], "caches": [[0, 3], [3, 0]], "keys": [[3, 2], [2, 3]], "relays": [[2, 3], [3, 1]], "scanners": [[2, 0, 2], [0, 2, 1], [4, 2, 3], [3, 4, 0]] }
+        ]
+      },
       "jobs": {
         "text": "Roll d10 on each column or choose manually. Five rolls give you a complete contract — a job type, a client, a target, a location, and a complication that will make it interesting. Not every element needs to drive the scene equally. Sometimes the complication is the whole job. Sometimes the location tells you everything.",
         "tierText": "The tables don't know the crew's tier, but you do, and the client column does most of the scaling for you. A small business owner's extraction pulls a cousin out of a bad apartment; a megacorp executive's pulls a defector out of a tower. Read every entry at the size the client can afford, and reroll anything that doesn't fit.",

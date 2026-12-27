@@ -1,44 +1,13 @@
-/* CRANK skims: the rules, v12. No DOM, no dice of its own, and it never changes the state it's given.
-   Skims.start(opts) makes a run. Skims.step(state, action) returns { state, events }, and a refused action returns the same
-   state with no events. An action that needs dice carries them (action.dice, 1 to 10); Skims.diceFor() says how many.
+/* Shadows — the CRANK skims' rules. Pure: no DOM, no dice of its own, no words for a player, and it never changes the run it's given.
+   Skims.start(opts) makes a run. Skims.step(run, action) returns { state, events }, and a refused action returns the same
+   run with no events. An action that needs dice carries them (action.dice, 1 to 10); Skims.diceFor() says how many.
+   Skims.readRun(raw) is the only way a saved run comes back: clean, or null. The numbers and boards are data, under
+   resources.crank.skims, and are read when asked for. A run is never on the character.
    The board is always played with the way in at bottom left (0,4) and the vault at top right (4,0). Turning it is the
    screen's business, as it is on paper. */
-globalThis.Skims = (() => {
+const Skims = (() => {
   'use strict';
-  const VERSION = 'v12';
-  const GAMES = [
-    { id: 'packet', name: 'Packet War', roll: '1–2' }, { id: 'ghost', name: 'Ghost Sweep', roll: '3–4' },
-    { id: 'hound', name: 'Hunter-Killer', roll: '5–6' }, { id: 'split', name: 'Split-Die Breach', roll: '7–8' },
-    { id: 'circuit', name: 'Circuit Breach', roll: '9–10' }
-  ];
-  /* Trace ticks every turn in Ghost Sweep and Hound. A beam costs 1 to step into and 2 to finish a turn in. */
-  /* Every list below runs T1 to T5. */
-  const TIERS = {
-    name: ['Novice', 'Competent', 'Skilled', 'Expert', 'Legendary'],
-    win: [25, 75, 200, 500, 1000], cache: [15, 25, 50, 100, 250], diff: [12, 12, 15, 20, 25]
-  };
-  const RULES = {
-    packet: { trace: [2, 2, 2, 2, 2] },
-    ghost: { trace: [5, 4, 4, 4, 3], keys: [0, 1, 1, 2, 2], walls: [2, 3, 4, 4, 4], scanners: [2, 2, 3, 4, 4], beam: [2, 2, 3, 3, 3] },
-    hound: { trace: [4, 4, 3, 3, 3], keys: [0, 0, 1, 2, 2], walls: [3, 4, 4, 5, 5], hounds: [1, 2, 2, 2, 2], speed: [2, 3, 3, 5, 6], blocks: [1, 1, 1, 1, 0] },
-    split: { trace: [3, 3, 3, 2, 2], keys: [1, 1, 1, 2, 2], walls: [3, 4, 5, 5, 6], hunters: [1, 2, 2, 2, 2], speed: [2, 3, 3, 3, 4] },
-    circuit: { trace: [5, 5, 5, 5, 5], walls: [3, 4, 4, 5, 5], relays: [2, 2, 1, 1, 0], clean: [2, 2, 0, 0, 0] }
-  };
-  const STACKS = [
-    [[3,4,5,3,5],[2,5,4,4,5],[4,3,5,4,5],[3,5,3,5,5],[4,4,4,4,5]],
-    [[4,5,6,4,5,5],[3,6,5,5,5,5],[5,4,6,5,4,5],[4,6,4,6,4,5],[5,5,5,4,5,5]],
-    [[5,6,7,5,6,6],[4,7,6,6,6,6],[6,5,7,6,5,6],[5,7,5,7,5,6],[6,5,6,5,6,6]],
-    [[6,7,8,6,7,7],[5,8,7,7,7,6],[7,6,8,7,6,7],[6,8,6,8,6,7],[7,6,7,6,7,7]],
-    [[7,8,9,7,8,9],[6,9,8,8,9,8],[8,7,9,8,8,8],[7,9,7,9,8,8],[8,8,8,7,9,8]]
-  ];
-  /* BP2 and BP5 had a firewall at (2,4) that sealed the vault off at the higher tiers. It's at (4,4) now. */
-  const BOARDS = [
-    { id: 'BP1', name: 'Metro Core Transit Relay', place: 'Central City', walls: [[1,2],[3,2],[2,0],[2,4],[0,1],[4,3]], caches: [[0,3],[3,0]], keys: [[2,2],[1,3]], relays: [[2,2],[3,1]], scanners: [[0,2,1],[4,2,3],[1,0,2],[3,4,0]] },
-    { id: 'BP2', name: 'Covenant Medical Clinical Ledger', place: 'Liberty Yards', walls: [[1,1],[3,3],[1,3],[4,2],[0,2],[4,4]], caches: [[0,3],[4,1]], keys: [[2,2],[3,1]], relays: [[1,2],[3,2]], scanners: [[2,0,2],[0,1,1],[4,3,3],[2,4,0]] },
-    { id: 'BP3', name: 'Hyde Dynomat Discreet Node', place: 'Neo Jersey', walls: [[1,2],[3,2],[3,3],[0,1],[4,3],[1,4]], caches: [[0,3],[4,1]], keys: [[2,1],[2,3]], relays: [[2,2],[3,1]], scanners: [[0,2,1],[4,2,3],[1,0,2],[3,4,0]] },
-    { id: 'BP4', name: 'Atlantix Freight Manifest', place: 'Southside Consortium', walls: [[2,1],[2,3],[3,3],[1,1],[4,2],[0,2]], caches: [[0,3],[4,1]], keys: [[1,2],[3,2]], relays: [[2,2],[3,1]], scanners: [[0,1,1],[4,3,3],[3,0,2],[1,4,0]] },
-    { id: 'BP5', name: 'Garden State Black-Manifest', place: 'Daedalus Belt', walls: [[1,1],[2,2],[1,3],[0,1],[4,4],[4,3]], caches: [[0,3],[3,0]], keys: [[3,2],[2,3]], relays: [[2,3],[3,1]], scanners: [[2,0,2],[0,2,1],[4,2,3],[3,4,0]] }
-  ];
+  const data = () => window.SHADOWS_DATA.resources.crank.skims;
   const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];          // north, east, south, west: +1 is a right turn
   const IN = '0,4', VAULT = '4,0';
   const PIECES = { Straight: [0,2], Elbow: [0,1], Cross: [0,1,2,3] };
@@ -48,8 +17,13 @@ globalThis.Skims = (() => {
   const inside = (x, y) => x >= 0 && x < 5 && y >= 0 && y < 5;
   const near = (a, b) => { const [ax, ay] = xy(a), [bx, by] = xy(b); return Math.abs(ax - bx) + Math.abs(ay - by) === 1; };
   const isDie = d => Number.isInteger(d) && d >= 1 && d <= 10;
-  const pick = (n, lo, hi, d) => Number.isInteger(n) && n >= lo && n <= hi ? n : d;
-  const pointsFor = (tier, caches) => TIERS.win[tier - 1] + caches * TIERS.cache[tier - 1];
+  const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const pick = (n, lo, hi, d) => int(n, lo, hi) ? n : d;
+  /* Array.from, so a hole in a list is looked at too. */
+  const allDice = (list, n) => Array.isArray(list) && list.length === n && Array.from(list).every(isDie);
+  /* A game the data has. hasOwn, because every object inherits a "constructor". */
+  const isGame = g => typeof g === 'string' && Object.hasOwn(data().rules, g);
+  const pointsFor = (tier, caches) => data().tiers.win[tier - 1] + caches * data().tiers.cache[tier - 1];
   const apFor = d => d <= 3 ? 1 : d <= 7 ? 2 : 3;
   const pieceFor = d => d <= 4 ? 'Straight' : d <= 8 ? 'Elbow' : 'Cross';
   const ports = p => PIECES[p.type].map(d => (d + p.rot) % 4);
@@ -67,13 +41,14 @@ globalThis.Skims = (() => {
     return n;
   }
 
-  function start(o = {}) {
-    const game = RULES[o.game] ? o.game : 'packet', tier = pick(o.tier, 1, 5, 1), board = pick(o.board, 0, 4, 0);
-    const t = tier - 1, r = RULES[game], b = BOARDS[board], at = list => list.map(([x, y]) => key(x, y));
+  function start(opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const game = isGame(o.game) ? o.game : 'packet', tier = pick(o.tier, 1, 5, 1), board = pick(o.board, 0, 4, 0);
+    const t = tier - 1, r = data().rules[game], b = data().boards[board], at = list => list.map(([x, y]) => key(x, y));
     const s = { game, tier, board, turn: 1, trace: 0, maxTrace: r.trace[t] + pick(o.bonusTrace, 0, 1, 0), buffer: Math.min(3, pick(o.buffer, 0, 5, 0)), held: 0, status: 'ACTIVE' };
     if (game === 'packet') {
-      const hand = Array.isArray(o.hand) && o.hand.length === 6 && o.hand.every(isDie) ? o.hand.slice() : [1, 2, 3, 4, 5, 6];
-      return { ...s, hand: hand.sort((x, y) => x - y), stack: STACKS[t][board].slice(), next: 0, boost: false };
+      const hand = allDice(o.hand, 6) ? o.hand.slice() : [1, 2, 3, 4, 5, 6];
+      return { ...s, hand: hand.sort((x, y) => x - y), stack: data().stacks[t][board].slice(), next: 0, boost: false };
     }
     Object.assign(s, { at: IN, caches: at(b.caches), keys: r.keys ? at(b.keys).slice(0, r.keys[t]) : [], relays: r.relays ? at(b.relays).slice(0, r.relays[t]) : [], got: 0, phase: 'ROLL' });
     s.need = s.keys.length;
@@ -100,7 +75,7 @@ globalThis.Skims = (() => {
 
   /* ── What the pieces on the board do ── */
   function beams(s, scanners = s.scanners) {
-    const out = new Set(), len = RULES.ghost.beam[s.tier - 1];
+    const out = new Set(), len = data().rules.ghost.beam[s.tier - 1];
     for (const c of scanners) {
       if (c.blind > 0) continue;
       const [dx, dy] = DIRS[c.dir];
@@ -116,7 +91,7 @@ globalThis.Skims = (() => {
   const danger = s => beams(s, s.scanners.map(c => ({ ...c, dir: (c.dir + 1) % 4 })));
   function houndPath(s, h) {
     let { x, y, dir } = h; const path = [];
-    for (let i = 0; i < RULES.hound.speed[s.tier - 1]; i++) {
+    for (let i = 0; i < data().rules.hound.speed[s.tier - 1]; i++) {
       let moved = false;
       for (let t = 0; t < 4 && !moved; t++) {
         const nx = x + DIRS[dir][0], ny = y + DIRS[dir][1], k = key(nx, ny);
@@ -130,7 +105,7 @@ globalThis.Skims = (() => {
   /* A tracer's way to you: the longer gap first, sideways on a tie, through anything. */
   function huntPath(s, h) {
     const [px, py] = xy(s.at), path = []; let [x, y] = xy(h);
-    for (let i = 0; i < RULES.split.speed[s.tier - 1] && (x !== px || y !== py); i++) {
+    for (let i = 0; i < data().rules.split.speed[s.tier - 1] && (x !== px || y !== py); i++) {
       const dx = px - x, dy = py - y;
       if (Math.abs(dx) >= Math.abs(dy) && dx) x += Math.sign(dx); else y += Math.sign(dy);
       path.push(key(x, y));
@@ -186,10 +161,10 @@ globalThis.Skims = (() => {
 
   function step(prev, a) {
     const no = { state: prev, events: [] };
-    if (!prev || !a || prev.status !== 'ACTIVE') return no;
+    if (!prev || !a || prev.status !== 'ACTIVE' || !isGame(prev.game)) return no;
     const s = copy(prev), events = [], say = (code, x) => { events.push({ code, ...x }); };
-    const t = s.tier - 1, r = RULES[s.game], want = diceFor(s, a.type);
-    if (want && !(Array.isArray(a.dice) && a.dice.length === want && a.dice.every(isDie))) return no;
+    const t = s.tier - 1, tiers = data().tiers, r = data().rules[s.game], want = diceFor(s, a.type);
+    if (want && !allDice(a.dice, want)) return no;
     const done = () => {
       if (s.status === 'ACTIVE' && s.trace >= s.maxTrace) { s.status = 'BURNOUT'; s.points = 0; say('burnout'); }
       return { state: s, events };
@@ -198,16 +173,16 @@ globalThis.Skims = (() => {
     const spend = () => { s.buffer--; };
     const land = k => {                                  // step onto a square and take what's there
       s.at = k;
-      if (s.caches.includes(k)) { s.caches = s.caches.filter(c => c !== k); s.held++; say('cache', { points: TIERS.cache[t] }); }
+      if (s.caches.includes(k)) { s.caches = s.caches.filter(c => c !== k); s.held++; say('cache', { points: tiers.cache[t] }); }
       if (s.keys.includes(k)) { s.keys = s.keys.filter(c => c !== k); s.got++; say('key', { got: s.got, need: s.need }); }
       if (k === VAULT) { if (s.keys.length === 0) return win(); say('locked', { left: s.keys.length }); }
       return null;
     };
-    const hit = targets(s, a.type === 'BLOCK')[a.at];
+    const hit = typeof a.at === 'string' ? targets(s, a.type === 'BLOCK')[a.at] : undefined;   // a list of one square reads as its name
 
     /* Jack out: hold both caches and one is yours. Otherwise you leave with nothing. */
     if (a.type === 'JACK') {
-      s.status = 'OUT'; s.points = s.held >= 2 ? TIERS.cache[t] : 0; say('out', { points: s.points }); return { state: s, events };
+      s.status = 'OUT'; s.points = s.held >= 2 ? tiers.cache[t] : 0; say('out', { points: s.points }); return { state: s, events };
     }
     if (a.type === 'PURGE') {
       if (s.game === 'packet' || s.game === 'hound' || !s.buffer || !s.trace) return no;
@@ -220,7 +195,7 @@ globalThis.Skims = (() => {
       if (a.type === 'SWAP' && s.buffer && s.next + 1 < s.stack.length) {
         spend(); [s.stack[s.next], s.stack[s.next + 1]] = [s.stack[s.next + 1], lock]; say('swap'); return done();
       }
-      if (a.type !== 'PLAY' || !isDie(s.hand[a.card])) return no;
+      if (a.type !== 'PLAY' || !Number.isInteger(a.card) || !isDie(s.hand[a.card])) return no;
       const card = s.hand[a.card], total = card + (s.boost ? 3 : 0), zero = card === 1 && lock >= 8;
       s.hand.splice(a.card, 1); s.boost = false; s.next++; s.turn++;
       if (zero || total >= lock) { say('beat', { card, total, lock, zero }); if (card === 5 && s.trace) { s.trace--; say('scrub'); } }
@@ -230,7 +205,7 @@ globalThis.Skims = (() => {
     }
 
     if (s.game === 'ghost' || s.game === 'hound') {
-      if (a.type === 'ROLL' && want) { s.ap = apFor(a.dice[0]); s.phase = 'ACT'; s.cloaked = s.phased = false; say('ap', { die: a.dice[0], ap: s.ap }); return done(); }
+      if (a.type === 'ROLL' && want) { s.ap = apFor(a.dice[0]); s.phase = 'ACT'; if (s.game === 'ghost') s.cloaked = false; else s.phased = false; say('ap', { die: a.dice[0], ap: s.ap }); return done(); }
       if (s.phase !== 'ACT') return no;
       if (a.type === 'MOVE' && hit === 'MOVE') {
         s.ap--;
@@ -296,7 +271,7 @@ globalThis.Skims = (() => {
     if (a.type === 'PLACE' && hit === 'PLACE') {
       s.pipes = s.pipes.filter(p => p.k !== a.at); s.pipes.push({ k: a.at, type: s.piece, rot: pick(a.rot, 0, 3, 0) });
       s.powered = power(s);
-      for (const c of s.caches.filter(c => s.powered.includes(c))) { s.caches = s.caches.filter(k => k !== c); s.held++; say('cache', { points: TIERS.cache[t] }); }
+      for (const c of s.caches.filter(c => s.powered.includes(c))) { s.caches = s.caches.filter(k => k !== c); s.held++; say('cache', { points: tiers.cache[t] }); }
       if (s.powered.includes(VAULT)) return win();
       const loose = s.pipes.find(p => !s.powered.includes(p.k)), next = () => { s.phase = 'ROLL'; s.dice = null; s.turn++; };
       if (s.stat <= r.clean[t]) { say('clean', { die: s.stat }); next(); }
@@ -317,9 +292,93 @@ globalThis.Skims = (() => {
 
   /* The Interface check before a run: 'fail', 'pass' (+1 Buffer or +1 Trace) or 'crit' (both). A 10 rolls again. */
   function check(tier, bonus, dice) {
-    const total = dice.reduce((n, d) => n + d, 0) + bonus, diff = TIERS.diff[tier - 1];
-    return { total, diff, result: total < diff ? 'fail' : dice[0] === 10 || total >= diff + 5 ? 'crit' : 'pass' };
+    const rolled = Array.isArray(dice) ? dice.filter(isDie) : [];
+    const total = rolled.reduce((n, d) => n + d, 0) + (Number.isInteger(bonus) ? bonus : 0), diff = data().tiers.diff[pick(tier, 1, 5, 1) - 1];
+    return { total, diff, result: total < diff ? 'fail' : rolled[0] === 10 || total >= diff + 5 ? 'crit' : 'pass' };
   }
 
-  return { VERSION, GAMES, TIERS, RULES, STACKS, BOARDS, DIRS, PIECES, IN, VAULT, key, xy, inside, ports, pieceFor, pointsFor, spikeAt, start, step, targets, diceFor, beams, danger, houndPath, huntPath, power, check };
+  /* ── A saved run ──
+     A file or a browser's storage is untrusted. The run is built the way start() builds it, then each field start() makes is
+     checked and copied over. Nothing else is taken, and points, got and powered are worked out. */
+  const STATUS = ['ACTIVE', 'WIN', 'BURNOUT', 'OUT'];
+  const PHASES = { ghost: ['ROLL', 'ACT'], hound: ['ROLL', 'ACT'], split: ['ROLL', 'ASSIGN', 'MOVE'], circuit: ['ROLL', 'ASSIGN', 'PLACE', 'SPIKE'] };
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const isSquare = k => typeof k === 'string' && /^[0-4],[0-4]$/.test(k);
+  const isPiece = p => typeof p === 'string' && Object.hasOwn(PIECES, p);
+  const squares = v => Array.isArray(v) && Array.from(v).every(isSquare);
+  const listOf = (v, n, ok) => Array.isArray(v) && v.length === n && Array.from(v).every(o => isObj(o) && ok(o));
+  const fromOwn = (v, own) => squares(v) && v.every(k => own.includes(k)) && new Set(v).size === v.length;
+  const sorted = list => list.slice().sort((x, y) => x - y).join();
+
+  function readPacket(s, raw, live) {
+    const { stack, hand, next, boost } = raw;
+    if (!Array.isArray(stack) || !Array.from(stack).every(Number.isInteger) || sorted(stack) !== sorted(s.stack)) return false;
+    if (!int(next, 0, s.stack.length) || (live && next === s.stack.length) || !allDice(hand, 6 - next)) return false;
+    if (s.held !== 0 || typeof boost !== 'boolean') return false;
+    Object.assign(s, { stack: stack.slice(), hand: hand.slice(), next, boost });
+    return true;
+  }
+  function readGrid(s, raw) {
+    const { phase, caches, keys, walls, at, ap, dice } = raw, game = s.game;
+    if (!PHASES[game].includes(phase)) return false;
+    if (!fromOwn(caches, s.caches) || caches.length + s.held !== s.caches.length || !fromOwn(keys, s.keys)) return false;
+    if (!squares(walls) || walls.includes(IN) || walls.includes(VAULT)) return false;
+    if (!isSquare(at) || (game !== 'split' && walls.includes(at)) || (game === 'circuit' && at !== IN)) return false;
+    Object.assign(s, { phase, at, caches: caches.slice(), keys: keys.slice(), walls: walls.slice(), got: s.need - keys.length });
+
+    if (game === 'ghost') {
+      const { scanners, cloaked } = raw;
+      if (!listOf(scanners, s.scanners.length, c => int(c.dir, 0, 3) && int(c.blind, 0, 2))) return false;
+      if (!int(ap, 0, 6) || typeof cloaked !== 'boolean') return false;
+      s.scanners = s.scanners.map((c, i) => ({ ...c, dir: scanners[i].dir, blind: scanners[i].blind }));
+      Object.assign(s, { ap, cloaked });
+    } else if (game === 'hound') {
+      const { hounds, phased, blocks, blocksLeft } = raw;
+      if (!listOf(hounds, s.hounds.length, h => int(h.x, 0, 4) && int(h.y, 0, 4) && int(h.dir, 0, 3))) return false;
+      if (!isObj(blocks) || !Object.entries(blocks).every(([k, v]) => isSquare(k) && int(v, 1, 2))) return false;
+      if (!int(ap, 0, 3) || !int(blocksLeft, 0, 4) || typeof phased !== 'boolean') return false;
+      s.hounds = s.hounds.map((h, i) => ({ ...h, x: hounds[i].x, y: hounds[i].y, dir: hounds[i].dir }));
+      Object.assign(s, { ap, phased, blocksLeft, blocks: Object.fromEntries(Object.entries(blocks)) });
+    } else {
+      if (phase === 'ROLL' ? dice != null : !allDice(dice, 2)) return false;
+      s.dice = phase === 'ROLL' ? null : dice.slice();
+      if (game === 'split') {
+        const { hunters, moves, spoof, slip } = raw;
+        if (!squares(hunters) || hunters.length !== s.hunters.length || !int(moves, 0, 2) || typeof spoof !== 'boolean' || typeof slip !== 'boolean') return false;
+        Object.assign(s, { hunters: hunters.slice(), moves, spoof, slip });
+      } else {
+        const { pipes, piece, stat } = raw;
+        if (!Array.isArray(pipes) || !listOf(pipes, pipes.length, p => isSquare(p.k) && isPiece(p.type) && int(p.rot, 0, 3))) return false;
+        if (new Set(pipes.map(p => p.k)).size !== pipes.length) return false;
+        if (pipes.some(p => p.k === IN || p.k === VAULT || walls.includes(p.k) || s.relays.includes(p.k))) return false;   // nowhere PLACE lays one
+        if (!(piece === null || isPiece(piece)) || !int(stat, 0, 10) || (phase === 'PLACE' && !(piece && stat))) return false;
+        Object.assign(s, { pipes: pipes.map(({ k, type, rot }) => ({ k, type, rot })), piece, stat });
+        s.powered = power(s);
+      }
+    }
+    return true;
+  }
+  function readRun(raw) {
+    try {
+      if (!isObj(raw)) return null;
+      const { game, tier, board, status, maxTrace, trace, turn, buffer, held } = raw;
+      if (!isGame(game) || !int(tier, 1, 5) || !int(board, 0, 4) || !STATUS.includes(status)) return null;
+      const s = start({ game, tier, board }), live = status === 'ACTIVE';
+      if (maxTrace !== s.maxTrace && maxTrace !== s.maxTrace + 1) return null;
+      if (!int(trace, 0, maxTrace + 4) || (live && trace >= maxTrace) || !int(turn, 1, 9999) || !int(buffer, 0, 3) || !int(held, 0, 2)) return null;
+      Object.assign(s, { status, maxTrace, trace, turn, buffer, held });
+      if (!(game === 'packet' ? readPacket(s, raw, live) : readGrid(s, raw))) return null;
+      if (!live) s.points = status === 'WIN' ? pointsFor(tier, held) : status === 'OUT' && held >= 2 ? data().tiers.cache[tier - 1] : 0;
+      return s;
+    } catch { return null; }
+  }
+
+  return {
+    get GAMES() { return data().games; },
+    get TIERS() { return data().tiers; },
+    get RULES() { return data().rules; },
+    get STACKS() { return data().stacks; },
+    get BOARDS() { return data().boards; },
+    DIRS, PIECES, IN, VAULT, key, xy, inside, ports, pieceFor, pointsFor, spikeAt, start, step, readRun, targets, diceFor, beams, danger, houndPath, huntPath, power, check,
+  };
 })();

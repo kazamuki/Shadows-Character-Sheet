@@ -24,6 +24,7 @@ enforces the order.
 | `src/data/shadows-data.js` | All game content: stats, skills, adv/disadv, power levels, archetypes. JSON wrapped in `window.SHADOWS_DATA = { ... }` (the wrapper exists because browsers block `fetch()` of local `.json` files when an HTML file is opened from disk) | Designers, in any text editor |
 | `src/data/shadows-icons.js` | All iconography as inline-SVG strings on `window.SHADOWS_ICONS` (`stats` = brand set keyed by stat/derived id; `ui` = free-to-use chrome icons keyed by name). Same `<script>`-wrapper reason as the data file (see below) | Asset pipeline / designers |
 | `src/engine/engine.js` | The pure rules engine. Reads `SHADOWS_DATA`, returns values, **never touches the DOM** — it is loaded in a bare VM by the test suite | App maintainers |
+| `src/engine/skims.js` | The CRANK skims' rules (`Skims`), pure like the engine: no DOM, no dice of its own, no text for a player. Reads `resources.crank.skims`. A run is never on the character; `Skims.readRun` is the gate for a saved one (Decision 410) | App maintainers |
 | `src/data/shadows-changelog.js` | The release notes behind **What's new**, generated from `CHANGELOG.md` by `npm run changelog`. Never edited by hand (Decision 123) | Generated |
 | `src/ui/` | The app as five classic scripts sharing one global scope, loaded in order (Decisions 86, 172): `shared.js` (state, `commit()`, modal/popover primitives, helpers, the feature switch), `wizard.js` (the eight creation steps and Home), `sheet.js` (the nine sheet tabs, Admin, the print view), `gm.js` (GM mode: a table's storage, screen and Home's door), `app.js` (chrome, event wiring, boot). `theme-init.js` runs first, in `<head>`, so the theme applies before paint. Renders off the engine, never hardcodes content | App maintainers |
 | `src/styles/shadows.css`, `print.css` | Brand tokens and all screen styling; the printed sheet's layout (`media="print"`, kept on inlining) | App maintainers |
@@ -7474,6 +7475,21 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 317 in part: a Major is no longer the only beat past a second.
      - **Revisit if:** Dying starts and ends several times a night and the band wears thin.
      - **Built:** app 0.127.0, no game-data or schema move, DD1, `docs/log/2026.md` (2026-12-26).
+
+410. **The skims are a second engine script, `src/engine/skims.js`: their numbers are data, dice come in with the move, and a saved run passes a gate.**
+     *2026-12-27 · Ken + Claude · Touches: Skims, src/engine/skims.js, resources.crank.skims, readRun, script order, index.html, BROWSER_JS, tools/skim-lab, CRANK skims, Decision 11, Decision 172, W115*
+     - **Decided:** The five CRANK skims' rules are `Skims`, a pure classic script after `engine.js`. Tiers, points, boards and
+       stacks are data under `resources.crank.skims`. `Skims.step(run, action)` returns a new run and what happened, and changes
+       nothing it was given. An action that needs dice carries them, so the engine never rolls. A run is never on the character;
+       `Skims.readRun` is the only way a saved one comes back, clean or `null`. The lab in `tools/skim-lab/` runs on this script.
+     - **Why:** one set of rules for the app, the lab and the balance run. Tuning after playtests is a data edit. Dice as input lets
+       a player use their own and a test replay a run.
+     - **Rejected:** putting it in `engine.js` (it shares no helper with it and reads no character, and that file is already the
+       largest here); keeping the lab's own copy (two sets drift); repairing a damaged run (it's a two-minute game: start another).
+     - **Replaces:** nothing. Decision 172 turned down a second engine file for GM mode because it needed `engine.js`'s private
+       helpers; this needs none.
+     - **Revisit if:** a skim ever pays Çredits, moves rep, or reads the character inside the rules.
+     - **Built:** no version moves; PR #581, log entry 2026-12-27.
 
 ## 5. Open Flags
 

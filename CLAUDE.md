@@ -141,8 +141,9 @@ its own. Check before reaching for a different one or building it again.
    styles, no inline logic.
 4. **Script order is fixed:** theme-init → data (then the generated release notes)
    → icons → engine → ui.
-5. **The engine never touches the DOM.** `src/engine/engine.js` reads
-   `window.SHADOWS_DATA` and returns values. Tests load it with no DOM present.
+5. **The engine never touches the DOM.** `src/engine/engine.js` and
+   `src/engine/skims.js` read `window.SHADOWS_DATA` and return values. Tests load
+   them with no DOM present.
 6. **IDs are immutable.** Every id in `shadows-data.js` may be referenced by a
    saved `.shadows.json` character file. Display `name` changes freely; `id`
    never does. If an id truly must change, it needs a `migrate()` step and a
@@ -174,6 +175,7 @@ src/data/               Game content + icons. Designers edit these. Also the
                         release notes, generated from CHANGELOG.md — never
                         edited by hand (Decision 123).
 src/engine/engine.js    Pure rules engine. No DOM.
+src/engine/skims.js     The CRANK skims' rules, pure too (Decision 410).
 src/ui/                 Wizard + sheet + GM mode, as five classic scripts sharing
                         one global scope (shared, wizard, sheet, gm, then app
                         for chrome/boot) — no namespace object, see Decisions
@@ -188,7 +190,7 @@ tools/                  build.mjs (inlines everything into dist/), changelog.mjs
                         phone-check.mjs (its passes run through phone-run.mjs), devserver.mjs, session-start.mjs,
                         sample-table.mjs (builds samples/), test-run.mjs (the
                         area runs, CI's four shards, the docs-only rule, timings), and
-                        skim-lab/ (the CRANK skims prototype, not in the app).
+                        skim-lab/ (the CRANK skims lab, not in the app; it runs on src/engine/skims.js).
 samples/                A lived-in GM table, "Dead Air" (mid-session, every part of a table
                         filled, players and their characters included), built by
                         tools/sample-table.mjs and checked by tests/sample-table.test.mjs.
