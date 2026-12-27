@@ -51,8 +51,8 @@ back where it was (`wizHold`); a typed value isn't.
 **W219 — A phone's keyboard may cover a filter's first match.** *Claude, from SM7's review · 💡 · Fix · raised 2026-12-26*\
 **Plan:** none yet
 
-"In view" is measured to the bottom of the window, so with the on-screen keyboard up the first match may sit behind it. Seen on `main` too. It needs a
-real phone to confirm.
+"In view" is measured to the bottom of the window, so with the on-screen keyboard up the first match may sit behind it. On Character Points at 375×812, typing
+from the top leaves it 585px down. Not seen happening: it needs a real phone to confirm.
 
 **W216 — In the wizard, picking a card straight after typing a number.** *Claude, from SM1 · 💡 · Fix · raised 2026-12-24*\
 **Plan:** none yet
