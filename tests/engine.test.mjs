@@ -2054,7 +2054,7 @@ test("validate: short of the count and no roll warn; a spell over the rank and t
   assert.ok(spellIssues(ch).some(([l, m]) => l === "error" && m === `${name} needs Evocation 2. Buy the rank or choose another spell.`));
   assert.equal(ch.panelData.grimoire.length, 2, "validate dropped a pick");
 
-  ch.archetypeChoices.rolls.startingSpells = 0;
+  ch.archetypeChoices.rolls.startingSpells = 1;
   ch.panelData.grimoire = D.spells.filter(s => s.th === 1 && castable(s)).slice(0, Engine.startingSpells(ch).count + 1)
     .map(s => ({ spellId: s.id, stage: "known", notes: "" }));
   assert.ok(spellIssues(ch).some(([l, m]) => l === "error" && /^Too many starting spells/.test(m)));
