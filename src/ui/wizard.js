@@ -678,7 +678,8 @@ function statStrip(ch, stat, value, left){
   const key="stat|"+stat.id; if (S.rankOpen!==key) return "";
   const pool=Engine.statPool(ch), cap=Engine.statBaseTop(ch, stat.id), floor=D.statRules.base, n=esc(stat.name);
   const points = k => `${k} Stat Point${k===1?"":"s"}`;
-  return `<div class="ranks" role="group" aria-label="${n}: pick a score">${Array.from({length:cap-floor+1}, (_,i)=>{
+  // PT54: the strip says what its small numbers are, so the line comes and goes with it.
+  return `<div class="ranks" role="group" aria-label="${n}: pick a score"><p class="strip-key">${esc(copy("statPrices"))}</p>${Array.from({length:cap-floor+1}, (_,i)=>{
     const v=floor+i, cost=Engine.statCost(v)-Engine.statCost(value), noRoll=v>value && pool.total==null, out=v>value && (noRoll || cost>left);
     const label = v===value ? `${n} is at ${v}` : noRoll ? `${n} to ${v}: enter your Stat Point roll first` : out ? `${n} to ${v}: ${cost-left} more Stat Point${cost-left===1?"":"s"} needed`
       : `Set ${n} to ${v}, ${cost>0 ? "costs "+points(cost) : "gives back "+points(-cost)}`;
