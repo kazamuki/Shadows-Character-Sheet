@@ -1,7 +1,7 @@
 # Plan — Smoother for players: the sheet and the wizard
 
-**Status:** **closed 2026-12-26** (Ken): all seven sessions are built (SM1–SM7; Decisions 389–404, app 0.120.1–0.126.1). What's left
-is in §8. **Approved 2026-12-24** by Ken, all seven in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
+**Status:** **closed 2026-12-26** (Ken): all seven sessions are built (SM1–SM7; Decisions 389–404, app 0.120.1–0.126.1), and measured the
+same day. The result, and what's left, are in §8. **Approved 2026-12-24** by Ken, all seven in this order (§5). Proposed that day by Claude (Opus), from Ken's ask ("I am looking for ways to make the experience smoother
 for our players") and two critiques run that day. Nothing here is a decision until the session that
 builds it numbers it in `SCHEMA.md` §4. Its sessions are `SM`_n_ (SM for smooth) and its questions `SMQ`_n_ (§5).
 **Covers:** PT14, PT15, PT18, PT25 and PT36, held since the first playtest; PT38–PT55, new here (§2); and the wishes W117,
@@ -88,7 +88,7 @@ In the order to build them. SM1 comes first because it's small, certain and need
 | **SM6** | **Room on a phone** ✅ built 2026-12-26, two parts, apps 0.125.0 and 0.126.0, Decisions 400 to 404 ([`SM6-room-on-a-phone.md`](smoother-for-players/SM6-room-on-a-phone.md)) | Smaller pinned bars, a choice in view on every step, stats in two taps, bigger descriptions, weapon rows as cards, a header that fits | PT43, PT49, PT53, W214, W215 | Rule or shape | `adapt`, `typeset` |
 | **SM7** | **Loose ends** (✅ built 2026-12-26, app 0.126.1: [`SM7-loose-ends.md`](smoother-for-players/SM7-loose-ends.md)) | Talented asks for its pick; your own spell's top line shows the numbers you'll cast at; Master warns when it won't lower anything; a stat's prices are explained; a filter shows its first match | W117, W188, W191, PT54, PT55 | Fix | `clarify` |
 
-**Then measure:** the same two critiques and the same jobs. Ken closed the plan before they ran (§8).
+**Then measure:** the same two critiques and the same jobs. Ken closed the plan before they ran; the result is in §8.
 
 **One at a time.** SM1, SM2 and SM5 share `sheet.js`; SM3, SM4 and SM6 share `wizard.js`. A sheet session and a wizard session
 can run side by side only if neither touches `shared.js` or `shadows.css`, and most do.
@@ -143,9 +143,6 @@ Arcanist went through the wizard. If a table has played since 2026-12-07, what i
 
 **Built:** all of §2's findings (PT14, PT15, PT18, PT25, PT36 and PT38–PT55) and six wishes (W117, W188, W191, W213, W214 and W215).
 
-**Still to do:** the measuring §3 ends with. The two critiques and the timed jobs run again on 0.126.1, against 29/40 for the sheet and
-24/40 for the wizard. Until then nobody can say what the scores did.
-
 **What it left, all on the wishlist:**
 - W216, picking a card straight after typing a number in the wizard.
 - W217, a check's dice and TN with traits, chrome and low SAN worked in.
@@ -154,3 +151,60 @@ Arcanist went through the wizard. If a table has played since 2026-12-07, what i
 - W205, Main's duplicate controls during an encounter, which waits on a playtest (SMQ7).
 
 **Never checked:** a screen reader.
+
+### Measured, 2026-12-26
+
+**It helped, most of all in the wizard.** App 0.126.1 at `236593f3`, the build that's live. The two critiques, run as on 2026-12-24 by reviewers who saw
+no earlier score and no list of what was fixed. Snapshots, in `../../../.impeccable/critique/`: `2026-12-27T02-22-26Z__src-ui-sheet-js.md` and
+`2026-12-27T02-22-26Z__src-ui-wizard-js.md` (stamped in UTC).
+
+| Surface | 2026-12-04 | 2026-12-07 | 2026-12-24 | 2026-12-26 | The blind pair: 0.120.0 → 0.126.1 |
+|---|---|---|---|---|---|
+| The play sheet | 24 | 28 | 29 | **30/40** | 26 → **30** |
+| The creation wizard | 25 | 29 | 24 | **32/40** | 24 → **30** |
+
+**How much is the app, and how much the reviewer.** The last column is new: for each surface, one more reviewer scored both builds side by side,
+unlabelled, with the versions hidden. So the app is worth about four points on the sheet and six in the wizard. The sheet's headline moved
+only one because 2026-12-24's reviewer marked the old sheet higher (29) than this one did (26). About two of the wizard's eight points are
+a kinder reviewer. The sheet's *Control and freedom* fell from 4 to 3 with nothing changed in the app: that's the reviewer too.
+
+**The jobs.** The wizard's were counted by one script on both builds. Its path spends points differently from 2026-12-24's, so compare across a row, not with §1.
+
+| Job | 0.120.0 | 0.126.1 |
+|---|---|---|
+| HP, from anywhere | glance | glance |
+| What a hit did, after the toast | 2 taps and a swipe | **1 tap** |
+| Shoot, on a phone | ≈1 screen, or at hand in the encounter panel | the same |
+| What to roll when attacked, in an encounter | not there | **on the panel** |
+| Record a cast | 7 taps + 2 keys, and it ends in silence | 7 taps + 2 keys, and it says what the spell did |
+| A veteran's Mercenary | 35 clicks + 30 keys | **35 clicks + 37 keys**: slower (PT65) |
+| The same, mouse only | 54 clicks + 4 keys | 54 clicks + 4 keys |
+| The same, on a phone | 56 taps + 14 keys | **64 taps + 4 keys**: no keyboard for stats |
+| Skills, with a mouse | 14 clicks | 14 clicks |
+
+**The findings.** Every one in §2 is gone for a player, on a phone and on a laptop where it applies. Each was run in 0.126.1, by Claude or a reviewer, most beside
+0.120.0. Three carry a note:
+- **PT36** (focus after Cancel on iPhone and iPad) was checked in its test only. No iPhone or iPad was used.
+- **PT15** is fixed as Decision 393 drew it. The Archetype step still has no word to tap, and its own words aren't in Vocab (PT60).
+- **PT42**'s words work, and others still find nothing (PT56).
+
+**One thing got worse besides the keys:** SM1's bigger close button leaves a phone's toast too narrow for its last words (PT57).
+
+**New findings,** ranked by how often a player meets them and what they cost. All were checked by Claude in the app or the markup. None is fixed or
+planned.
+
+| Rank | Id | Surface | What a player meets | Sev |
+|---|---|---|---|---|
+| 1 | `PT56` | Sheet | **Searches miss ordinary words.** Persuade, intimidate, swim, lockpick, first aid, bribe and negotiate find no skill, and "follow" finds Rifles. In the weapon catalog, "pistol" finds 0 of 54. Decision 399 says to reopen its words when players type ones that find nothing | P2 |
+| 2 | `PT57` | Sheet | **On a phone a toast cuts off its number:** "Single −1 (6/…", at 375px. 0.120.0 showed it whole | P2 |
+| 3 | `PT58` | Sheet | **The box beside HP holds damage taken and doesn't say so.** Type 15 for 15 HP and you have 5 of 20. SAN's popover has the same kind of box. §6 had this as a minor note | P2 |
+| 4 | `PT59` | Both | **Undo leaves while you reach for it:** six seconds, even with the mouse or the keyboard on it. After that it's at the bottom of Progression | P2 |
+| 5 | `PT60` | Wizard | **Archetype explains the least.** No word on the step can be tapped; Tweak, Subtype and Natural Advantage aren't in Vocab; and after a pick all five cards stay open, about 5,000px on a phone. Links inside the book's text stay turned down (393) | P2; its reviewer said P1 |
+| 6 | `PT61` | Both | **Tabbing backwards goes behind the header.** On the sheet's Skills, 12 of 41 stops at 1280 and 21 of 41 at 375. Forwards is clean. It was there in 0.120.0; PT50 fixed only the bottom bar | P2 |
+| 7 | `PT62` | Sheet | **"Cast a spell" opens on "Something else",** with TN and TH blank, though the caster knows spells | P2 |
+| 8 | `PT63` | Wizard | **The Focus Stat roll takes any number.** 60 on a 1d4 gives 60 points. The Çredits roll refuses this | P2 |
+| 9 | `PT64` | Sheet | **A screen reader isn't told which tab is open,** and six buttons are all named "Master (30 IP)". GM mode's tabs say it (272) | P2 |
+| 10 | `PT65` | Wizard | **Stats takes the keyboard 33 keys, not 26:** each stat's new word tip is a Tab stop | P3 |
+| 11 | `PT66` | Wizard | **The step list scrolls away on a laptop,** leaving an empty column | P3 |
+
+**Not raised again:** a caster's Main with no spells, the sheet reviewer's only P1, is settled (158) and held as PT17.
