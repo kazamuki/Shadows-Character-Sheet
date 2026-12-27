@@ -313,4 +313,4 @@ by batch number (Ken, 2026-09-12).
 | #581 | SK1: The skims' rules, nothing on screen yet (Rule or shape; Decision 410, no version moves) | #581 | The five hacking mini-games' rules are in the app, with no way to reach them yet, and the lab plays by the same copy |
 | #583 | SK2: All five skims on the sheet, switched off (Rule or shape; Decisions 411 and 412, no version moves) | #583 | Five hacking mini-games are on the sheet, behind a switch no player has |
 | #584 | The tests let go of finished apps (Fix, tests only; no version moves) | #584 | A test file's memory no longer climbs with every app it boots: the biggest one peaked at 4.0 GB, against a limit of 4.1, and now stays under 1.8 |
-| PRNUM | SK3: The skims move, once (Rule or shape; Decision 413, no version moves) | PRNUM | The hacking mini-games show what moved, what hit you and how it ended, behind a switch no player has |
+| #586 | SK3: The skims move, once (Rule or shape; Decision 413, no version moves) | #586 | The hacking mini-games show what moved, what hit you and how it ended, behind a switch no player has |
