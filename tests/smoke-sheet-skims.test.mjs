@@ -563,3 +563,58 @@ test("SK2: arrows walk the board and Enter taps", () => {
   assert.equal(kept(app).run.s.at, "0,3");
   assert.equal(focus(app), q(app, "#sk-c15"), "the same square");
 });
+
+test("SK2: the dead's white dialog in the light theme leaves the skims dark", () => {
+  const css = readFileSync("src/styles/shadows.css", "utf8");
+  const rules = [...css.matchAll(/([^{}\n]*data-theme="light"[^{}\n]*\.modal\b[^{}\n]*)\{([^}]*)\}/g)].filter(m => /(^|;)\s*background/.test(m[2]));
+  assert.ok(rules.length, "found the rule");
+  for (const [, selector] of rules) assert.match(selector, /:not\(\.modal-skims\)/);
+});
+
+test("SK2: Jack out works with the number pad up, on a roll and on a surge", () => {
+  const app = sheet();
+  open(app);
+  start(app, { game: "ghost", board: 0, own: true });
+  press(app, "#sk-roll");
+  assert.ok(q(app, "#sk-die1"), "the pad for a roll");
+  press(app, "#sk-jack"); press(app, "#sk-a-JACK");
+  assert.match(text(app), /Jacked out/);
+  press(app, "#sk-setup");
+  start(app, { game: "circuit", board: 0 });
+  press(app, "#sk-roll");
+  press(app, "#sk-die1"); press(app, "#sk-die10");       // a straight, and static 10: a surge
+  press(app, "#sk-sig0");
+  press(app, "g.hot.tap"); press(app, "#sk-lay");
+  assert.equal(kept(app).run.s.phase, "SPIKE");
+  assert.ok(q(app, "#sk-die1"), "the pad for a surge");
+  press(app, "#sk-jack"); press(app, "#sk-a-JACK");
+  assert.match(text(app), /Jacked out/);
+});
+
+test("SK2: a passed check at 3 Buffer puts focus on the one choice left, reopened too", () => {
+  const ch = char();
+  ch.gear.push({ id: "smart-deck-iii", qty: 1, inUse: true });
+  const app = sheet({ ch, die: 9 });
+  open(app);
+  change(app, "#sk-bonus", "4");
+  press(app, "#sk-check");
+  assert.equal(q(app, "#sk-cb").disabled, true);
+  assert.equal(focus(app), q(app, "#sk-ct"));
+  close(app); open(app);
+  assert.equal(focus(app), q(app, "#sk-ct"), "reopened with the check unspent");
+});
+
+test("SK2: a turn doesn't end itself while the player is leaving, and does after Stay in", async () => {
+  const app = sheet({ die: 9 });
+  open(app);
+  start(app, { game: "ghost", board: 0, tier: 1 });
+  press(app, "#sk-roll");
+  for (const cell of ["0,3", "0,4", "0,3"]) press(app, `[data-cell="${cell}"]`);
+  const turn = kept(app).run.s.turn;
+  press(app, "#sk-jack");
+  await wait(900);
+  assert.equal(kept(app).run.s.turn, turn, "held while Leave is showing");
+  press(app, "#sk-stay");
+  await wait(900);
+  assert.equal(kept(app).run.s.turn, turn + 1, "and again once they stay");
+});

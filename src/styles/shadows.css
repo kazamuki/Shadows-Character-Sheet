@@ -2909,7 +2909,7 @@ button.mod.why{background:none; border:0; padding:0; font:inherit; cursor:help; 
      dialog would take the Undo toast's fixed place with it), and its own navy and violet are swapped for grays. */
   :root[data-dead] .modal > *{filter:grayscale(1)}
   :root[data-dead] .modal:not(.modal-death){background:#1d1d1f; border-color:#6a6a6a; border-top-color:#8a8a8a}
-  :root[data-theme="light"][data-dead] .modal:not(.modal-death){background:#FFFFFF}
+  :root[data-theme="light"][data-dead] .modal:not(.modal-death):not(.modal-skims){background:#FFFFFF}   /* the skims are dark in both themes */
   :root[data-dead] .modal:not(.modal-death)::backdrop{background:rgba(10,10,12,.62)}
 }
 /* A phone's encounter panel fills the screen, so the dark, the beat and the veins come up over it (80), and the popovers and tips

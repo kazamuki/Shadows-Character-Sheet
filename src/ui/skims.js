@@ -257,7 +257,7 @@ function skimSettle(){
   if (!skim) return;
   clearTimeout(skim.timer);
   const ui = skim, s = ui.run && ui.run.s;
-  if (!s || !skimIdle(s)) return;
+  if (!s || skim.sure || !skimIdle(s)) return;       // nor while the player is leaving: ending it could burn the run
   ui.timer = setTimeout(() => { if (skim === ui && ui.box.isConnected && ui.run && ui.run.s === s) skimAct({ type: "END" }, true); }, 700);
 }
 
@@ -397,7 +397,8 @@ function skimNextSpot(view){
   if (skim.sure && s) return q("#sk-a-JACK");
   if (s && s.status !== "ACTIVE") return q("#sk-endhead");
   if (skim.ask) return q("#sk-die1");
-  return q("#sk-roll") || q("[data-card]:not([disabled])") || (s && Object.keys(Skims.targets(s, skim.run.placing)).length && q('.hot[tabindex="0"]')) || q("#sk-say") || q("#sk-begin");
+  return q("#sk-roll") || q("[data-card]:not([disabled])") || (s && Object.keys(Skims.targets(s, skim.run.placing)).length && q('.hot[tabindex="0"]')) || q("#sk-say") || q("#sk-begin:not([disabled])")
+    || q("#sk-cb:not([disabled])") || q("#sk-ct");   // a passed check holds Start until one is picked
 }
 /* Redraws the box and puts focus where the player pressed (`focus`), or on the next step when that's gone. */
 function skimDraw(focus){
@@ -437,8 +438,8 @@ const SKIM_DO = {
   undie: () => { skim.ask.got.pop(); skimSave(); skimDraw("sk-undie"); },
   placing: () => { skim.run.placing = !skim.run.placing; skimSave(); skimDraw("sk-placing"); },
   back: () => skimUndo("sk-back"),
-  jack: () => { skim.sure = true; skimDraw(""); },
-  stay: () => { skim.sure = false; skimDraw("sk-stay"); },
+  jack: () => { skim.sure = true; skimDraw(""); skimSettle(); },
+  stay: () => { skim.sure = false; skimDraw("sk-stay"); skimSettle(); },
   turn: () => { skim.run.pipe.rot = (skim.run.pipe.rot + 1) % 4; skimSave(); skimDraw("sk-turn"); },
   lay: () => skimAct({ type: "PLACE", at: skim.run.pipe.at, rot: skim.run.pipe.rot }, false, "sk-lay"),
 };
@@ -457,7 +458,7 @@ function skimTap(b){
   if (d.do){ SKIM_DO[d.do](); return; }
   if (d.tier){ if (+d.tier !== skim.opts.tier) skim.chk = null; skim.opts.tier = +d.tier; skimSave(); skimDraw(id); return; }
   if (d.game){ skim.opts.game = d.game; skimSave(); skimDraw(id); return; }
-  if (!skim.run || skim.ask) return;
+  if (!skim.run || (skim.ask && d.act !== "JACK")) return;   // leaving needs no dice
   const s = skim.run.s;
   if (d.card !== undefined) skimAct({ type: "PLAY", card: +d.card }, false, id);
   else if (d.sig !== undefined) skimAct({ type: "ASSIGN", signal: +d.sig }, false, id);
