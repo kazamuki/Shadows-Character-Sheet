@@ -200,3 +200,15 @@ export function loadEngine() {
   vm.runInContext(engine + "\n;globalThis.__engine = Engine;", sandbox, { filename: "engine.js" });
   return { Engine: sandbox.__engine, D: sandbox.window.SHADOWS_DATA };
 }
+
+/** The skims' rules (src/engine/skims.js), loaded as loadEngine loads the engine, and with the same realm warning. */
+export function loadSkims() {
+  const data = readFileSync(join(ROOT, "src/data/shadows-data.js"), "utf8");
+  const skims = readFileSync(join(ROOT, "src/engine/skims.js"), "utf8");
+  const sandbox = { window: {}, console };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(data, sandbox, { filename: "shadows-data.js" });
+  vm.runInContext(skims + "\n;globalThis.__skims = Skims;", sandbox, { filename: "skims.js" });
+  return { Skims: sandbox.__skims, D: sandbox.window.SHADOWS_DATA };
+}

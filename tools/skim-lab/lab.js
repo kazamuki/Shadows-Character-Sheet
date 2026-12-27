@@ -1,6 +1,6 @@
 /* The lab's screens. The rules are all in engine.js; this only draws them, rolls, and keeps score in this browser. */
 {
-  const S = globalThis.Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12';
+  const S = globalThis.Skims, $ = s => document.querySelector(s), KEEP = 'skimlab.v12', VERSION = 'v12';
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const T = S.TIERS, pts = n => n.toLocaleString('en-US') + (n === 1 ? ' point' : ' points'), many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const d10 = () => 1 + Math.floor(Math.random() * 10);
@@ -178,7 +178,7 @@
   }
   function report() {
     const rows = {}; for (const r of mem.runs) { const k = `${S.GAMES.find(g => g.id === r.g)?.name} T${r.t}`, m = rows[k] = rows[k] || { n: 0, w: 0, f: {} }; m.n++; if (r.res === 'WIN') m.w++; if (r.feel) m.f[r.feel] = (m.f[r.feel] || 0) + 1; }
-    return `Skim lab ${S.VERSION}\n` + Object.keys(rows).sort().map(k => `${k}: won ${rows[k].w} of ${rows[k].n}${Object.entries(rows[k].f).map(([f, n]) => `, ${f.toLowerCase()} ×${n}`).join('')}`).join('\n');
+    return `Skim lab ${VERSION}\n` + Object.keys(rows).sort().map(k => `${k}: won ${rows[k].w} of ${rows[k].n}${Object.entries(rows[k].f).map(([f, n]) => `, ${f.toLowerCase()} ×${n}`).join('')}`).join('\n');
   }
   function points() {
     const rows = tally();

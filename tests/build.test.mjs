@@ -17,6 +17,7 @@ import { localDay } from "../tools/release.mjs";
 const BROWSER_JS = [
   "src/ui/theme-init.js",
   "src/engine/engine.js",
+  "src/engine/skims.js",
   "src/ui/shared.js",
   "src/ui/wizard.js",
   "src/ui/sheet.js",
@@ -130,6 +131,7 @@ test("script order in the shell is theme-init → data → icons → engine → 
     "src/data/shadows-changelog.js",   // generated from CHANGELOG.md (Decision 123)
     "src/data/shadows-icons.js",
     "src/engine/engine.js",
+    "src/engine/skims.js",
     "src/ui/shared.js",
     "src/ui/wizard.js",
     "src/ui/sheet.js",

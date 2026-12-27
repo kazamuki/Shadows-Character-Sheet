@@ -1,6 +1,6 @@
 /* Balance check: node tools/skim-lab/sim.mjs [runs] [game] [buffer]. Win % at each tier, against the plan's bands. */
 import { fork } from 'node:child_process';
-import './engine.js'; import './bot.js';
+import './load.mjs'; import './bot.js';
 const S = globalThis.Skims, B = globalThis.SkimBot, BANDS = [[75, 95], [65, 85], [55, 75], [40, 62], [25, 48]];
 const [runs = '1000', only, buffer = '1', child] = process.argv.slice(2);
 if (process.env.SKIM_SET) for (const [p, v] of Object.entries(JSON.parse(process.env.SKIM_SET))) { const [g, f] = p.split('.'); S.RULES[g][f] = v; }

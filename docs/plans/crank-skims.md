@@ -160,7 +160,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 | # | Session | What it builds | Waits on |
 |---|---|---|---|
 | **SK0** ✅ | **Lab v12**, built 2026-12-24 (§9) | Gemini's lab with §3's fixes, points in place of Çredits, and a better bot | Done. Playtesting it goes on beside the rest |
-| **SK1** 📋 | **The rules** ([order](crank-skims/SK1-the-rules.md)) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Nothing: approved 2026-12-27, ready to build |
+| **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
 | **SK2** | **All five on the sheet** | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch. Decision 11 replaced in part | SK1 |
 | **SK3** | **Motion** | An `/impeccable animate` pass on SK2's page, in the app: what a roll, a move, a hit, a cache, a win and a burn look like. It reads `archive/motion.md` and `DESIGN.md`, holds still under reduced motion, never makes a player wait, and is proposed to Ken before it's built | SK2 |
 | **SK4** | **Points, paper and the launch** | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on | SK3 |
@@ -240,9 +240,9 @@ rule moved: 847,585 moves compared, none different. SK2 should keep these too:
 Left alone on purpose: Circuit's length at T4 (about 3 minutes, sometimes 5, by estimate) and Packet War T1's lack of a real choice.
 Both change the odds, so they wait for playtesting.
 
-`tools/skim-lab/`: the rules (`engine.js`), a bot, the balance run (`sim.mjs`), and the page, built into one file that needs no
-network (`build.mjs` → `crank-skims-lab.html`). The engine is already pure: dice come in with the move, the state is plain data
-and never changed in place. SK1 can start from it.
+`tools/skim-lab/`: a bot, the balance run (`sim.mjs`), and the page, built into one file that needs no
+network (`build.mjs` → `crank-skims-lab.html`). The rules were the lab's own `engine.js`; SK1 moved them into the app as
+`src/engine/skims.js` (Decision 410), and the lab plays by that copy.
 
 **Built as §3 and §4 planned:** the two boards, a lost ICE goes, the board turns whole, the danger shown is where beams will be, no
 random boards, no walls on keys, the new pipe table, points, streaks, a local board, paper runs, your own dice, and the sheet.

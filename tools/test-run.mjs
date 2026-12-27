@@ -60,7 +60,7 @@ export const AREAS = {
   wizard: ["smoke-wizard*", "smoke-roster", "smoke-two-tabs", "smoke-readout", "harness"],
 };
 // Files in no area: they run in the whole suite and in CI, never in an area run.
-export const WHOLE_ONLY = ["hostile", "voice"];
+export const WHOLE_ONLY = ["hostile", "skims", "voice"];
 
 const stem = f => f.replace(/\.test\.mjs$/, "");
 const matches = (pattern, file) => pattern.endsWith("*") ? stem(file).startsWith(pattern.slice(0, -1)) : stem(file) === pattern;

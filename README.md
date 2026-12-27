@@ -52,6 +52,7 @@ src/
     shadows-changelog.js  What's new in the app, generated from CHANGELOG.md.
     shadows-icons.js    Brand stat icons + Lucide UI icons, as inline SVG strings.
   engine/engine.js      Pure rules engine. No DOM. Every computed value lives here.
+  engine/skims.js       The CRANK skims' rules, pure too. No screen for them yet.
   ui/                   shared.js, wizard.js, sheet.js, app.js (+ theme-init.js):
                         classic scripts, one global scope. Render off the engine.
   styles/               shadows.css (screen), print.css (the printed sheet), and fonts.css:
