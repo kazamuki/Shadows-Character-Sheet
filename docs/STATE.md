@@ -112,7 +112,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.120.0** (data 0.76, schema 0.51), released 2026-12-24: in GM mode, a round and a fight end where the GM can see them, and small changes across the table show what moved.
+**The live site is v0.126.1** (data 0.77, schema 0.51), released 2026-12-26: the sheet and character creation are easier to use, most of all on a phone.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic** (`plans/magic-glow-up-v2.md`): only AE7 is left, and it waits on the book. The magic wishes that wait on nobody are listed in its §3.
