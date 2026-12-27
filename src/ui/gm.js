@@ -1405,7 +1405,7 @@ function bindReferenceBody(main){
 }
 function bindReference(main){
   const q=main.querySelector("[data-jumpfilter]");
-  q.oninput=()=>{ S.refQ=q.value; redrawReference(main); };
+  q.oninput=()=>{ S.refQ=q.value; redrawReference(main); showFirstMatch(main, "[data-refpanels] > section"); };
   bindReferenceBody(main);
 }
 
@@ -2489,7 +2489,7 @@ function bindCityBody(main){
   });
 }
 function bindCityView(main){
-  main.querySelector("[data-jumpfilter]").oninput=ev=>{ S.cityQ=ev.target.value; redrawCity(main); };
+  main.querySelector("[data-jumpfilter]").oninput=ev=>{ S.cityQ=ev.target.value; redrawCity(main); showFirstMatch(main, "[data-citypanels] > section"); };
   bindCityBody(main);
 }
 function bindPlacePage(main, p){

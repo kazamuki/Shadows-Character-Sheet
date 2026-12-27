@@ -1491,17 +1491,38 @@ function wheelSideways(el){
     if (el.scrollLeft!==was) e.preventDefault();
   }, { passive:false });
 }
+// Where the pinned bar ends, from the top of the window: the sticky header, or a sticky jump bar's own place.
+// A sticky bar's own `top` already counts what's pinned above it: the
+// header, and on a narrow wizard the rail's line (Decision 161).
+// A bar that the CSS lets go (the Reference's on a phone, Decision 209) counts for nothing.
+function jumpBarFoot(){
+  const hdr=document.querySelector("header.top"), stuck=document.querySelector(".jumpbar.sticky");
+  const bar=stuck && getComputedStyle(stuck).position!=="static" ? stuck : null;
+  const barTop=bar ? parseFloat(getComputedStyle(bar).top) : NaN;
+  return bar && !isNaN(barTop) ? barTop+bar.offsetHeight : (hdr?hdr.offsetHeight:0)+(bar?bar.offsetHeight:0);
+}
+// PT55: after typing in a filter, the first match is under the pinned bar. It only moves the page when that match is above the
+// bar's foot, or has less than 44px of room above Continue's bar (or the window's foot). No smooth scroll; the filter keeps focus.
+// Called from a filter's `oninput`, never from a redraw. A row may have no box of its own (display:contents), so its
+// first element that has one stands for it.
+function showFirstMatch(root, sel){
+  let at=null;
+  for (const el of root.querySelectorAll(sel)){
+    if (el.hidden) continue;
+    at=[el, ...el.querySelectorAll("*")].find(x=>x.getClientRects().length);
+    if (at) break;
+  }
+  if (!at) return;
+  const top=at.getBoundingClientRect().top, foot=jumpBarFoot(), nav=document.querySelector(".wiznav");
+  const limit=Math.min(window.innerHeight, nav ? nav.getBoundingClientRect().top : window.innerHeight);
+  if (top>=foot && limit-top>=44) return;
+  try{ pageScrollTo(pageScrollTop() + top - foot - 8, true); }catch(e){}
+}
 // Scroll a heading to just under the sticky header (and a sticky bar), then
 // give it focus, so the keyboard carries on from there.
 function jumpTo(id){
   const el=document.getElementById(id); if (!el) return;
-  // A sticky bar's own `top` already counts what's pinned above it: the
-  // header, and on a narrow wizard the rail's line (Decision 161).
-  // A bar that the CSS lets go (the Reference's on a phone, Decision 209) counts for nothing.
-  const hdr=document.querySelector("header.top"), stuck=document.querySelector(".jumpbar.sticky");
-  const bar=stuck && getComputedStyle(stuck).position!=="static" ? stuck : null;
-  const barTop=bar ? parseFloat(getComputedStyle(bar).top) : NaN;
-  const off=(bar && !isNaN(barTop) ? barTop+bar.offsetHeight : (hdr?hdr.offsetHeight:0)+(bar?bar.offsetHeight:0))+8;
+  const off=jumpBarFoot()+8;
   const calm=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   try{ pageScrollTo(el.getBoundingClientRect().top + pageScrollTop() - off, calm); }catch(e){}
   el.focus({ preventScroll:true });

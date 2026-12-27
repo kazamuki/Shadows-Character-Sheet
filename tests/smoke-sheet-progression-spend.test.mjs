@@ -589,3 +589,56 @@ test("P12a: a flagged Advantage's note reads true on the wizard's Character Poin
     assert.match(a.playerNote, /in play/, `${a.id}'s note doesn't say what IP does in play`);
   }
 });
+
+// ── SM7 (docs/plans/smoother-for-players/SM7-loose-ends.md): Talented asks which skill (W117). ──
+const talented = (rows = []) => {
+  const app = openSheet(p6Char("professional", 100), "progression");
+  app.window.eval(`S.ch.advantages = ${JSON.stringify(rows)}; update();`);
+  app.click('[data-takeminor="talented"]');
+  return app;
+};
+const mcTake = app => app.$("#modal [data-mctake]");
+const mcNote = app => app.$("#modal .modal-note").textContent;
+const choose = (app, value) => { const sel = app.$("#modal select[data-ippick]"); sel.focus(); sel.value = value; sel.dispatchEvent(new app.window.Event("change", { bubbles: true })); };
+const mcSearch = (app, q) => { const f = app.$("#modal [data-mcq]"); f.value = q; f.dispatchEvent(new app.window.Event("input", { bubbles: true })); };
+
+test("SM7: Talented takes Favored Skill with Handguns, in one Undo", () => {
+  const app = talented();
+  app.click('#modal [data-mcpick="favored-skill"]');
+  assert.ok(mcTake(app).disabled, "Take is on with no skill chosen");
+  assert.equal(mcNote(app), "Choose a skill.");
+  choose(app, "handguns");
+  assert.equal(app.window.document.activeElement, app.$("#modal select[data-ippick]"), "choosing lost the select's focus");
+  app.$("#modal select[data-ippick]").closest("td").dispatchEvent(new app.window.MouseEvent("click", { bubbles: true }));
+  assert.equal(app.$('#modal [data-mcpick="favored-skill"]').getAttribute("aria-pressed"), "true", "a press on the field unpicked the row");
+  assert.ok(!mcTake(app).disabled);
+  assert.equal(mcNote(app), "Ready.");
+  app.click("#modal [data-mctake]");
+  const now = activeChar(app);
+  assert.deepEqual(now.advantages.map(a => [a.id, a.rank, a.selections]), [["favored-skill", 1, { skill: ["handguns"] }]]);
+  assert.equal(now.progression.milestones.minor.length, 1);
+  undoLast(app);
+  assert.equal(activeChar(app).advantages.length, 0);
+  assert.equal(activeChar(app).progression.milestones.minor.length, 0);
+  assert.deepEqual(app.errors, []);
+});
+
+test("SM7: a picked Advantage stays in the list when the search doesn't match it", () => {
+  const app = talented();
+  app.click('#modal [data-mcpick="favored-skill"]');
+  mcSearch(app, "charism");
+  assert.ok(app.$('#modal [data-mcpick="favored-skill"]'), "the picked row left the list");
+  assert.ok(app.$("#modal select[data-ippick]"), "its field left with it");
+  app.click('#modal [data-mcpick="charismatic"]');
+  assert.equal(app.$("#modal select[data-ippick]"), null, "only the picked row shows a field");
+  assert.ok(!mcTake(app).disabled, "Charismatic asks nothing");
+  mcSearch(app, "");
+  app.click('#modal [data-mcpick="followers-minion"]');
+  assert.ok(app.$("#modal input[data-ippick]"), "no name field");
+  assert.ok(!mcTake(app).disabled, "a name your GM settles may stay blank");
+  const f = app.$("#modal input[data-ippick]"); f.focus(); f.value = "Gull"; f.dispatchEvent(new app.window.Event("input", { bubbles: true }));
+  assert.equal(app.$("#modal input[data-ippick]"), f, "typing redrew the row");
+  app.click("#modal [data-mctake]");
+  assert.deepEqual(activeChar(app).advantages[0].selections, { detail: "Gull" });
+  assert.deepEqual(app.errors, []);
+});

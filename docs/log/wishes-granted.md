@@ -1983,3 +1983,19 @@ It would fit the magic glow-up plan, beside AE3, which gave Main its way into th
 **W178 — Why the sheet tests are slow.** *Ken + Claude, from the faster-verify order (ZQ5), 2026-11-26 → built 2026-12-23, no app version, no decision. The time went to jsdom finding elements and reading the page's scripts, not to redraws the tests could skip: jsdom 31 fixes the first, the harness's quick start the second. No check was dropped (`docs/audits/2026-12-23_test-suite-audit.md` §4).*
 
 Profile `smoke-sheet-help-lines` (three tests, about 55s each) and the other sheet smoke files: one `boot()` parses the 2.7 MB page in under a second, so the time goes into drawing the sheet again and again. Find what each test redraws, fix the setup without dropping a check, and re-time with `npm run test:time`. Decision 321 split the six slowest files in two as a first cut and left this open.
+
+### Magic & progression
+
+**W117 — A Talented Advantage asks for its pick.** *Claude, from P12a · 💡 · Fix · raised 2026-10-16* → built 2026-12-26, app 0.126.1, SM7
+
+A locked sheet has nowhere to make a pick. Talented's new Favored Skill, Refined Skill or Common Sense lands with no skill chosen, and does nothing until
+someone finds the Admin edit. The IP buy asks for the pick in the same purchase (Decision 227); Talented's chooser could do the same.
+*To respect:* Decision 217 (Talented is free, and takes a new Advantage worth 5 or less) and Decision 78 (a text pick may stay empty).
+
+**W188 — An own spell's top line shows its adjusted TN and TH.** *Ken, on AE5's review (PR #472, [his answer](https://github.com/kazamuki/Shadows-Character-Sheet/pull/472#issuecomment-7636933564)), 2026-12-11 · 💡 · Fix* → built 2026-12-26, app 0.126.1, SM7
+
+An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
+
+**W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix* → built 2026-12-26, app 0.126.1, SM7
+
+A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.

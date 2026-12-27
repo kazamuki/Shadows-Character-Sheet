@@ -41,6 +41,19 @@ and that Goes with is mutual.
 
 ### Wizard
 
+**W218 — A typed stepper value moves its field when a filter is on.** *Claude, from SM7's build and review · 💡 · Fix · raised 2026-12-26*\
+**Plan:** none yet
+
+A number typed into a wizard stepper's field can move that field on screen when a filter is on, up to about 4,160px at 320 wide. Seen on `main` too.
+The reviewer's cause: the redraw briefly shows every row, the filter hides them again, and scroll anchoring shifts the page. A pressed button is put
+back where it was (`wizHold`); a typed value isn't.
+
+**W219 — A phone's keyboard may cover a filter's first match.** *Claude, from SM7's review · 💡 · Fix · raised 2026-12-26*\
+**Plan:** none yet
+
+"In view" is measured to the bottom of the window, so with the on-screen keyboard up the first match may sit behind it. On Character Points at 375×812, typing
+from the top leaves it 585px down. Not seen happening: it needs a real phone to confirm.
+
 **W216 — In the wizard, picking a card straight after typing a number.** *Claude, from SM1 · 💡 · Fix · raised 2026-12-24*\
 **Plan:** none yet
 
@@ -103,15 +116,8 @@ them means storing the numbers (Decision 134) before any switch. A view
 setting, remembered in the browser, never in the character.
 *2026-10-16, the effects sign-off:* Deighton, on Danger Sense: "should be meters" (Ken asked the same). Its 5, 50 and 500 feet, Aura Sight's 30 and True Faith's 10 are this entry's to convert; the numbers aren't picked yet (`reference/rulings-2026-10-16.md`).
 
-**W117 — A Talented Advantage asks for its pick.** *Claude, from P12a · 💡 · Fix · raised 2026-10-16*\
-**Plan:** [smoother-for-players SM7](plans/smoother-for-players/SM7-loose-ends.md) · **Goes with:** W118
-
-A locked sheet has nowhere to make a pick. Talented's new Favored Skill, Refined Skill or Common Sense lands with no skill chosen, and does nothing until
-someone finds the Admin edit. The IP buy asks for the pick in the same purchase (Decision 227); Talented's chooser could do the same.
-*To respect:* Decision 217 (Talented is free, and takes a new Advantage worth 5 or less) and Decision 78 (a text pick may stay empty).
-
 **W118 — Show the Advantages bought in play apart from the creation ones.** *Claude, from P12a · 💡 · Rule or shape · raised 2026-10-16*\
-**Plan:** none yet · **Goes with:** W117
+**Plan:** none yet
 
 Admin's CP echo and the Character tab's "N CP" count an Advantage bought with IP (or by Talented) as Character Points spent. They are reference only and
 Admin says so, but a player reading "20 CP" on a card can't tell which ranks were paid for at creation. A mark on a bought-in-play rank would fix it.
@@ -1110,11 +1116,6 @@ A GM who wants to post jobs, see which the crew has taken and keep the ones nobo
 
 A Known spell you typed in yourself has no Master button: the IP journal keys Mastery by `spellId`, and an own row has none. Mastery that survives reordering and removing rows needs an id minted on own rows, which is a shape of its own, and AE6's builder is giving own spells structured numbers anyway. Then Mastery's price reads the typed TH (and the Origin's IP, Decision 342), and the row's TH comes down by one as a book spell's does.
 
-**W188 — An own spell's top line shows its adjusted TN and TH.** *Ken, on AE5's review (PR #472, [his answer](https://github.com/kazamuki/Shadows-Character-Sheet/pull/472#issuecomment-7636933564)), 2026-12-11 · 💡 · Fix*\
-**Plan:** [smoother-for-players SM7](plans/smoother-for-players/SM7-loose-ends.md); also listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
-
-An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and the adjusted number sits on the line beneath ("TH 3: yours 2, Book +1"). A book spell's top line shows the adjusted numbers. AE4's gear and AE5's Origin can now move an own spell's numbers, so the top line should show what the cast will use, with the typed number left to the line beneath.
-
 **W189 — Talismans you make go into Gear.** *Ken, with AE8's order (AEQ64's alternative), 2026-12-11 · 💡 · Rule or shape*\
 **Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
@@ -1124,11 +1125,6 @@ AE8 says what a Talisman holds (its charges by material, Blood's +1) and writes 
 **Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
 
 Tremor says "−1 die on Enchantment and Alchemy rolls" and is description text today, with no grant. AE8's prepared pool (Evocation + the form's rank) doesn't take it. A grant that lowers a prepared pool by a die, read by `castingPool(ch, form)`, would. It needs a grant type of its own and a ruling on whether it stacks with a held spell's die.
-
-**W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix*\
-**Plan:** [smoother-for-players SM7](plans/smoother-for-players/SM7-loose-ends.md); also listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
-
-A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
 
 **W192 — Glyph- and Domain-scoped modifiers reach a built spell.** *Claude, from AE6's order, 2026-12-12 · 💡 · Rule or shape*\
 **Plan:** unscheduled, listed in [magic-glow-up-v2 §3](plans/magic-glow-up-v2.md)
@@ -1149,7 +1145,7 @@ Both are "once per day", which EN4 left as text: the sheet doesn't know a day, a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W218.** Everything above is open. What was built is in
+- **Next free number: W220.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

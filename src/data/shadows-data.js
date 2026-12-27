@@ -4423,6 +4423,7 @@ window.SHADOWS_DATA = {
     "stepMore": "More about this step",
     "stepLess": "Less about this step",
     "statHint": "Tap a stat's number to pick its score.",
+    "statPrices": "−2 costs 2 Stat Points, +2 gives 2 back.",
     "stepOneIntro": "Character Creation takes time. Pause when you need to. Nothing locks in until you're ready.",
     "stepOneGm": "If your GM hasn't named one yet, ask before you go on.",
     "leftToDo": "{n} left to do",

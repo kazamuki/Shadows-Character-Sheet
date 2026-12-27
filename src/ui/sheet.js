@@ -1332,15 +1332,17 @@ function minorChoiceBodyHtml(ch, st){
   const v = Engine.minorChoice(ch, st.id);
   if (!v.ok) return "";
   const q = String(st.q||"").trim().toLowerCase();
+  // The picked Advantage's asks get a row of their own, as the IP buy's do.
+  const field = o => (o.picks||[]).length && st.picks.includes(o.id) ? `<tr class="ip-extra"><td colspan="3">${o.picks.map(a=>ipPickHtml(ch, o.id, a, st.asks)).join("")}</td></tr>` : "";
   const rows = o => `<tr class="${o.off?"off":"pickrow"}"><td><b>${esc(o.name)}</b>${o.sub?`<div class="sub">${esc(o.sub)}</div>`:""}${v.type==="advantageRank"?effectsHtml(ch, "advantage", o.id):v.type==="disadvantageRank"?effectsHtml(ch, "disadvantage", o.id):""}${o.off?`<div class="why">${esc(o.off)}</div>`:""}</td>
     <td class="num" data-k="Gets">${esc(o.move||"")}</td>
-    <td><button class="btn sm ${st.picks.includes(o.id)?"go":""}" data-mcpick="${esc(o.id)}" aria-pressed="${st.picks.includes(o.id)}" ${o.off?"disabled":""}>${st.picks.includes(o.id)?"Picked":"Pick"}</button></td></tr>`;
+    <td><button class="btn sm ${st.picks.includes(o.id)?"go":""}" data-mcpick="${esc(o.id)}" aria-pressed="${st.picks.includes(o.id)}" ${o.off?"disabled":""}>${st.picks.includes(o.id)?"Picked":"Pick"}</button></td></tr>${field(o)}`;
   const table = list => `<table class="ref spell-results raise-results"><tbody>${list.map(rows).join("")}</tbody></table>`;
   if (v.type==="restore")
     return `<div class="raise-row">${v.options.map(o=>`<button class="btn ${st.picks.includes(o.id)?"go":""}" data-mcpick="${esc(o.id)}" aria-pressed="${st.picks.includes(o.id)}" ${o.off?"disabled":""} title="${esc(o.off)}">${esc(o.name)}</button>`).join("")}</div>
       ${v.options.filter(o=>o.off).map(o=>`<p class="step-note">${esc(o.name)}: ${esc(o.off)}</p>`).join("")}`;
   if (v.type==="advantageRank"){
-    const hit = o => !q || o.name.toLowerCase().includes(q);
+    const hit = o => !q || o.name.toLowerCase().includes(q) || st.picks.includes(o.id);   // the picked row, and its field, stay
     const raise = v.options.filter(o=>o.group==="raise" && hit(o)), fresh = v.options.filter(o=>o.group==="new" && hit(o));
     return (raise.length ? `<div class="sect" role="heading" aria-level="3">Raise one you hold</div>${table(raise)}` : "")
       + (fresh.length ? `<div class="sect" role="heading" aria-level="3">Take a new one</div>${table(fresh)}` : "")
@@ -1358,13 +1360,22 @@ function minorChoiceBodyHtml(ch, st){
 function minorChoiceFootHtml(ch, st){
   const v = Engine.minorChoice(ch, st.id), nm = (D.milestones.minorShared.find(m=>m.id===st.id)||{name:st.id}).name;
   const left = v.ok ? v.count - st.picks.length : 0;
-  return `<span class="modal-note">${left>0 ? (v.count>1 ? `Pick ${left} more.` : "Pick one.") : "Ready."}</span>
+  // What the picked Advantage still needs, in the engine's own words ("Choose a skill.").
+  const o = v.ok && left<=0 ? v.options.find(x=>x.id===st.picks[0]) : null;
+  const short = o && o.picks && !ipPicksReady(o.id, o.picks, st.asks) ? Engine.takeMinorChoice(clone(ch), st.id, minorPickOf(v, st)).why : "";
+  return `<span class="modal-note">${left>0 ? (v.count>1 ? `Pick ${left} more.` : "Pick one.") : short ? esc(short) : "Ready."}</span>
     <button class="btn" data-modalclose>Cancel</button>
-    <button class="btn primary" data-mctake="1" ${left>0?"disabled":""}>Take ${esc(nm)}</button>`;
+    <button class="btn primary" data-mctake="1" ${left>0||short?"disabled":""}>Take ${esc(nm)}</button>`;
+}
+// The pick in the engine's shape: an id, the ids for two Skills, or { id, picks } when the Advantage asks.
+function minorPickOf(v, st){
+  if (v.count>1) return st.picks.slice();
+  const id = st.picks[0], o = v.options.find(x=>x.id===id);
+  return o && (o.picks||[]).length ? { id, picks: ipPicksFor(id, o.picks, st.asks) } : id;
 }
 function openMinorChoice(id){
   const ch = S.ch, m = ch && D.milestones.minorShared.find(x=>x.id===id); if (!m) return;
-  S.minorPick = { id, picks:[], q:"" };
+  S.minorPick = { id, picks:[], q:"", asks:{} };
   const v = Engine.minorChoice(ch, id), searchable = v.ok && (v.type==="skillRanks" || v.type==="advantageRank");
   openModal({ title: m.name,
     html: `<div class="spell-pick raise-pick"><div class="pick-head">${searchable?`<div class="hitrow"><input type="search" data-mcq placeholder="Search" aria-label="Search"></div>`:""}
@@ -1378,7 +1389,7 @@ function openMinorChoice(id){
       const bindFoot = () => foot.querySelectorAll("[data-modalclose]").forEach(b=>b.onclick=closeModal);
       const take = () => {
         const st = S.minorPick; if (!st) return;
-        const pick = v.count>1 ? st.picks.slice() : st.picks[0];
+        const pick = minorPickOf(Engine.minorChoice(S.ch, id), st);
         const pre = Engine.takeMinorChoice(clone(S.ch), id, pick);          // validate without mutating
         if (!pre.ok){ notice(pre.why); return; }
         commit("milestone", `Take Minor: ${m.name} (${pre.label})`, ()=>{ Engine.takeMinorChoice(S.ch, id, pick); });
@@ -1388,7 +1399,17 @@ function openMinorChoice(id){
       bindFoot();
       const q = body.querySelector("[data-mcq]");
       if (q) q.oninput = e => { S.minorPick.q = e.target.value; refresh(); };
+      // A select redraws, so Take turns on; typed text redraws only the foot, so the caret stays.
+      results.onchange = e => {
+        const el = e.target.closest("select[data-ippick]");
+        if (el && S.minorPick){ keepIpPick(S.minorPick.asks, el); refresh(); }
+      };
+      results.oninput = e => {
+        const el = e.target.closest("input[data-ippick]");
+        if (el && S.minorPick){ keepIpPick(S.minorPick.asks, el); foot.innerHTML = minorChoiceFootHtml(S.ch, S.minorPick); bindFoot(); }
+      };
       results.onclick = e => {
+        if (e.target.closest("select, input, .ip-extra")) return;   // a press on the field never unpicks the row
         let b = e.target.closest("button");
         if (!b){ const tr = e.target.closest("tr"); b = tr && tr.querySelector("button"); }
         const st = S.minorPick;
@@ -3791,8 +3812,9 @@ function grimoireHtml(ch, p){
         <input type="text" class="cond-note" data-spellnote="${l.index}" value="${esc(l.notes)}" placeholder="notes: who taught it, how it behaves for you" aria-label="${esc(l.name)} notes">
         <div class="trk-actions">
           ${castBtnHtml(cs, l.index, l.name, "primary", l.noRoll)}
-          ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""} title="${esc(g.masteryText)}">Master (${l.masteryCost} IP)</button>`:""}
-          <button class="btn sm danger" data-spellrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div></details>`;
+          ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""}${l.masteryIdle ? ` aria-describedby="mi-${l.index}"` : ` title="${esc(g.masteryText)}"`}>Master (${l.masteryCost} IP)</button>`:""}
+          <button class="btn sm danger" data-spellrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div>
+        ${l.masteryCost!=null && l.masteryIdle?`<p class="step-note master-idle" id="mi-${l.index}">Mastering it won't lower its TH right now: ${l.th} is as low as ${esc(l.form.name)} goes.</p>`:""}</div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
 
   // Add from the book (a modal since Decision 111)
@@ -3813,7 +3835,10 @@ function grimoireHtml(ch, p){
     h += own.map(l=>{
       const r = l.row, name = val(r, cName);
       if (!loOpen(rows[l.index], name)){
-        const tt = [val(r, cTN) && `TN ${val(r, cTN)}`, val(r, cTH) && `TH ${val(r, cTH)}`].filter(Boolean).join(" / ");
+        // The numbers it is cast at (W188), where they're numbers; else what was typed. An empty field stays out.
+        const n = l.numbers || {}, at = (typed, num) => typed && (typeof num==="number" ? String(num) : typed);
+        const cast = { tn: at(val(r, cTN), n.tn), th: at(val(r, cTH), n.th) };
+        const tt = [cast.tn && `TN ${cast.tn}`, cast.th && `TH ${cast.th}`].filter(Boolean).join(" / ");
         const sub = [val(r, cDisc), tt].filter(Boolean).join(" · ");
         return `<div class="spell own${l.stage==="improvised"?" improvised":""}"><div class="sp-line"><b>${esc(name)}</b>${sub?` <span class="sub">${esc(sub)}</span>`:""}${l.beyondPool?` <span class="beyond" title="${esc(g.pool.text)}">Beyond your pool</span>`:""}
           <span class="sp-ctl">${link(l)}${castBtnHtml(cs, l.index, name, "", l.noRoll)}<button class="btn sm" data-spelledit="${l.index}" aria-label="Edit ${esc(name)}">Edit</button>
@@ -5116,9 +5141,9 @@ function ipBuyStatusHtml(ch, kind){
   if (kind==="disadvantage") return `You have <b>${numText(ip)} IP</b> · a Disadvantage comes off at its points × ${P.disadvantageBuyOff.timesPoints} IP, a rank at a time`;
   return `You have <b>${numText(ip)} IP</b> · SAN ${P.restore.sanPerPoint} IP a point · Maximum SAN ${P.restore.sanCeilingPerPoint} IP a point · a Health Level lost to a maiming ${P.restore.healthLevel} IP`;
 }
-// The pick a new rank asks for, drawn in its row. What's chosen waits in S.ipBuy until Buy.
-function ipPickHtml(ch, id, ask){
-  const pid = ask.pick.id, label = ask.pick.label || "Choice", have = (S.ipBuy.picks[id] || {})[pid];
+// The pick a new rank asks for, drawn in its row. What's chosen waits in `store` (S.ipBuy's, or the Minor's) until the press.
+function ipPickHtml(ch, id, ask, store=S.ipBuy.picks){
+  const pid = ask.pick.id, label = ask.pick.label || "Choice", have = (store[id] || {})[pid];
   if (ask.text) return `<input type="text" class="ip-pick" data-ippick="${esc(pid)}" data-ipfor="${esc(id)}" value="${esc(typeof have==="string" ? have : "")}" placeholder="${esc(label)}" aria-label="${esc(label)}">`;
   const held = Engine.picksFor(ch, "advantage", id).find(p=>p.pick.id===pid);
   const taken = ask.pick.distinct && held ? held.chosen.filter(Boolean) : [];
@@ -5129,18 +5154,26 @@ function ipPickHtml(ch, id, ask){
       <option value="">Choose a ${esc(label.toLowerCase())}…</option>${opts.map(o=>`<option value="${esc(o.id)}" ${cur===o.id?"selected":""}>${esc(o.name)}</option>`).join("")}</select>`;
   }).join("");
 }
+// What a select or a text field holds, kept in `store` by trait and slot.
+function keepIpPick(store, el){
+  const mine = store[el.dataset.ipfor] = store[el.dataset.ipfor] || {};
+  if (el.tagName!=="SELECT"){ mine[el.dataset.ippick] = el.value; return; }
+  const list = Array.isArray(mine[el.dataset.ippick]) ? mine[el.dataset.ippick].slice() : [];
+  list[Number(el.dataset.ipslot)||0] = el.value;
+  mine[el.dataset.ippick] = list;
+}
 // The picks typed for a row, in the engine's shape: a value per pick, an array when it asks for several slots.
-function ipPicksFor(id, picks){
-  const have = (S.ipBuy.picks[id] || {}), out = {};
+function ipPicksFor(id, picks, store=S.ipBuy.picks){
+  const have = (store[id] || {}), out = {};
   for (const a of picks){
     const v = have[a.pick.id];
     out[a.pick.id] = a.text ? (typeof v==="string" ? v : "") : (Array.isArray(v) ? (a.indices.length>1 ? v : v[0]) : "");
   }
   return out;
 }
-const ipPicksReady = (id, picks) => picks.every(a=>{
-  if (a.text) return a.gmApproval || a.optional || String(((S.ipBuy.picks[id] || {})[a.pick.id])||"").trim()!=="";
-  const v = (S.ipBuy.picks[id] || {})[a.pick.id];
+const ipPicksReady = (id, picks, store=S.ipBuy.picks) => picks.every(a=>{
+  if (a.text) return a.gmApproval || a.optional || String(((store[id] || {})[a.pick.id])||"").trim()!=="";
+  const v = (store[id] || {})[a.pick.id];
   return a.optional || (Array.isArray(v) && a.indices.every((_, i)=>v[i]));
 });
 function ipBuyRowHtml({ name, sub, tags, move, cost, btn, key, why, off, extra }){
@@ -5252,18 +5285,13 @@ function openIpBuy(kind){
       results.onchange = e => {
         const el = e.target.closest("[data-ippick]");
         if (!el || el.tagName!=="SELECT") return;
-        const mine = S.ipBuy.picks[el.dataset.ipfor] = S.ipBuy.picks[el.dataset.ipfor] || {};
-        const list = Array.isArray(mine[el.dataset.ippick]) ? mine[el.dataset.ippick].slice() : [];
-        list[Number(el.dataset.ipslot)||0] = el.value;
-        mine[el.dataset.ippick] = list;
+        keepIpPick(S.ipBuy.picks, el);
         refresh();
       };
       results.oninput = e => {
         const t = e.target.closest("[data-ippick]"), s = e.target.closest("[data-sann]"), m = e.target.closest("[data-sanmaxn]");
-        if (t && t.tagName==="INPUT"){
-          const mine = S.ipBuy.picks[t.dataset.ipfor] = S.ipBuy.picks[t.dataset.ipfor] || {};
-          mine[t.dataset.ippick] = t.value;
-        } else if (s){
+        if (t && t.tagName==="INPUT") keepIpPick(S.ipBuy.picks, t);
+        else if (s){
           // Only this row's button and reason change, so the stepper keeps focus and its caret.
           const v = s.value.trim();
           S.ipBuy.san = v==="" ? null : Number(v);

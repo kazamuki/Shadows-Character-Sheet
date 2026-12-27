@@ -4522,11 +4522,11 @@ const Engine = (() => {
         held.add(def.id);
         // One trait can sit on two rows (a free Natural Advantage and a bought one): the ranks add up.
         const rank = Math.max(1, heldRank(ch, "advantage", def.id)), top = Math.max(1, Math.floor(Number(def.maxRank)||1));
-        if (rank < top) out.options.push({ id:def.id, name:def.name, group:"raise", sub:`${def.cost} a rank · rank ${rank}`, move:`rank ${rank} → ${rank+1}`, off:"" });
+        if (rank < top) out.options.push({ id:def.id, name:def.name, group:"raise", sub:`${def.cost} a rank · rank ${rank}`, move:`rank ${rank} → ${rank+1}`, off:"", picks:advantageAsks(def, heldRank(ch, "advantage", def.id), rank+1) });
       }
       for (const def of D().advantages){
         if (held.has(def.id) || !(Number(def.cost) <= max) || !advantageOffer(ch, def).ok) continue;
-        out.options.push({ id:def.id, name:def.name, group:"new", sub:`${def.cost} point${Number(def.cost)===1?"":"s"}`, move:"new, rank 1", off:"" });
+        out.options.push({ id:def.id, name:def.name, group:"new", sub:`${def.cost} point${Number(def.cost)===1?"":"s"}`, move:"new, rank 1", off:"", picks:advantageAsks(def, 0, 1) });
       }
       if (!out.options.length) out.none = "Nothing to take.";
     } else if (spec.type==="restore"){
@@ -4572,7 +4572,9 @@ const Engine = (() => {
         }
       } };
     }
-    const o = typeof pick==="string" ? find(pick) : null;
+    // Talented's pick may carry what the new rank asks: { id, picks: { <pickId>: value } } (W117).
+    const asked = spec.type==="advantageRank" && isPlainObj(pick), pid = asked ? pick.id : pick;
+    const o = typeof pid==="string" ? find(pid) : null;
     if (!o) return refuse("Choose one of the options.");
     if (o.off) return refuse(o.off);
     if (spec.type==="statPoint")
@@ -4583,11 +4585,15 @@ const Engine = (() => {
         if (rank > 1) row.rank = rank - 1; else ch.disadvantages = ch.disadvantages.filter(r=>r!==row);
         trimSelections(ch, "disadvantage", o.id);
       } };
-    if (spec.type==="advantageRank")
+    if (spec.type==="advantageRank"){
+      const r = resolveAsks(ch, o.id, { picks:o.picks }, asked ? pick.picks : null);
+      if (!r.ok) return refuse(r.why);
       return { ok:true, label:o.name, apply:()=>{
         const row = canonicalEntry(ch, "advantage", o.id);      // the bought row when there is one
         if (row) row.rank = Math.floor(Number(row.rank)||1) + 1; else ch.advantages.push({ id:o.id, rank:1, notes:"" });
+        for (const s of r.slots) setSelection(ch, "advantage", o.id, s.pickId, s.index, s.value);
       } };
+    }
     // restore: clamp to what was lost; nothing here ever adds a level or SAN.
     return { ok:true, label:o.name, apply:()=>{
       if (o.id==="san") sanLoss(ch, -o.amount);              // the one writer (Decision 331); it stops at nothing lost
@@ -5015,7 +5021,7 @@ const Engine = (() => {
         if (typeof r.spellId==="string"){
           s = spellById(r.spellId);
           if (!s) return null;
-          mastered = r.stage==="mastered"; stage = mastered ? "mastered" : "known";
+          mastered = r.stage==="mastered" || cx.mastered===true; stage = mastered ? "mastered" : "known";
         } else {
           stage = r.stage==="improvised" ? "improvised" : "known";
           const cols = p.columns || [];
@@ -5298,7 +5304,10 @@ const Engine = (() => {
         : holds.held.some(x=>x.id===s.id) ? { state:"held" }
         : holds.over.some(x=>x.id===s.id) ? { state:"over", why:`Not held: past your ${holds.capName} rank` }
         : Object.assign({ state:"free" }, holdCheck(ch, s.id));
+      // W191: Mastery would lower nothing when the row read as Mastered has the TH it has now (a floor already reached).
+      const asMastered = mastered ? null : spellNumbers(ch, { index }, { mastered:true });
       return { index, id:s.id, name:s.name, notes, mastered, th, printedTH:form.th, noRoll: th===0, form, hold, roll: spellRoll(ch, form, th, numbers ? numbers.tn : null),
+               masteryIdle: !!asMastered && th!=null && asMastered.th===th,
                beyondPool: beyondPool(pool, th, form.live),
                tier: (tiers.find(t=>t.id===s.tier)||{name:s.tier}).name, tierId:s.tier,
                domain: (domains.find(d=>d.id===s.domain)||{name:s.domain}).name, domainId:s.domain,

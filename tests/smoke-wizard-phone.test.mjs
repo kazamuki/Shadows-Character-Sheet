@@ -224,3 +224,18 @@ test("SM6: the filter's hint is short on a phone, keeps its long name, and follo
   assert.ok(app.$("#main .jumpbar.chiprow > .jump-chips.scroll-row > [data-jump]"), "the chips aren't a row");
   assert.equal(onStep("professional", "heroic", "skills", () => {}, {}, WIDE).$("#main [data-jumpfilter]").placeholder, "Filter skills");
 });
+
+test("SM7: an open stat strip says what its numbers are; a closed one and a skill's don't", () => {
+  const app = stats(base(6));
+  const key = () => app.$$("#main .strip-key");
+  assert.equal(key().length, 0);
+  open(app, "stat|BOD");
+  assert.deepEqual(key().map(p => p.textContent), ["−2 costs 2 Stat Points, +2 gives 2 back."]);
+  assert.ok(key()[0].closest(".ranks"), "the line isn't part of the strip");
+  open(app, "stat|BOD");
+  assert.equal(key().length, 0);
+  const sk = onStep("professional", "heroic", "skills", () => {}, {}, PHONE);
+  sk.click("#main [data-ranks]");
+  assert.ok(sk.$("#main .ranks"), "no skill strip opened");
+  assert.equal(sk.$$("#main .strip-key").length, 0);
+});
