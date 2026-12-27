@@ -3044,7 +3044,7 @@ function catalogMatches(ch, kind){
   const st = S.loPick || {}, k = String(st.q||"").toLowerCase().trim();
   const rows = catalogGroups(kind).filter(g=>!st.group || g.id===st.group)
     .flatMap(g=>g.items.map(d=>({ g, l: Engine.catalogLine(ch, kind, d.id) }))).filter(x=>x.l);
-  // Decision N: a category's words (PT56) show all its weapons, matched from a word's start.
+  // Decision 405: a category's words (PT56) show all its weapons, matched from a word's start.
   const byWord = x => (x.g.words||[]).some(w=>String(w).toLowerCase().startsWith(k));
   const hit = x => !k || byWord(x) || [x.l.name, x.g.label, x.l.skill&&x.l.skill.name, x.l.style, x.l.damageType, x.l.quality,
     ...(x.l.tags||[]), ...(x.l.features||[]), x.l.flavorLine, x.l.itemNotes, x.l.spellName, x.l.material, x.l.categoryName, x.l.effect].filter(Boolean).join(" ").toLowerCase().includes(k);

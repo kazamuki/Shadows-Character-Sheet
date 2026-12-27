@@ -790,7 +790,7 @@ function toastAboveFoot(){
   if (rest > at.top - 8 && rest - el.offsetHeight < at.bottom) el.style.bottom=`${Math.ceil(window.innerHeight - at.top) + 8}px`;
 }
 const TOAST_MS = 6000;
-// Decision N+1: every timer is set here. A toast with a button stays while the mouse is over it or focus is inside it, and gets
+// Decision 406: every timer is set here. A toast with a button stays while the mouse is over it or focus is inside it, and gets
 // its full time again once both have left. toastMs is the current toast's time; a held one has no timer.
 let toastTimer = null, toastMs = TOAST_MS, toastOver = false;
 function syncToast(){

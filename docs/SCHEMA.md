@@ -3136,6 +3136,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     App **0.16.0**, shared with Decision 106. (Ken + Claude, 2026-09-23)
      → **Superseded in part by Decision 283**: the palette is on Main only.
     → **Superseded in part by Decision 386** — W14's palette is a popout on Main and in the encounter panel, and stays folded in place only in Pain & Conditions.
+     → **Superseded in part by Decision 406** — W12's six seconds don't run while the mouse or focus is on the toast.
 
 108. **(The Grimoire reads the book — magic plan Session 1, schema 0.9,
     data + engine + app)** **A Grimoire row is a book spell or your own, and
@@ -7408,6 +7409,29 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 378 in part (it covers stats; its rejected "bulk apply" comes back, because the same press measured 611 to 670ms on a slowed phone, not "under a third of a second"). 332 in part (a stat takes no typing on a phone).
      - **Revisit if:** players miss typing a score on a phone.
      - **Built:** app 0.126.0, no game-data or schema move, SM6 part B, `docs/log/2026.md` (2026-12-26).
+
+405. **The weapons catalog answers to players' words, held on each category.**
+     *2026-12-26 · Ken + Claude · Touches: weaponCategories searchWords, catalogMatches, catalogGroups, data-catq, searchWords, skillFinds, PT56, Decision 399*
+     - **Decided:** A weapon category may hold `searchWords`. A catalog search also shows every weapon in a category with a word that starts with it. Skills get more words, as Decision 399 allows.
+     - **Why:** "pistol" found none of 54 weapons, because the book says Handguns.
+     - **Rejected:**
+       - Reading the skill's words: "shotgun" is a Rifles word, so it would list sniper rifles.
+       - Words on each weapon: 54 lists to keep, saying the same dozen things.
+     - **Replaces:** nothing. Decision 399's reader and order stand; this is its *Revisit if*, met by the 2026-12-26 critique.
+     - **Revisit if:** players search armor or gear for words that find nothing.
+     - **Built:** app 0.126.2, no game-data or schema move, CF1, `docs/log/2026.md` (2026-12-26).
+
+406. **A toast with a button waits while you're on it.**
+     *2026-12-26 · Ken + Claude · Touches: undotoast, TOAST_MS, toastTimer, armToast, syncToast, showUndoToast, paintTableToast, showTableNote, notice, Undo, PT57, PT59, Decisions 107, 212, 336*
+     - **Decided:** While the mouse is over a toast that has a button, or focus is inside it, the toast stays. When both have left, it gets its full six seconds again. A toast without a button isn't held, and a touch doesn't hold one. Every toast wraps rather than end in "…".
+     - **Why:** Undo left while the player was reaching for it (PT59), and a phone cut off the rounds left (PT57).
+     - **Rejected:**
+       - A longer time for everyone: on a phone the toast covers what's under it.
+       - Staying until dismissed: every press makes one.
+       - Ten seconds on a touchscreen (CFQ2): Ken kept six.
+     - **Replaces:** Decision 107 in part (W12's six seconds no longer run while you're on it).
+     - **Revisit if:** players on phones lose Undo too.
+     - **Built:** app 0.126.2, no game-data or schema move, CF1, `docs/log/2026.md` (2026-12-26).
 
 ## 5. Open Flags
 

@@ -25,6 +25,36 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
+## [Unreleased] — app 0.126.2
+
+### The Sheet
+
+#### Improved
+
+- **Find a skill knows more everyday words,** such as persuade, swim and first aid.
+- **The weapons catalog finds pistols, guns, lasers and bombs** by those words.
+- **The boxes for damage taken and SAN lost** now say what they are.
+
+#### Fixed
+
+- **On a phone, a message no longer cuts off its last words,** such as the rounds you have left.
+
+### Character Creation
+
+#### Fixed
+
+- **The Focus Stat and starting spells rolls** only take a number the dice can make.
+
+### Shadows Character App
+
+#### Improved
+
+- **Undo stays on screen** while your mouse or keyboard is on it.
+
+#### Fixed
+
+- **A screen reader now hears which tab is open,** and which spell each Master button is for.
+
 ## v0.126.1 — 2026-12-26
 
 ### The Sheet

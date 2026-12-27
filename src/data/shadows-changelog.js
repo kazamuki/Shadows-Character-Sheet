@@ -2,6 +2,49 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.126.2",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "The Sheet",
+        "items": [
+          "**Find a skill knows more everyday words,** such as persuade, swim and first aid.",
+          "**The weapons catalog finds pistols, guns, lasers and bombs** by those words.",
+          "**The boxes for damage taken and SAN lost** now say what they are.",
+          "**On a phone, a message no longer cuts off its last words,** such as the rounds you have left."
+        ],
+        "types": [
+          "improved",
+          "improved",
+          "improved",
+          "fixed"
+        ]
+      },
+      {
+        "title": "Character Creation",
+        "items": [
+          "**The Focus Stat and starting spells rolls** only take a number the dice can make."
+        ],
+        "types": [
+          "fixed"
+        ]
+      },
+      {
+        "title": "Shadows Character App",
+        "items": [
+          "**Undo stays on screen** while your mouse or keyboard is on it.",
+          "**A screen reader now hears which tab is open,** and which spell each Master button is for."
+        ],
+        "types": [
+          "improved",
+          "fixed"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.126.1",
     "date": "2026-12-26",
     "intro": [],
