@@ -814,6 +814,9 @@ select.beat-stamp{animation:nightStamp .3s ease-out both}
 /* Decision 100 — Loadout pickers, armor rows, recovery buttons */
 .trk-actions{display:flex; flex-wrap:wrap; gap:8px; flex-basis:100%}
 .trk-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex-basis:100%}   /* W1: a stepper wraps as one group */
+/* PT58: a box's name sits above it, and the buttons beside it line up with the box, not the name. */
+.trk-field{display:flex; flex-direction:column; gap:2px; font-family:var(--mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--dim)}
+.trk-row:has(.trk-field), .pop-body .trk-row:has(.trk-field){align-items:flex-end}
 .run-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px}   /* Decision 266: Start/Stop beside what it costs */
 .pop-runs{display:flex; flex-direction:column; gap:2px; flex-basis:100%}
 .lo-add{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 14px}

@@ -235,6 +235,9 @@ test("CF1: the open tab is aria-current, on every tab, and one only", () => {
   const app = sheet("main");
   app.click("[data-menu-toggle]"); app.click("[data-admin]");
   const tabs = () => app.$$("#topnav [data-sec]");
+  // Admin is a page with no tab of its own, so on it nothing is marked.
+  assert.ok(app.$("[data-admin-exit]"), "admin mode didn't open its page");
+  assert.equal(tabs().filter(b => b.hasAttribute("aria-current")).length, 0);
   for (const id of tabs().map(b => b.dataset.sec)) {
     app.click(`#topnav [data-sec="${id}"]`);
     const current = tabs().filter(b => b.hasAttribute("aria-current"));

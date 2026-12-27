@@ -342,9 +342,9 @@ function adminBannerHtml(){
 // Horizontal tab bar — the sheet's primary navigation once locked.
 function tabButtonsHtml(){
   return SHEET_SECTIONS.map(sec=>{
-    const cls = ["tab", sec.id===S.section?"active":""].join(" ");
+    const on = sec.id===S.section, cls = ["tab", on?"active":""].join(" ");
     const ico = sec.ui ? `<span class="tico">${uiIcon(sec.ui)}</span>` : "";
-    return `<button class="${cls}" data-sec="${sec.id}">${ico}${esc(sec.label)}</button>`;
+    return `<button class="${cls}" data-sec="${sec.id}"${on ? ' aria-current="page"' : ""}>${ico}${esc(sec.label)}</button>`;
   }).join("");
 }
 
@@ -2243,7 +2243,7 @@ function damageStepperHtml(ch){
   return `<div class="trk-row">
     <button class="btn sm" data-dmg="-5" ${d?"":"disabled"}>Heal 5</button>
     <button class="btn sm" data-dmg="-1" ${d?"":"disabled"}>Heal 1</button>
-    <input type="number" min="0" data-dmgset value="${d}" aria-label="total damage taken" title="Total damage taken">
+    <label class="trk-field">Damage taken<input type="number" min="0" data-dmgset value="${d}"></label>
     <button class="btn sm" data-dmg="1">Hurt 1</button>
     <button class="btn sm" data-dmg="5">Hurt 5</button>
     <button class="btn sm danger" data-dmgheal="1">Heal all</button></div>`;
@@ -2264,7 +2264,7 @@ function vitalVerbsHtml(ch){
 // O1 (W134): the SAN the loss has taken, never past the floor, and the line that says so when it stops there.
 const sanControlsHtml = ch => { const san=Engine.sanState(ch), floored=san.current<=san.floor;
   return `<button class="btn sm" data-san="-1">Regain 1</button>
-    <input type="number" min="0" data-sanset value="${san.lost}" aria-label="SAN lost">
+    <label class="trk-field">SAN lost<input type="number" min="0" data-sanset value="${san.lost}"></label>
     <button class="btn sm" data-san="1" ${floored?'disabled aria-describedby="san-floor"':""}>Lose 1</button>${
     floored ? `<span class="sub" id="san-floor" data-sanfloor>${esc((D.sanityRules||{}).floorText||"")}</span>` : ""}`; };
 // The band that applies (0540, "Where your Head Sits"): its effect while you are in it, and Minor Insanity named, never held.
@@ -3814,7 +3814,7 @@ function grimoireHtml(ch, p){
         <input type="text" class="cond-note" data-spellnote="${l.index}" value="${esc(l.notes)}" placeholder="notes: who taught it, how it behaves for you" aria-label="${esc(l.name)} notes">
         <div class="trk-actions">
           ${castBtnHtml(cs, l.index, l.name, "primary", l.noRoll)}
-          ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" ${ip<l.masteryCost?"disabled":""}${l.masteryIdle ? ` aria-describedby="mi-${l.index}"` : ` title="${esc(g.masteryText)}"`}>Master (${l.masteryCost} IP)</button>`:""}
+          ${l.masteryCost!=null?`<button class="btn sm" data-spellmaster="${esc(l.id)}" aria-label="Master (${l.masteryCost} IP): ${esc(l.name)}" ${ip<l.masteryCost?"disabled":""}${l.masteryIdle ? ` aria-describedby="mi-${l.index}"` : ` title="${esc(g.masteryText)}"`}>Master (${l.masteryCost} IP)</button>`:""}
           <button class="btn sm danger" data-spellrm="${l.index}" aria-label="Remove ${esc(l.name)}">Remove</button></div>
         ${l.masteryCost!=null && l.masteryIdle?`<p class="step-note master-idle" id="mi-${l.index}">Mastering it won't lower its TH right now: ${l.th} is as low as ${esc(l.form.name)} goes.</p>`:""}</div></details>`;
   }).join("") : `<p class="step-note">No spells from the book yet.</p>`;
