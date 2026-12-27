@@ -312,3 +312,4 @@ by batch number (Ken, 2026-09-12).
 | #578 | DD1: Dying, death and coming back (Rule or shape; Decisions 407 to 409; app 0.126.2 → 0.127.0, no game-data or schema move) | #578 | The sheet closes in while Dying, the third Death Mark drains the app and asks what's next, and pulling through is marked |
 | #581 | SK1: The skims' rules, nothing on screen yet (Rule or shape; Decision 410, no version moves) | #581 | The five hacking mini-games' rules are in the app, with no way to reach them yet, and the lab plays by the same copy |
 | #583 | SK2: All five skims on the sheet, switched off (Rule or shape; Decisions 411 and 412, no version moves) | #583 | Five hacking mini-games are on the sheet, behind a switch no player has |
+| #584 | The tests let go of finished apps (Fix, tests only; no version moves) | #584 | A test file's memory no longer climbs with every app it boots: the biggest one peaked at 4.0 GB, against a limit of 4.1, and now stays under 1.8 |

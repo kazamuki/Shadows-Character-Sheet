@@ -60,6 +60,13 @@ test("quick start: a GM's table matches an ordinary start", () => {
   same("Dead Air", o => deadAirApp("sessions", o), app => app.click('[data-tsec="cast"]'));
 });
 
+// Two tests on purpose: the turn has to come between them, and neither may wait for it itself.
+let turned = false;
+test("finished apps: a synchronous test leaves something for the event loop", () => { setImmediate(() => { turned = true; }); });
+test("finished apps: the event loop turns between synchronous tests, so their windows can be freed", () => {
+  assert.ok(turned, "no turn between tests: every app a file boots stays in memory until the file ends");
+});
+
 const TINY = `<!doctype html><title>t</title><body><p id="p"></p><script>\nwindow.a = 1; boom();\n</script><script>\ndocument.title = "ran " + window.a;\n</script></body>`;
 const options = heard => () => {
   const virtualConsole = new VirtualConsole();

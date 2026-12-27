@@ -9,8 +9,16 @@
 import { JSDOM, VirtualConsole } from "jsdom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { afterEach } from "node:test";
 import vm from "node:vm";
 import { buildHtml, ROOT } from "../tools/build.mjs";
+
+// ── Letting go of finished apps ─────────────────────────────────
+// node:test runs a file's synchronous tests back to back without the event loop ever turning, and V8 can't free a window until it
+// does: every app a file booted stayed in memory to the end (4 GB in smoke-sheet-play-hits, against a limit of about 4.1).
+// window.close() doesn't help; one turn after each test does. Only in a test file: tools/ imports this too, and registering a hook
+// in a plain script would make it a test run.
+if (/\.test\.mjs$/.test(process.argv[1] || "")) afterEach(() => new Promise(done => setImmediate(done)));
 
 // ── Quick start ─────────────────────────────────────────────────
 // jsdom spends most of a boot reading 3 MB of script out of the page, and the suite boots over 2,000 times. So the built page's
