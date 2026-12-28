@@ -47,15 +47,6 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;
 @media(max-width:599px),(max-width:859px) and (orientation:portrait){.right{display:grid;gap:14px}}
 @media(max-width:520px){.tiers button{padding:8px 2px;font-size:.85rem}.tiers small{font-size:.8rem}main{padding-top:14px}nav{width:100%;justify-content:space-between}nav button{padding:8px 7px;font-size:.9rem}}
 @media(max-width:350px){nav button{padding:8px 4px;font-size:.85rem}}
-/* paper */
-.sheet{background:#fff;color:#111;padding:22px;border-radius:6px;font-size:12.5px;line-height:1.4}.sheet h2{font-size:19px;border-bottom:3px solid #111;padding-bottom:4px;margin-bottom:8px}.sheet h3{font-size:14px;margin:10px 0 3px}
-.sheet p{margin:3px 0}.sheet th,.sheet td{border:1px solid #777;padding:3px 6px;font-size:12px}.sheet td.n,.sheet th.n{text-align:center}.sheet .two{display:grid;gap:10px 22px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
-.sheet .boxes{display:inline-flex;gap:5px;vertical-align:middle;flex-wrap:wrap}.sheet .boxes i{width:20px;height:20px;border:1.5px solid #111}.sheet .boxes.r i{border-radius:50%}
-.maps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.maps svg,.blank svg{width:100%;height:auto;display:block}.maps b{font-size:12px}.blank{max-width:230px}
-.scroll{overflow-x:auto}
-@media print{@page{size:letter;margin:.4in}body{background:#fff}header,main>section:not(#v-paper),#v-paper>:not(.sheet){display:none!important}#v-paper{display:block!important}main{padding:0;max-width:none}
-  .sheet{padding:0;font-size:10.4px;line-height:1.3}.sheet p{margin:1.5px 0}.sheet+.sheet{break-before:page}.sheet h2{font-size:16px}.sheet h3{font-size:12px;margin-top:7px}.sheet th,.sheet td{font-size:10px;padding:2px 5px}.sheet .two{grid-template-columns:1fr 1fr}.maps{grid-template-columns:repeat(5,1fr)}}
-
 [tabindex="-1"]:is(h1,h2,h3,p,div):focus:not(:focus-visible){outline:none}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;max-width:520px;margin:8px auto 0;color:var(--text);font-size:.85rem}.key>span{display:inline-flex;gap:8px;align-items:center}.key .die{width:22px;height:24px}.mini{width:34px;height:26px}
 .go small{color:inherit}.room .hot>:not(.pad0){pointer-events:none}

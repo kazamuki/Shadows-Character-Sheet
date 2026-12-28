@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.127.1";
+const APP_VERSION = "0.128.1";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -434,10 +434,25 @@ function printSheet(ch){
   printBusy=true;
   try { window.print(); } finally { printBusy=false; }
 }
+// The CRANK skims' two pages (order SK4), in the same container. A phone's print() returns before the page is captured, so
+// the pages are held until afterprint, or the next press or key if that never comes, and beforeprint leaves them be.
+let printHeld=false;
+function printSkims(){
+  const el=$("printSheet"); if (!el) return;
+  const letGo=()=>{
+    printHeld=false; el.innerHTML="";
+    window.removeEventListener("afterprint", letGo);
+    for (const type of ["pointerdown","keydown"]) document.removeEventListener(type, letGo, true);
+  };
+  el.innerHTML=skimSheetHtml(); printHeld=true;
+  window.addEventListener("afterprint", letGo);
+  for (const type of ["pointerdown","keydown"]) document.addEventListener(type, letGo, true);
+  try { window.print(); } catch (e) { letGo(); throw e; }
+}
 // The browser's own Print (Ctrl/⌘+P, the menu) prints what the page in front offers (Decision 329): the running sheet's
 // character, a seat's read-only sheet's character, or a table page as it reads. Home and the wizard are left alone.
 window.addEventListener("beforeprint", ()=>{
-  if (printBusy || document.body.classList.contains("table-print")) return;
+  if (printHeld || printBusy || document.body.classList.contains("table-print")) return;
   if (S.screen==="sheet" && S.ch) fillPrintSheet(S.ch);
   else if (S.screen==="table" && S.table){
     const ch=seatSheetPrintCharacter();

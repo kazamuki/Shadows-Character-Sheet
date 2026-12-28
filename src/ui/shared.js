@@ -126,7 +126,8 @@ function announceStep(dataStep){
 // one withdrawn until the team decides (crank). Decision 239: the team kept
 // CRANK, so its switch is on for everyone.
 // Decision 359: the encounter on the player's sheet was built behind its own switch. Decision 375: it's launched, and on for everyone.
-const FEATURES = { gm:true, crank:true, encounter:true, skims:false };
+// Decision 415: so are the CRANK skims (412).
+const FEATURES = { gm:true, crank:true, encounter:true, skims:true };
 const FEATURE_PREFIX = "shadows.feature.";
 function featureOn(name){
   if (!Object.prototype.hasOwnProperty.call(FEATURES, name)) return false;

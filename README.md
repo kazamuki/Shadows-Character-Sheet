@@ -4,7 +4,7 @@ Character creation and live play sheet for **Shadows**, the cyberpunk-noir urban
 
 Build a character through an eight-step intake, lock it, and the app becomes a running sheet: damage and Pain Levels, Sanity, Luck, Çredits, IP and Milestones, session log, loadout, and a full undo-able audit trail of everything that happens at the table.
 
-**Status:** app `0.127.1` · character schema `0.51` · game data `0.77` · ruleset target **CRB v4 (in progress)**
+**Status:** app `0.128.1` · character schema `0.51` · game data `0.77` · ruleset target **CRB v4 (in progress)**
 Working on it? Start with [`CLAUDE.md`](CLAUDE.md), then [`docs/STATE.md`](docs/STATE.md). [`docs/INDEX.md`](docs/INDEX.md) finds everything else.
 
 ---
@@ -56,7 +56,7 @@ src/
   ui/                   shared.js, wizard.js, sheet.js, gm.js, app.js (+ theme-init.js):
                         classic scripts, one global scope. Render off the engine.
                         skims-words.js, skims-art.js, skims-motion.js and skims.js are the
-                        CRANK skims' screen, switched off until their launch.
+                        CRANK skims' screen and their printed sheet.
   styles/               shadows.css (screen), print.css (the printed sheet), and fonts.css:
                         the brand fonts embedded, generated, with their OFL licences in fonts/.
 docs/
