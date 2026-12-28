@@ -174,6 +174,8 @@ export const GM_ON = { "shadows.feature.gm": "on" };
 export const GM_OFF = { features: { gm: false } };
 // Decision 375 launched encounter mode, so the suites' ENC_ON is a no-op the same way. ENC_OFF builds the app without it.
 export const ENC_OFF = { features: { encounter: false } };
+// The skims are on for everyone (order SK4). SKIMS_OFF builds the app without them.
+export const SKIMS_OFF = { features: { skims: false } };
 
 export const tableKeys = app => {
   const ls = app.window.localStorage, out = [];
