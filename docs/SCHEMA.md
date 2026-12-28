@@ -7519,6 +7519,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. 410's two rules on a run hold.
      - **Revisit if:** skims pay out, a crew board needs scores on the character, or Deighton rules on F49.
      - **Built:** no version moves (switched off); PR #583, log entry 2026-12-27.
+     → **Superseded in part by Decision 415**: its switch is on for everyone.
 
 413. **A skim's moves play once over a page that's already right, and the next press cuts them short.**
      *2026-12-27 · Ken + Claude · Touches: CRANK skims, SkimMotion, src/ui/skims-motion.js, element.animate, calm, skimAct, skimBegin, the 0.7-second turn, prefers-reduced-motion, Decision 317, Decision 412*
@@ -7543,6 +7544,17 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        character would cost you a streak); ranking by best streak (one long streak would sit at the top for good); asking which game a paper run was (no score depends on it).
      - **Replaces:** nothing. 412's one saved run stays, with an id.
      - **Revisit if:** skims pay out, or a crew wants its scores in GM mode.
+     - **Built:** app 0.128.0; PR #588, log entry 2026-12-27.
+
+415. **The skims are on for everyone, hinted at and never pointed to, and print on a page of their own.**
+     *2026-12-27 · Ken + Claude · Touches: FEATURES.skims, featureOn, ?skims=on, ?skims=off, launch line, CHANGELOG, What's new, sheetGuide, Main's Help tips, print.css, @page skims, #printSheet, beforeprint, printSkims, SkimWords, tools/skim-lab, Decision 173, Decision 329, Decision 375, Decision 412*
+     - **Decided:** `FEATURES.skims` is `true`, so `?skims=off` no longer hides them; the switched-off path stays tested through `boot({ features: { skims:false } })`. What's new and Main's Help each hint that CRANK has more on it, and
+       neither says where. Main's Help may hold a third tip for it; every other tab keeps two. The two-page sheet prints from the setup, from the same words and boards as the screen, on an upright named page in the container the character's print uses. The browser's own Print still prints the character.
+     - **Why:** as 375: 173 makes a launch the one release that turns a switch on. An easter egg nobody hears of is a waste, and one with directions isn't an egg.
+     - **Rejected:** directions in Help; saying nothing at all (What's new needs a launch line anyway, and it's read once); a page of its own in `dist/` (a second file to hand out); the lab's own copy of the sheet
+       (two to keep in step).
+     - **Replaces:** Decision 412 in part: it's no longer behind a switch that's off.
+     - **Revisit if:** the skims have to be withdrawn: set it false, as 214 did for CRANK.
      - **Built:** app 0.128.0; PR #588, log entry 2026-12-27.
 
 ## 5. Open Flags

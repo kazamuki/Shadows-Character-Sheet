@@ -436,7 +436,7 @@ test("sheetGuide is shaped: every tab has help, and every word it names resolves
       const ch = Engine.newCharacter(); ch.identity.archetype = arch;
       if (!Engine.word(w, ch)) bad.push(id + ": " + JSON.stringify(w) + " doesn't resolve for a " + arch);
     }
-    if (!Array.isArray(c.tips) || c.tips.length > 2) bad.push(id + ": `tips` is not a list of at most two");
+    if (!Array.isArray(c.tips) || c.tips.length > (id === "main" ? 3 : 2)) bad.push(id + ": `tips` is not a list of at most two (three on Main, for the skims hint: Decision 415)");
   }
   assert.deepEqual(Object.keys(G.ui.when).sort(), [...order].sort());
   for (const k of ["title", "close", "on", "off", "forLabel", "whenLabel", "wordsLabel", "tipsLabel", "guideSwitch", "keySwitch"]) if (!G.ui[k]) bad.push("ui." + k);

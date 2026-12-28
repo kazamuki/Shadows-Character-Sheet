@@ -15,7 +15,8 @@ First, check the switches: every `FEATURES` entry in `src/ui/shared.js` is
 `false` unless **this release is that feature's launch** (Decision 173), in
 which case its pending changelog lines are already in the `[Unreleased]`
 section (the build test enforces it). GM mode launched in 0.57.0 (Decision
-260) and CRANK relaunched in 0.53.0 (239): both are `true` now, and stay so.
+260), CRANK relaunched in 0.53.0 (239), encounters launched in 0.111.0 (375)
+and the CRANK skims in 0.128.0 (415): all are `true` now, and stay so.
 
 ```bash
 npm run release:prep            # "## [Unreleased] — app X" → "## vX — <today>", regenerates What's new

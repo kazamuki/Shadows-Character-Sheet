@@ -4573,7 +4573,7 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
   for (const w of sizes) {
     const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch, reducedMotion: "reduce" });
     await c.addInitScript(STILL);
-    await c.addInitScript(([s, top, kept]) => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.skimscores.v1", top); localStorage.setItem(kept[0], kept[1]); } } catch (e) {} }, [seed, top, kept]);
+    await c.addInitScript(([s, top, kept]) => { try { if (!localStorage.getItem("shadows.active.v1")) { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.skimscores.v1", top); localStorage.setItem(kept[0], kept[1]); } } catch (e) {} }, [seed, top, kept]);
     const page = await c.newPage(), errors = [], bad = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(pathToFileURL(file).href);
@@ -4660,7 +4660,7 @@ async function skimsMotion(browser, file, rows) {
   const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
   const beats = JSON.parse(readFileSync(new URL("../tests/skims-beats.fixture.json", import.meta.url), "utf8"));
   const c = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-  await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+  await c.addInitScript(s => { try { if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
   const page = await c.newPage(), errors = [], bad = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
@@ -4730,7 +4730,7 @@ async function skimsPaper(browser, file, rows) {
   const boxes = pdf => [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*([\d.\s]+)\]/g)].map(m => m[1].trim().split(/\s+/).slice(2).map(n => Math.round(+n)).join("×"));
   for (const paper of ["Letter", "A4"]) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    await c.addInitScript(s => { try { if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
     const page = await c.newPage(), errors = [], bad = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(pathToFileURL(file).href);

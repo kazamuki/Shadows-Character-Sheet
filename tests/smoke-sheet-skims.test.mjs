@@ -1,6 +1,6 @@
 /**
  * The CRANK skims on the sheet (work order SK2): the way in, the dialog, the setup, the run and the saved entry. The rules
- * are tests/skims.test.mjs's; these drive the screen. Behind FEATURES.skims, which ships off.
+ * are tests/skims.test.mjs's; these drive the screen. On for everyone (Decision 415); SKIMS_OFF builds the app without them.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,14 +11,13 @@ import { ROOT } from "../tools/build.mjs";
 import { Engine, D, lockedCharacter, openSheet, clickIn, SKIMS_OFF } from "./smokekit.mjs";
 
 const KEY = "shadows.skims.v1";
-const ON = { "shadows.feature.skims": "on" };
 const plain = v => JSON.parse(JSON.stringify(v));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const char = () => { const ch = lockedCharacter(); ch.stats.INT.base = 5; return plain(Engine.migrate(ch)); };
 
-/* The sheet on Main with the switch on, and the skims' dice stubbed: `die` is a number or a list that's eaten. */
+/* The sheet on Main, and the skims' dice stubbed: `die` is a number or a list that's eaten. */
 function sheet({ ch = char(), storage = {}, features = null, die = null } = {}) {
-  const app = openSheet(ch, "main", { storage: { ...ON, ...storage }, features });
+  const app = openSheet(ch, "main", { storage, features });
   if (die !== null) stubDie(app, die);
   return app;
 }
@@ -53,7 +52,7 @@ function start(app, { game, tier, board, own } = {}) {
 /* ── the way in ── */
 
 test("SK2 2: switched off, CRANK's popout is as it was", () => {
-  const off = openSheet(char(), "main");
+  const off = openSheet(char(), "main", SKIMS_OFF);
   popout(off);
   assert.equal(off.$("#vpop [data-skims]"), null);
   const html = off.$("#vpop").innerHTML;
@@ -517,7 +516,7 @@ test("SK2 16: the GM's read-only seat has no working way in", () => {
   const t = Engine.newTable("Dead Air");
   const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
   assert.ok(Engine.importSeat(t, pid, plain(ch)).ok);
-  const app = boot({ storage: { ["shadows.table.v1." + t.meta.id]: plain({ table: t, section: "players", changed: "2026-10-05T10:00:00.000Z", exported: null }), "shadows.feature.gm": "on", ...ON } });
+  const app = boot({ storage: { ["shadows.table.v1." + t.meta.id]: plain({ table: t, section: "players", changed: "2026-10-05T10:00:00.000Z", exported: null }), "shadows.feature.gm": "on" } });
   clickIn(app, [...app.$$("#main [data-topen]")][0]);
   app.click("[data-seat]");
   const card = app.$('[data-rosheet] [data-vpop="crank"]');
