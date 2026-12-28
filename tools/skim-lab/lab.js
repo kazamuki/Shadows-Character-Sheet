@@ -4,7 +4,7 @@
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const T = S.TIERS, pts = n => n.toLocaleString('en-US') + (n === 1 ? ' point' : ' points'), many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const d10 = () => 1 + Math.floor(Math.random() * 10);
-  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['paper', 'Paper'], ['balance', 'Balance']];
+  const VIEWS = [['play', 'Play'], ['points', 'Points'], ['balance', 'Balance']];
   const TEXT = window.SHADOWS_DATA.resources.crank.skims, NAMES = [TEXT.names.lock, TEXT.names.hunter];
 
   /* ── kept in this browser ── */
@@ -186,34 +186,6 @@
       <h3>Playtest results</h3><p class="note">Wins and how each run felt, by game and tier, ready to paste into a message.</p><div class="acts"><button data-do="copy"${mem.runs.length ? '' : ' disabled'}>Copy my results</button><button class="quiet" data-do="undo"${mem.runs.length ? '' : ' disabled'}>Take back the last run</button></div><pre class="note" id="copied" style="white-space:pre-wrap"></pre>`;
   }
 
-  /* ── paper: drawn from the same numbers ── */
-  function map(b, size = 5) {
-    let o = `<svg viewBox="0 0 252 252" role="img" aria-label="${b ? b.id : 'Blank grid'}"><rect x="1" y="1" width="250" height="250" fill="#fff" stroke="#111" stroke-width="2"/>`;
-    const at = {}; const add = (x, y, t, f) => { (at[x + ',' + y] = at[x + ',' + y] || []).push([t, f]); };
-    if (b) { add(0, 4, 'IN'); add(4, 0, 'CORE'); b.walls.forEach(([x, y], i) => add(x, y, 'W' + (i + 1), 1)); b.keys.forEach(([x, y], i) => add(x, y, 'K' + (i + 1))); b.relays.forEach(([x, y], i) => add(x, y, 'R' + (i + 1))); b.caches.forEach(([x, y]) => add(x, y, 'C')); b.scanners.forEach(([x, y, d], i) => add(x, y, 'S' + (i + 1) + ' ' + '↑→↓←'[d])); }
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const m = at[x + ',' + y] || [], X = 1 + x * 50, Y = 1 + y * 50;
-      o += `<rect x="${X}" y="${Y}" width="50" height="50" fill="${m.some(t => t[1]) ? '#ddd' : 'none'}" stroke="#777"/>` + m.map(([t], i) => `<text x="${X + 25}" y="${Y + 25 + (i - (m.length - 1) / 2) * 16 + 5}" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="${15}" font-weight="700" fill="#111">${t}</text>`).join('');
-    }
-    return o + '</svg>';
-  }
-  function paper() {
-    const R = S.RULES, box = (n, c = '') => `<span class="boxes ${c}">${'<i></i>'.repeat(n)}</span>`, g = id => `<h3>${S.GAMES.find(g => g.id === id).roll}: ${S.GAMES.find(g => g.id === id).name}</h3>${rulesFor(id).map(t => `<p>${t}</p>`).join('')}`;
-    const tiers = f => [0, 1, 2, 3, 4].map(f).join('');
-    $('#v-paper').innerHTML = `<div class="row"><h2>On paper</h2>${window.self === window.top ? '<button data-do="print">Print both pages</button>' : ''}</div><p class="lead">You need a pencil and a few d10s. ${window.self === window.top ? '' : 'To print it, open the lab’s own file in a browser. This page can’t.'}</p>
-    <div class="sheet"><h2>CRANK skims</h2><p><i>${TEXT.introText}</i></p>
-      <div class="two"><div><h3>Set up</h3><p><b>1.</b> Pick a tier.</p><p><b>2.</b> Roll 1d10 for the game (overleaf) and 1d10 for the board: 1–2 is BP1, 3–4 BP2, 5–6 BP3, 7–8 BP4, 9–10 BP5.</p><p><b>3.</b> Buffer: SMART Deck I, II or III gives 1, 2 or 3. A Hacking Visor, or Interface 6 or more, gives +1. Start with 3 at most.</p><p><b>4.</b> If you like, roll Interface against the tier’s Diff. Pass: +1 Buffer or +1 Trace box. Critical (a 10, or beat it by 5): both. Still 3 Buffer at most.</p><p><b>5.</b> Copy what the game uses onto the grid. Each square is a node. IN is the entry port, where you start.</p>
-        <h3>Win, burn, or jack out</h3><p><b>Win:</b> ${W.WIN}</p><p><b>Burn:</b> ${W.BURN}</p><p><b>Jack out:</b> ${W.OUT}</p></div>
-      <div><h3>Your run</h3><div class="blank">${map(null)}</div><p style="margin-top:8px"><b>Trace</b> ${box(6)}</p><p style="margin-top:6px"><b>Buffer</b> ${box(3, 'r')}</p><p style="margin-top:6px"><b>Packets</b> ${box(6)}</p></div></div>
-      <h3>Tiers</h3><div class="scroll"><table><thead><tr><th></th>${tiers(i => `<th class="n">T${i + 1} ${T.name[i]}</th>`)}</tr></thead><tbody><tr><td>Win</td>${tiers(i => `<td class="n">${T.win[i].toLocaleString('en-US')}</td>`)}</tr><tr><td>Each cache</td>${tiers(i => `<td class="n">+${T.cache[i]}</td>`)}</tr><tr><td>Interface Diff</td>${tiers(i => `<td class="n">${T.diff[i]}</td>`)}</tr></tbody></table></div>
-      <h3>Score</h3><div class="scroll"><table><thead><tr><th>Game and tier</th><th>Won, burned or out</th><th>Points</th><th>Streak</th></tr></thead><tbody>${'<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>'.repeat(8)}</tbody></table></div>
-      <h3>Packet War stacks</h3><p>Cover the row and slide the cover along, so you only see the first two.</p><div class="scroll"><table><thead><tr><th></th>${S.BOARDS.map(b => `<th class="n">${b.id}</th>`).join('')}</tr></thead><tbody>${tiers(i => `<tr><td>T${i + 1}</td>${S.STACKS[i].map(k => `<td class="n">${k.join(' ')}</td>`).join('')}</tr>`)}</tbody></table></div></div>
-    <div class="sheet"><h2>The five games</h2><p>Numbers with slashes run T1 to T5.</p><div class="two"><div>${g('packet')}${g('ghost')}${g('hound')}</div><div>${g('split')}${g('circuit')}</div></div>
-      <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If one shares a node with something you’re using, leave it off.</p>
-      <div class="scroll"><table><thead><tr><th>Firewalls</th>${tiers(i => `<th class="n">T${i + 1}</th>`)}</tr></thead><tbody>${['ghost', 'hound', 'split', 'circuit'].map(k => `<tr><td>${S.GAMES.find(g => g.id === k).name}</td>${tiers(i => `<td class="n">${R[k].walls[i]}</td>`)}</tr>`).join('')}</tbody></table></div>
-      <div class="maps" style="margin-top:8px">${S.BOARDS.map(b => `<div>${map(b)}<b>${b.id}</b> ${b.name}</div>`).join('')}</div></div>`;
-  }
-
   /* ── balance ── */
   const BANDS = [[75, 95], [65, 85], [55, 75], [40, 62], [25, 48]]; let job = 0;
   function balance() {
@@ -246,7 +218,7 @@
       /* read out what just happened, unless focus is about to do it */
       const laid = live && pipe ? ` ${s.piece} joins ${S.ports({ type: s.piece, rot: pipe.rot }).map(d => ['up', 'right', 'down', 'left'][(d + run.turnBy) % 4]).join(' and ')}.` : '';
       const now = ask ? `${ask.label}${ask.got.length ? ` So far: ${ask.got.join(', ')}.` : ''}` : live ? `${say}${laid} ${sure ? 'Leave now?' : prompt(s)}`.trim() : run ? $('.end').innerText.split('Run another')[0] : ''; if (now !== heard) { heard = now; $('#live').textContent = told && live ? '' : now; }
-    } else { ({ points, paper, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
+    } else { ({ points, balance })[view](); const el = held && document.getElementById(held); if (el) el.focus({ preventScroll: true }); }
   }
   const DO = {
     back: undo, begin: () => { run = null; begin(); }, setup: () => { run = null; ask = null; save(); draw(); }, check: () => check(),
@@ -256,7 +228,7 @@
     turn: () => { pipe.rot = (pipe.rot + 1) % 4; save(); draw(); moves(() => SkimMotion.twist($('#v-play'))); }, lay: () => act({ type: 'PLACE', at: pipe.at, rot: pipe.rot }), undie: () => { ask.got.pop(); save(); draw(); },
     paper: () => { const t = +$('#p-tier').value, res = $('#p-res').value, held = +$('#p-held').value; mem.runs.push({ who: mem.who, g: $('#p-game').value, t, res, held, paper: true, pts: res === 'WIN' ? S.pointsFor(t, held) : res === 'OUT' && held === 2 ? T.cache[t - 1] : 0, at: Date.now() }); save(); draw(); },
     undo: () => { mem.runs.pop(); save(); draw(); }, copy: async () => { const t = report(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { /* shown below instead */ } $('#copied').textContent = (ok ? 'Copied:' : 'Copy this:') + '\n' + t; },
-    print: () => window.print(), sim: () => sim()
+    sim: () => sim()
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button,.tap'); if (!b || b.disabled) return; const d = b.dataset, s = run && run.s;

@@ -4563,10 +4563,17 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
   if (!Engine.addLoadout(ch, "gear", "smart-deck-ii").ok) throw new Error("phone-check's skims: no deck");
   ch.gear[ch.gear.length - 1].inUse = true;
   const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  // SK4: the Scores fold at its widest: a second character with an 80-letter name, and every number at its top (order SK4 §8).
+  // The long name is theirs, not the open sheet's, so it's the table that has to wrap it.
+  const other = Engine.copyCharacter(JSON.parse(JSON.stringify(ch)));
+  other.identity.name = "Wwwwwwwwww".repeat(8);
+  const row = { pts: 999999999, runs: 999999, wins: 999999, streak: 999999, best: 999999, seen: [] };
+  const top = JSON.stringify({ [ch.meta.id]: row, [other.meta.id]: row });
+  const kept = [`shadows.char.v1.${other.meta.id}`, JSON.stringify({ ch: other, step: 0, maxReached: 0, section: "main", changed: "2026-10-05T10:00:00.000Z", exported: null })];
   for (const w of sizes) {
     const c = await browser.newContext({ viewport: { width: w.width, height: w.height }, hasTouch: !!w.touch, isMobile: !!w.touch, reducedMotion: "reduce" });
     await c.addInitScript(STILL);
-    await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    await c.addInitScript(([s, top, kept]) => { try { if (!localStorage.getItem("shadows.active.v1")) { localStorage.setItem("shadows.active.v1", s); localStorage.setItem("shadows.skimscores.v1", top); localStorage.setItem(kept[0], kept[1]); } } catch (e) {} }, [seed, top, kept]);
     const page = await c.newPage(), errors = [], bad = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(pathToFileURL(file).href);
@@ -4600,6 +4607,14 @@ async function skimsFloors(browser, file, rows, sizes = SKIM_SIZES) {
     }));
     await page.click("#sk-gear > summary");
     bad.push(...await measure("setup, fold open", false));
+    await page.click("#sk-scores > summary");
+    await page.click("#sk-paper > summary");
+    bad.push(...await measure("setup, every fold open", false));
+    if (await page.evaluate(() => document.querySelectorAll("#modal .sk-scores tbody tr").length) !== 2) bad.push("setup: the long name's row isn't listed");
+    await page.click("#sk-addrun");                                           // the added line and Take it back
+    bad.push(...await measure("setup, a paper run added", false));
+    bad.push(...await page.evaluate(() => [...document.querySelectorAll("#modal .sk-scores td, #modal .sk-scores th")]
+      .filter(x => x.scrollWidth > x.clientWidth + 0.5).map(x => `a score cell is cut off: ${x.textContent.slice(0, 20)}`)));
     for (const game of ["packet", "ghost", "hound", "split", "circuit"]) {
       await page.evaluate(() => { if (skim.run) { skim.run = null; skimDraw(""); } });
       await page.click("#sk-t3");
@@ -4645,7 +4660,7 @@ async function skimsMotion(browser, file, rows) {
   const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
   const beats = JSON.parse(readFileSync(new URL("../tests/skims-beats.fixture.json", import.meta.url), "utf8"));
   const c = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-  await c.addInitScript(s => { try { localStorage.setItem("shadows.feature.skims", "on"); if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+  await c.addInitScript(s => { try { if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
   const page = await c.newPage(), errors = [], bad = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
@@ -4706,6 +4721,47 @@ async function skimsMotion(browser, file, rows) {
   await c.close();
 }
 
+// SK4: the skims' two pages print upright on their own named page, on Letter and on A4, and the character's print keeps its pages
+// and their size. The press is the app's own button, with print() stubbed: page.pdf() is what renders.
+async function skimsPaper(browser, file, rows) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter();
+  const seed = JSON.stringify({ ch: JSON.parse(JSON.stringify(ch)), section: "main" });
+  const boxes = pdf => [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*([\d.\s]+)\]/g)].map(m => m[1].trim().split(/\s+/).slice(2).map(n => Math.round(+n)).join("×"));
+  for (const paper of ["Letter", "A4"]) {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await c.addInitScript(s => { try { if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s); } catch (e) {} }, seed);
+    const page = await c.newPage(), errors = [], bad = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(pathToFileURL(file).href);
+    await page.click("[data-open]");
+    const print = async () => boxes(await page.pdf({ format: paper, preferCSSPageSize: true, printBackground: true }));
+    const before = await print();
+    await page.click('[data-vpop="crank"]');
+    await page.click("[data-skims]");
+    await page.click("#sk-paper > summary");
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.click("#sk-sheet");
+    // Under the last page the page's own colour shows, when background graphics are on.
+    await page.emulateMedia({ media: "print" });
+    const under = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ media: null });
+    if (under !== "rgb(255, 255, 255)") bad.push(`the page under the skims' pages is ${under}, not white`);
+    const skims = await print();
+    const held = await page.evaluate(() => document.querySelectorAll("#printSheet .p-skim").length);
+    const after = await print();
+    const upright = skims.every(b => { const [w, h] = b.split("×").map(Number); return h > w; });
+    if (skims.length !== 2) bad.push(`the skims printed ${skims.length} pages`);
+    if (!upright) bad.push(`the skims printed ${skims.join(", ")}, not upright`);
+    if (before.length < 2) bad.push(`the character printed ${before.length} pages`);
+    if (held) bad.push("the skims' pages are still in the container after afterprint");
+    if (after.join() !== before.join()) bad.push(`the character printed ${before.join(", ")} before and ${after.join(", ")} after`);
+    const out = [...new Set([...bad, ...errors])];
+    rows.push({ width: "print", screen: `SK4: the skims on ${paper}`, layout: out.join("; ") || `ok (${skims.length} of ${skims[0]}, the character ${before.length})`, ok: !out.length });
+    await c.close();
+  }
+}
+
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
@@ -4716,6 +4772,7 @@ const PASSES = [
   { name: "toastFloors", secs: 3, run: o => toastFloors(browser, file, o.rows) },
   { name: "skimsFloors", parts: SKIM_SIZES, secs: 15, run: (o, z) => skimsFloors(browser, file, o.rows, [z]) },
   { name: "skimsMotion", secs: 8, run: o => skimsMotion(browser, file, o.rows) },
+  { name: "skimsPaper", secs: 4, run: o => skimsPaper(browser, file, o.rows) },
   { name: "sm6Floors", secs: 20, run: o => sm6Floors(browser, file, o.rows) },
   { name: "sm6Wizard", parts: SM6W_SIZES, secs: 8, run: (o, z) => sm6Wizard(browser, file, o.rows, [z]) },
   { name: "sm7Filters", parts: SM7_SIZES, secs: 12, run: (o, z) => sm7Filters(browser, file, o.rows, [z]) },

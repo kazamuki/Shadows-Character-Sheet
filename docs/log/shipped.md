@@ -314,3 +314,4 @@ by batch number (Ken, 2026-09-12).
 | #583 | SK2: All five skims on the sheet, switched off (Rule or shape; Decisions 411 and 412, no version moves) | #583 | Five hacking mini-games are on the sheet, behind a switch no player has |
 | #584 | The tests let go of finished apps (Fix, tests only; no version moves) | #584 | A test file's memory no longer climbs with every app it boots: the biggest one peaked at 4.0 GB, against a limit of 4.1, and now stays under 1.8 |
 | #586 | SK3: The skims move, once (Rule or shape; Decision 413, no version moves) | #586 | The hacking mini-games show what moved, what hit you and how it ended, behind a switch no player has |
+| #588 | SK4: Points, paper and the launch (Rule or shape; Decisions 414 and 415; app 0.127.0 → 0.128.0, no data or schema move) | #588 | Five hacking mini-games on CRANK, on screen or printed, with a score kept in your browser |

@@ -5768,7 +5768,8 @@ window.SHADOWS_DATA = {
         "words": ["TOL", "WILL", "LUCK", "skill-check", "defensive-action", "health-levels", "encounter", "round"],
         "tips": [
           "Press a Stat or a Condition to read what it does.",
-          "When a fight starts, press **Start encounter**. The panel has your round, your attacks, what to roll when you're attacked, and your resources."
+          "When a fight starts, press **Start encounter**. The panel has your round, your attacks, what to roll when you're attacked, and your resources.",
+          "CRANK has more on it than your rep."
         ]
       },
       "skills": {

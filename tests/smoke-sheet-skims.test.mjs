@@ -1,6 +1,6 @@
 /**
  * The CRANK skims on the sheet (work order SK2): the way in, the dialog, the setup, the run and the saved entry. The rules
- * are tests/skims.test.mjs's; these drive the screen. Behind FEATURES.skims, which ships off.
+ * are tests/skims.test.mjs's; these drive the screen. On for everyone (Decision 415); SKIMS_OFF builds the app without them.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,17 +8,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { boot, loadSkims } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
-import { Engine, D, lockedCharacter, openSheet, clickIn } from "./smokekit.mjs";
+import { Engine, D, lockedCharacter, openSheet, clickIn, SKIMS_OFF } from "./smokekit.mjs";
 
 const KEY = "shadows.skims.v1";
-const ON = { "shadows.feature.skims": "on" };
 const plain = v => JSON.parse(JSON.stringify(v));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const char = () => { const ch = lockedCharacter(); ch.stats.INT.base = 5; return plain(Engine.migrate(ch)); };
 
-/* The sheet on Main with the switch on, and the skims' dice stubbed: `die` is a number or a list that's eaten. */
+/* The sheet on Main, and the skims' dice stubbed: `die` is a number or a list that's eaten. */
 function sheet({ ch = char(), storage = {}, features = null, die = null } = {}) {
-  const app = openSheet(ch, "main", { storage: { ...ON, ...storage }, features });
+  const app = openSheet(ch, "main", { storage, features });
   if (die !== null) stubDie(app, die);
   return app;
 }
@@ -53,7 +52,7 @@ function start(app, { game, tier, board, own } = {}) {
 /* ── the way in ── */
 
 test("SK2 2: switched off, CRANK's popout is as it was", () => {
-  const off = openSheet(char(), "main");
+  const off = openSheet(char(), "main", SKIMS_OFF);
   popout(off);
   assert.equal(off.$("#vpop [data-skims]"), null);
   const html = off.$("#vpop").innerHTML;
@@ -347,7 +346,7 @@ function saved() {
   const WHO = app.window.eval("intakeOf(S.ch)");
   const code = `
     const S_ = Skims, sav = (run, opts) => ({ who: ${JSON.stringify(WHO)}, opts: Object.assign({ tier: run.tier, game: run.game, board: run.board, own: false }, opts), run: null, pre: null, chk: null });
-    const run = (s, more) => Object.assign({ s, fate: [], turnBy: 1, trail: [s.at], past: [], say: "said", tip: "seen", placing: false, pipe: null, ask: null }, more);
+    const run = (s, more) => Object.assign({ s, fate: [], id: "k5cq0z1a", turnBy: 1, trail: [s.at], past: [], say: "said", tip: "seen", placing: false, pipe: null, ask: null }, more);
     const out = {};
     let g = S_.start({ game: "ghost", tier: 1, board: 0, buffer: 1 });
     g = S_.step(g, { type: "ROLL", dice: [9] }).state;
@@ -466,7 +465,7 @@ test("SK2 13: a real run comes back the same, at every step of each game", () =>
     for (const game of ["packet", "ghost", "hound", "split", "circuit"]) for (let tier = 1; tier <= 5; tier++) {
       let s = S_.start({ game, tier, board: tier - 1, buffer: rnd(4), hand: game === "packet" ? d(6) : undefined }), fate = [], trail = game === "packet" ? [] : [s.at], turns = 0;
       while (s.status === "ACTIVE" && turns++ < 80) {
-        const run = { s, fate, turnBy: game === "packet" ? 0 : 1, trail: trail.slice(-60), past: [], say: "", tip: "", placing: false, pipe: null, ask: null };
+        const run = { s, fate, id: "k5cq0z1a", turnBy: game === "packet" ? 0 : 1, trail: trail.slice(-60), past: [], say: "", tip: "", placing: false, pipe: null, ask: null };
         const entry = { who: ${JSON.stringify(WHO)}, opts: { tier, game, board: tier - 1, own: false }, run, pre: null, chk: null };
         const got = readSkimKeep(JSON.stringify(entry), ${JSON.stringify(WHO)});
         if (JSON.stringify(got.run) !== JSON.stringify(run)) { bad.push(game + " T" + tier + " turn " + turns + ": " + JSON.stringify(got.run) + " for " + JSON.stringify(run)); break; }
@@ -517,7 +516,7 @@ test("SK2 16: the GM's read-only seat has no working way in", () => {
   const t = Engine.newTable("Dead Air");
   const pid = Engine.addPlayer(t, { name: "Brogan" }).id;
   assert.ok(Engine.importSeat(t, pid, plain(ch)).ok);
-  const app = boot({ storage: { ["shadows.table.v1." + t.meta.id]: plain({ table: t, section: "players", changed: "2026-10-05T10:00:00.000Z", exported: null }), "shadows.feature.gm": "on", ...ON } });
+  const app = boot({ storage: { ["shadows.table.v1." + t.meta.id]: plain({ table: t, section: "players", changed: "2026-10-05T10:00:00.000Z", exported: null }), "shadows.feature.gm": "on" } });
   clickIn(app, [...app.$$("#main [data-topen]")][0]);
   app.click("[data-seat]");
   const card = app.$('[data-rosheet] [data-vpop="crank"]');
@@ -1253,4 +1252,496 @@ test("SK3 13: no beat reaches a second", () => {
   }
   assert.ok(all.length > 500, `${all.length} animations`);
   assert.deepEqual(all.filter(([, ms]) => !(ms < 1000)), []);
+});
+
+/* ── SK4: the score, paper and the launch ── */
+
+const SCORES = "shadows.skimscores.v1";
+const scoreText = app => app.window.localStorage.getItem(SCORES);
+const scores = app => JSON.parse(scoreText(app) || "{}");
+const me = app => app.window.eval("intakeOf(S.ch)");
+/* One character for every tab and reload: char() makes a new TAG each time. */
+const MINE = char();
+const mine = (o = {}) => sheet({ ch: MINE, ...o });
+const row = (app, tag = me(app)) => scores(app)[tag];
+const put = (app, all) => app.window.localStorage.setItem(SCORES, typeof all === "string" ? all : JSON.stringify(all));
+const redraw = app => app.window.eval(`skimDraw("")`);
+const rowOf = (pts, runs, wins, streak, best, seen = []) => ({ pts, runs, wins, streak, best, seen });
+/* Everything a browser would still hold, for another tab or a reload. */
+function carry(app) {
+  const out = {};
+  const ls = app.window.localStorage;
+  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k !== "shadows.active.v1" && !k.startsWith("shadows.char.v1.")) out[k] = ls.getItem(k); }
+  return out;
+}
+/* Packet War at T1 on BP1: a hand of 10s cracks every Cipher, a hand of 1s runs out of Trace. */
+function finishPacket(app) {
+  for (let i = 0; i < 12 && q(app, "[data-card]:not([disabled])"); i++) press(app, "[data-card]:not([disabled])");
+  return app;
+}
+function packet(app, die) {
+  stubDie(app, die);
+  if (q(app, "#sk-setup")) press(app, "#sk-setup");
+  start(app, { game: "packet", tier: 1, board: 0 });
+  return finishPacket(app);
+}
+const winRun = app => packet(app, 10);
+const burnRun = app => packet(app, 1);
+/* A live T3 Ghost Sweep holding both caches, then Jack out. */
+function jackWithCaches(app) {
+  if (q(app, "#sk-setup")) press(app, "#sk-setup");
+  start(app, { game: "ghost", tier: 3, board: 0 });
+  app.window.eval(`skim.run.s = { ...skim.run.s, held: 2 }; skimDraw("")`);
+  press(app, "#sk-jack");
+  const asked = q(app, "#sk-a-JACK").textContent;
+  press(app, "#sk-a-JACK");
+  return asked;
+}
+const fold = (app, id) => { q(app, `#${id}`).open = true; };
+/* One run off the paper, with the fold open as a player would have it. */
+function addPaper(app, { tier, end, held } = {}) {
+  fold(app, "sk-paper");
+  if (tier !== undefined) change(app, "#sk-ptier", String(tier));
+  if (end !== undefined) change(app, "#sk-pend", end);
+  if (held !== undefined) change(app, "#sk-pheld", String(held));
+  press(app, "#sk-addrun");
+}
+
+test("SK4 1: a run counts once", () => {
+  const app = open(mine());
+  winRun(app);
+  assert.deepEqual({ ...row(app), seen: row(app).seen.length }, { ...rowOf(25, 1, 1, 1, 1), seen: 1 });
+  assert.match(text(app), /25 points in all\. Streak 1, best 1\./);
+  const was = scoreText(app);
+  close(app); open(app);
+  assert.equal(scoreText(app), was, "reopened");
+  const again = open(mine({ storage: carry(app) }));
+  assert.equal(scoreText(again), was, "reloaded");
+});
+
+test("SK4 2: the same run in two tabs", () => {
+  const a = open(mine({ die: 10 }));
+  start(a, { game: "packet", tier: 1, board: 0 });
+  press(a, "#sk-card0");
+  const b = open(mine({ storage: carry(a), die: 10 }));       // the second tab holds the same unfinished run
+  finishPacket(a);
+  put(b, scoreText(a));                                        // one storage between them
+  finishPacket(b);
+  assert.equal(row(b).runs, 1);
+  assert.match(text(b), /You’re in and out/, "the second still shows its result");
+  assert.match(text(b), /25 points in all\. Streak 1, best 1\./);
+});
+
+test("SK4 2b: a run whose own entry won't save still scores once", () => {
+  const app = open(mine({ die: 10 }));
+  start(app, { game: "packet", tier: 1, board: 0 });
+  press(app, "#sk-card0");
+  const proto = app.window.Storage.prototype, real = proto.setItem;
+  proto.setItem = function (k, v) { if (k === KEY) throw new Error("full"); return real.call(this, k, v); };
+  finishPacket(app);
+  assert.equal(row(app).runs, 1);
+  proto.setItem = real;
+  close(app); open(app);                                       // the run comes back unfinished
+  assert.ok(q(app, "[data-card]:not([disabled])"), "unfinished again");
+  finishPacket(app);
+  assert.equal(row(app).runs, 1);
+});
+
+test("SK4 3: streaks", () => {
+  const app = open(mine());
+  winRun(app); winRun(app); burnRun(app); winRun(app);
+  assert.deepEqual({ ...row(app), seen: 0 }, { ...rowOf(75, 4, 3, 1, 2), seen: 0 });
+  const asked = jackWithCaches(app);
+  assert.match(asked, /Ends your streak of 1/);
+  assert.deepEqual({ ...row(app), seen: 0 }, { ...rowOf(125, 5, 3, 0, 2), seen: 0 }, "a jack out with two caches adds 50 and ends the streak");
+  press(app, "#sk-setup");
+  start(app, { game: "ghost", tier: 3, board: 0 });
+  press(app, "#sk-jack");
+  assert.doesNotMatch(q(app, "#sk-a-JACK").textContent, /Ends your streak/, "nothing to end");
+});
+
+test("SK4 3b: the entry keeps the last eight ids", () => {
+  const app = open(mine());
+  put(app, { [me(app)]: rowOf(1, 20, 0, 0, 0, Array.from({ length: 8 }, (_, i) => `aaaaaaa${i}`)) });
+  winRun(app);
+  assert.equal(row(app).seen.length, 8);
+  assert.equal(row(app).seen[0], "aaaaaaa1");
+});
+
+test("SK4 4: a run nobody finished", () => {
+  const a = open(mine());
+  winRun(a); winRun(a);
+  press(a, "#sk-again");
+  assert.equal(kept(a).run.s.status, "ACTIVE");
+  const other = plain(Engine.copyCharacter(MINE));
+  const b = open(mine({ ch: other, storage: carry(a), die: 4 }));
+  press(b, "#sk-begin");
+  assert.ok(q(b, "#sk-rules"), "B is on a run");
+  const back = open(mine({ storage: carry(b) }));
+  assert.equal(q(back, "#sk-rules"), null, "A's run is gone");
+  assert.equal(row(back).streak, 2);
+  assert.equal(row(back).runs, 2);
+});
+
+test("SK4 5: on paper", () => {
+  const app = open(mine());
+  const cases = [[3, "WIN", 1, 250], [5, "WIN", 2, 1500], [4, "BURNOUT", 2, 0], [2, "OUT", 2, 25], [2, "OUT", 1, 0]];
+  let pts = 0;
+  for (const [tier, end, held, want] of cases) {
+    addPaper(app, { tier, end, held });
+    pts += want;
+    assert.equal(row(app).pts, pts, `T${tier} ${end} with ${held}`);
+    assert.equal(q(app, "#sk-ptier").value, String(tier));
+    assert.equal(q(app, "#sk-pend").value, end);
+    assert.equal(q(app, "#sk-pheld").value, String(held));
+    assert.match(q(app, "#sk-padded").textContent, new RegExp(`^Added: ${want.toLocaleString("en-US")} points?\\. Streak \\d+\\.$`));
+    assert.equal(focus(app), q(app, "#sk-addrun"));
+    assert.equal(q(app, "#sk-paper").open, true, "the fold stays open");
+  }
+  assert.equal(row(app).runs, 5);
+  assert.deepEqual(row(app).seen, [], "a paper run has no id");
+});
+
+test("SK4 6: take it back", () => {
+  const app = open(mine());
+  addPaper(app, { tier: 1, end: "WIN", held: 0 });
+  press(app, "#sk-unadd");
+  assert.equal(row(app), undefined, "a first run: the row is gone");
+  assert.equal(q(app, "#sk-unadd"), null);
+  assert.equal(q(app, "#sk-padded").textContent, "Taken back.");
+  assert.equal(focus(app), q(app, "#sk-addrun"));
+
+  const before = rowOf(100, 2, 1, 1, 1, ["aaaaaaaa"]);
+  put(app, { [me(app)]: before }); redraw(app);
+  addPaper(app, { tier: 2, end: "WIN", held: 0 });
+  assert.equal(row(app).best, 2);
+  press(app, "#sk-unadd");
+  assert.deepEqual(row(app), before, "the row exactly, best streak included");
+
+  addPaper(app, { tier: 2, end: "WIN", held: 0 });
+  const moved = { [me(app)]: rowOf(9999, 9, 9, 9, 9) };         // another tab scores
+  put(app, moved);
+  press(app, "#sk-unadd");
+  assert.deepEqual(scores(app), moved);
+  assert.equal(q(app, "#sk-padded").textContent, "Your score has changed since, so nothing was taken back.");
+  assert.equal(q(app, "#sk-unadd"), null);
+  assert.equal(focus(app), q(app, "#sk-addrun"));
+
+  addPaper(app, { tier: 1, end: "WIN" });
+  assert.ok(q(app, "#sk-unadd"));
+  press(app, "#sk-begin");
+  press(app, "#sk-jack"); press(app, "#sk-a-JACK"); press(app, "#sk-setup");
+  assert.equal(q(app, "#sk-unadd"), null, "gone when you return from a run");
+});
+
+/* Another character this browser keeps. */
+function keepChar(app, ch) {
+  app.window.localStorage.setItem(`shadows.char.v1.${ch.meta.id}`, JSON.stringify({ ch, step: 0, maxReached: 0, section: "main", changed: "2026-10-05T10:00:00.000Z", exported: null }));
+  return ch.meta.id;
+}
+const named = name => { const c = plain(Engine.copyCharacter(char())); c.identity.name = name; return c; };
+const listed = app => [...app.$$("#modal .sk-scores tbody tr")].map(tr => tr.querySelector("th").textContent);
+
+test("SK4 7: who's listed", () => {
+  const ch = char(); ch.identity.name = "Mara";
+  const app = open(mine({ ch }));
+  const b = named("Zed"), c = named("Cid"), d = named("Abe");
+  const tags = [b, c, d].map(x => keepChar(app, x));
+  put(app, { [me(app)]: rowOf(500, 3, 2, 1, 1), [tags[0]]: rowOf(500, 4, 3, 0, 3), [tags[1]]: rowOf(900, 6, 4, 2, 2), [tags[2]]: rowOf(500, 2, 1, 1, 1) });
+  redraw(app);
+  assert.deepEqual(listed(app), ["Cid", "Zed", "Abe", "Mara (you)"]);
+  assert.equal(q(app, "#sk-scores summary").textContent, "Scores: 500 points, streak 1");
+  assert.equal(q(app, "#sk-scores .sk-you th").textContent, "Mara (you)");
+  assert.match(text(app, "#sk-scores"), /3 of 4/);
+
+  const gone = app.window.localStorage.getItem(`shadows.char.v1.${tags[1]}`);
+  app.window.localStorage.removeItem(`shadows.char.v1.${tags[1]}`);
+  redraw(app);
+  assert.deepEqual(listed(app), ["Zed", "Abe", "Mara (you)"]);
+  assert.ok(scores(app)[tags[1]], "their entry is kept");
+  app.window.localStorage.setItem(`shadows.char.v1.${tags[1]}`, gone);
+  redraw(app);
+  assert.equal(listed(app)[0], "Cid");
+
+  keepChar(app, named("Copy of Mara"));
+  redraw(app);
+  assert.ok(!listed(app).includes("Copy of Mara"), "a copy starts with none");
+
+  b.identity.name = "Zebedee"; keepChar(app, b); redraw(app);
+  assert.ok(listed(app).includes("Zebedee"), "a rename shows");
+
+  put(app, { [me(app)]: rowOf(500, 3, 2, 1, 1) }); redraw(app);
+  assert.deepEqual(listed(app), ["Mara"], "alone, you aren't marked in words");
+});
+
+test("SK4 7b: no score yet", () => {
+  const app = open(mine());
+  assert.equal(q(app, "#sk-scores summary").textContent, "Scores: none for you yet");
+  assert.match(text(app, "#sk-scores"), /Finish a run, or add one you played on paper\./);
+  assert.match(text(app, "#sk-scores"), /Kept in this browser, not in your character’s file\./);
+  assert.equal(focus(app), q(app, "#sk-begin"), "Start still has the focus");
+  assert.ok(q(app, "#sk-begin").compareDocumentPosition(q(app, "#sk-scores")) & app.window.Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("SK4 8: the sheet says what the rules do", () => {
+  const app = open(mine());
+  const page = app.doc.createElement("div");
+  page.innerHTML = app.window.eval("skimSheetHtml()");
+  const flat = page.textContent.replace(/\s+/g, " ");
+  const has = s => flat.includes(s);
+  const data = app.D.resources.crank.skims, T = data.tiers;
+  const table = n => [...page.querySelectorAll("table")[n].querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.textContent));
+  const tiers = table(0), stacks = table(2), walls = table(3);
+  T.name.forEach((n, i) => {
+    assert.equal(tiers[0][i + 1], `T${i + 1} ${n}`);
+    assert.equal(tiers[1][i + 1], T.win[i].toLocaleString("en-US"));
+    assert.equal(tiers[2][i + 1], `+${T.cache[i]}`);
+    assert.equal(tiers[3][i + 1], String(T.diff[i]));
+  });
+  assert.equal(data.stacks.flat().length, 25);
+  data.stacks.forEach((boards, tier) => boards.forEach((stack, b) => assert.equal(stacks[tier + 1][b + 1], stack.join(" "), `stack T${tier + 1} board ${b}`)));
+  for (const id of ["ghost", "hound", "split", "circuit"]) {
+    const name = data.games.find(g => g.id === id).name;
+    assert.deepEqual(walls.find(r => r[0] === name).slice(1), plain(data.rules[id].walls).map(String), id);
+  }
+  const maps = [...page.querySelectorAll(".p-skmaps svg")];
+  assert.equal(maps.length, 5);
+  data.boards.forEach((b, i) => {
+    const at = {};
+    for (const t of maps[i].querySelectorAll("text")) {
+      const cell = `${Math.floor((+t.getAttribute("x") - 1) / 50)},${Math.floor((+t.getAttribute("y") - 1) / 50)}`;
+      (at[cell] = at[cell] || []).push(t.textContent);
+    }
+    const on = ([x, y], label) => assert.ok((at[`${x},${y}`] || []).includes(label), `${b.id}: ${label} at ${x},${y}`);
+    b.walls.forEach((p, n) => on(p, `W${n + 1}`));
+    b.keys.forEach((p, n) => on(p, `K${n + 1}`));
+    b.relays.forEach((p, n) => on(p, `R${n + 1}`));
+    b.caches.forEach(p => on(p, "C"));
+    b.scanners.forEach((p, n) => on(p, `S${n + 1}${"↑→↓←"[p[2]]}`));
+    on([0, 4], "IN"); on([4, 0], "CORE");
+    assert.equal(maps[i].querySelectorAll("text").length, b.walls.length + b.keys.length + b.relays.length + b.caches.length + b.scanners.length + 2);
+  });
+  const names = [data.names.lock, data.names.hunter];
+  for (const g of data.games) for (const line of app.window.eval(`SkimWords.rules(${JSON.stringify(g.id)}, 0, ${JSON.stringify(names)})`)) assert.ok(has(line), `${g.id}: ${line}`);
+  for (const name of ["BUFFER", "CHECK", "WIN", "BURN", "OUT"]) assert.ok(has(app.window.eval(`SkimWords.${name}`)), name);
+  assert.ok(has(data.introText));
+  data.boards.forEach((b, i) => assert.ok(has(`${i * 2 + 1}–${i * 2 + 2} is ${b.id}`), b.id));
+  // The one firewall the app ever leaves off is under a daemon's start, which is all the Boards line says.
+  assert.ok(has("If a daemon starts on one, leave it off."));
+  assert.ok(has("Speed is how many nodes a hunter-killer or daemon moves."));
+  const Skims = loadSkims().Skims;
+  let off = 0;
+  for (const id of ["ghost", "hound", "split", "circuit"]) data.rules[id].walls.forEach((n, t) => data.boards.forEach((b, i) => {
+    const s = Skims.start({ game: id, tier: t + 1, board: i });
+    const under = b.walls.slice(0, n).map(([x, y]) => `${x},${y}`).filter(k => !s.walls.includes(k));
+    off += under.length;
+    for (const k of under) assert.ok((s.hunters || []).includes(k), `${id} T${t + 1} ${b.id}: the firewall at ${k} is left off for something else`);
+  }));
+  assert.ok(off > 0);
+});
+
+test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
+  const app = open(mine());
+  const gear = app.D.resources.crank.skims.gear, buffer = app.window.eval("SkimWords.BUFFER"), check = app.window.eval("SkimWords.CHECK");
+  const give = (items, rank) => {
+    const ch = char();
+    for (const [kind, id] of items) assert.ok(Engine.addLoadout(ch, kind, id).ok, id);
+    for (const g of ch.gear || []) g.inUse = true;
+    for (const a of ch.armor || []) a.worn = true;
+    if (rank) ch.skills[gear.extra.skill] = { rank, ipe: 0 };
+    return Engine.skimGear(Engine.migrate(ch)).buffer;
+  };
+  const decks = plain(gear.decks).map(d => give([["gear", d.id]]));
+  assert.deepEqual(decks, plain(gear.decks).map(d => d.buffer));
+  assert.ok(buffer.includes(`SMART Deck I, II or III gives ${decks[0]}, ${decks[1]} or ${decks[2]}.`), buffer);
+  const visor = give([["armor", gear.extra.armor]]), ranked = give([], gear.extra.rank);
+  assert.equal(visor, gear.extra.buffer);
+  assert.equal(ranked, gear.extra.buffer);
+  assert.equal(give([["armor", gear.extra.armor]], gear.extra.rank), gear.extra.buffer, "once, not twice");
+  assert.equal(give([], gear.extra.rank - 1), 0);
+  assert.ok(buffer.includes(`A Hacking Visor, or Interface ${gear.extra.rank} or more, gives ${visor} more.`), buffer);
+  assert.equal(give([["gear", gear.decks[2].id], ["armor", gear.extra.armor]]), 3);
+  assert.match(buffer, /Start with 3 at most\.$/);
+
+  const Skims = loadSkims().Skims;
+  Skims.TIERS.diff.forEach((diff, i) => {
+    assert.equal(Skims.check(i + 1, diff - 6, [5]).result, "fail");
+    assert.equal(Skims.check(i + 1, diff - 5, [5]).result, "pass");
+    assert.equal(Skims.check(i + 1, diff - 1, [5]).result, "pass", "4 over is still one");
+    assert.equal(Skims.check(i + 1, diff, [5]).result, "crit", "by 5: both");
+    assert.equal(Skims.check(i + 1, diff - 11, [10]).result, "fail", "a 10 still has to pass");
+    assert.equal(Skims.check(i + 1, diff - 10, [10]).result, "crit", "a 10 on the die: both");
+  });
+  assert.equal(check, "If you like, make an Interface check against the tier’s Difficulty. Pass: +1 Buffer or +1 Trace box. Pass with a 10 on the die, or by 5 or more: both. Still 3 Buffer at most.");
+});
+
+test("SK4 9: printing gives the container back", () => {
+  const app = open(mine());
+  const el = () => app.$("#printSheet");
+  const printed = () => !!el().querySelector(".p-skim");
+  const before = () => app.window.dispatchEvent(new app.window.Event("beforeprint"));
+  app.window.print = () => {};
+  fold(app, "sk-paper"); q(app, "#sk-sheet").focus(); press(app, "#sk-sheet");
+  assert.equal(el().querySelectorAll(".p-skim").length, 2);
+  assert.equal(focus(app), q(app, "#sk-sheet"));
+  before();
+  assert.ok(printed(), "a phone's print() returns before the page is captured");
+  app.window.dispatchEvent(new app.window.Event("afterprint"));
+  assert.equal(el().innerHTML, "");
+  before();
+  assert.ok(el().querySelector(".p-page") && !printed(), "then the browser's Print is the character's");
+
+  for (const next of ["pointerdown", "keydown"]) {
+    press(app, "#sk-sheet");
+    app.doc.body.dispatchEvent(new app.window.Event(next, { bubbles: true }));
+    assert.equal(el().innerHTML, "", next);
+    before();
+    assert.ok(el().querySelector(".p-page") && !printed(), next);
+  }
+
+  app.window.print = () => { throw new Error("no printer"); };
+  assert.throws(() => app.window.eval("printSkims()"), /no printer/);
+  assert.equal(el().innerHTML, "");
+  before();
+  assert.ok(el().querySelector(".p-page"), "nothing left held");
+});
+
+test("SK4 10: on for everyone", () => {
+  const fresh = openSheet(char(), "main");
+  popout(fresh);
+  assert.ok(fresh.$("#vpop [data-skims]"), "a fresh browser has the way in");
+  const off = openSheet(char(), "main", { storage: { "shadows.feature.skims": "off" } });
+  popout(off);
+  assert.ok(off.$("#vpop [data-skims]"), "?skims=off doesn't remove it");
+  const gone = openSheet(char(), "main", SKIMS_OFF);
+  popout(gone);
+  assert.equal(gone.$("#vpop [data-skims]"), null);
+});
+
+test("SK4 11: Help hints and doesn't tell", () => {
+  const app = openSheet(char(), "main");
+  const line = "CRANK has more on it than your rep.";
+  assert.ok(JSON.stringify(app.D.sheetGuide.contexts.main.tips).includes(line), "Main's Help has the line");
+  const help = [app.D.sheetGuide, app.D.wizardGuide, app.D.gmGuide];
+  const news = app.window.SHADOWS_CHANGELOG;
+  for (const word of [/skim/i, /prompt/i, />_/]) {
+    assert.doesNotMatch(JSON.stringify(help), word, "Help");
+    assert.doesNotMatch(JSON.stringify(news), word, "What's new");
+  }
+  assert.ok(JSON.stringify(news).includes("A second list."));
+});
+
+/* ── SK4: what can't be trusted ── */
+
+const reads = app => raw => JSON.parse(app.window.eval(`JSON.stringify([...readSkimScores(${JSON.stringify(typeof raw === "string" ? raw : JSON.stringify(raw))})])`));
+
+test("SK4 12: readSkimScores, a row at a time", () => {
+  const app = sheet(), read = reads(app), tag = char().meta.id;
+  const good = rowOf(1475, 9, 5, 2, 3, ["abcdef", "abcdefg1"]);
+  const one = v => { const got = read({ [tag]: v })[0]; return got ? got[1] : null; };
+  assert.deepEqual(one(good), good);
+  const none = { wins: 0, best: 0, streak: 0 };
+  const ROWS = {
+    "the entry": [["", null], ["[1]", null], ["null", null], ["{", null], ["\"x\"", null]],
+    "a key": [["nope", null], ["__proto__", null], ["constructor", null], ["toString", null]],
+    "a row": [[null, null], [[], null], ["x", null], [{}, null]],
+    runs: [["9", null], [-1, null], [1.5, null], [0, null], [1e9, { ...good, runs: 999999 }]],
+    wins: [["5", { ...good, ...none }], [-1, { ...good, ...none }], [99, { ...good, wins: 9 }]],
+    best: [["3", { ...good, best: 0, streak: 0 }], [99, { ...good, best: 5 }]],
+    streak: [["2", { ...good, streak: 0 }], [99, { ...good, streak: 3 }]],
+    pts: [["1475", { ...good, pts: 0 }], [-5, { ...good, pts: 0 }], [2.5, { ...good, pts: 0 }], [1e12, { ...good, pts: 999999999 }]],
+    seen: [["abcdef", { ...good, seen: [] }], [["short", "UPPERCASE", 5, "abcdefabcdefa", "abcdef"], { ...good, seen: ["abcdef"] }],
+      [Array.from({ length: 10 }, (_, i) => `aaaaaa${i}`), { ...good, seen: Array.from({ length: 8 }, (_, i) => `aaaaaa${i + 2}`) }]],
+  };
+  assert.deepEqual(Object.keys(ROWS), ["the entry", "a key", "a row", "runs", "wins", "best", "streak", "pts", "seen"], "a row of §8 is untested");
+  for (const [name, cases] of Object.entries(ROWS)) cases.forEach(([damage, want], i) => {
+    const where = `${name} #${i}`;
+    if (name === "the entry") assert.deepEqual(read(damage), [], where);
+    else if (name === "a key") assert.deepEqual(read(`{"${damage}":${JSON.stringify(good)}}`), [], where);
+    else if (name === "a row") assert.deepEqual(one(damage), want, where);
+    else assert.deepEqual(one({ ...good, [name]: damage }), want, where);
+  });
+});
+
+test("SK4 13: a damaged score never throws and never shows junk", () => {
+  const ch = char(); ch.identity.name = "<img src=x onerror=alert(1)>";
+  const app = open(mine({ ch })), tag = me(app);
+  const junk = [undefined, null, NaN, -1, 1.5, 1e30, "", "x", "<img onerror>", true, [], {}, [1], { a: 1 }, ["abcdef"], 0, 7, "__proto__", "constructor"];
+  let seed = 41;
+  const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648, Math.floor(seed / 2147483648 * n));
+  const pick = () => junk[rnd(junk.length)];
+  const names = [tag, "constructor", "__proto__", "toString", "x", "TAG-0000000000"];
+  for (let i = 0; i < 2000; i++) {
+    const v = {};
+    for (let k = rnd(3) + 1; k > 0; k--) {
+      const r = rowOf(rnd(2000), rnd(20), rnd(10), rnd(5), rnd(8), ["abcdef"]);
+      for (let j = rnd(4); j > 0; j--) r[["pts", "runs", "wins", "streak", "best", "seen"][rnd(6)]] = pick();
+      Object.defineProperty(v, names[rnd(names.length)], { value: rnd(8) ? r : pick(), enumerable: true, configurable: true, writable: true });
+    }
+    let raw = JSON.stringify(v);
+    if (!rnd(10)) raw = raw.slice(0, rnd(raw.length));
+    put(app, raw);
+    redraw(app);
+    assert.doesNotMatch(q(app, "#sk-view").innerHTML, /undefined|NaN|\[object/, raw);
+    assert.equal(app.$("#modal img"), null, raw);
+  }
+  put(app, { [tag]: rowOf(5, 1, 1, 1, 1) }); redraw(app);
+  assert.deepEqual(listed(app), ["<img src=x onerror=alert(1)>"]);
+  assert.deepEqual(app.errors, []);
+});
+
+test("SK4 14: storage that refuses", () => {
+  const cases = { read: ["getItem"], write: ["setItem"], both: ["getItem", "setItem"] };
+  for (const [name, broken] of Object.entries(cases)) {
+    const app = open(mine({ die: 10 }));
+    const before = { [me(app)]: rowOf(900, 9, 5, 2, 3) };
+    put(app, before);
+    start(app, { game: "packet", tier: 1, board: 0 });
+    const proto = app.window.Storage.prototype, was = {};
+    for (const m of broken) {
+      const real = was[m] = proto[m];
+      proto[m] = function (k, ...rest) { if (k === SCORES) throw new Error("refused"); return real.call(this, k, ...rest); };
+    }
+    finishPacket(app);
+    assert.match(text(app), /You’re in and out/, `${name}: the run plays to its end`);
+    assert.match(text(app), /Your browser wouldn’t save that score\./, name);
+    assert.doesNotMatch(text(app), /points in all/, name);
+    press(app, "#sk-setup");
+    assert.equal(q(app, "#sk-padded").textContent, "", `${name}: the run's line isn't the paper run's`);
+    addPaper(app, { tier: 1, end: "WIN", held: 0 });
+    assert.equal(q(app, "#sk-padded").textContent, "Your browser wouldn’t save that score.", name);
+    Object.assign(proto, was);
+    assert.deepEqual(scores(app), before, `${name}: what was kept is as it was`);
+    assert.deepEqual(app.errors, [], name);
+  }
+});
+
+test("SK4 15: an old saved run, with no id, plays on and counts once", () => {
+  const app = open(mine({ die: 10 }));
+  start(app, { game: "packet", tier: 1, board: 0 });
+  press(app, "#sk-card0");
+  const old = kept(app); delete old.run.id;
+  const again = open(mine({ storage: { [KEY]: old }, die: 10 }));
+  finishPacket(again);
+  assert.equal(row(again).runs, 1);
+  assert.match(kept(again).run.id, /^[0-9a-z]{6,12}$/);
+  close(again); open(again);
+  assert.equal(row(again).runs, 1);
+});
+
+test("SK4 15b: two runs in one millisecond are two runs", () => {
+  const app = open(mine());
+  app.window.eval("Date.now = () => 1800000000000");
+  winRun(app); winRun(app);
+  assert.equal(row(app).runs, 2);
+});
+
+test("SK4 14b: a take-back the browser refuses says so", () => {
+  const app = open(mine());
+  addPaper(app, { tier: 1, end: "WIN", held: 0 });
+  const proto = app.window.Storage.prototype, real = proto.setItem;
+  proto.setItem = function (k, v) { if (k === SCORES) throw new Error("refused"); return real.call(this, k, v); };
+  press(app, "#sk-unadd");
+  assert.equal(q(app, "#sk-padded").textContent, "Your browser wouldn’t save that score.");
+  assert.equal(row(app).runs, 1, "the run is still there");
 });

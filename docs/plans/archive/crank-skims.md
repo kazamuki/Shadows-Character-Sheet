@@ -1,6 +1,7 @@
 # Plan — CRANK skims: a hacking game between jobs
 
-**Status:** **proposed 2026-12-24** by Claude (Opus), from Ken's ask and the prototype he built with Gemini that day; revised
+**Status:** **closed 2026-12-27**: SK0 to SK4 built (Decisions 410 to 415; app 0.128.0, the launch). It leaves:
+§9's *Still open, for playtesting*, SKQ9, F49 and a crew board. Proposed 2026-12-24 by Claude (Opus), from Ken's ask and the prototype he built with Gemini that day; revised
 the same day after Ken's first answers (§7) and the full engine. Ken approved **SK0** the same day and it's built (§9).
 **Trimmed 2026-12-27** on Ken's ask: an easter egg, as streamlined as it can be, with a motion pass of its own (§6). SK1's order is drafted
 ([`crank-skims/SK1-the-rules.md`](crank-skims/SK1-the-rules.md)) and **approved** the same day. Nothing is a decision until the session that builds it numbers it in `SCHEMA.md` §4. Its sessions are `SK`_n_ and its questions `SKQ`_n_.
@@ -163,7 +164,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 | **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
 | **SK2** ✅ | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md)), built 2026-12-27 (Decisions 411 and 412) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Done |
 | **SK3** ✅ | **Motion** ([order](crank-skims/SK3-motion.md), built 2026-12-27, Decision 413) | What a roll, a move, a hit, a cache, a win and a burn look like, all five games. Still under reduced motion, and it never makes a player wait. [A page to play each one](crank-skims/SK3-screens/motion.html) | Done |
-| **SK4** | **Points, paper and the launch** ([order](crank-skims/SK4-points-paper-and-launch.md), approved 2026-12-27) | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on. [A page to try it](crank-skims/SK4-screens/score-and-paper.html) | Nothing: approved, ready to build |
+| **SK4** ✅ | **Points, paper and the launch** ([order](crank-skims/SK4-points-paper-and-launch.md), built 2026-12-27, Decisions 414 and 415) | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on. [A page to try it](crank-skims/SK4-screens/score-and-paper.html) | Done |
 
 *Trimmed from five sessions left to four on 2026-12-27:* the old SK2 and SK3 are one, since the lab already plays all five; the old SK4 and SK5
 are one, since the score no longer moves the character file; motion is new. No tuning waits on a session: the numbers are data.
@@ -246,7 +247,7 @@ rule moved: 847,585 moves compared, none different. SK2 should keep these too:
   would burn the run, it waits for End turn (Ken, 2026-12-27).
 - **Every tap says what it does** (Ken): Move, "Scramble: 2", Erase. Anything that would fill the Trace says "Burns".
 - **The screen and the printed sheet share one file of words** (Ken), `src/ui/skims-words.js`. The build stops if a dropped word comes back or
-  a tier with no keys mentions one, and `check-sheet.mjs` fails if the sheet runs past two pages.
+  a tier with no keys mentions one. SK4 moved the sheet into the app, and `phone-check`'s `skimsPaper` holds it to two pages.
 - **Undo, as far back as the last roll.** Nothing hidden turns up between rolls, so it gives nothing away. Packet War has none: each play shows
   a new one.
 - **Whatever stands on the core shrinks,** so the core always shows. Enemy paths are drawn over the pieces.
