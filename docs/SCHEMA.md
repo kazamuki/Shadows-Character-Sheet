@@ -7533,6 +7533,18 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** a beat has to start from something other than a press, or the sheet's beats need a path too.
      - **Built:** no version moves (switched off); PR #586, log entry 2026-12-27.
 
+414. **A skim's score is kept in the browser by TAG, and a run counts once.**
+     *2026-12-27 · Ken + Claude · Touches: CRANK skims, shadows.skimscores.v1, readSkimScores, skimCount, meta.id, copyCharacter, points, streak, Scores, paper runs, Decision 124, Decision 141, Decision 327, Decision 412*
+     - **Decided:** Points, runs, wins, streak and best streak are totals under `shadows.skimscores.v1`, one entry a TAG, read only through `readSkimScores`. A run counts when it ends: a win adds to the streak,
+       and a burn or a jack out ends it. Each run has an id, and an entry remembers the last eight it counted. A run that never ended (another character's replaced it) counts for nothing and leaves the streak alone. The scores list the characters this browser
+       still keeps, by points. A run played on paper is entered by tier, ending and caches, on trust, and can be taken back.
+     - **Why:** it's bragging rights. A character file shouldn't move its shape for that, and one that's been played in two tabs shouldn't brag twice.
+     - **Rejected:** the score on the character (a schema move, for a toy); a list of every run (it only grows, and nothing reads it); counting an abandoned run as a burn (opening another
+       character would cost you a streak); ranking by best streak (one long streak would sit at the top for good); asking which game a paper run was (no score depends on it).
+     - **Replaces:** nothing. 412's one saved run stays, with an id.
+     - **Revisit if:** skims pay out, or a crew wants its scores in GM mode.
+     - **Built:** app 0.128.0; PR #588, log entry 2026-12-27.
+
 ## 5. Open Flags
 
 A rules question the app must not answer. Each row is stubbed in the data
