@@ -839,6 +839,22 @@ const circuit = ({ pipes, relays = [], piece = "Straight", at = "1,4", rot = 1, 
   } });
 const fades = app => anims(app).filter(a => has(a, "live")).map(a => [cellOf(a), a.options.delay]);
 const seats = app => anims(app).filter(a => has(a, "pipe") && a.frames[0].transform === "scale(1.25)");
+test("SK3 3b: a killer that starts on you hits as it comes back, not at once", () => {
+  const app = killer(16, "0,0");                    // round the edge of the board and home, the 16th of 16 nodes
+  assert.deepEqual(rings(app, HARM).map(a => a.options.delay), [400]);
+});
+
+test("SK3 3c: a turn that ends itself plays the same beat as one you end", async () => {
+  const app = beat("move", { patch: sc => Object.assign(sc.s, { ap: 1, buffer: 0 }) });
+  const turn = app.window.eval("skim.run.s.turn");
+  assert.equal(on(app, ".turns").length, 0, "the move swings nothing");
+  await wait(900);
+  assert.equal(app.window.eval("skim.run.s.turn"), turn + 1, "the turn ended itself");
+  const swung = on(app, ".turns");
+  assert.equal(swung.length, app.$$("#modal .turns").length);
+  assert.ok(swung.length >= 2 && segments(app).length >= 1, "the scanners swing and the Trace flashes");
+});
+
 test("SK3 5: the current runs from the way in", () => {
   const app = press1(circuit({ relays: ["2,4"], pipes: [["3,4", "Straight", 1], ["4,4", "Straight", 1]] }));
   assert.deepEqual(fades(app), [["1,4", 140], ["2,4", 220], ["3,4", 300], ["4,4", 380]]);

@@ -7531,7 +7531,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
        a roll with no die; a straight cut at Start.
      - **Replaces:** nothing. 317's rule holds: nothing loops.
      - **Revisit if:** a beat has to start from something other than a press, or the sheet's beats need a path too.
-     - **Built:** no version moves (switched off); SK3, log entry 2026-12-27.
+     - **Built:** no version moves (switched off); PR #586, log entry 2026-12-27.
 
 ## 5. Open Flags
 
