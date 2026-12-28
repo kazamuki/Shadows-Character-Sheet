@@ -1682,20 +1682,24 @@ test("SK4 14: storage that refuses", () => {
   const cases = { read: ["getItem"], write: ["setItem"], both: ["getItem", "setItem"] };
   for (const [name, broken] of Object.entries(cases)) {
     const app = open(mine({ die: 10 }));
+    const before = { [me(app)]: rowOf(900, 9, 5, 2, 3) };
+    put(app, before);
     start(app, { game: "packet", tier: 1, board: 0 });
-    const proto = app.window.Storage.prototype;
+    const proto = app.window.Storage.prototype, was = {};
     for (const m of broken) {
-      const real = proto[m];
+      const real = was[m] = proto[m];
       proto[m] = function (k, ...rest) { if (k === SCORES) throw new Error("refused"); return real.call(this, k, ...rest); };
     }
     finishPacket(app);
     assert.match(text(app), /You’re in and out/, `${name}: the run plays to its end`);
-    const lost = broken.includes("setItem");
-    if (lost) assert.match(text(app), /Your browser wouldn’t save that score\./, name);
-    assert.doesNotMatch(text(app), lost ? /points in all/ : /wouldn’t save/, name);
+    assert.match(text(app), /Your browser wouldn’t save that score\./, name);
+    assert.doesNotMatch(text(app), /points in all/, name);
     press(app, "#sk-setup");
+    assert.equal(q(app, "#sk-padded").textContent, "", `${name}: the run's line isn't the paper run's`);
     addPaper(app, { tier: 1, end: "WIN", held: 0 });
-    if (lost) assert.equal(q(app, "#sk-padded").textContent, "Your browser wouldn’t save that score.", name);
+    assert.equal(q(app, "#sk-padded").textContent, "Your browser wouldn’t save that score.", name);
+    Object.assign(proto, was);
+    assert.deepEqual(scores(app), before, `${name}: what was kept is as it was`);
     assert.deepEqual(app.errors, [], name);
   }
 });

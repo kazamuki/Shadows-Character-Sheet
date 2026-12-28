@@ -149,11 +149,14 @@ function readSkimScores(raw){
 }
 function skimScores(){ try { return readSkimScores(localStorage.getItem(SKIM_SCORES)); } catch (e) { return new Map(); } }
 const skimMine = () => skimScores().get(skim.who) || skimNoScore();
-/* False when the browser wouldn't keep it. */
+/* False when the browser wouldn't keep it. One that won't read the entry isn't written to either: that would wipe everyone's. */
 function skimPutScore(row){
-  const all = skimScores();
-  if (row.runs) all.set(skim.who, row); else all.delete(skim.who);
-  try { localStorage.setItem(SKIM_SCORES, JSON.stringify(Object.fromEntries(all))); return true; } catch (e) { return false; }
+  try {
+    const all = readSkimScores(localStorage.getItem(SKIM_SCORES));
+    if (row.runs) all.set(skim.who, row); else all.delete(skim.who);
+    localStorage.setItem(SKIM_SCORES, JSON.stringify(Object.fromEntries(all)));
+    return true;
+  } catch (e) { return false; }
 }
 /* A run that ended, on screen (with its id) or on paper (without). Read fresh each time: another tab may have scored since. */
 function skimCount(status, points, id){
@@ -572,7 +575,7 @@ function skimDraw(focus){
 const SKIM_DO = {
   begin: () => { skim.run = null; skim.ask = null; skimBegin(); },
   again: () => { skim.run = null; skim.ask = null; skim.sure = false; skimBegin(); },
-  setup: () => { skim.run = null; skim.ask = null; skim.sure = false; skimSave(); skimDraw("sk-begin"); },
+  setup: () => { skim.run = null; skim.ask = null; skim.sure = false; skim.lost = false; skimSave(); skimDraw("sk-begin"); },
   check: () => skimCheck(),
   addrun: () => skimAddPaper(),
   unadd: () => skimTakeBack(),
