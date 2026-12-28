@@ -167,6 +167,45 @@ function skimCount(status, points, id){
 }
 const skimLostLine = "Your browser wouldn’t save that score.";
 const skimTotalsHtml = () => { const m = skimMine(); return `<p class="sk-dim" id="sk-total">${skim.lost ? skimLostLine : `${skimPts(m.pts)} in all. Streak ${m.streak}, best ${m.best}.`}</p>`; };
+/* Everyone this browser still keeps who has finished a run. A character it no longer has keeps their entry, unlisted, until they're back. */
+function skimBoardFold(){
+  const all = skimScores(), m = skimMine(), rows = [];
+  for (const [tag, r] of all){
+    const ch = tag === skim.who ? S.ch : (savedChar(tag) || {}).ch;
+    if (ch) rows.push({ ...r, you: tag === skim.who, name: charName(ch, "Unnamed") });
+  }
+  rows.sort((a, b) => b.pts - a.pts || b.best - a.best || a.name.localeCompare(b.name));
+  return `<details id="sk-scores"><summary>Scores: ${m.runs ? `${skimPts(m.pts)}, streak ${m.streak}` : "none for you yet"}</summary>${rows.length
+    ? `<table class="sk-scores"><thead><tr><th scope="col">Who</th><th scope="col">Points</th><th scope="col">Won</th><th scope="col">Best streak</th></tr></thead><tbody>${rows.map(r => `<tr${r.you ? ` class="sk-you"` : ""}><th scope="row">${esc(r.name)}${r.you && rows.length > 1 ? " (you)" : ""}</th><td>${r.pts.toLocaleString("en-US")}</td><td>${r.wins} of ${r.runs}</td><td>${r.best}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="sk-note">Finish a run, or add one you played on paper.</p>`}<p class="sk-note">Kept in this browser, not in your character’s file.</p></details>`;
+}
+function skimPaperFold(){
+  const T = Skims.TIERS, a = skim.added, f = skim.paper, opt = (v, t, on) => `<option value="${v}"${on ? " selected" : ""}>${esc(t)}</option>`;
+  return `<details id="sk-paper"><summary>Play on paper</summary><p class="sk-note">Two pages: the rules, the boards and a grid. Bring a pencil and a few d10s.</p>
+  <div class="sk-acts"><button type="button" class="sk-btn" data-do="sheet" id="sk-sheet">Print the two pages</button></div>
+  <p class="sk-note">Played one? Add it to your score.</p>
+  <div class="sk-row"><label class="sk-field"><span>Tier</span><select id="sk-ptier">${T.name.map((n, i) => opt(i + 1, `T${i + 1}, ${n}`, i + 1 === f.tier)).join("")}</select></label>
+    <label class="sk-field"><span>How it ended</span><select id="sk-pend">${[["WIN", "Won"], ["BURNOUT", "Burned"], ["OUT", "Jacked out"]].map(([v, t]) => opt(v, t, v === f.end)).join("")}</select></label>
+    <label class="sk-field"><span>Caches held</span><select id="sk-pheld">${[0, 1, 2].map(n => opt(n, n, n === f.held)).join("")}</select></label>
+    <button type="button" class="sk-btn" data-do="addrun" id="sk-addrun">Add the run</button></div>
+  <p class="sk-note" id="sk-padded" role="status">${skim.lost ? skimLostLine : a ? esc(a.say) : ""}</p>${a && a.was ? `<button type="button" class="sk-btn sk-quiet" data-do="unadd" id="sk-unadd">Take it back</button>` : ""}</details>`;
+}
+/* What a finished run scores: the rules' own sums, for a run nobody watched. */
+const skimPaperPoints = (tier, end, held) => end === "WIN" ? Skims.pointsFor(tier, held) : end === "OUT" && held === 2 ? Skims.TIERS.cache[tier - 1] : 0;
+function skimAddPaper(){
+  const f = skim.paper, points = skimPaperPoints(f.tier, f.end, f.held);
+  const put = skimCount(f.end, points, "");
+  skim.added = put ? { ...put, say: `Added: ${skimPts(points)}. Streak ${put.now.streak}.` } : null;
+  skimDraw("sk-addrun");
+}
+/* Only while the score is still the one this put there. */
+function skimTakeBack(){
+  const a = skim.added;
+  const same = a && JSON.stringify(skimMine()) === JSON.stringify(a.now);
+  skim.added = { say: !same ? "Your score has changed since, so nothing was taken back." : skimPutScore(a.was) ? "Taken back." : skimLostLine };
+  skimDraw("sk-addrun");
+}
+
 /* ── opening and closing ── */
 function openSkims(returnTo){
   if (!skimsOn() || !S.ch) return;
@@ -179,7 +218,7 @@ function openSkims(returnTo){
     html: `<div class="sk" data-sk><p class="sk-vh" role="status" id="sk-live"></p><div id="sk-view"></div></div>` });
   const box = document.querySelector("#modal [data-sk]");
   skim = { box, who, opts: keep.opts, run: keep.run, chk: keep.run ? null : keep.chk, gear: gear.buffer, buffer: gear.buffer, bonus: gear.bonus,
-    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "", rolled: 0, beat: null, restoring: true, lost: false };
+    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "", rolled: 0, beat: null, restoring: true, lost: false, added: null, paper: { tier: keep.opts.tier, end: "WIN", held: 0 } };
   box.addEventListener("click", skimClick);          // every listener is on the box, which goes when the dialog shuts
   box.addEventListener("keydown", skimKeys);
   box.addEventListener("change", skimChanged);
@@ -240,7 +279,7 @@ function skimBegin(p = {}){
   const s = Skims.start({ ...p, tier: o.tier, buffer: skim.buffer + extraBuffer, bonusTrace: extraTrace });
   const turnBy = p.game === "packet" || o.own ? 0 : rollD(4) - 1;          // your own dice never get a turned board
   skim.run = { id: skimRunId(), s, fate: [], turnBy, trail: p.game === "packet" ? [] : [Skims.IN], past: [], say: "", tip: "", placing: false, pipe: null };
-  skim.ask = null; skim.chk = null; skim.sure = false; skim.shown = false; skim.fresh = ""; skim.rolled = 0;
+  skim.ask = null; skim.chk = null; skim.sure = false; skim.shown = false; skim.added = null; skim.fresh = ""; skim.rolled = 0;
   skimSave();
   skimDraw("");
   skim.box.closest(".modal-body").scrollTop = 0;
@@ -349,7 +388,8 @@ function skimSetupHtml(){
   <div class="sk-row"><label class="sk-field"><span>Buffer</span><select id="sk-buffer">${[0, 1, 2, 3].map(n => opt(n, `${n}${n === skim.gear ? ", from your gear" : ""}`, skim.buffer)).join("")}</select></label>
     <label class="sk-field"><span>Board</span><select id="sk-board">${opt("any", "Roll for it", o.board)}${Skims.BOARDS.map((b, i) => opt(i, b.name, o.board)).join("")}</select></label>
     <label class="sk-field"><span>Dice</span><select id="sk-own">${opt("0", "The app rolls", o.own ? 1 : 0)}${opt("1", "I’ll roll my own", o.own ? 1 : 0)}</select></label></div>
-  ${checkHtml}</details>`;
+  ${checkHtml}</details>
+  ${skimBoardFold()}${skimPaperFold()}`;
 }
 
 /* ── your own dice ── */
@@ -497,6 +537,8 @@ const SKIM_DO = {
   again: () => { skim.run = null; skim.ask = null; skim.sure = false; skimBegin(); },
   setup: () => { skim.run = null; skim.ask = null; skim.sure = false; skimSave(); skimDraw("sk-begin"); },
   check: () => skimCheck(),
+  addrun: () => skimAddPaper(),
+  unadd: () => skimTakeBack(),
   cb: () => { skim.chk.pick = "buffer"; skimSave(); skimDraw("sk-cb"); },
   ct: () => { skim.chk.pick = "trace"; skimSave(); skimDraw("sk-ct"); },
   roll: () => skimRoll("ROLL"),
@@ -563,6 +605,7 @@ function skimChanged(e){
   if (!skim) return;
   const id = e.target.id, v = e.target.value, o = skim.opts;
   if (id === "sk-bonus"){ skim.bonus = Math.max(-99, Math.min(99, Math.round(+v) || 0)); return; }   // no redraw: it'd take the button being pressed
+  if (id === "sk-ptier" || id === "sk-pheld" || id === "sk-pend"){ skim.paper[id.slice(4)] = id === "sk-pend" ? v : +v; return; }
   if (id === "sk-buffer") skim.buffer = Math.max(0, Math.min(3, Math.round(+v) || 0));
   else if (id === "sk-board") o.board = v === "any" ? "any" : +v;
   else if (id === "sk-own") o.own = v === "1";

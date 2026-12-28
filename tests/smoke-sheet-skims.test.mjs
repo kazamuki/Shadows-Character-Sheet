@@ -1720,3 +1720,13 @@ test("SK4 15b: two runs in one millisecond are two runs", () => {
   winRun(app); winRun(app);
   assert.equal(row(app).runs, 2);
 });
+
+test("SK4 14b: a take-back the browser refuses says so", () => {
+  const app = open(mine());
+  addPaper(app, { tier: 1, end: "WIN", held: 0 });
+  const proto = app.window.Storage.prototype, real = proto.setItem;
+  proto.setItem = function (k, v) { if (k === SCORES) throw new Error("refused"); return real.call(this, k, v); };
+  press(app, "#sk-unadd");
+  assert.equal(q(app, "#sk-padded").textContent, "Your browser wouldn’t save that score.");
+  assert.equal(row(app).runs, 1, "the run is still there");
+});
