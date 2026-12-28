@@ -112,7 +112,7 @@ economics) are in `plans/archive/`.
 
 ## 5. Where to start
 
-**The live site is v0.127.0** (data 0.77, schema 0.51), released 2026-12-27: Dying, death and coming back (Decisions 407–409). 0.128.0 (the skims) waits on Ken's release.
+**The live site is v0.128.1** (data 0.77, schema 0.51), released 2026-12-27: the CRANK skims (Decisions 410–415) and a fix for long names on a phone.
 
 **Next is Ken's pick**, each built through a work order (`WORK-ORDERS.md`):
 - **Magic** (`plans/magic-glow-up-v2.md`): only AE7 is left, and it waits on the book. The magic wishes that wait on nobody are listed in its §3.
