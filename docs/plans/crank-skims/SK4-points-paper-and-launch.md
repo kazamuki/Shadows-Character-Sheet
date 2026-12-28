@@ -2,7 +2,7 @@
 
 **Plan:** [crank-skims](../crank-skims.md), session SK4, the last one. Its §3 (*Missing from the paper sheet*) and §4 (points).
 
-**Status:** drafted 2026-12-27 by Claude (Opus). **Waits on Ken:** §4's five questions, then his approval.
+**Status:** **approved 2026-12-27** by Ken ("Approve it", in the conductor's session, with the page open). **§4 was answered the same day: the default for all five.** Not built yet. Drafted the same day by Claude (Opus).
 **Branch:** the builder's own, cut from `main`.
 **Runs beside:** anything that stays out of `src/ui/skims*.js`, the skims' styles, `print.css`, `app.js`'s print functions and `tools/skim-lab/`.
 **Tier:** Rule or shape (a new saved entry, and the launch). **Players see this one.**
@@ -64,7 +64,7 @@ N. **A skim's score is kept in the browser by TAG, and a run counts once.**
        still keeps, by points. A run played on paper is entered by tier, ending and caches, on trust, and can be taken back.
      - **Why:** it's bragging rights. A character file shouldn't move its shape for that, and one that's been played in two tabs shouldn't brag twice.
      - **Rejected:** the score on the character (a schema move, for a toy); a list of every run (it only grows, and nothing reads it); counting an abandoned run as a burn (opening another
-       character would cost you a streak); ranking by <the one not picked>; asking which game a paper run was (no score depends on it).
+       character would cost you a streak); ranking by best streak (one long streak would sit at the top for good); asking which game a paper run was (no score depends on it).
      - **Replaces:** nothing. 412's one saved run stays, with an id.
      - **Revisit if:** skims pay out, or a crew wants its scores in GM mode.
      - **Built:** app 0.128.0; PR #…, log entry <date>.
@@ -82,7 +82,7 @@ N+1. **The skims are on for everyone, hinted at and never pointed to, and print 
 
 ## 4. Questions for Ken
 
-One left blank is answered "Default". The page shows the first four.
+**Answered by Ken, 2026-12-27: the default for all five.** What's new gets line 1. The page shows the first four.
 
 | # | Question | Default |
 |---|---|---|

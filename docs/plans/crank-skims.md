@@ -163,7 +163,7 @@ screen in `src/ui/skims.js`; the bot and the balance run stay in `tools/skim-lab
 | **SK1** ✅ | **The rules** ([order](crank-skims/SK1-the-rules.md)), built 2026-12-27 (Decision 410) | The data, the pure engine, a gate for a saved run, and tests. The lab runs on the app's rules from then on, so there's one set. Nothing a player sees | Done |
 | **SK2** ✅ | **All five on the sheet** ([order](crank-skims/SK2-all-five-on-the-sheet.md)), built 2026-12-27 (Decisions 411 and 412) | The hidden way in, the page, the short setup, your own dice, Undo, all five games. Behind the switch, and still until SK3. Decision 11 replaced in part | Done |
 | **SK3** ✅ | **Motion** ([order](crank-skims/SK3-motion.md), built 2026-12-27, Decision 413) | What a roll, a move, a hit, a cache, a win and a burn look like, all five games. Still under reduced motion, and it never makes a player wait. [A page to play each one](crank-skims/SK3-screens/motion.html) | Done |
-| **SK4** | **Points, paper and the launch** ([order](crank-skims/SK4-points-paper-and-launch.md), drafted 2026-12-27) | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on. [A page to try it](crank-skims/SK4-screens/score-and-paper.html) | Ken: SKQ5, 10, 12, 19 and 20, then his approval |
+| **SK4** | **Points, paper and the launch** ([order](crank-skims/SK4-points-paper-and-launch.md), approved 2026-12-27) | The score and this browser's board, a paper run's entry, the two-page sheet printed from the same data, Help, the voice pass, the switch on. [A page to try it](crank-skims/SK4-screens/score-and-paper.html) | Nothing: approved, ready to build |
 
 *Trimmed from five sessions left to four on 2026-12-27:* the old SK2 and SK3 are one, since the lab already plays all five; the old SK4 and SK5
 are one, since the score no longer moves the character file; motion is new. No tuning waits on a session: the numbers are data.
@@ -184,6 +184,8 @@ T5 25–48%.
 CRANK's popout), SKQ13 and SKQ14, all at the order's **Default**.
 
 **Answered by Ken, 2026-12-27,** after playing SK3's page: SKQ15 to SKQ18, all **Default**, with Circuit Breach's win changed to light from the way in.
+
+**Answered by Ken, 2026-12-27,** with SK4's approval: SKQ5, SKQ10, SKQ12 (**line 1,** "A second list."), SKQ19 and SKQ20, all **Default**.
 
 One left blank is answered "Default".
 
@@ -207,7 +209,7 @@ One left blank is answered "Default".
 | **SKQ19** | Where are the scores and the paper sheet? | **Two closed lines under Start** |
 | **SKQ20** | How much does Help give away? | **One tip on Main's Help, no directions** |
 
-SK2's order has the three ways in drawn. SK3's has a page that plays SKQ15 to SKQ18. SKQ5, SKQ10, SKQ12, SKQ19 and SKQ20 wait on Ken, with SK4's order, which has a page too.
+SK2's order has the three ways in drawn. SK3's has a page that plays SKQ15 to SKQ18. SK4's has one for the scores, a paper run and the printed pages.
 
 ## 8. Out of scope
 
