@@ -347,7 +347,7 @@ function saved() {
   const WHO = app.window.eval("intakeOf(S.ch)");
   const code = `
     const S_ = Skims, sav = (run, opts) => ({ who: ${JSON.stringify(WHO)}, opts: Object.assign({ tier: run.tier, game: run.game, board: run.board, own: false }, opts), run: null, pre: null, chk: null });
-    const run = (s, more) => Object.assign({ s, fate: [], turnBy: 1, trail: [s.at], past: [], say: "said", tip: "seen", placing: false, pipe: null, ask: null }, more);
+    const run = (s, more) => Object.assign({ s, fate: [], id: "k5cq0z1a", turnBy: 1, trail: [s.at], past: [], say: "said", tip: "seen", placing: false, pipe: null, ask: null }, more);
     const out = {};
     let g = S_.start({ game: "ghost", tier: 1, board: 0, buffer: 1 });
     g = S_.step(g, { type: "ROLL", dice: [9] }).state;
@@ -466,7 +466,7 @@ test("SK2 13: a real run comes back the same, at every step of each game", () =>
     for (const game of ["packet", "ghost", "hound", "split", "circuit"]) for (let tier = 1; tier <= 5; tier++) {
       let s = S_.start({ game, tier, board: tier - 1, buffer: rnd(4), hand: game === "packet" ? d(6) : undefined }), fate = [], trail = game === "packet" ? [] : [s.at], turns = 0;
       while (s.status === "ACTIVE" && turns++ < 80) {
-        const run = { s, fate, turnBy: game === "packet" ? 0 : 1, trail: trail.slice(-60), past: [], say: "", tip: "", placing: false, pipe: null, ask: null };
+        const run = { s, fate, id: "k5cq0z1a", turnBy: game === "packet" ? 0 : 1, trail: trail.slice(-60), past: [], say: "", tip: "", placing: false, pipe: null, ask: null };
         const entry = { who: ${JSON.stringify(WHO)}, opts: { tier, game, board: tier - 1, own: false }, run, pre: null, chk: null };
         const got = readSkimKeep(JSON.stringify(entry), ${JSON.stringify(WHO)});
         if (JSON.stringify(got.run) !== JSON.stringify(run)) { bad.push(game + " T" + tier + " turn " + turns + ": " + JSON.stringify(got.run) + " for " + JSON.stringify(run)); break; }
@@ -1261,6 +1261,9 @@ const SCORES = "shadows.skimscores.v1";
 const scoreText = app => app.window.localStorage.getItem(SCORES);
 const scores = app => JSON.parse(scoreText(app) || "{}");
 const me = app => app.window.eval("intakeOf(S.ch)");
+/* One character for every tab and reload: char() makes a new TAG each time. */
+const MINE = char();
+const mine = (o = {}) => sheet({ ch: MINE, ...o });
 const row = (app, tag = me(app)) => scores(app)[tag];
 const put = (app, all) => app.window.localStorage.setItem(SCORES, typeof all === "string" ? all : JSON.stringify(all));
 const redraw = app => app.window.eval(`skimDraw("")`);
@@ -1306,22 +1309,22 @@ function addPaper(app, { tier, end, held } = {}) {
 }
 
 test("SK4 1: a run counts once", () => {
-  const app = open(sheet());
+  const app = open(mine());
   winRun(app);
   assert.deepEqual({ ...row(app), seen: row(app).seen.length }, { ...rowOf(25, 1, 1, 1, 1), seen: 1 });
   assert.match(text(app), /25 points in all\. Streak 1, best 1\./);
   const was = scoreText(app);
   close(app); open(app);
   assert.equal(scoreText(app), was, "reopened");
-  const again = open(sheet({ storage: carry(app) }));
+  const again = open(mine({ storage: carry(app) }));
   assert.equal(scoreText(again), was, "reloaded");
 });
 
 test("SK4 2: the same run in two tabs", () => {
-  const a = open(sheet({ die: 10 }));
+  const a = open(mine({ die: 10 }));
   start(a, { game: "packet", tier: 1, board: 0 });
   press(a, "#sk-card0");
-  const b = open(sheet({ storage: carry(a), die: 10 }));       // the second tab holds the same unfinished run
+  const b = open(mine({ storage: carry(a), die: 10 }));       // the second tab holds the same unfinished run
   finishPacket(a);
   put(b, scoreText(a));                                        // one storage between them
   finishPacket(b);
@@ -1331,7 +1334,7 @@ test("SK4 2: the same run in two tabs", () => {
 });
 
 test("SK4 2b: a run whose own entry won't save still scores once", () => {
-  const app = open(sheet({ die: 10 }));
+  const app = open(mine({ die: 10 }));
   start(app, { game: "packet", tier: 1, board: 0 });
   press(app, "#sk-card0");
   const proto = app.window.Storage.prototype, real = proto.setItem;
@@ -1346,7 +1349,7 @@ test("SK4 2b: a run whose own entry won't save still scores once", () => {
 });
 
 test("SK4 3: streaks", () => {
-  const app = open(sheet());
+  const app = open(mine());
   winRun(app); winRun(app); burnRun(app); winRun(app);
   assert.deepEqual({ ...row(app), seen: 0 }, { ...rowOf(75, 4, 3, 1, 2), seen: 0 });
   const asked = jackWithCaches(app);
@@ -1359,7 +1362,7 @@ test("SK4 3: streaks", () => {
 });
 
 test("SK4 3b: the entry keeps the last eight ids", () => {
-  const app = open(sheet());
+  const app = open(mine());
   put(app, { [me(app)]: rowOf(1, 20, 0, 0, 0, Array.from({ length: 8 }, (_, i) => `aaaaaaa${i}`)) });
   winRun(app);
   assert.equal(row(app).seen.length, 8);
@@ -1367,22 +1370,22 @@ test("SK4 3b: the entry keeps the last eight ids", () => {
 });
 
 test("SK4 4: a run nobody finished", () => {
-  const a = open(sheet());
+  const a = open(mine());
   winRun(a); winRun(a);
   press(a, "#sk-again");
   assert.equal(kept(a).run.s.status, "ACTIVE");
-  const other = plain(Engine.copyCharacter(char()));
-  const b = open(sheet({ ch: other, storage: carry(a), die: 4 }));
+  const other = plain(Engine.copyCharacter(MINE));
+  const b = open(mine({ ch: other, storage: carry(a), die: 4 }));
   press(b, "#sk-begin");
   assert.ok(q(b, "#sk-rules"), "B is on a run");
-  const back = open(sheet({ storage: carry(b) }));
+  const back = open(mine({ storage: carry(b) }));
   assert.equal(q(back, "#sk-rules"), null, "A's run is gone");
   assert.equal(row(back).streak, 2);
   assert.equal(row(back).runs, 2);
 });
 
 test("SK4 5: on paper", () => {
-  const app = open(sheet());
+  const app = open(mine());
   const cases = [[3, "WIN", 1, 250], [5, "WIN", 2, 1500], [4, "BURNOUT", 2, 0], [2, "OUT", 2, 25], [2, "OUT", 1, 0]];
   let pts = 0;
   for (const [tier, end, held, want] of cases) {
@@ -1401,7 +1404,7 @@ test("SK4 5: on paper", () => {
 });
 
 test("SK4 6: take it back", () => {
-  const app = open(sheet());
+  const app = open(mine());
   addPaper(app, { tier: 1, end: "WIN", held: 0 });
   press(app, "#sk-unadd");
   assert.equal(row(app), undefined, "a first run: the row is gone");
@@ -1442,7 +1445,7 @@ const listed = app => [...app.$$("#modal .sk-scores tbody tr")].map(tr => tr.que
 
 test("SK4 7: who's listed", () => {
   const ch = char(); ch.identity.name = "Mara";
-  const app = open(sheet({ ch }));
+  const app = open(mine({ ch }));
   const b = named("Zed"), c = named("Cid"), d = named("Abe");
   const tags = [b, c, d].map(x => keepChar(app, x));
   put(app, { [me(app)]: rowOf(500, 3, 2, 1, 1), [tags[0]]: rowOf(500, 4, 3, 0, 3), [tags[1]]: rowOf(900, 6, 4, 2, 2), [tags[2]]: rowOf(500, 2, 1, 1, 1) });
@@ -1473,7 +1476,7 @@ test("SK4 7: who's listed", () => {
 });
 
 test("SK4 7b: no score yet", () => {
-  const app = open(sheet());
+  const app = open(mine());
   assert.equal(q(app, "#sk-scores summary").textContent, "Scores: none for you yet");
   assert.match(text(app, "#sk-scores"), /Finish a run, or add one you played on paper\./);
   assert.match(text(app, "#sk-scores"), /Kept in this browser, not in your character’s file\./);
@@ -1482,7 +1485,7 @@ test("SK4 7b: no score yet", () => {
 });
 
 test("SK4 8: the sheet says what the rules do", () => {
-  const app = open(sheet());
+  const app = open(mine());
   const page = app.doc.createElement("div");
   page.innerHTML = app.window.eval("skimSheetHtml()");
   const flat = page.textContent.replace(/\s+/g, " ");
@@ -1527,7 +1530,7 @@ test("SK4 8: the sheet says what the rules do", () => {
 });
 
 test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
-  const app = open(sheet());
+  const app = open(mine());
   const gear = app.D.resources.crank.skims.gear, buffer = app.window.eval("SkimWords.BUFFER"), check = app.window.eval("SkimWords.CHECK");
   const give = (items, rank) => {
     const ch = char();
@@ -1562,7 +1565,7 @@ test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
 });
 
 test("SK4 9: printing gives the container back", () => {
-  const app = open(sheet());
+  const app = open(mine());
   const el = () => app.$("#printSheet");
   const printed = () => !!el().querySelector(".p-skim");
   const before = () => app.window.dispatchEvent(new app.window.Event("beforeprint"));
@@ -1651,7 +1654,7 @@ test("SK4 12: readSkimScores, a row at a time", () => {
 
 test("SK4 13: a damaged score never throws and never shows junk", () => {
   const ch = char(); ch.identity.name = "<img src=x onerror=alert(1)>";
-  const app = open(sheet({ ch })), tag = me(app);
+  const app = open(mine({ ch })), tag = me(app);
   const junk = [undefined, null, NaN, -1, 1.5, 1e30, "", "x", "<img onerror>", true, [], {}, [1], { a: 1 }, ["abcdef"], 0, 7, "__proto__", "constructor"];
   let seed = 41;
   const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648, Math.floor(seed / 2147483648 * n));
@@ -1679,7 +1682,7 @@ test("SK4 13: a damaged score never throws and never shows junk", () => {
 test("SK4 14: storage that refuses", () => {
   const cases = { read: ["getItem"], write: ["setItem"], both: ["getItem", "setItem"] };
   for (const [name, broken] of Object.entries(cases)) {
-    const app = open(sheet({ die: 10 }));
+    const app = open(mine({ die: 10 }));
     start(app, { game: "packet", tier: 1, board: 0 });
     const proto = app.window.Storage.prototype;
     for (const m of broken) {
@@ -1699,11 +1702,11 @@ test("SK4 14: storage that refuses", () => {
 });
 
 test("SK4 15: an old saved run, with no id, plays on and counts once", () => {
-  const app = open(sheet({ die: 10 }));
+  const app = open(mine({ die: 10 }));
   start(app, { game: "packet", tier: 1, board: 0 });
   press(app, "#sk-card0");
   const old = kept(app); delete old.run.id;
-  const again = open(sheet({ storage: { [KEY]: old }, die: 10 }));
+  const again = open(mine({ storage: { [KEY]: old }, die: 10 }));
   finishPacket(again);
   assert.equal(row(again).runs, 1);
   assert.match(kept(again).run.id, /^[0-9a-z]{6,12}$/);
@@ -1712,7 +1715,7 @@ test("SK4 15: an old saved run, with no id, plays on and counts once", () => {
 });
 
 test("SK4 15b: two runs in one millisecond are two runs", () => {
-  const app = open(sheet());
+  const app = open(mine());
   app.window.eval("Date.now = () => 1800000000000");
   winRun(app); winRun(app);
   assert.equal(row(app).runs, 2);

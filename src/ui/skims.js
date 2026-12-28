@@ -56,7 +56,7 @@ function skimReadRun(r, own){
     if (need && skimDiceList(r.ask.got, need - 1)) ask = { kind: r.ask.kind, got: r.ask.got.slice() };
   }
   return {
-    s, fate,
+    s, fate, id: typeof r.id === "string" && SKIM_ID.test(r.id) ? r.id : skimRunId(),
     turnBy: !packet && !own && skimInt(r.turnBy, 0, 3) ? r.turnBy : 0,
     trail: packet ? [] : skimTrail(r.trail, s.at) || [s.at],
     past,
@@ -114,12 +114,59 @@ function readSkimKeep(raw, who){
 /* One key, the last write wins, and a browser that can't keep it plays unsaved. */
 function skimSave(){
   const u = skim, a = u.ask, r = u.run;
-  const run = r && { s: r.s, fate: r.fate, turnBy: r.turnBy, trail: r.trail, past: r.past, say: r.say, tip: r.tip, placing: r.placing, pipe: r.pipe,
+  const run = r && { id: r.id, s: r.s, fate: r.fate, turnBy: r.turnBy, trail: r.trail, past: r.past, say: r.say, tip: r.tip, placing: r.placing, pipe: r.pipe,
     ask: a && a.kind ? { kind: a.kind, got: a.got } : null };
   const pre = a && a.pre ? { ...a.pre, got: a.pre.step === "check" ? a.pre.got : a.got } : null;
   try { localStorage.setItem(SKIM_KEY, JSON.stringify({ who: u.who, opts: u.opts, run, pre, chk: r ? null : u.chk })); } catch (e) { /* plays fine unsaved */ }
 }
 
+/* ── the score ── one entry for every character this browser plays, by TAG. Totals, never a list of runs. Untrusted, like the run. */
+const SKIM_SCORES = "shadows.skimscores.v1";
+const skimNoScore = () => ({ pts: 0, runs: 0, wins: 0, streak: 0, best: 0, seen: [] });
+const SKIM_ID = /^[0-9a-z]{6,12}$/;
+let skimLastId = 0;
+/* Tells one run from the next, so a run counts once however many tabs it's open in. */
+const skimRunId = () => (skimLastId = Math.max(Date.now(), skimLastId + 1)).toString(36);
+/* A streak is never longer than the best one, which is never more than the wins, which are never more than the runs. */
+function skimReadScore(r){
+  if (!skimObj(r)) return skimNoScore();
+  const n = (v, most) => Number.isInteger(v) && v > 0 ? Math.min(v, most) : 0;
+  const runs = n(r.runs, 999999), wins = n(r.wins, runs), best = n(r.best, wins);
+  return { pts: runs ? n(r.pts, 999999999) : 0, runs, wins, streak: n(r.streak, best), best,
+    seen: Array.isArray(r.seen) ? Array.from(r.seen).filter(x => typeof x === "string" && SKIM_ID.test(x)).slice(-8) : [] };
+}
+/* The only way the scores come back: a Map, so no TAG is ever a property name. It never throws. */
+function readSkimScores(raw){
+  const out = new Map();
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (skimObj(v)) for (const tag of Object.keys(v)) if (Engine.isIntakeId(tag)){
+      const r = skimReadScore(v[tag]);
+      if (r.runs) out.set(tag, r);
+    }
+  } catch (e) { out.clear(); }
+  return out;
+}
+function skimScores(){ try { return readSkimScores(localStorage.getItem(SKIM_SCORES)); } catch (e) { return new Map(); } }
+const skimMine = () => skimScores().get(skim.who) || skimNoScore();
+/* False when the browser wouldn't keep it. */
+function skimPutScore(row){
+  const all = skimScores();
+  if (row.runs) all.set(skim.who, row); else all.delete(skim.who);
+  try { localStorage.setItem(SKIM_SCORES, JSON.stringify(Object.fromEntries(all))); return true; } catch (e) { return false; }
+}
+/* A run that ended, on screen (with its id) or on paper (without). Read fresh each time: another tab may have scored since. */
+function skimCount(status, points, id){
+  const was = skimMine(), won = status === "WIN";
+  skim.lost = false;
+  if (!skim.who || (id && was.seen.includes(id))) return null;
+  const streak = won ? was.streak + 1 : 0;
+  const now = skimReadScore({ pts: was.pts + points, runs: was.runs + 1, wins: was.wins + (won ? 1 : 0), streak, best: Math.max(was.best, streak), seen: id ? [...was.seen, id].slice(-8) : was.seen });
+  skim.lost = !skimPutScore(now);
+  return skim.lost ? null : { was, now };
+}
+const skimLostLine = "Your browser wouldn’t save that score.";
+const skimTotalsHtml = () => { const m = skimMine(); return `<p class="sk-dim" id="sk-total">${skim.lost ? skimLostLine : `${skimPts(m.pts)} in all. Streak ${m.streak}, best ${m.best}.`}</p>`; };
 /* ── opening and closing ── */
 function openSkims(returnTo){
   if (!skimsOn() || !S.ch) return;
@@ -132,7 +179,7 @@ function openSkims(returnTo){
     html: `<div class="sk" data-sk><p class="sk-vh" role="status" id="sk-live"></p><div id="sk-view"></div></div>` });
   const box = document.querySelector("#modal [data-sk]");
   skim = { box, who, opts: keep.opts, run: keep.run, chk: keep.run ? null : keep.chk, gear: gear.buffer, buffer: gear.buffer, bonus: gear.bonus,
-    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "", rolled: 0, beat: null, restoring: true };
+    ask: null, sure: false, shown: false, fresh: "", timer: 0, heard: "", rolled: 0, beat: null, restoring: true, lost: false };
   box.addEventListener("click", skimClick);          // every listener is on the box, which goes when the dialog shuts
   box.addEventListener("keydown", skimKeys);
   box.addEventListener("change", skimChanged);
@@ -192,7 +239,7 @@ function skimBegin(p = {}){
   const extraBuffer = res === "crit" || (c && c.pick === "buffer") ? 1 : 0, extraTrace = res === "crit" || (c && c.pick === "trace") ? 1 : 0;
   const s = Skims.start({ ...p, tier: o.tier, buffer: skim.buffer + extraBuffer, bonusTrace: extraTrace });
   const turnBy = p.game === "packet" || o.own ? 0 : rollD(4) - 1;          // your own dice never get a turned board
-  skim.run = { s, fate: [], turnBy, trail: p.game === "packet" ? [] : [Skims.IN], past: [], say: "", tip: "", placing: false, pipe: null };
+  skim.run = { id: skimRunId(), s, fate: [], turnBy, trail: p.game === "packet" ? [] : [Skims.IN], past: [], say: "", tip: "", placing: false, pipe: null };
   skim.ask = null; skim.chk = null; skim.sure = false; skim.shown = false; skim.fresh = ""; skim.rolled = 0;
   skimSave();
   skimDraw("");
@@ -247,7 +294,7 @@ function skimAct(a, auto, focus = ""){
   run.pipe = null; run.placing = false; skim.sure = false; skim.ask = null;
   skim.fresh = (n.events.find(e => e.code === "spike" || e.code === "zap") || {}).at || "";
   run.say = told + n.events.filter(e => !["rolled", "burnout", "win"].includes(e.code)).map(skimSaid).join(" ");
-  if (run.s.status !== "ACTIVE") run.past = [];
+  if (run.s.status !== "ACTIVE"){ run.past = []; skimCount(run.s.status, run.s.points, run.id); }
   skimSave();
   skimDraw(a.type === "END" ? "" : focus);
   if (run.s.phase === "SPIKE" && run.s.status === "ACTIVE") skimRoll("SPIKE");
@@ -389,7 +436,7 @@ function skimEndHtml(s){
     : s.status === "WIN" ? `${T.win[s.tier - 1].toLocaleString("en-US")} for the win${s.held ? `, ${s.held * T.cache[s.tier - 1]} for ${skimMany(s.held, "cache")}` : ""}.`
     : s.points ? "You kept one cache." : "You left with nothing.";
   return `<div class="sk-end${lost ? " sk-lost" : ""}"><h3 tabindex="-1" id="sk-endhead">${{ WIN: "You’re in and out", BURNOUT: "Burned", OUT: "Jacked out" }[s.status]}</h3>
-    <p><span class="sk-big">${s.points.toLocaleString("en-US")}</span> points</p><p>${esc(why)}</p>
+    <p><span class="sk-big">${s.points.toLocaleString("en-US")}</span> points</p><p>${esc(why)}</p>${skimTotalsHtml()}
     <div class="sk-acts"><button type="button" class="sk-btn sk-go" data-do="again" id="sk-again">Run another</button><button type="button" class="sk-btn" data-do="setup" id="sk-setup">Change the setup</button></div></div>`;
 }
 function skimRunHtml(){
@@ -405,7 +452,7 @@ function skimRunHtml(){
     <div class="sk-table">${s.game === "packet" ? skimPacketHtml(s) : skimBoardHtml(s)}</div>
     <div class="sk-right">${over ? skimEndHtml(s) : `<div class="sk-dock">${skim.ask ? skimPadHtml() : `<div class="sk-say" id="sk-say" tabindex="-1">${s.phase === "PLACE" ? SkimArt.held(s.piece, run.pipe ? run.pipe.rot + run.turnBy : 0) : skim.rolled ? SkimArt.die(skim.rolled) : ""}<p>${first ? `${esc(SkimWords.goal(s, skimNames()))}<br>` : run.say ? `<span class="sk-dim">${esc(run.say)}</span><br>` : ""}<b>${esc(skimNext(s))}</b></p></div><div class="sk-acts${s.phase === "ASSIGN" ? " sk-pairs" : ""}">${skimActionsHtml(s)}</div>`}</div>
       <div class="sk-acts sk-leave">${run.past.length && !skim.ask && (!skimIdle(s) || skimBurns(s)) ? `<button type="button" class="sk-btn sk-quiet" data-do="back" id="sk-back">Undo</button>` : ""}${skim.sure
-        ? `<button type="button" class="sk-btn" data-act="JACK" id="sk-a-JACK">${s.held >= 2 ? `Leave with ${skimPts(T.cache[s.tier - 1])}` : "Leave with nothing"}</button><button type="button" class="sk-btn sk-quiet" data-do="stay" id="sk-stay">Stay in</button>`
+        ? `<button type="button" class="sk-btn" data-act="JACK" id="sk-a-JACK">${s.held >= 2 ? `Leave with ${skimPts(T.cache[s.tier - 1])}` : "Leave with nothing"}${skimMine().streak ? `<small>Ends your streak of ${skimMine().streak}</small>` : ""}</button><button type="button" class="sk-btn sk-quiet" data-do="stay" id="sk-stay">Stay in</button>`
         : `<button type="button" class="sk-btn sk-quiet" data-do="jack" id="sk-jack">Jack out</button>`}</div>`}
       <details id="sk-rules"><summary>How it works</summary><ul>${rules.map(t => `<li>${esc(t)}</li>`).join("")}<li>Jack out: ${esc(SkimWords.OUT)}</li></ul></details></div></div>`;
 }
