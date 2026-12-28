@@ -101,7 +101,10 @@ const SkimMotion = (() => {
       const path = [S.key(h.x, h.y), ...S.houndPath(a, h).path], ms = run(one('.d' + i), path), n = path.indexOf(b.at, 1);
       if (n > 0 && has('caught')) hit = Math.max(hit, ms * n / (path.length - 1));
     });
-    if (b.hunters && has('hunt')) a.hunters.forEach((h, i) => { const ms = run(one('.h' + i), [h, ...S.huntPath(a, h)]); if (has('hunted')) hit = Math.max(hit, ms); });
+    if (b.hunters && has('hunt')) a.hunters.forEach((h, i) => {
+      const path = [h, ...S.huntPath(a, h)], ms = run(one('.h' + i), path);
+      if (has('hunted') && path[path.length - 1] === b.at) hit = Math.max(hit, ms);      // only one that reaches you
+    });
 
     /* cable: it seats, then the current runs out from the way in */
     const won = b.status === 'WIN', live = k => every(`[data-cell="${k}"] .live`), cables = wire ? flow(b) : [];
@@ -163,7 +166,7 @@ const SkimMotion = (() => {
           const frames = (lit, dark, full) => [{ opacity: lit, offset: 0 }, { opacity: lit, offset: MS.dim / end }, { opacity: dark, offset: MS.dark / end }, { opacity: dark, offset: t / end }, { opacity: full, offset: 1 }];
           live(k).forEach(w => go(w, frames(was, 0, 1), end, 0, 'linear'));
           every(`[data-cell="${k}"] .pipe`).forEach(w => go(w, frames(1, .3, 1), end, 0, 'linear'));
-          if (a.caches.includes(k)) ring(...at(k), C.vi, t);
+          if (a.caches.includes(k)) ring(...at(k), C.vi, Math.min(t, MS.total - MS.ring));
         };
         path.forEach((k, i) => light(k, t0 + i * (t1 - t0 - MS.lamp) / Math.max(1, path.length - 1), MS.lamp));
         for (const c of cables) if (c.k !== S.IN && c.k !== S.VAULT && !path.includes(c.k)) light(c.k, core, MS.back);

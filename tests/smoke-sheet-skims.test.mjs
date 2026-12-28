@@ -1076,6 +1076,15 @@ test("SK3 r10: the Daemons run their dotted path", () => {
   run.forEach((r, i) => assert.deepEqual([...r.frames].map(f => f.transform), paths[i].map(k => slid(k, paths[i][paths[i].length - 1]))));
 });
 
+test("SK3 r10b: a Daemon's hit waits only for the Daemons that reach you", () => {
+  /* T5, you at 0,3: the Daemon at 0,2 is one node off, the one at 4,0 runs further and stops short */
+  const app = beat("daemon", { patch: sc => { Object.assign(sc.s, { tier: 5, at: "0,3", walls: [], hunters: ["0,2", "4,0"] }); sc.trail = ["0,3"]; } });
+  const ms = anims(app).filter(a => inBeat(a) && /\bh\d/.test(cls(a))).map(a => a.options.duration);
+  assert.equal(ms[0], 80);
+  assert.ok(ms[1] > 80, "the other runs longer");
+  assert.deepEqual(rings(app, HARM).map(a => a.options.delay), [80]);
+});
+
 test("SK3 r11: a firewall or a block drops into place", () => {
   assert.deepEqual(on(beat("block"), ".wall").map(a => [cellOf(a), a.options.duration, a.frames[0].opacity]), [["4,4", 220, 0]]);
   const spike = on(beat("lands"), ".wall");
@@ -1227,6 +1236,12 @@ test("SK3 13: no beat reaches a second", () => {
     all.push(...anims(app).map(a => [name, ends(a)]));
     assert.deepEqual(app.errors, [], name);
   }
+  /* the winning cable also lights a cache off the path, through the relay at 3,1: its ring starts late */
+  const late = press1(circuit({ piece: "Cross", rot: 0, at: "4,1", relays: ["3,1"], caches: ["3,0"],
+    pipes: [["1,4", "Straight", 1], ["2,4", "Straight", 1], ["3,4", "Straight", 1], ["4,4", "Cross", 0], ["4,3", "Straight", 0], ["4,2", "Straight", 0], ["3,0", "Straight", 0]] }));
+  assert.equal(late.window.eval("skim.run.s.status"), "WIN");
+  assert.deepEqual(rings(late, VIOLET).map(ringAt), [centre("3,0")]);
+  all.push(...anims(late).map(a => ["a cache off the path", ends(a)]));
   for (const [i, game] of GAMES.entries()) for (const n of [5 + i, 640 + i]) {
     const app = sheet();
     open(app);
