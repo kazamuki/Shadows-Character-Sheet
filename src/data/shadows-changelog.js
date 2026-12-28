@@ -2,6 +2,23 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
+    "version": "0.127.1",
+    "date": null,
+    "intro": [],
+    "items": [],
+    "groups": [
+      {
+        "title": "Shadows Character App",
+        "items": [
+          "A very long name with no spaces wraps instead of pushing the page or a dialog off the side of a phone."
+        ],
+        "types": [
+          "fixed"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.127.0",
     "date": "2026-12-27",
     "intro": [],

@@ -29,6 +29,7 @@
  *     pushed a phone 30px sideways, found 2026-10-16);
  *   - the encounter panel (EN2, Decision 361), switched on: the column from 1280px, the bottom sheet below, no sideways
  *     scroll in the page or the panel, finger sizes, and the header with the Round pill within its share.
+ *   - a name of 80 letters with no spaces, at 320 and 375px, wherever a name shows: Home and its dialogs, the sheet, the wizard and a GM's table. It wraps.
  *
  * Outside `npm test` and CI on purpose (Decision 376). It needs a browser: launch-browser.mjs says which one it drives. Whether the
  * app draws at all is browser-check.mjs's job, and CI runs that.
@@ -4706,6 +4707,105 @@ async function skimsMotion(browser, file, rows) {
   await c.close();
 }
 
+// A name with no space to break at, everywhere a character's, a player's or a cast member's name is drawn: Home, its dialogs, every sheet tab, the
+// vitals drawer, the wizard's steps, the death screen and a GM's table. It wraps inside its own box, so nothing scrolls sideways. The header's one
+// line ends in an ellipsis on purpose, and that's allowed. Each stop has to find the name drawn, so a stop that shows none can't pass quietly.
+const NAME_SIZES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
+const UNBROKEN = "Wolfeschlegelsteinhausenbergerdorff".repeat(3).slice(0, 80);
+const nameMeasure = run => {
+  const de = document.documentElement, out = [], dlg = document.querySelector("#modal[open]"), modal = dlg && dlg.querySelector(".modal-body");
+  if (de.scrollWidth > de.clientWidth) out.push(`the page scrolls sideways by ${de.scrollWidth - de.clientWidth}px`);
+  if (modal && modal.scrollWidth > modal.clientWidth + 1) out.push(`the dialog scrolls sideways by ${modal.scrollWidth - modal.clientWidth}px`);
+  let drawn = 0;
+  const w = document.createTreeWalker(dlg || document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const el = w.currentNode.parentElement;
+    if (!w.currentNode.textContent.includes(run) || !el.getClientRects().length || el.closest("[inert], .brand, .sr-only, script, style, option")) continue;
+    const rg = document.createRange(); rg.selectNodeContents(w.currentNode);
+    const rects = [...rg.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+    if (!rects.length) continue;
+    drawn++;
+    const right = Math.max(...rects.map(r => r.right));
+    // Its own box, and each box around it up to the page: the name sticks out of none of them.
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).display === "inline") continue;
+      const by = Math.round(right - e.getBoundingClientRect().right);
+      if (by > 1) { out.push(`the name is ${by}px past ${e.tagName.toLowerCase()}${e.classList.length ? "." + e.classList[0] : ""}`); break; }
+    }
+    if (right > de.clientWidth + 1) out.push(`the name is ${Math.round(right - de.clientWidth)}px past the screen`);
+  }
+  return { drawn, out: [...new Set(out)] };
+};
+async function longNames(browser, file, rows, sizes = NAME_SIZES) {
+  const { Engine } = loadEngine();
+  const ch = lockedCharacter("professional"); ch.identity.name = UNBROKEN; ch.meta.updated = "2026-10-02T10:00:00.000Z";
+  const older = JSON.parse(JSON.stringify(ch)); older.meta.updated = "2026-09-01T10:00:00.000Z";
+  const seed = tableSeed(), t = Engine.migrateTable(seed.table.table);
+  const pid = Engine.addPlayer(t, { name: UNBROKEN }).id, seat = JSON.parse(JSON.stringify(ch));
+  seat.meta.id = "TAG-FFFF-FFFF-FFFF";
+  if (!Engine.importSeat(t, pid, seat).ok) throw new Error("longNames: the seat didn't import");
+  const cast = Engine.addCastMember(t, { name: UNBROKEN }).id;
+  Engine.setCastBlock(t, cast, { stats: { BOD: 8 } });
+  t.audit = [];
+  const table = JSON.parse(JSON.stringify({ ...seed.table, table: t }));
+  for (const z of sizes) {
+    const c = await browser.newContext({ viewport: z, reducedMotion: "reduce" });
+    await c.addInitScript(STILL);
+    await c.addInitScript(([s, tb]) => { try {
+      localStorage.setItem("shadows.feature.gm", "on");
+      if (!localStorage.getItem("shadows.active.v1")) localStorage.setItem("shadows.active.v1", s);
+      if (!localStorage.getItem("shadows.table.v1." + tb.table.meta.id)) localStorage.setItem("shadows.table.v1." + tb.table.meta.id, JSON.stringify(tb));
+    } catch (e) {} }, [JSON.stringify({ ch, section: "main" }), table]);
+    const page = await c.newPage(), errors = [];
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", e => errors.push(e.message));
+    const stop = async (screen, act, named = true) => {
+      let bad;
+      try {
+        await act();
+        const m = await page.evaluate(nameMeasure, UNBROKEN);
+        bad = m.out;
+        if (named && !m.drawn) bad.push("no name drawn here");
+      } catch (e) { bad = [`could not reach it: ${e.message.split("\n")[0]}`]; }
+      bad.push(...errors.splice(0));
+      rows.push({ width: `${z.width}px`, screen: `long name: ${screen}`, header: "", overflow: "", name: bad.slice(0, 4).join("; ") || "ok", targets: "", text: "", fold: "", ok: !bad.length });
+    };
+    const home = async () => { await page.goto(pathToFileURL(file).href); await page.waitForSelector("[data-open]"); };
+    await stop("Home", home);
+    await stop("Home, Remove", () => page.click("[data-remove]"));
+    await stop("Home, an older copy", async () => { await home();
+      await page.setInputFiles("#file-import", { name: "older.shadows.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(older)) });
+      await page.waitForSelector("#modal[open] [data-replacego]"); });
+    await stop("Home, Copy's notice", async () => { await home(); await page.click("[data-copychar]"); });
+    await home();
+    await page.click("[data-open]");
+    await page.waitForSelector("#topnav [data-sec]");
+    for (const sec of await page.$$eval("#topnav [data-sec]", bs => bs.map(b => b.dataset.sec)))
+      await stop(`sheet, ${sec}`, () => page.click(`#topnav [data-sec="${sec}"]`), sec === "main");
+    await stop("the vitals drawer", () => page.evaluate(() => openVitals()));
+    await stop("the death screen", () => page.evaluate(() => { closeVitals(); deathPrompt(S.ch); }));
+    // The wizard, on the same character unlocked: every step, Review last.
+    await page.evaluate(() => { document.querySelector("#modal").close(); S.ch.creation.locked = false; S.screen = "wizard"; S.maxReached = STEPS.length - 1; update(); });
+    for (const id of await page.evaluate(() => STEPS.map(s => s.id)))
+      await stop(`wizard, ${id}`, () => page.evaluate(i => { S.step = STEPS.findIndex(s => s.id === i); update(); }, id), id === "review");
+    await home();
+    await page.click("[data-topen]");
+    const tab = id => page.click(`[data-tsec="${id}"]`);
+    await stop("table, players", () => tab("players"));
+    await stop("table, the read-only sheet", () => page.locator(`.crew-group, section, li`).filter({ hasText: UNBROKEN }).locator("[data-seat]").last().click());
+    await stop("table, a seat's page", () => page.click("[data-roseat]"));
+    await stop("table, cast", () => tab("cast"));
+    await stop("table, a member", () => page.click(`[data-copen="${cast}"]`));
+    await stop("table, a member in Edit", () => page.click("[data-edit]"), false);
+    await stop("table, an encounter", () => page.evaluate(([cid, name]) => {
+      const e = Engine.addEncounter(S.table, { name: "Docks" }).id;
+      for (const p of [{ kind: "cast", id: cid }, { kind: "pc", name }]) Engine.addParticipant(S.table, e, p);
+      S.tsection = "encounters"; S.encOpen = e; update();
+    }, [cast, UNBROKEN]));
+    await c.close();
+  }
+}
+
 const PASSES = [
   { name: "everyTab", parts: WIDTHS, secs: 2, run: (o, z) => everyTab(browser, file, o.rows, [z]) },
   { name: "wizardSteps", parts: STEP_WIDTHS, secs: 8, run: (o, z) => wizardSteps(browser, file, o.rows, [z]) },
@@ -4737,6 +4837,7 @@ const PASSES = [
   { name: "stripWaves", parts: STRIP_WIDTHS, secs: 30, run: (o, z) => stripWaves(browser, file, o.rows, [z]) },
   { name: "readoutFloors", parts: NIGHT_WIDTHS, secs: 15, run: (o, z) => readoutFloors(browser, file, o.rows, [z]) },
   { name: "twoTabsCheck", secs: 1, run: o => twoTabsCheck(browser, file, o.rows) },
+  { name: "longNames", parts: NAME_SIZES, secs: 6, run: (o, z) => longNames(browser, file, o.rows, [z]) },
   { name: "characterLayout", parts: LAYOUT_WIDTHS, secs: 3, run: (o, z) => characterLayout(browser, file, o.rows, [z]) },
   { name: "tableScreens", parts: TABLE_WIDTHS, secs: 1.5, table: true, run: (o, z) => tableScreens(browser, file, o.rows, o.numbers, [z]) },
   { name: "tableExtras", secs: 3, table: true, run: o => tableExtras(browser, file, o.rows, o.numbers) },
