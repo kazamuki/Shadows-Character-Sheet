@@ -14,14 +14,16 @@
   const save = () => { mem.run = run && { s: run.s, turnBy: run.turnBy, log: run.log.slice(0, 40), saved: run.saved, trail: run.trail, fate: run.fate, past: run.past, say, pipe, placing, sure, ask: ask && ask.kind ? { kind: ask.kind, got: ask.got } : null }; mem.chk = run ? null : chk; mem.ask = ask && ask.pre ? { pre: ask.pre, got: ask.got } : null; try { localStorage.setItem(KEEP, JSON.stringify(mem)); } catch { /* plays fine unsaved */ } };
   /* A run comes back exactly as it was left, half-made moves included. */
   const kept = mem.run && mem.run.s ? mem.run : {};
-  let run = kept.s ? { ...kept, log: kept.log || [], past: kept.past || [] } : null, ask = null, view = 'play', placing = !!kept.placing, pipe = kept.pipe || null, sure = !!kept.sure, chk = mem.chk, say = kept.say || '', before = null, fresh = '', menu = false;
+  let run = kept.s ? { ...kept, log: kept.log || [], past: kept.past || [] } : null, ask = null, view = 'play', placing = !!kept.placing, pipe = kept.pipe || null, sure = !!kept.sure, chk = mem.chk, say = kept.say || '', fresh = '', menu = false, beat = null, rolled = 0, restoring = true;
   if (run && mem.opts.own) run.turnBy = 0;
   const lockName = () => NAMES[0], hunterName = () => NAMES[1];
 
   /* ── the rules, once, for the screen and the sheet: src/ui/skims-words.js ── */
   const W = SkimWords, rulesFor = (id, t = 0) => W.rules(id, t, NAMES), goal = s => W.goal(s, NAMES);
 
-  /* ── the board: src/ui/skims-art.js draws it, motion.js moves it ── */
+  /* ── the board: src/ui/skims-art.js draws it, src/ui/skims-motion.js moves it ── */
+  const still = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
+  const moves = f => { if (still.matches || restoring) return; try { f(); } catch (e) { console.error(e); } };
   const A = SkimArt;
   const KEYS = {
     ghost: s => s.cloaked ? 'Cloaked: no grid can see you this turn' : `<span>${A.NOW}Grid now: +1 to enter</span><span>${A.SOON}At turn’s end: +2</span>`,
@@ -63,18 +65,20 @@
     /* Undo goes back as far as the last roll. Nothing hidden shows up between rolls, so it gives nothing away. Packet War turns up a new one every play, so it has none. */
     if (a.dice || was.game === 'packet') run.past = []; else if (!auto) run.past = [...run.past, { s: was, trail: run.trail.slice() }].slice(-12);
     const told = auto ? say + ' ' : '', worst = Object.keys(TIP).find(c => n.events.some(e => e.code === c)); run.tip = worst ? TIP[worst] : '';
-    run.s = n.state; before = was; if (run.s.at && run.s.at !== was.at) run.trail.push(run.s.at);
+    const outer = !beat; if (outer) beat = { a: was, events: [] }; beat.events.push(...n.events); rolled = (n.events.find(e => e.code === 'ap') || {}).die || 0;
+    run.s = n.state; if (run.s.at && run.s.at !== was.at) run.trail.push(run.s.at);
     for (const e of n.events) if (e.code === 'beat' || e.code === 'lost') run.fate.push(e.code); pipe = null; sure = false; placing = false; fresh = (n.events.find(e => e.code === 'spike' || e.code === 'zap') || {}).at || '';
     for (const e of n.events) { const [text, tone] = WORDS[e.code](e); run.log.unshift([text, tone || '']); }
     say = told + n.events.filter(e => e.code !== 'rolled' && e.code !== 'burnout' && e.code !== 'win').map(e => WORDS[e.code](e)[0]).join(' ');
     if (run.s.status !== 'ACTIVE' && !run.saved) { run.saved = true; const s = run.s; mem.runs.push({ who: mem.who, g: s.game, t: s.tier, b: s.board, res: s.status, pts: s.points, turns: s.turn, held: s.held, at: Date.now() }); }
     save(); draw();
     if (run.s.phase === 'SPIKE') roll('SPIKE');
+    if (outer) { const o = beat; beat = null; moves(() => SkimMotion.play($('#v-play'), { ...o, b: run.s, turnBy: run.turnBy, trail: run.trail })); }
     settle();
   }
   function undo() {
     const p = run.past.pop(); if (!p) return;
-    run.s = p.s; run.trail = p.trail; before = null; pipe = null; sure = placing = false; fresh = ''; say = 'Taken back.'; run.log.unshift([say, '']); save(); draw();
+    run.s = p.s; run.trail = p.trail; rolled = 0; pipe = null; sure = placing = false; fresh = ''; say = 'Taken back.'; run.log.unshift([say, '']); save(); draw();
   }
   /* Whatever still has to be rolled before a run starts, one step at a time. A step waiting on your own dice is saved, so it comes back. */
   const ranges = names => names.map((n, i) => `${i * 2 + 1}–${i * 2 + 2} ${n}`).join(', ') + '.';
@@ -84,7 +88,8 @@
     if (p.board === undefined) { if (o.board !== 'any') p = { ...p, board: +o.board }; else return ask1(1, `Which board? ${ranges(S.BOARDS.map(b => b.name))}`, ([d]) => ({ board: Math.ceil(d / 2) - 1 })); }
     if (p.game === 'packet' && !p.hand) return ask1(6, 'Your hand', hand => ({ hand }));
     run = { s: S.start({ ...p, tier: o.tier, buffer: o.deck + (o.visor ? 1 : 0) + (chk.buffer ? 1 : 0), bonusTrace: chk.trace ? 1 : 0 }), turnBy: p.game === 'packet' || o.own ? 0 : Math.floor(Math.random() * 4), log: [], saved: false, trail: [S.IN], fate: [], past: [] };
-    before = null; fresh = ''; menu = false; chk = null; say = ''; pipe = null; sure = false; placing = false; save(); draw(); window.scrollTo(0, 0);
+    fresh = ''; rolled = 0; menu = false; chk = null; say = ''; pipe = null; sure = false; placing = false; save(); draw(); window.scrollTo(0, 0);
+    moves(() => SkimMotion.open($('#v-play'), run.turnBy));
   }
   function check(got = []) {
     dice(1, got.length ? 'A 10. Roll again and add it' : 'Interface check', ([d]) => {
@@ -124,7 +129,7 @@
         let good, bad;
         if (s.game === 'split') { good = `<span class="vh">Move with the ${sig}: </span>${sig <= 3 ? '1 node' : sig <= 7 ? '2 nodes' : sig <= 9 ? '1 node, and clear 1 Trace or erase a firewall' : '2 nodes, through firewalls'}`; bad = stat <= 4 ? '+1 Trace' : has('spike') ? 'a firewall, where it’s dashed' : has('fizzle') ? 'nothing lands' : has('hunted') ? `caught: +${n.state.trace - s.trace} Trace` : `${s.hunters.length > 1 ? `${hunterName()}s come` : `the ${hunterName().toLowerCase()} comes`} at you, along the dots`; }
         else { good = `<span class="vh">Lay the ${sig}: </span>${{ Straight: 'A straight', Elbow: 'An elbow', Cross: 'A cross' }[S.pieceFor(sig)]}`; bad =  stat <= S.RULES.circuit.clean[s.tier - 1] ? 'nothing' : stat <= 5 ? '+1 Trace' : s.tier > 3 ? 'a surge: burns dead cable or a random node' : 'a surge: a firewall on a random node'; }
-        return `<button class="split" data-sig="${i}" id="sig${i}"><span>${A.die(sig)}<span>${good}</span></span><span class="hurt">${A.die(stat, true)}<span>${bad[0].toUpperCase() + bad.slice(1)}${burn ? '. You burn' : ''}</span></span></button>`;
+        return `<button class="split sk-split" data-sig="${i}" id="sig${i}"><span>${A.die(sig)}<span>${good}</span></span><span class="hurt">${A.die(stat, true)}<span>${bad[0].toUpperCase() + bad.slice(1)}${burn ? '. You burn' : ''}</span></span></button>`;
       }).join('');
       return both + (s.game === 'split' ? '<button data-do="reroll" id="do-reroll"' + (buf ? '' : ' disabled') + '>Roll both again<small>1 Buffer</small></button>' : '') + purge;
     }
@@ -148,15 +153,15 @@
       <div class="hand">${s.hand.map((c, i) => { const n = over ? null : S.step(s, { type: 'PLAY', card: i }), has = c => n && n.events.some(e => e.code === c), w = has('beat'); return `<button data-card="${i}" id="card${i}" class="${w && !over ? 'win' : ''}"${over ? ' disabled' : ''}>${c}<small>${over ? '' : w ? has('scrub') ? 'cracks it, clears 1' : 'cracks it' : n.state.status === 'BURNOUT' ? 'burns you' : '+1 Trace'}</small></button>`; }).join('')}</div>`;
     const lost = s.status === 'BURNOUT', last = mem.runs[mem.runs.length - 1] || {};
     const why = lost ? `${say} Trace hit ${s.maxTrace}.${run.tip ? ` Next time: ${run.tip}` : ''}` : s.status === 'WIN' ? `${T.win[s.tier - 1].toLocaleString('en-US')} for the win${s.held ? `, ${s.held * T.cache[s.tier - 1]} for ${many(s.held, 'cache')}` : ''}.` : s.points ? 'You kept one cache.' : 'You left with nothing.';
-    const end = over ? `<div class="end ${lost ? 'lost' : ''}"><h2 tabindex="-1" id="endhead">${{ WIN: 'You’re in and out', BURNOUT: 'Burned', OUT: 'Jacked out' }[s.status]}</h2><div><span class="big">${s.points.toLocaleString('en-US')}</span> points${s.status === 'WIN' && me ? `, streak ${me.streak}` : ''}</div><p>${esc(why)}</p>
+    const end = over ? `<div class="end ${lost ? 'lost' : ''}"><h2 tabindex="-1" id="endhead">${{ WIN: 'You’re in and out', BURNOUT: 'Burned', OUT: 'Jacked out' }[s.status]}</h2><div><span class="big sk-big">${s.points.toLocaleString('en-US')}</span> points${s.status === 'WIN' && me ? `, streak ${me.streak}` : ''}</div><p>${esc(why)}</p>
       <div class="acts"><button class="go" data-do="begin" id="do-begin">Run another</button><button data-do="setup" id="do-setup">Change the setup</button></div>
       <div><p class="note" style="margin-bottom:6px">How did that feel?</p><div class="acts feel">${['Too easy', 'About right', 'Too hard'].map((f, i) => press(last.feel === f, `data-feel="${f}" id="feel${i}"`, f)).join('')}</div></div></div>` : '';
-    const n = Math.min(s.trace, s.maxTrace), count = (art, got, of, word) => `<span class="got" role="img" aria-label="${got} of ${of} ${word}">${art.replace('class="ico"', `class="ico${got ? '' : ' off'}"`)}<b>${got}<small>/${of}</small></b></span>`;
+    const n = Math.min(s.trace, s.maxTrace), count = (art, got, of, word) => `<span class="got sk-got" role="img" aria-label="${got} of ${of} ${word}">${art.replace('class="ico"', `class="ico${got ? '' : ' off'}"`)}<b>${got}<small>/${of}</small></b></span>`;
     const first = s.turn === 1 && !s.trace && !run.log.length, streak = me ? me.streak : 0;
-    return `<div class="run g-${s.game}${over ? ' over' : ''}"><div class="hud"><h2>${g.name}, T${s.tier}</h2><span class="dim board">${S.BOARDS[s.board].name}</span>${over ? '' : `<button class="quiet menu" data-do="menu" id="do-menu" aria-expanded="${menu}">Menu</button>`}
-      <div class="meter" role="img" aria-label="Trace ${n} of ${s.maxTrace}"><span>Trace</span><div>${Array.from({ length: s.maxTrace }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 && before && before.trace < s.trace ? ' hit' : ''}"></i>`).join('')}</div><b>${n}<small>/${s.maxTrace}</small></b></div>
+    return `<div class="run g-${s.game} sk-g-${s.game}${over ? ' over' : ''}"><div class="hud"><h2>${g.name}, T${s.tier}</h2><span class="dim board">${S.BOARDS[s.board].name}</span>${over ? '' : `<button class="quiet menu" data-do="menu" id="do-menu" aria-expanded="${menu}">Menu</button>`}
+      <div class="meter sk-meter" role="img" aria-label="Trace ${n} of ${s.maxTrace}"><span>Trace</span><div>${Array.from({ length: s.maxTrace }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><b>${n}<small>/${s.maxTrace}</small></b></div>
       <div class="kit"><span class="got" role="img" aria-label="${s.buffer} Buffer"><span>Buffer</span><span class="cells">${'<i></i>'.repeat(s.buffer) || '<b>0</b>'}</span></span>${s.need ? count(A.KEY, s.got, s.need, 'keys') : ''}${s.game !== 'packet' ? count(A.CASE, s.held, 2, 'caches') : ''}</div></div>
-      <div class="table">${table}</div><div class="right">${end || `<div class="dock">${ask ? padHTML() : `<div class="say" id="say" tabindex="-1">${s.phase === 'PLACE' ? A.held(s.piece, pipe ? pipe.rot + run.turnBy : 0) : ''}<p>${first ? `${goal(s)}<br>` : say ? `<span class="dim">${esc(say)}</span><br>` : ''}<b>${prompt(s)}</b></p></div><div class="acts n${s.phase === 'ASSIGN' ? ' pairs' : ''}">${actions(s)}</div>`}</div>
+      <div class="table">${table}</div><div class="right">${end || `<div class="dock">${ask ? padHTML() : `<div class="say sk-say" id="say" tabindex="-1">${s.phase === 'PLACE' ? A.held(s.piece, pipe ? pipe.rot + run.turnBy : 0) : rolled ? A.die(rolled) : ''}<p>${first ? `${goal(s)}<br>` : say ? `<span class="dim">${esc(say)}</span><br>` : ''}<b>${prompt(s)}</b></p></div><div class="acts n${s.phase === 'ASSIGN' ? ' pairs' : ''}">${actions(s)}</div>`}</div>
       <div class="acts">${run.past.length && !ask && !idle(s) ? '<button class="quiet" data-do="back" id="do-back">Undo</button>' : ''}${sure ? `<button data-act="JACK" id="a-JACK">${s.held >= 2 ? `Leave with ${pts(T.cache[s.tier - 1])}` : 'Leave with nothing'}${streak ? `<small>Ends your streak of ${streak}</small>` : ''}</button><button class="quiet" data-do="stay" id="do-stay">Stay in</button>` : '<button class="quiet" data-do="jack" id="do-jack">Jack out</button>'}</div>`}
       <details id="d-rules"><summary>How it works</summary><ul>${rulesFor(s.game, s.tier).map(t => `<li>${t}</li>`).join('')}<li>Jack out: ${W.OUT}</li></ul></details>
       <details id="d-log"><summary>What happened</summary><ol class="log">${run.log.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join('') || '<li>Nothing yet.</li>'}</ol></details></div></div>`;
@@ -234,7 +239,6 @@
     for (const [id] of VIEWS) $('#v-' + id).hidden = id !== view;
     if (view === 'play') {
       $('#v-play').innerHTML = run ? (ask && run.s.status !== 'ACTIVE' ? padHTML() : runHTML()) : ask ? padHTML() : setup();
-      const room = $('#v-play .room'); if (room && before) { SkimMotion(room, before, run.s, run.turnBy); } before = null;
       for (const id of open) { const d = document.getElementById(id); if (d) d.open = true; }
       const el = held && document.getElementById(held), s = run && run.s, live = run && s.status === 'ACTIVE' && !ask;
       const spot = live && sure ? $('#a-JACK') : held === 'do-stay' ? $('#do-jack') : live && Object.keys(S.targets(s, placing)).length ? $('.hot[tabindex="0"]') : $('#say') || $('.pad button') || $('#do-begin'); let told = false;
@@ -249,7 +253,7 @@
     chkbuf: () => { chk.buffer = true; chk.trace = false; save(); draw(); }, chktr: () => { chk.trace = true; chk.buffer = false; save(); draw(); },
     roll: () => roll('ROLL'), reroll: () => roll('REROLL'), menu: () => { menu = !menu; draw(); }, unask: () => { ask = null; save(); draw(); },
     placing: () => { placing = !placing; save(); draw(); }, jack: () => { sure = true; save(); draw(); }, stay: () => { sure = false; save(); draw(); },
-    turn: () => { pipe.rot = (pipe.rot + 1) % 4; save(); draw(); }, lay: () => act({ type: 'PLACE', at: pipe.at, rot: pipe.rot }), undie: () => { ask.got.pop(); save(); draw(); },
+    turn: () => { pipe.rot = (pipe.rot + 1) % 4; save(); draw(); moves(() => SkimMotion.twist($('#v-play'))); }, lay: () => act({ type: 'PLACE', at: pipe.at, rot: pipe.rot }), undie: () => { ask.got.pop(); save(); draw(); },
     paper: () => { const t = +$('#p-tier').value, res = $('#p-res').value, held = +$('#p-held').value; mem.runs.push({ who: mem.who, g: $('#p-game').value, t, res, held, paper: true, pts: res === 'WIN' ? S.pointsFor(t, held) : res === 'OUT' && held === 2 ? T.cache[t - 1] : 0, at: Date.now() }); save(); draw(); },
     undo: () => { mem.runs.pop(); save(); draw(); }, copy: async () => { const t = report(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { /* shown below instead */ } $('#copied').textContent = (ok ? 'Copied:' : 'Copy this:') + '\n' + t; },
     print: () => window.print(), sim: () => sim()
@@ -266,9 +270,10 @@
     else if (d.cell) {
       const type = S.targets(s, placing)[d.cell]; if (!type) return;
       if (type !== 'PLACE') return act({ type, at: d.cell });
+      const turned = pipe && pipe.at === d.cell && s.piece !== 'Cross';
       if (pipe && pipe.at === d.cell) pipe.rot = (pipe.rot + 1) % 4;
       else { const grow = rot => S.power({ ...s, pipes: [...s.pipes.filter(p => p.k !== d.cell), { k: d.cell, type: s.piece, rot }] }).length; pipe = { at: d.cell, rot: [0, 1, 2, 3].reduce((a, r) => grow(r) > grow(a) ? r : a, 0) }; }
-      save(); draw();
+      save(); draw(); if (turned) moves(() => SkimMotion.twist($('#v-play')));
     }
   });
   document.addEventListener('keydown', e => {                    // arrows walk the board; Enter or Space taps
@@ -285,5 +290,5 @@
   });
   if (!run && mem.ask && mem.ask.pre && mem.opts.own) { const { pre, got } = mem.ask; pre.check ? check(pre.check) : begin(pre); if (ask && Array.isArray(got)) ask.got = got.slice(0, ask.n - 1); }
   if (run && run.s.status === 'ACTIVE') { const a = kept.ask, kind = run.s.phase === 'SPIKE' ? 'SPIKE' : a && ROLLS[a.kind] && S.diceFor(run.s, a.kind) ? a.kind : ''; if (kind && (mem.opts.own || kind === 'SPIKE')) { roll(kind); if (ask && a && a.kind === kind && Array.isArray(a.got)) ask.got = a.got.slice(0, ask.n - 1); } }
-  draw(); settle();
+  restoring = false; draw(); settle();
 }

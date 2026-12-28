@@ -24,6 +24,7 @@ const BROWSER_JS = [
   "src/ui/gm.js",
   "src/ui/skims-words.js",
   "src/ui/skims-art.js",
+  "src/ui/skims-motion.js",
   "src/ui/skims.js",
   "src/ui/app.js",
   "src/data/shadows-data.js",
@@ -121,7 +122,7 @@ test("inlining keeps a stylesheet's media gate (the blank demo site, v0.13.0–v
       assert.match(attrs, /media=["']print["']/, "a stylesheet hiding #app is not gated to print");
 });
 
-test("script order in the shell is theme-init → data → icons → engine → ui (gm.js and the skims' three between sheet.js and app.js)", () => {
+test("script order in the shell is theme-init → data → icons → engine → ui (gm.js and the skims' four between sheet.js and app.js)", () => {
   // theme-init.js runs first and alone, in <head> before the shadows.css
   // <link> — it has to beat first paint (Decision 90), which is a different
   // concern from the data → icons → engine → ui pipeline that follows it in
@@ -141,6 +142,7 @@ test("script order in the shell is theme-init → data → icons → engine → 
     "src/ui/gm.js",
     "src/ui/skims-words.js",
     "src/ui/skims-art.js",
+    "src/ui/skims-motion.js",
     "src/ui/skims.js",
     "src/ui/app.js",
   ]);
@@ -743,11 +745,31 @@ test("Q7: an encounter row's name is a link at rest, and only there", () => {
   assert.ok(plain && !/text-decoration/.test(plain.body), "the cast list's, Find's and places' names are the plain ones, unchanged");
 });
 
+// SK3 12 (order SK3): one way to move. Only skims-motion.js calls element.animate(), over every file in src/ui read from the
+// folder, so a new file can't slip past. It loops nothing, holds no timer and leaves nothing behind when a beat ends, and
+// skims.js calls it only through skimMoves(), which drops it under reduced motion and catches what it throws.
+test("SK3 12: one way to move", () => {
+  const dir = join(ROOT, "src/ui");
+  const src = Object.fromEntries(readdirSync(dir).filter(f => f.endsWith(".js")).map(f => [f, readFileSync(join(dir, f), "utf8")]));
+  assert.ok(Object.keys(src).length >= 10, "the folder was read");
+  assert.deepEqual(Object.keys(src).filter(f => /\.animate\(/.test(src[f])), ["skims-motion.js"]);
+  assert.doesNotMatch(src["skims-motion.js"], /iterations|setTimeout|setInterval|requestAnimationFrame|["'](forwards|both)["']/);
+  const calls = [...src["skims.js"].matchAll(/^.*SkimMotion\..*$/gm)].map(m => m[0].trim());
+  assert.equal(calls.length, 4, "Start, a move, and the two ways to turn a cable");
+  for (const line of calls) assert.match(line, /skimMoves\(\(\) => SkimMotion\./, line);
+  const elsewhere = Object.keys(src).filter(f => f !== "skims.js" && /SkimMotion\./.test(src[f]));
+  assert.deepEqual(elsewhere, [], "nobody else calls it");
+  const css = readFileSync(join(ROOT, "src/styles/shadows.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const mine = [...css.matchAll(/([^{}]*(?:modal-skims|\.sk-)[^{}]*)\{([^{}]*)\}/g)];
+  assert.ok(mine.length > 20, "the skims' styles are there to check");
+  assert.deepEqual(mine.filter(m => /(^|[;\s])(animation|transition)(-[\w-]+)?\s*:\s*(?!none)/.test(m[2])).map(m => m[1].trim()), []);
+});
+
 // The ui scripts share one global scope (constraint 2), so a second top-level `function` or `var` of a name silently
 // replaces the first: TM4's slideMark took the wizard's, and the step list's marker stopped sliding.
 test("no two src/ui scripts declare the same top-level name", () => {
   const seen = new Map(), twice = [];
-  for (const f of ["shared.js", "wizard.js", "sheet.js", "gm.js", "skims-words.js", "skims-art.js", "skims.js", "app.js"]) {
+  for (const f of ["shared.js", "wizard.js", "sheet.js", "gm.js", "skims-words.js", "skims-art.js", "skims-motion.js", "skims.js", "app.js"]) {
     for (const [, name] of readFileSync(join(ROOT, "src/ui", f), "utf8").matchAll(/^(?:async )?(?:function\*? +|var |let |const )([A-Za-z_$][\w$]*)/gm)) {
       if (seen.has(name)) twice.push(`${name}: ${seen.get(name)} and ${f}`);
       seen.set(name, f);

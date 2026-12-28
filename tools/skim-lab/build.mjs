@@ -6,7 +6,7 @@ import './load.mjs';
 const at = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const skims = JSON.stringify(globalThis.window.SHADOWS_DATA.resources.crank.skims);
 const engine = `window.SHADOWS_DATA = { resources: { crank: { skims: ${skims} } } };\n${at('../../src/engine/skims.js')}\nglobalThis.Skims = Skims;`;
-const parts = { FONTS: at('../../src/styles/fonts.css'), CSS: at('lab.css'), ENGINE: engine, BOT: at('bot.js'), WORDS: at('../../src/ui/skims-words.js'), ART: at('../../src/ui/skims-art.js'), MOTION: at('motion.js'), LAB: at('lab.js') };
+const parts = { FONTS: at('../../src/styles/fonts.css'), CSS: at('lab.css'), ENGINE: engine, BOT: at('bot.js'), WORDS: at('../../src/ui/skims-words.js'), ART: at('../../src/ui/skims-art.js'), MOTION: at('../../src/ui/skims-motion.js'), LAB: at('lab.js') };
 /* the screen and the printed sheet share the app's words; stop here if a line broke, or an old word came back */
 const { check } = await import('./check-words.mjs');
 const bad = check(parts.LAB + parts.ART + parts.MOTION); if (bad.length) { console.error('Not built:\n  ' + bad.join('\n  ')); process.exit(1); }

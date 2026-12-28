@@ -55,8 +55,8 @@ src/
   engine/skims.js       The CRANK skims' rules, pure too.
   ui/                   shared.js, wizard.js, sheet.js, gm.js, app.js (+ theme-init.js):
                         classic scripts, one global scope. Render off the engine.
-                        skims-words.js, skims-art.js and skims.js are the CRANK skims'
-                        screen, switched off until their launch.
+                        skims-words.js, skims-art.js, skims-motion.js and skims.js are the
+                        CRANK skims' screen, switched off until their launch.
   styles/               shadows.css (screen), print.css (the printed sheet), and fonts.css:
                         the brand fonts embedded, generated, with their OFL licences in fonts/.
 docs/
