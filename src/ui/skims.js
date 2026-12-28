@@ -497,6 +497,43 @@ function skimRunHtml(){
       <details id="sk-rules"><summary>How it works</summary><ul>${rules.map(t => `<li>${esc(t)}</li>`).join("")}<li>Jack out: ${esc(SkimWords.OUT)}</li></ul></details></div></div>`;
 }
 
+/* ── on paper ── two pages, from the same numbers and words as the screen. Drawn into the print container (app.js printSkims). */
+function skimGridSvg(b){
+  const at = {}, add = ([x, y], t, wall) => (at[`${x},${y}`] = at[`${x},${y}`] || []).push([t, wall]);
+  if (b){
+    add([0, 4], "IN"); add([4, 0], "CORE");
+    b.walls.forEach((p, i) => add(p, "W" + (i + 1), true)); b.keys.forEach((p, i) => add(p, "K" + (i + 1))); b.relays.forEach((p, i) => add(p, "R" + (i + 1)));
+    b.caches.forEach(p => add(p, "C")); b.scanners.forEach((p, i) => add(p, "S" + (i + 1) + "↑→↓←"[p[2]]));
+  }
+  return `<svg viewBox="0 0 252 252" role="img" aria-label="${b ? esc(b.id) : "Blank grid"}">${Array.from({ length: 25 }, (_, i) => {
+    const x = i % 5, y = Math.floor(i / 5), m = at[`${x},${y}`] || [], X = 1 + x * 50, Y = 1 + y * 50;
+    return `<rect x="${X}" y="${Y}" width="50" height="50" fill="${m.some(t => t[1]) ? "#ddd" : "#fff"}" stroke="#777"/>${m.map(([t], j) => `<text x="${X + 25}" y="${Y + 30 + (j - (m.length - 1) / 2) * 16}" text-anchor="middle">${t}</text>`).join("")}`;
+  }).join("")}<rect x="1" y="1" width="250" height="250" fill="none" stroke="#111" stroke-width="2"/></svg>`;
+}
+function skimSheetHtml(){
+  const T = Skims.TIERS, R = Skims.RULES, W = SkimWords, five = f => [0, 1, 2, 3, 4].map(f).join(""), box = (n, c = "") => `<span class="p-skboxes ${c}">${"<i></i>".repeat(n)}</span>`;
+  const range = i => `${i * 2 + 1}–${i * 2 + 2}`, name = id => Skims.GAMES.find(g => g.id === id).name;
+  const game = id => `<h3>${range(Skims.GAMES.findIndex(g => g.id === id))}: ${esc(name(id))}</h3>${W.rules(id, 0, skimNames()).map(t => `<p>${esc(t)}</p>`).join("")}`;
+  const head = first => `<tr><th>${first}</th>${five(i => `<th>T${i + 1}</th>`)}</tr>`;
+  return `<div class="p-skim"><h2>CRANK skims</h2><p><i>${esc(skimText().introText)}</i></p>
+    <div class="p-sktwo"><div><h3>Set up</h3>
+      <p><b>1.</b> Pick a tier.</p>
+      <p><b>2.</b> Roll 1d10 for the game (overleaf) and 1d10 for the board: ${Skims.BOARDS.map((b, i) => `${range(i)} is ${esc(b.id)}`).join(", ")}.</p>
+      <p><b>3.</b> ${esc(W.BUFFER)}</p>
+      <p><b>4.</b> ${esc(W.CHECK)}</p>
+      <p><b>5.</b> Copy what the game uses onto the grid. Each square is a node. IN is the entry port, where you start. Move onto a key or a cache to take it.</p>
+      <h3>Win, burn, or jack out</h3><p><b>Win:</b> ${esc(W.WIN)}</p><p><b>Burn:</b> ${esc(W.BURN)}</p><p><b>Jack out:</b> ${esc(W.OUT)}</p></div>
+    <div><h3>Your run</h3><div class="p-skrun">${skimGridSvg(null)}</div><p><b>Trace</b> ${box(6)}</p><p><b>Buffer</b> ${box(3, "p-skround")}</p><p><b>Packets</b> ${box(6)}</p></div></div>
+    <h3>Tiers</h3><table><thead><tr><th></th>${five(i => `<th>T${i + 1} ${esc(T.name[i])}</th>`)}</tr></thead><tbody>
+      <tr><td>Win</td>${five(i => `<td>${T.win[i].toLocaleString("en-US")}</td>`)}</tr><tr><td>Each cache</td>${five(i => `<td>+${T.cache[i]}</td>`)}</tr><tr><td>Interface Difficulty</td>${five(i => `<td>${T.diff[i]}</td>`)}</tr></tbody></table>
+    <h3>Score</h3><table class="p-skscore"><thead><tr><th>Game and tier</th><th>Won, burned or out</th><th>Points</th><th>Streak</th></tr></thead><tbody>${"<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>".repeat(8)}</tbody></table>
+    <h3>Packet War stacks</h3><p>Cover the row and slide the cover along, so you only see the first two.</p><table><thead><tr><th></th>${Skims.BOARDS.map(b => `<th>${esc(b.id)}</th>`).join("")}</tr></thead><tbody>${five(i => `<tr><td>T${i + 1}</td>${Skims.STACKS[i].map(k => `<td>${k.join(" ")}</td>`).join("")}</tr>`)}</tbody></table></div>
+  <div class="p-skim"><h2>The five games</h2><p>Numbers with slashes run T1 to T5.</p><div class="p-skgames">${Skims.GAMES.map(g => game(g.id)).join("")}</div>
+    <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If one shares a node with something you’re using, leave it off.</p>
+    <table><thead>${head("Firewalls")}</thead><tbody>${["ghost", "hound", "split", "circuit"].map(k => `<tr><td>${esc(name(k))}</td>${five(i => `<td>${R[k].walls[i]}</td>`)}</tr>`).join("")}</tbody></table>
+    <div class="p-skmaps">${Skims.BOARDS.map(b => `<div>${skimGridSvg(b)}<b>${esc(b.id)}</b> ${esc(b.name)}</div>`).join("")}</div></div>`;
+}
+
 /* ── drawing ── */
 /* The thing to do next, for focus. */
 function skimNextSpot(view){
@@ -539,6 +576,7 @@ const SKIM_DO = {
   check: () => skimCheck(),
   addrun: () => skimAddPaper(),
   unadd: () => skimTakeBack(),
+  sheet: () => printSkims(),
   cb: () => { skim.chk.pick = "buffer"; skimSave(); skimDraw("sk-cb"); },
   ct: () => { skim.chk.pick = "trace"; skimSave(); skimDraw("sk-ct"); },
   roll: () => skimRoll("ROLL"),

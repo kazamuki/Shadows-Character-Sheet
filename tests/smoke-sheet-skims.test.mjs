@@ -1503,7 +1503,7 @@ test("SK4 8: the sheet says what the rules do", () => {
   data.stacks.forEach((boards, tier) => boards.forEach((stack, b) => assert.equal(stacks[tier + 1][b + 1], stack.join(" "), `stack T${tier + 1} board ${b}`)));
   for (const id of ["ghost", "hound", "split", "circuit"]) {
     const name = data.games.find(g => g.id === id).name;
-    assert.deepEqual(walls.find(r => r[0] === name).slice(1), data.rules[id].walls.map(String), id);
+    assert.deepEqual(walls.find(r => r[0] === name).slice(1), plain(data.rules[id].walls).map(String), id);
   }
   const maps = [...page.querySelectorAll(".p-skmaps svg")];
   assert.equal(maps.length, 5);
@@ -1540,8 +1540,8 @@ test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
     if (rank) ch.skills[gear.extra.skill] = { rank, ipe: 0 };
     return Engine.skimGear(Engine.migrate(ch)).buffer;
   };
-  const decks = gear.decks.map(d => give([["gear", d.id]]));
-  assert.deepEqual(decks, gear.decks.map(d => d.buffer));
+  const decks = plain(gear.decks).map(d => give([["gear", d.id]]));
+  assert.deepEqual(decks, plain(gear.decks).map(d => d.buffer));
   assert.ok(buffer.includes(`SMART Deck I, II or III gives ${decks[0]}, ${decks[1]} or ${decks[2]}.`), buffer);
   const visor = give([["armor", gear.extra.armor]]), ranked = give([], gear.extra.rank);
   assert.equal(visor, gear.extra.buffer);
@@ -1558,7 +1558,7 @@ test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
     assert.equal(Skims.check(i + 1, diff - 5, [5]).result, "pass");
     assert.equal(Skims.check(i + 1, diff - 1, [5]).result, "pass", "4 over is still one");
     assert.equal(Skims.check(i + 1, diff, [5]).result, "crit", "5 over: both");
-    assert.equal(Skims.check(i + 1, diff - 9, [10]).result, "fail", "a 10 still has to pass");
+    assert.equal(Skims.check(i + 1, diff - 11, [10]).result, "fail", "a 10 still has to pass");
     assert.equal(Skims.check(i + 1, diff - 10, [10]).result, "crit", "a 10 on the die: both");
   });
   assert.equal(check, "If you like, make an Interface check against the tier’s Difficulty. Pass: +1 Buffer or +1 Trace box. A 10 on the die, or 5 over: both. Still 3 Buffer at most.");
@@ -1570,7 +1570,7 @@ test("SK4 9: printing gives the container back", () => {
   const printed = () => !!el().querySelector(".p-skim");
   const before = () => app.window.dispatchEvent(new app.window.Event("beforeprint"));
   app.window.print = () => {};
-  fold(app, "sk-paper"); press(app, "#sk-sheet");
+  fold(app, "sk-paper"); q(app, "#sk-sheet").focus(); press(app, "#sk-sheet");
   assert.equal(el().querySelectorAll(".p-skim").length, 2);
   assert.equal(focus(app), q(app, "#sk-sheet"));
   before();
