@@ -1526,6 +1526,18 @@ test("SK4 8: the sheet says what the rules do", () => {
   for (const name of ["BUFFER", "CHECK", "WIN", "BURN", "OUT"]) assert.ok(has(app.window.eval(`SkimWords.${name}`)), name);
   assert.ok(has(data.introText));
   data.boards.forEach((b, i) => assert.ok(has(`${i * 2 + 1}–${i * 2 + 2} is ${b.id}`), b.id));
+  // The one firewall the app ever leaves off is under a daemon's start, which is all the Boards line says.
+  assert.ok(has("If a daemon starts on one, leave it off."));
+  assert.ok(has("Speed is how many nodes a hunter-killer or daemon moves."));
+  const Skims = loadSkims().Skims;
+  let off = 0;
+  for (const id of ["ghost", "hound", "split", "circuit"]) data.rules[id].walls.forEach((n, t) => data.boards.forEach((b, i) => {
+    const s = Skims.start({ game: id, tier: t + 1, board: i });
+    const under = b.walls.slice(0, n).map(([x, y]) => `${x},${y}`).filter(k => !s.walls.includes(k));
+    off += under.length;
+    for (const k of under) assert.ok((s.hunters || []).includes(k), `${id} T${t + 1} ${b.id}: the firewall at ${k} is left off for something else`);
+  }));
+  assert.ok(off > 0);
 });
 
 test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
@@ -1556,11 +1568,11 @@ test("SK4 8b: setup steps 3 and 4 say what the setup works out", () => {
     assert.equal(Skims.check(i + 1, diff - 6, [5]).result, "fail");
     assert.equal(Skims.check(i + 1, diff - 5, [5]).result, "pass");
     assert.equal(Skims.check(i + 1, diff - 1, [5]).result, "pass", "4 over is still one");
-    assert.equal(Skims.check(i + 1, diff, [5]).result, "crit", "5 over: both");
+    assert.equal(Skims.check(i + 1, diff, [5]).result, "crit", "by 5: both");
     assert.equal(Skims.check(i + 1, diff - 11, [10]).result, "fail", "a 10 still has to pass");
     assert.equal(Skims.check(i + 1, diff - 10, [10]).result, "crit", "a 10 on the die: both");
   });
-  assert.equal(check, "If you like, make an Interface check against the tier’s Difficulty. Pass: +1 Buffer or +1 Trace box. A 10 on the die, or 5 over: both. Still 3 Buffer at most.");
+  assert.equal(check, "If you like, make an Interface check against the tier’s Difficulty. Pass: +1 Buffer or +1 Trace box. Pass with a 10 on the die, or by 5 or more: both. Still 3 Buffer at most.");
 });
 
 test("SK4 9: printing gives the container back", () => {

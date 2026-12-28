@@ -531,8 +531,8 @@ function skimSheetHtml(){
       <tr><td>Win</td>${five(i => `<td>${T.win[i].toLocaleString("en-US")}</td>`)}</tr><tr><td>Each cache</td>${five(i => `<td>+${T.cache[i]}</td>`)}</tr><tr><td>Interface Difficulty</td>${five(i => `<td>${T.diff[i]}</td>`)}</tr></tbody></table>
     <h3>Score</h3><table class="p-skscore"><thead><tr><th>Game and tier</th><th>Won, burned or out</th><th>Points</th><th>Streak</th></tr></thead><tbody>${"<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>".repeat(8)}</tbody></table>
     <h3>Packet War stacks</h3><p>Cover the row and slide the cover along, so you only see the first two.</p><table><thead><tr><th></th>${Skims.BOARDS.map(b => `<th>${esc(b.id)}</th>`).join("")}</tr></thead><tbody>${five(i => `<tr><td>T${i + 1}</td>${Skims.STACKS[i].map(k => `<td>${k.join(" ")}</td>`).join("")}</tr>`)}</tbody></table></div>
-  <div class="p-skim"><h2>The five games</h2><p>Numbers with slashes run T1 to T5.</p><div class="p-skgames">${Skims.GAMES.map(g => game(g.id)).join("")}</div>
-    <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If one shares a node with something you’re using, leave it off.</p>
+  <div class="p-skim"><h2>The five games</h2><p>Numbers with slashes run T1 to T5. Speed is how many nodes a hunter-killer or ${esc(skimNames()[1].toLowerCase())} moves.</p><div class="p-skgames">${Skims.GAMES.map(g => game(g.id)).join("")}</div>
+    <h3>Boards</h3><p>K is a key, C a cache, R a relay (Circuit Breach only), S a scanner and the way it starts (Ghost Sweep only). Use them in number order. W is a firewall: use the first few, as below. If a ${esc(skimNames()[1].toLowerCase())} starts on one, leave it off.</p>
     <table><thead>${head("Firewalls")}</thead><tbody>${["ghost", "hound", "split", "circuit"].map(k => `<tr><td>${esc(name(k))}</td>${five(i => `<td>${R[k].walls[i]}</td>`)}</tr>`).join("")}</tbody></table>
     <div class="p-skmaps">${Skims.BOARDS.map(b => `<div>${skimGridSvg(b)}<b>${esc(b.id)}</b> ${esc(b.name)}</div>`).join("")}</div></div>`;
 }
