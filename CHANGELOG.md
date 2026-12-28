@@ -25,12 +25,17 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.128.0
+## [Unreleased] — app 0.128.1
 
 ### The Sheet
 
 #### New
 - **A second list.** There’s more on CRANK than paying work. Look closely.
+
+### Shadows Character App
+
+#### Fixed
+- A very long name with no spaces wraps instead of pushing the page or a dialog off the side of a phone.
 
 ## v0.127.0 — 2026-12-27
 
