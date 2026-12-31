@@ -1,6 +1,6 @@
 # State of the build
 
-**Updated:** 2026-12-27
+**Updated:** 2026-12-31
 **Versions:** app `0.128.1` · game data `0.77` · character schema `0.51` · table schema `0.23` · pack schema `0.3` · ruleset **CRB v4 (in progress)**
 The app prints its own version in the footer — compare it against this line before debugging anything.
 **Suite:** `npm run verify` passes · **0 todo** (a todo is a confirmed defect written as a failing test; CI reports the rest)
@@ -49,8 +49,8 @@ decision; that's how this section reached 1,500 words (`log/archive.md` §4).
   and a hostile file renders safely everywhere (`tests/hostile.test.mjs`).
 
 **The print front page is full.** Anything more there breaks to a second
-page (96). Four pages in all, the archetype's last (153). **One known defect:** the frame/texture decoration shows
-on screen but not in Chrome's print/PDF output (Decision 94). Cosmetic only.
+page (96). Four pages in all, the archetype's last (153). **Known defects:**
+spells and milestones don't print, and more in the print plan's §2.
 
 ---
 
@@ -93,7 +93,7 @@ is the authority on a flag's full text.
 | **The book** — `plans/crb-catch-up.md` | 📋 what the CRB still needs from the sheet, by chapter, against the mirror at `8231528` | Ken: the EMP *names* wait on the book. Scott: confirm the four inscribed Cantrips' TN 7 is his change. Deighton: whether a power that prints its own action keeps it under the free-SFR ruling, and FG-1's Injured / Maimed |
 | **Smoother for players** — `plans/archive/smoother-for-players.md` | ✅ **built, plan closed 2026-12-26** (SM1–SM7; Decisions 389–404; app 0.126.1): the sheet and the wizard made easier to use, most of all on a phone. Measured the same day (§5); six of what it found are fixed (CF1, Decisions 405 and 406) | Ken: which of PT60–PT62, PT65 and PT66 to fix |
 | **CRANK skims** — `plans/archive/crank-skims.md` | ✅ **built, plan closed 2026-12-27** (410–415, app 0.128.0): five hacking games off CRANK, on for every player. Left: its §9 list, F49, a crew board | Playtesters |
-| **Print sheet — visual system** — `plans/print-sheet-scotts-look.md` | 📋 front-page restyle proposed and mocked up | Ken: approve the plan. Scott: send the files (PQ1, PQ2). Deighton: PQ3 |
+| **Print sheet** — `plans/print-sheet-scotts-look.md` | 📋 the whole sheet in Scott's look, with mocks (PS1–PS4) | The team: mocks and PQ12. Then Ken: PS1's order, drafted next. Scott: PQ2, which holds nothing up |
 | **Playtest usability** — `plans/archive/playtest-usability.md` (closed 2026-12-07) and `plans/archive/open-playtest.md` (closed 2026-12-09), from `audits/2026-12-07_playtest-feedback-audit.md` | ✅ **Done.** Q1–Q8 built (Decisions 332–337) and released in 0.89.0 and 0.91.0; Q9 measured it after the 2026-12-07 playtest: wizard 25→29, sheet 24→28, GM mode 26→28 of 40. New playtesters' GMs get `playtest/stuck-sheet.md`. The feedback audit's three Fix sessions are merged (app 0.91.3). PT29, grenades you throw, is built (`plans/archive/grenades.md`, app 0.119.0); **next:** the held Fix items (PT32–PT34 and PT37) | Deighton and Scott: **F57**, what Mend Flesh's "1d SP" restores, with Ken's proposal |
 
 Closed areas (audit remediation, the custom archetype, creation-pool
@@ -132,7 +132,7 @@ economics) are in `plans/archive/`.
   vehicles without PROT and RES. The loadout plan's §6 lists the rest.
 - **GM mode's open questions:** GQ5 and GQ22 ride on W184 and W185 (Scott's). GQ103–GQ106 are answered and built.
 - **Deighton and Scott:** F57, Mend Flesh's "1d SP Health Levels", with Ken's proposal (SP in HP, no die) in its row; the ruling is asked to cover Return's "SP × 2 Health Levels" too.
-- **Scott:** besides F57, no questions. What's his is to-dos (W183–W185, and the print plan's PQ1–PQ2), a session on the live version first: he tells Ken when one is done, and nobody asks him to reopen a page.
+- **Scott:** besides F57, no questions. What's his is to-dos (W183–W185, and the print plan's PQ2, which Ken is asking him), a session on the live version first: he tells Ken when one is done, and nobody asks him to reopen a page.
 
 **The Arcanist's Origins sit beside the Unique Aberrations** (Ken, 2026-12-10): the Origin is how you came to magic,
 the Aberrations what it did to you. Book, Blood and Bound come first, with more from Deighton; `archive/magic-glow-up.md` AE5.

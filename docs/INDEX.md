@@ -96,7 +96,7 @@ Each id is defined in exactly one place and referenced everywhere.
 | `UQ`_n_, `U`_n_ | A question the GM-at-the-table plan raises for Ken, and its sessions U1–U5 (U for use at the table; its findings are `#`_n_, inside the plan only) | `plans/archive/gm-at-the-table.md` §5 and §4 |
 | `EQ`_n_, `E`_n_ | A question the finding-things plan raises for Ken, and its sessions E1 on (E for easy to find) | `plans/archive/finding-things-on-the-sheet.md` §5 and §3 (closed) |
 | `XQ`_n_ | A question the custom-archetype plan raises for Ken | `plans/archive/custom-archetype.md` §6 |
-| `PQ`_n_ | A question the print-sheet plan raises for Scott, Deighton or Ken | `plans/print-sheet-scotts-look.md` §6 |
+| `PQ`_n_ | A question the print-sheet plan raises for Scott, Deighton or Ken | `plans/print-sheet-scotts-look.md` §9 |
 | `CQ`_n_, `MQ`_n_ | Questions the combat and magic plans raised; all answered; the CRB edits they left (CQ5, CQ9, CQ12, CQ13) are in `plans/crb-catch-up.md` | `plans/archive/combat-and-conditions.md` §6 · `plans/archive/magic-on-the-sheet.md` |
 | `VQ`_n_ | A question the CRB v4 sync plan raises for Ken (some for Deighton through him) | `plans/archive/crb-v4-sync.md` §4 |
 | `YQ`_n_ | A question the 2026-10-22 CRB sync plan raises for Ken | `plans/archive/crb-sync-2026-10-22.md` §4 |
