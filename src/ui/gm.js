@@ -4283,15 +4283,15 @@ function encCondHtml(v, c, ended){
 // The word that armor's breaking stamps (Decision 371).
 const brokeHtml = word => ` · <span class="enc-broke">${word}</span>`;
 // A claimed row's worn piece as the sheet reads it (Decision 257): the row's line and its Hit panel's.
-const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · INT ${w.integrity}/${w.integrityMax}${w.scrapped ? brokeHtml("Scrap") : w.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
-// The armor on one line (Decision 191): the Gear piece, what it stops, its Integrity; or the printed line, marked.
+const seatArmorText = (name, die, w) => `${esc(name)} · PROT ${esc(die || "—")} · ${resOffHtml(w, `RES +${w.res}`)} · DUR ${w.integrity}/${w.integrityMax}${w.scrapped ? brokeHtml("Scrap") : w.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
+// The armor on one line (Decision 191): the Gear piece, what it stops, its Durability; or the printed line, marked.
 function encArmorHtml(v){
   const a=v.armor; if (!a || a.line===null) return "";
   let main;
   if (a.seat) main = seatArmorText(a.piece.name, a.die, a);
   else if (!a.piece) main = `${esc(a.line)} · not a piece the book lists`;
   else if (a.scrapped) main = `${esc(a.piece.name)}${brokeHtml("Scrap")}`;
-  else main = `${esc(a.piece.name)} · stops ${a.stops.prot + (a.compromised ? 0 : a.stops.res)} · INT ${a.integrity}/${a.integrityMax}${a.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
+  else main = `${esc(a.piece.name)} · stops ${a.stops.prot + (a.compromised ? 0 : a.stops.res)} · DUR ${a.integrity}/${a.integrityMax}${a.compromised ? brokeHtml("Compromised")+": RES is gone" : ""}`;
   return `<p class="enc-armor">${main}</p>${a.extra ? `<p class="enc-armor enc-armor-extra">${esc(a.extra)}</p>` : ""}`;
 }
 // What the row's NPC rolls (Decision 336): its best attack, then its next two skills by total, as the block prints them.
@@ -4344,7 +4344,7 @@ function encSeatPreview(res){
   if (res.bypassesArmor){
     bits.push(`Massive: ${hlWords(res.levelsLost)} gone`);
     if (res.scrap) bits.push(`${a.name} scrapped`);
-    else if (res.integrityLost > 0) bits.push(`${a.name} INT −${res.integrityLost}`);
+    else if (res.integrityLost > 0) bits.push(`${a.name} DUR −${res.integrityLost}`);
   } else {
     if (res.doubled) bits.push(`${copy("hitDoubled")} (${res.doubled.from} → ${res.doubled.to})`);
     if (a && res.covered){
@@ -4355,7 +4355,7 @@ function encSeatPreview(res){
     if (res.witherHalved) bits.push(`${res.witherHalved.by} halves it: ${res.witherHalved.from} → ${res.witherHalved.to}`);
     if (res.silverHalved) bits.push(`${res.silverHalved.by} halves it: ${res.silverHalved.from} → ${res.silverHalved.to}`);
     bits.push(`${res.through} through`, hlWords(res.lostThisHit));
-    if (res.integrityLost > 0) bits.push(`INT −${res.integrityLost}`);
+    if (res.integrityLost > 0) bits.push(`DUR −${res.integrityLost}`);
   }
   if (res.after.down) bits.push("Down");
   return bits.join(" · ");

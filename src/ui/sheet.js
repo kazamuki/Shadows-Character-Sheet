@@ -842,7 +842,7 @@ function panelDefenseHtml(ch){
   const a = d.armor, nat = naturalArmorText(ch);
   if (a){
     const res = a.resAgainst.map(titleCase).join(", "), cover = ((D.armorRules||{}).coverageNames||{})[a.coverageName] || titleCase(a.coverageName);
-    h += `<div class="encp-atk" data-encarmor><div class="encp-atk-head"><b>${esc(a.name)}</b> <span class="num">PROT ${esc(a.prot||"—")}</span></div> <p class="hitarmor">${resOffHtml(a, `RES +${a.res}${res?` (${esc(res)})`:""}`)} · ${esc(cover)} · Integrity ${a.integrity} / ${a.integrityMax}</p>${armorDownNote(a, "p")}</div>`;
+    h += `<div class="encp-atk" data-encarmor><div class="encp-atk-head"><b>${esc(a.name)}</b> <span class="num">PROT ${esc(a.prot||"—")}</span></div> <p class="hitarmor">${resOffHtml(a, `RES +${a.res}${res?` (${esc(res)})`:""}`)} · ${esc(cover)} · Durability ${a.integrity} / ${a.integrityMax}</p>${armorDownNote(a, "p")}</div>`;
   } else h += `<p class="encp-def-say" data-encarmor><b>Armor</b> none worn</p>`;
   if (nat) h += `<p class="hitarmor" data-encarmor="natural">${esc(nat)}</p>`;
   return h;
@@ -1906,7 +1906,7 @@ function hitPanelHtml(ch, r){
   const st=S.hit, as=Engine.armorState(ch);
   const opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?"selected":""}>${esc(l)}</option>`;
   // How the chosen category resolves is data (Decision 99): one that
-  // bypasses armor asks for Integrity instead of a PROT roll, and has no AP.
+  // bypasses armor asks for Durability instead of a PROT roll, and has no AP.
   const cat=Engine.damageCategoryById(st.category)||{}, bypass=!!cat.bypassesArmor;
   const locName=id=>((Engine.locationById(id)||{}).name||"").toLowerCase();
   const field=(label, inner)=>`<label class="field"><span>${label}</span>${inner}</label>`;
@@ -1935,7 +1935,7 @@ function hitPanelHtml(ch, r){
   const skin=Engine.naturalArmor(ch, hitInput(st).natural).total>0;
   if (as.worn){
     const w=as.worn;
-    h+=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · PROT ${esc(w.prot||"—")} · ${resOffHtml(w, `RES +${w.res}`)} · Integrity ${w.integrity}/${w.integrityMax}${w.scrapped?" · scrap":w.compromised?" · Compromised":""}</span>
+    h+=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · PROT ${esc(w.prot||"—")} · ${resOffHtml(w, `RES +${w.res}`)} · Durability ${w.integrity}/${w.integrityMax}${w.scrapped?" · scrap":w.compromised?" · Compromised":""}</span>
       ${!bypass && !(r.ok && r.immuneBy) && (!r.ok || r.covered) ? num("protRoll","PROT roll") : ""}</div>`;
   } else {
     h+=`<div class="hitrow"><span class="hitnote">No body armor worn${skin?"":", so nothing answers the hit"}. Armor goes on under Loadout.</span></div>`;
@@ -1983,14 +1983,14 @@ function hitPanelHtml(ch, r){
     if (r.doubled) lines.push(`${copy("hitDoubled")} (${r.doubled.from} → ${r.doubled.to}).`);
     else if (r.headIgnoredBy) lines.push(`${copy("hitThickSkull")}.`);
     if (r.bypassesArmor){
-      if (r.covered) lines.push(`Strips ${r.integrityLost} Integrity from ${r.armor.name}${r.scrap?". It's scrap now, and can't be repaired":""}.`);
+      if (r.covered) lines.push(`Strips ${r.integrityLost} Durability from ${r.armor.name}${r.scrap?". It's scrap now, and can't be repaired":""}.`);
       lines.push(`Removes ${r.levelsLost} Health Level${r.levelsLost===1?"":"s"} outright.`);
     } else if (r.covered){
       if (r.halved) lines.push(`${r.halved.by} halves it: ${r.halved.from} → ${r.halved.to}.`);
       const why={ ap:"Armor-piercing skips RES.", compromised:"The armor is Compromised, so no RES.",
                   type:`RES doesn't answer ${r.type.name} damage.` }[r.resSkipped]||"";
       lines.push(`PROT ${r.prot}${r.res?` + RES ${r.res}`:""} stops ${r.absorbed}. ${why}`.trim());
-      if (r.soaked) lines.push(`Nothing gets through${r.integrityLost?`, but the armor loses ${r.integrityLost} Integrity`:""}.`);
+      if (r.soaked) lines.push(`Nothing gets through${r.integrityLost?`, but the armor loses ${r.integrityLost} Durability`:""}.`);
     }
     const N=r.natural;
     const natLine = !(N.total>0) ? "" : N.absorbed ? `Natural Armor stops ${N.absorbed}.`
@@ -2110,7 +2110,7 @@ function didWords(ch, did, effects){
     return `${d.name}: ${String(d.text||"").replace(/\.$/, "")}`;
   });
 }
-const wearWords = w => [w.lost ? `−${w.lost} Integrity` : "", w.selfHeal && w.selfHeal.healed ? `+${w.selfHeal.healed} ${w.selfHeal.feature}` : ""].filter(Boolean).join(", ");
+const wearWords = w => [w.lost ? `−${w.lost} Durability` : "", w.selfHeal && w.selfHeal.healed ? `+${w.selfHeal.healed} ${w.selfHeal.feature}` : ""].filter(Boolean).join(", ");
 // Decision 369: the uses a path gave back, as its line says them. Nothing with the switch off.
 const usesBackWords = r => featureOn("encounter") && (r.usesCleared || []).length ? `Uses back: ${r.usesCleared.map(u=>u.name).join(", ")}` : "";
 // Decision 359: what End encounter's log line says, from the engine's own answer.
@@ -2203,21 +2203,21 @@ function encendAnswers(ch, st){
 // The wear fields both forms draw (After the fight on Trackers, and End's).
 function wearFieldsHtml(st, w){
   const R=D.armorRules||{}, dice=R.integrityLossByDifficulty||{};
-  let h=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · Integrity ${w.integrity}/${w.integrityMax}</span>
+  let h=`<div class="hitrow"><span class="hitarmor${armorDownCls(w)}">${esc(w.name)} · Durability ${w.integrity}/${w.integrityMax}</span>
     <label class="field"><span>How hard was it</span><select data-act="difficulty">${Object.keys(dice).map(k=>actOpt(k, `${titleCase(k)} (${dice[k]})`, st.difficulty===k)).join("")}</select></label>
     ${actNum(st,"roll","Wear die",`max="${esc(String(dice[st.difficulty]||"").replace(/^1?d/,""))}"`)}</div>`;
   const sh = w.scrapped ? null : w.features.map(f=>(D.armorFeatureGlossary||[]).find(g=>g.id===f)).find(g=>g && g.afterEncounter);
   if (sh){
     const A=sh.afterEncounter;
-    h+=`<div class="hitrow"><span class="hitnote">${esc(sh.id)}: roll ${esc(A.checkDie)}. On ${A.succeedsOn} or better it regains ${esc(A.restoresDie)} Integrity.</span>
-      ${actNum(st,"shCheck",`${esc(sh.id)} roll`)}${Number(st.shCheck)>=A.succeedsOn?actNum(st,"shRoll","Integrity regained"):""}</div>`;
+    h+=`<div class="hitrow"><span class="hitnote">${esc(sh.id)}: roll ${esc(A.checkDie)}. On ${A.succeedsOn} or better it regains ${esc(A.restoresDie)} Durability.</span>
+      ${actNum(st,"shCheck",`${esc(sh.id)} roll`)}${Number(st.shCheck)>=A.succeedsOn?actNum(st,"shRoll","Durability regained"):""}</div>`;
   }
   return h;
 }
 const wearResult = r => {
   const sh = r.selfHeal, back = sh && sh.healed || 0;
-  if (sh && !r.lost) return back ? `${sh.feature} gives ${r.name} ${back} Integrity back: ${r.before} → ${r.after}.` : `${sh.feature} gives nothing back this time.`;
-  return `${r.name} loses ${r.lost} Integrity${back ? ` and ${sh.feature} gives back ${back}` : ""}: ${r.before} → ${r.after}.`;
+  if (sh && !r.lost) return back ? `${sh.feature} gives ${r.name} ${back} Durability back: ${r.before} → ${r.after}.` : `${sh.feature} gives nothing back this time.`;
+  return `${r.name} loses ${r.lost} Durability${back ? ` and ${sh.feature} gives back ${back}` : ""}: ${r.before} → ${r.after}.`;
 };
 function resetPanelHtml(ch, st){
   const r=Engine.resolveReset(ch, actInput(ch, st));
@@ -2370,7 +2370,7 @@ function wearPanelHtml(ch, st){
   h+=wearFieldsHtml(st, w);
   const c=clone(ch), r=Engine.armorWear(c, w.index, actInput(ch, st));
   if (!r.ok) h+=`<p class="hitwhy">${esc(r.why)}</p>`;
-  else h+=`<div class="hitresult"><p>${esc(`${r.name} loses ${r.lost} Integrity${r.selfHeal&&r.selfHeal.healed?` and ${r.selfHeal.feature} gives back ${r.selfHeal.healed}`:""}: ${r.before} → ${r.after}.`)}${
+  else h+=`<div class="hitresult"><p>${esc(`${r.name} loses ${r.lost} Durability${r.selfHeal&&r.selfHeal.healed?` and ${r.selfHeal.feature} gives back ${r.selfHeal.healed}`:""}: ${r.before} → ${r.after}.`)}${
     r.after<=0?` ${esc(R.compromisedNote||"")}`:""}</p></div>`;
   return h + actButtons(r.ok, "Apply wear") + `</div>`;
 }
@@ -2817,7 +2817,7 @@ function renderShTrackers(){
       <button class="btn sm" data-actopen="nanomed" ${open?"disabled":""}>Nanomed Kit</button></div></div>`;
   if (act && act.kind!=="wear" && !isSanAct(act)) h += actPanelHtml(ch);
 
-  // Armor: the worn body piece's Integrity, and the after-fight wear roll.
+  // Armor: the worn body piece's Durability, and the after-fight wear roll.
   const worn = Engine.armorState(ch).worn;
   h += `<div class="trk"><h2>Armor</h2>` + (worn
     ? `<span class="hitarmor${armorDownCls(worn)}">${esc(worn.name)} · ${armorStatLine(worn)}</span>
@@ -3247,7 +3247,7 @@ function catalogGroups(kind){
 }
 const CATALOG_SORTS = {
   weapons: [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["-damage","Damage, high to low"],["name","Name"]],
-  armor:   [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["-integrity","Integrity, high to low"],["name","Name"]],
+  armor:   [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["-integrity","Durability, high to low"],["name","Name"]],
   gear:    [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["name","Name"]],
   cyberware: [["book","Book order"],["price","Price, low to high"],["-price","Price, high to low"],["name","Name"]]
 };
@@ -3295,14 +3295,14 @@ function catalogCellsHtml(kind, l, drop){
   const res = l.resAgainst.map(titleCase).join(", ");
   return l.slot==="body"
     ? `<td class="num" data-k="PROT">${esc(l.prot||"—")}</td><td class="num" data-k="RES">+${l.res}${res?`<div class="sub">${esc(res)}</div>`:""}</td>
-       <td class="num" data-k="Integrity">${l.integrityMax}</td><td class="num" data-k="Mods">${l.mods==null?"—":l.mods}</td>`
+       <td class="num" data-k="Durability">${l.integrityMax}</td><td class="num" data-k="Mods">${l.mods==null?"—":l.mods}</td>`
     : `<td colspan="4" class="sub">${esc(l.features.join(" · ")||"—")}</td>`;
 }
 function catalogResultsHtml(ch, kind){
   const { list } = catalogMatches(ch, kind), open = (S.loPick||{}).open;
   if (!list.length) return `<p class="step-note">Nothing in the catalog matches that.</p>`;
   const drop = kind==="weapons" ? weaponDrop(list) : [];
-  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."].filter(h=>!drop.includes(h)) : kind==="gear" ? ["Item","Notes","Comes as"] : kind==="cyberware" ? ["Part","Energy","SAN","What it does"] : ["Armor","PROT","RES","Integrity","Mods"];
+  const head = kind==="weapons" ? ["Weapon","Attack","Damage","Range","RoF","Cap."].filter(h=>!drop.includes(h)) : kind==="gear" ? ["Item","Notes","Comes as"] : kind==="cyberware" ? ["Part","Energy","SAN","What it does"] : ["Armor","PROT","RES","Durability","Mods"];
   const cols = head.length + 2;
   return `<table class="ref cat-results"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th>Price</th><th></th></tr></thead><tbody>` +
     list.map(({ g, l })=>{
@@ -3753,10 +3753,10 @@ function weaponRowsHtml(ch){
 const intBar = p => {
   const pct = p.integrityMax>0 ? Math.round(100*p.integrity/p.integrityMax) : 0;
   return `<div class="bar ${p.integrity<=0?"bad":pct<=50?"warn":""}"><i style="width:${pct}%"></i></div>
-    <span class="lo-int">${p.integrity} / ${p.integrityMax} Integrity</span>${
+    <span class="lo-int">${p.integrity} / ${p.integrityMax} Durability</span>${
     p.scrapped?' <span class="chip pain">scrap</span>':p.compromised?' <span class="chip pain">Compromised</span>':""}`;
 };
-// A body piece at Integrity 0, compromised or scrap, reads damaged wherever it's drawn: its card or
+// A body piece at Durability 0, compromised or scrap, reads damaged wherever it's drawn: its card or
 // line takes the danger line, and RES is struck, because the engine stops applying it (resSkipped).
 // PROT still rolls, so it stays a value. The words are the data's own notes.
 const armorIsDown = p => !!(p && (p.compromised || p.scrapped));
@@ -3779,7 +3779,7 @@ function armorRowHtml(ch, p){
     ${p.custom && !open ? loEditHtml("armor", p.index, p.name) : ""}<button class="x" data-lorm="armor|${p.index}" title="Remove" aria-label="Remove ${esc(p.name)}">✕</button></div>`;
   if (open){
     const f=(k,label,type)=>`<label class="field"><span>${label}</span><input type="${type}" ${type==="number"?'min="0"':""} data-armorfield="${p.index}|${k}" value="${esc(e[k]==null?"":e[k])}"></label>`;
-    h += `<div class="hitrow">${f("name","Name","text")}${f("prot","PROT die","text")}${f("res","RES","number")}${f("integrity","Integrity","number")}
+    h += `<div class="hitrow">${f("name","Name","text")}${f("prot","PROT die","text")}${f("res","RES","number")}${f("integrity","Durability","number")}
       <label class="field"><span>Coverage</span><select data-armorfield="${p.index}|coverage">${Object.keys(R.coverageLocations||{}).map(c=>
         `<option value="${esc(c)}" ${(e.coverage||R.defaultCoverage)===c?"selected":""}>${esc((R.coverageNames||{})[c]||c)}</option>`).join("")}</select></label>${loDoneHtml("armor", p.index, e)}</div>`;
   }
@@ -4844,7 +4844,7 @@ function pConditionsHtml(){
        + `<ul class="p-condlist p-condloc">${D.conditions.filter(wide).map(row).join("")}</ul>`;
 }
 // Filled from the worn body piece (Decision 100): each location it covers
-// gets its RES, current Integrity and PROT die. Nat is the always-on
+// gets its RES, current Durability and PROT die. Nat is the always-on
 // Natural Armor on every location (Decision 104; Iron Shirt and the like are
 // conditional, so they aren't printed as a number). The front page is
 // full (Decision 96), so this fills the card's blanks and adds no rows.
@@ -4852,9 +4852,9 @@ function pDefenseHtml(ch){
   const as = ch ? Engine.armorState(ch) : null, w = as && as.worn;
   const nat = ch ? Engine.naturalArmor(ch).base : 0;
   const locs = [["head","Head"],["torso","Torso"],["right-arm","R Arm"],["left-arm","L Arm"],["right-leg","R Leg"],["left-leg","L Leg"]];
-  let h = `<table class="p-table"><thead><tr><th>Location</th><th>Res</th><th>Int</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
+  let h = `<table class="p-table"><thead><tr><th>Location</th><th>Res</th><th>Dur</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
     locs.map(([id,l])=>{ const on = w && w.coverage.includes(id);
-      // Scrapped is lasting: its RES is struck and its Integrity reads "scrap", as on Loadout. Wear short of that prints the maximum.
+      // Scrapped is lasting: its RES is struck and its Durability reads "scrap", as on Loadout. Wear short of that prints the maximum.
       return `<tr><td>${esc(l)}</td><td class="num${on && w.scrapped ? " p-res-off" : ""}">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on ? (w.scrapped ? "scrap" : w.integrityMax) : null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
     }).join("") + `</tbody></table>`;
   const others = as ? as.pieces.filter(p=>p.worn && p.slot!=="body") : [];
@@ -4925,7 +4925,7 @@ function pArmorRows(ch){
   const R = D.armorRules||{};
   return Engine.armorState(ch).pieces.map(p=>({ name: p.slot==="body" ? p.name : `${p.name} (${(R.slotNames||{})[p.slot]||p.slot})`,
     prot:p.prot||"", res:p.slot==="body"?"+"+p.res:"",
-    // Current Integrity is the player's to write; a scrapped piece stays scrapped.
+    // Current Durability is the player's to write; a scrapped piece stays scrapped.
     integrity:p.slot==="body"?`__ / ${p.integrityMax}${p.scrapped?" scrap":""}`:"",
     worn:p.worn?"✓":"",
     // A scrapped piece's RES is gone: struck on paper as on screen, the number kept (W157).
@@ -5018,7 +5018,7 @@ function renderPrintView(ch){
   // about 68px spare, and a full-width armor table would spill to a 4th sheet.
   p3 += `<div class="p-cols2"><div><div class="p-section">Gear</div>${pRowsTableHtml(ch&&pGearRows(ch), GEAR_COLS, ["Item","Type","Notes"], gearBlanks)}</div>` +
         `<div><div class="p-section">Armor</div>${pRowsTableHtml(pArmorRows(ch), ["name","prot","res","integrity","worn"],
-          ["Armor","PROT","RES","Integrity","Worn"], gearBlanks)}</div></div>`;
+          ["Armor","PROT","RES","Durability","Worn"], gearBlanks)}</div></div>`;
   p3 += `<div class="p-cols2"><div><div class="p-section">Advantages</div>${pTraitsTableHtml(ch&&ch.advantages, Engine.advById, "Advantage", 5)}</div>` +
         `<div><div class="p-section">Disadvantages</div>${pTraitsTableHtml(ch&&ch.disadvantages, Engine.disById, "Disadvantage", 5)}</div></div>`;
   p3 += `<div class="p-section">Notes</div>${pNoteCardsHtml(ch)}<div class="p-notes small">${ch&&ch.notes?esc(ch.notes):""}</div>`;
@@ -6942,7 +6942,7 @@ function bindActControls(root){
       const r=Engine.armorWear(clone(ch), w.index, input);
       if (!r.ok){ notice(r.why); return; }
       S.act=null;
-      commit("loadout", `Armor wear (${r.die}): ${r.name} −${r.lost} Integrity${r.selfHeal&&r.selfHeal.healed?`, +${r.selfHeal.healed} ${r.selfHeal.feature}`:""}`,
+      commit("loadout", `Armor wear (${r.die}): ${r.name} −${r.lost} Durability${r.selfHeal&&r.selfHeal.healed?`, +${r.selfHeal.healed} ${r.selfHeal.feature}`:""}`,
         ()=>{ Engine.armorWear(ch, w.index, input); });
     }
   });
@@ -7514,7 +7514,7 @@ function bindSheet(){
     const pre=Engine.repairArmor(clone(ch), i, input);
     if (!pre.ok){ notice(pre.why); return; }
     const kit = !full && Engine.carriedGear(ch, "field-repair-kit");   // W17: a use off the kit you carry
-    commit("loadout", `${full?"Armorer":"Field Repair Kit"}: ${pre.name} +${pre.restored} Integrity${kit?`, ${kit.qty-1} kit use${kit.qty===2?"":"s"} left`:""}`, ()=>{
+    commit("loadout", `${full?"Armorer":"Field Repair Kit"}: ${pre.name} +${pre.restored} Durability${kit?`, ${kit.qty-1} kit use${kit.qty===2?"":"s"} left`:""}`, ()=>{
       Engine.repairArmor(ch, i, input);
       if (kit) Engine.useGear(ch, kit.index, 1);
     });

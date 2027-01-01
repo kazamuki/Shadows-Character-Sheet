@@ -483,7 +483,7 @@ test("Loadout: Buy a vest from the catalog — it's paid for, worn, answers a hi
   assert.equal(got.trackers.credits.current, 500);
   assert.equal(got.armor.length, 1);
   assert.equal(got.armor[0].worn, true, "the first vest didn't go on");
-  assert.match(app.$(".lo-armor").textContent, /20 \/ 20 Integrity/);
+  assert.match(app.$(".lo-armor").textContent, /20 \/ 20 Durability/);
 
   app.click('[data-sec="trackers"]');
   app.click("[data-hitopen]");
@@ -532,14 +532,14 @@ test("Turn Reset: Bleeding ticks one HP and lists what each Condition needs, as 
   assert.deepEqual(app.errors, []);
 });
 
-test("After the fight: the wear die comes off the worn piece's Integrity", () => {
+test("After the fight: the wear die comes off the worn piece's Durability", () => {
   const ch = lockedCharacter();
   ch.armor.push({ id: "kevlar-vest", integrityLoss: 0, notes: "", worn: true, scrapped: false, upgrades: [] });
   const app = openSheet(ch, "trackers");
   app.click('[data-actopen="wear"]');
   const roll = app.$('[data-act="roll"]');
   roll.focus(); roll.value = "4"; roll.dispatchEvent(new app.window.Event("change", { bubbles: true }));
-  assert.match(app.$('[data-actpanel="wear"]').textContent, /loses 4 Integrity: 20 → 16/);
+  assert.match(app.$('[data-actpanel="wear"]').textContent, /loses 4 Durability: 20 → 16/);
   app.click("[data-actapply]");
   assert.equal(activeChar(app).armor[0].integrityLoss, 4);
   assert.deepEqual(app.errors, []);
@@ -552,8 +552,8 @@ test("the print sheet fills Defense and an Armor table from the worn piece; blan
   const app = openSheet(ch, "main");
   const filled = app.window.renderPrintView(ch);
   assert.match(filled, /Kevlar Vest/);
-  assert.match(filled, /__ \/ 20/, "the armor table has no Integrity");
-  assert.doesNotMatch(filled, /18 \/ 20/, "current Integrity printed (Decision 416)");
+  assert.match(filled, /__ \/ 20/, "the armor table has no Durability");
+  assert.doesNotMatch(filled, /18 \/ 20/, "current Durability printed (Decision 416)");
   assert.match(filled, /8 \(BOD\+3\)/, "the weapon's damage isn't computed");
   assert.doesNotMatch(filled, /aren't tracked digitally/, "the old hand-tracking note survived");
   const blank = app.window.renderPrintView(null);

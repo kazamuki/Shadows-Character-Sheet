@@ -518,10 +518,10 @@ window.SHADOWS_DATA = {
   // up by the words before the bracket. A flagged tag has a `playerNote`.
 
   // PROT is a die the player rolls physically (Decision 11 — the app never
-  // rolls dice); RES is a flat reduction; INT is a depleting resource.
+  // rolls dice); RES is a flat reduction; DUR is a depleting resource.
   // `armorRules` began as reference text (Decision 92). The hit resolver
   // (Decision 99) and Loadout & recovery (Decision 100) now read its numbers.
-  // Head/Hand armor doesn't roll PROT or track INT at all; it grants a named
+  // Head/Hand armor doesn't roll PROT or track DUR at all; it grants a named
   // `feature` instead.
   armorRules: {
     protNote: "...", resNote: "...", integrityNote: "...",
@@ -1085,7 +1085,7 @@ It renders on the Character tab (Decision 158).
                rofModes: ["S", "B"], loaded: "silver-rounds",   // optional (0.31)
                rof: "S/B" } ],                         // only a row from before 0.31; never written again
   // (0.6) Same split as weapons. `integrityLoss` is current-state input (like
-  // trackers.damage), not derived — max Integrity comes from the catalog.
+  // trackers.damage), not derived — max Durability comes from the catalog.
   // (0.30, Decision 248) `worn` also turns on what a catalog piece's `grants` carry (SMARTLink Gloves), unless it is
   // `scrapped`: a modifier to a weapon's line. Nothing about it is stored.
   // (0.8, plan P5) worn: the one body piece that rolls PROT (CQ7) · scrapped:
@@ -1323,7 +1323,7 @@ commit** — a GM's table must never change under them.
       order: null, last: false, out: false,   // Combat Sense result; Goes last; out of it (skipped by Next)
       damage: 0,                     // HP taken
       massive: 0,                    // 0.6: Health Levels gone to Massive damage (Decision 191); every kind of row
-      armorLoss: 0, scrapped: false, // 0.6: Integrity its armor has lost and whether Massive scrapped it; every kind of row (a PC row's since Decision 257, when its name answers to a seat)
+      armorLoss: 0, scrapped: false, // 0.6: Durability its armor has lost and whether Massive scrapped it; every kind of row (a PC row's since Decision 257, when its name answers to a seat)
       kept: null,                    // 0.7: entry rows only: { kind: "cast", id, name }, the member it was kept as when its encounter ended (Decision 193; 178's link, the name kept when the member is deleted); null on a PC or cast row
       struck: false,                 // 0.7: hit at all, by the armor or the body (a hit the armor stopped entirely, or one healed back to 0, still counts); set by a hit or a positive Take, never cleared by Heal. Whoever it's true for rolls for wear after the fight (Decision 193, 053). Every kind of row; read as true only when it is exactly true
       armorId: null,                 // 0.6: the catalog piece that wear belongs to (a string or null; `written-in` for a seat's custom piece, Decision 257). It applies only while the block's armor line names that piece; any other piece reads fresh
@@ -7571,6 +7571,15 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 96 in part: a filled print no longer ticks the active Conditions. Decisions 99, 236, 290 and 292 in part, on paper only: no lost levels drawn, no Pain shift named, no shifted or running lines.
      - **Revisit if:** players print in the middle of a fight to carry on by hand.
      - **Built:** app 0.128.2, work order PS1 part A, PR #594, log entry 2027-01-01.
+
+417. **What armor loses as it takes hits is Durability (DUR), not Integrity (INT).**
+     *2027-01-01 · Scott + Ken + Claude · Touches: Integrity, INT, Durability, DUR, armorRules, integrityNote, gameTerms, Every word, armor cards, Take a hit, wear roll, repair, the Gear catalog, fight rows, hit preview, spells, Defense, Loadout print, pencilList, Decision 99, Decision 191*
+     - **Decided:** every place a player or GM reads says Durability, or DUR where it's short. Ids and keys keep their names (`integrity`, `integrityLoss`, `soakedIntegrityLoss`). The app doesn't explain the old word.
+     - **Why:** INT is Intelligence, and the same three letters meant both on one page (Scott; Ken, 2026-12-31).
+     - **Rejected:** renaming it only on the printed sheet (a word you couldn't look up); renaming the keys too (constraint 6, and a migration that gains nobody anything); a line in the definition naming the old word (Ken: the book is switching too, so it would only need cleaning up later).
+     - **Replaces:** nothing. It renames a word older decisions use; their text stays as written.
+     - **Revisit if:** the book settles on another word.
+     - **Built:** app 0.128.3; PR #595, log entry 2027-01-01.
 
 ## 5. Open Flags
 

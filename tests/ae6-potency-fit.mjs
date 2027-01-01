@@ -14,7 +14,7 @@ const ALL = { glyphs: ["Fire"] };
 // The picks a player would make for a Known spell: option ids from the shipped table, `null` for a spell the axes can't read.
 export function classify(D, s) {
   const eff = String(s.effect || ""), times = s.sp && s.sp.effect && s.sp.effect.times;
-  const protects = /^Absorbs/.test(eff) || /^Grants .+ Cover; Integrity/.test(eff);
+  const protects = /^Absorbs/.test(eff) || /^Grants .+ Cover; Durability/.test(eff);
   const hurts = !protects && typeof times === "number" && /Damage/.test(eff);
   if (!protects && !hurts) return null;
   const picks = {};

@@ -405,7 +405,7 @@ test("K2: the tabs' words are drawn from where their rules live, and a tab leave
   const app = sheet("trackers");
   app.click("[data-shelp]");
   const text = () => app.$("#ghelp").textContent;
-  for (const t of ["Health Levels (HP)", "PROT", "RES", "Integrity", "Çredits", "CRANK rep"]) assert.ok(text().includes(t), `${t} isn't on Trackers' Help`);
+  for (const t of ["Health Levels (HP)", "PROT", "RES", "Durability", "Çredits", "CRANK rep"]) assert.ok(text().includes(t), `${t} isn't on Trackers' Help`);
   const prof = lockedCharacter(); prof.identity.archetype = "professional";
   const p = openSheet(prof, "trackers"); p.click("[data-shelp]");
   assert.ok(!p.$("#ghelp").textContent.includes("Spiritual Force Rating"), "a Professional is shown SFR");

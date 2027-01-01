@@ -2,7 +2,7 @@
 // run `npm run changelog`. tests/docs.test.mjs fails if this falls behind.
 window.SHADOWS_CHANGELOG = [
   {
-    "version": "0.128.2",
+    "version": "0.128.3",
     "date": null,
     "intro": [],
     "items": [],
@@ -10,11 +10,13 @@ window.SHADOWS_CHANGELOG = [
       {
         "title": "The Sheet",
         "items": [
+          "**Armor has Durability now, not Integrity.** INT means Intelligence and nothing else. Your armor and its numbers haven’t changed.",
           "**Printing while you’re hurt.** The printed sheet now shows you rested, with blanks for what changes in play, so Pain and Conditions no longer stick to your rolls. After you print, the app lists what to pencil in.",
           "**Health Level boxes.** The number in each box is now the Pain penalty you take there, not a count of the boxes.",
           "**Werewolf forms.** Your claws, fangs and shifted Stats are on the archetype page, whichever form you print from."
         ],
         "types": [
+          "improved",
           "fixed",
           "fixed",
           "fixed"

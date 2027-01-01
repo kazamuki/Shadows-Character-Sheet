@@ -14905,7 +14905,7 @@ test("322: Equipment lists gear, weapons and armor, counted from the data", () =
   assert.equal(count("Gear: "), D.equipment.length);
   assert.equal(count("Weapons: "), D.weapons.length);
   assert.equal(parts.find(p => p.title === "Armor").rows.length, D.armor.length);
-  refEq(parts.find(p => p.title === "Armor").columns, ["Name", "Slot", "PROT", "RES", "Integrity", "Cost", "Notes"]);
+  refEq(parts.find(p => p.title === "Armor").columns, ["Name", "Slot", "PROT", "RES", "Durability", "Cost", "Notes"]);
   refEq(parts.find(p => p.title.startsWith("Weapons: ")).columns, ["Name", "Skill", "Damage", "Reach / Range", "Cost", "Tags", "Notes"]);
   refEq(parts.find(p => p.title.startsWith("Gear: ")).columns, ["Name", "Availability", "Cost", "What it does"]);
   const rows = parts.flatMap(p => p.rows), cr = D.resources.credits.symbol;
@@ -21200,7 +21200,7 @@ test("PS1 12: whatever the rested copy clears is on the pencil list", () => {
     ["LUCK", pro, h => h.trackers.luck.spent = 2, /front: LUCK/],
     ["SAN", pro, h => h.trackers.san.loss = 5, /front: SAN \d+%/],
     ["a timer", pro, h => { h.trackers.conditions = [{ id: "stunned" }]; h.trackers.timers = [{ condition: "stunned", rounds: 2 }]; }, /2 rounds left/],
-    ["armor", pro, h => h.armor[0].integrityLoss = 3, /loadout: .*Integrity \d+ of/],
+    ["armor", pro, h => h.armor[0].integrityLoss = 3, /loadout: .*Durability \d+ of/],
     ["rounds", pro, h => h.weapons[0].roundsSpent = 2, /loadout: .*rounds \d+ of/],
     ["charges", pro, h => h.gear[0].chargesUsed = 1, /loadout: .*charges \d+ of/],
     ["integrating", pro, h => h.cyberware.find(r => r.name === "Arm blade").integrating = 2, /chrome: Arm blade Integrating, 2 sessions left/],
@@ -21244,4 +21244,17 @@ test("PS1 13: the list's numbers are the sheet's", () => {
   assert.equal(now("Hollis", "Pain Level"), "3");
   assert.equal(now("Juno", "SAN"), "29%");
   assert.deepEqual(ps1.plain(list("Kit")), []);
+});
+
+test("DUR 2: INT is still Intelligence", () => {
+  assert.equal(D.equipment.find(x => x.id === "cerebryx-5-blue").notes, "+3 INT Skill Checks, then −3");
+  assert.equal(D.stats.find(s => s.id === "INT").name, "Intelligence");
+});
+
+test("DUR 3: an old stat block still wears its armor", () => {
+  const line = w => `Kevlar Vest (PROT 1d6, RES +2, ${w} 10, Light Coverage)`;
+  const [old, now] = ["INT", "DUR"].map(w => Engine.encounterArmor({ armor: [line(w)] }));
+  assert.equal(old.piece.id, "kevlar-vest");
+  assert.equal(now.piece.id, old.piece.id);
+  assert.equal(JSON.stringify([now.stops, now.extra]), JSON.stringify([old.stops, old.extra]));
 });

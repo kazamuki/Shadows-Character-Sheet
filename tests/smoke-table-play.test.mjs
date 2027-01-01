@@ -326,7 +326,7 @@ const fillHit = (app, damage, kind = "ballistic", from = "") => {
 test("Decision 191: the armor line, then a hit previews what the armor stops and Apply lands it on the row", () => {
   const app = hitApp();
   const dez = () => encRowByName(app, "Dez");
-  assert.match(dez().querySelector(".enc-armor").textContent, /^Leather Jacket · stops 5 · INT 10\/10$/);
+  assert.match(dez().querySelector(".enc-armor").textContent, /^Leather Jacket · stops 5 · DUR 10\/10$/);
   assert.equal(app.$$(".enc-armor").length, 1, "PC rows show no armor line");
   assert.ok(hitBtn(app, "Wren"), "a PC row has Hit too");
   hitBtn(app, "Dez").click();
@@ -350,7 +350,7 @@ test("Decision 191: the armor line, then a hit previews what the armor stops and
   assert.equal(app.doc.activeElement, hitBtn(app, "Dez"), "Apply didn't return to Hit");
   // A soaked hit costs the piece 1 INT.
   hitBtn(app, "Dez").click(); fillHit(app, 4); app.click("[data-ehit-apply]");
-  assert.match(dez().querySelector(".enc-armor").textContent, /INT 9\/10/);
+  assert.match(dez().querySelector(".enc-armor").textContent, /DUR 9\/10/);
   // Cancel returns to Hit and writes nothing.
   const before = JSON.stringify(statesOf(app));
   hitBtn(app, "Dez").click(); fillHit(app, 50); app.click("[data-ehit-cancel]");
@@ -404,7 +404,7 @@ test("Decision 192 (U1): a hit to zero with At Zero answered Failed puts Dying o
 test("Decision 191: Massive takes Health Levels and scraps the armor; an arm on a Light piece isn't covered; AP skips RES", () => {
   const app = hitApp({ armor: ["Kevlar Vest (PROT 1d6, RES +2, INT 20, Light Coverage, Mid, 900Ç)"] });
   const dez = () => encRowByName(app, "Dez");
-  assert.match(dez().querySelector(".enc-armor").textContent, /^Kevlar Vest · stops 6 · INT 20\/20$/);
+  assert.match(dez().querySelector(".enc-armor").textContent, /^Kevlar Vest · stops 6 · DUR 20\/20$/);
   hitBtn(app, "Dez").click(); fillHit(app, 12); changeTo(app, "[data-ehit-loc]", "left-arm");
   assert.equal(preview(app), "Not covered: Left Arm · 12 through · 2 Health Levels");
   changeTo(app, "[data-ehit-loc]", "torso"); app.click("[data-ehit-ap]");
