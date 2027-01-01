@@ -489,7 +489,7 @@ test("CH2a: chrome's words carry no flag id, no build state and no ledger number
 // INT is Intelligence, and only that. One name is let through: the cyberware part, which is the book's.
 const STRUCTURAL = /Structural Integrity Reinforcement/g;
 // Where data says INT it means the Stat. Any other use is armor's old letters.
-const INTELLIGENCE = /\bINT(?=$|, COOL| Essence| Skill Checks| and TECH| or TECH| bonus)/g;
+const INTELLIGENCE = /^INT$|\bINT(?=, COOL| Essence| Skill Checks| and TECH| or TECH| bonus)/g;
 
 test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => {
   // Every string in the data, by key. An id ("integrity", "armorRules.integrityNote") isn't words.
@@ -503,6 +503,13 @@ test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => 
   };
   walk(D, "D");
   assert.deepEqual(bad, []);
+
+  // The source too: many of the app's sentences are drawn by no screen read below. Capital I only, so ids and keys pass.
+  const src = new URL("../src/", import.meta.url);
+  const sources = ["data/shadows-data.js", ...["engine", "ui"].flatMap(dir => readdirSync(new URL(dir + "/", src)).map(f => `${dir}/${f}`))];
+  const said = sources.flatMap(f => readFileSync(new URL(f, src), "utf8").split("\n")
+    .flatMap((line, i) => /\bIntegrity\b/.test(line.replace(STRUCTURAL, "")) ? [`${f}:${i + 1}`] : []));
+  assert.deepEqual(said, [], "source still says Integrity");
 
   // Rendered. `armor` is a place that is about armor alone, where even a bare "Int" is wrong.
   // Text node by node, spaced: "ResIntNat" run together would hide a header.
