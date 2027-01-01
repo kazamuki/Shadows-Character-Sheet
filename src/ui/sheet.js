@@ -5078,7 +5078,7 @@ function pFormsHtml(ch){
   const forms = ch ? Engine.formsOf(ch) : [];
   if (!forms.length) return "";
   const attack = w => `${w.name} ${w.attack==null?"":"1d10"+bonusText(w.attack, "")}${w.damage!=null?`, ${w.damage}${w.damageFormula?` (${w.damageFormula})`:""}`:w.damageFormula?`, ${w.damageFormula}`:""}`;
-  const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · "), f.endsText].filter(Boolean).join(" ") }));
+  const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · ")].filter(Boolean).join(" ") }));
   return `<div class="p-section">Forms. The rest of this sheet is your unshifted self.</div>${pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable")}`;
 }
 

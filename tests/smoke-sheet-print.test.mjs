@@ -115,7 +115,7 @@ test("PS1 11: a Werewolf's form is on paper", () => {
   assert.equal(row[0], "Werewolf");
   assert.match(row[1], /Claws 1d10\+\d+, \d+ \(BOD\+\d+\)/);
   assert.match(row[1], /Fangs 1d10\+\d+, \d+/);
-  assert.match(row[1], /Withering/);
+  assert.doesNotMatch(row[1], /the form ends/, "a rule that reads on paper as if it had happened (Ken, 2027-01-01)");
   for (const ch of [...ps1.sample().filter(c => c.identity.archetype !== "werewolf"), ...ps1.each().filter(c => c.identity.archetype !== "werewolf")])
     assert.ok(!withTitle(docOf(render(ch)), title), `${ch.identity.name} has a Forms table`);
   assert.ok(!withTitle(docOf(render(null)), title), "the blank sheet has a Forms table");
