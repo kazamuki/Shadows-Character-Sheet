@@ -1806,6 +1806,12 @@ details.pick.trait .desc{padding:0 14px 12px; margin-top:0}
 .modal-head h2{flex:1; margin:0; font-family:var(--display); font-size:1.2rem; letter-spacing:.04em; overflow-wrap:anywhere}
 .modal-body{flex:1; min-height:0; overflow:auto; padding:0 20px 20px}
 .modal-body p{overflow-wrap:break-word}
+/* Decision 416: Pencil these in, what the printout leaves blank. */
+.pencil-page{margin:16px 0 6px; font-size:.95rem}
+.pencil-list{margin:0}
+.pencil-list > div{display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 16px; padding:4px 0; border-bottom:1px solid var(--frame)}
+.pencil-list dt, .pencil-list dd{margin:0; overflow-wrap:anywhere}
+.pencil-list dd{text-align:right}
 .modal-foot{display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px;
   padding:12px 20px; border-top:1px solid var(--frame)}
 .modal-note{flex:1; min-width:180px; font-size:.8rem; color:var(--dim)}
