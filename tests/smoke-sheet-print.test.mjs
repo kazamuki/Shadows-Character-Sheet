@@ -180,6 +180,10 @@ test("PS1 14b: nothing to write in, and prints that aren't a character, open not
   g.click(`[data-seat="${ch.meta.id}"]`);
   g.click("[data-roprint]"); await tick();
   assert.equal(g.$("#modal-title").textContent, "Pencil these in");
+  g.click("#modal [data-modalclose]");
+  // The browser's own Print, from the seat's sheet.
+  g.window.dispatchEvent(new g.window.Event("beforeprint")); g.window.dispatchEvent(new g.window.Event("afterprint")); await tick();
+  assert.ok(dialog(g), "Ctrl+P on a seat's sheet opened no list");
 });
 
 test("PS1 15: a hostile name in the list is text", async () => {

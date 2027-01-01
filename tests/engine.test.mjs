@@ -21083,6 +21083,10 @@ const ps1 = ps1Kit(Engine, D, subject);
 test("PS1 1: every tracker says whether it lasts", () => {
   assert.deepEqual(Object.keys(Engine.TRACKER_KINDS).sort(), Object.keys(Engine.newCharacter().trackers).sort());
   assert.deepEqual([...new Set(Object.values(Engine.TRACKER_KINDS))].sort(), ["lasting", "part", "passing"]);
+  // PS1 2 builds its wreck from these kinds, so a passing key called lasting would slip by it: the other two are pinned here.
+  const of = kind => Object.keys(Engine.TRACKER_KINDS).filter(k => Engine.TRACKER_KINDS[k] === kind).sort();
+  assert.deepEqual(of("lasting"), ["adjustments", "crank", "credits"]);
+  assert.deepEqual(of("part"), ["aberrations", "luck", "panel"]);
 });
 
 test("PS1 2: a hurt character rests to the same character", () => {

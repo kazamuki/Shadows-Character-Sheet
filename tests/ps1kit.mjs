@@ -39,8 +39,9 @@ export const ps1Kit = (Engine, D, subject) => { const ps1 = {
     if (Engine.chromeAllowed(ch).level === "all" && !ch.cyberware.length) {
       { const r = Engine.installCyberware(ch, { category: "nci", class: "class-ii" }); assert.ok(r.ok, `${ch.identity.name}: ${r.why}`); }
       assert.ok(Engine.installCyberware(ch, { category: "implant", name: "Arm blade", location: "arm", side: "left", energy: 2 }).ok);
-      assert.ok(Engine.installCyberware(ch, { category: "implant", name: "Flare", location: "torso", energy: 1, draws: "use" }).ok);
+      assert.ok(Engine.installCyberware(ch, { category: "implant", name: "Flare", location: "torso", energy: 1, draws: "use", shop: { name: "Ray", chopshop: true } }).ok);
       assert.ok(Engine.installCyberware(ch, { category: "implant", name: "Fuse", location: "torso", singleUse: true }).ok);
+      for (const r of ch.cyberware) delete r.postOp;   // a chopshop install owes its first check: the wreck sets it, the twin has had it
     }
     return Engine.migrate(ch);
   },
