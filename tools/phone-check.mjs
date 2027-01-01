@@ -1595,7 +1595,8 @@ async function printFloors(browser, file, rows) {
   const shiftedTwo = base("werewolf", "trueborn"); Engine.setToggle(shiftedTwo, "form", "Werewolf"); withKnives(shiftedTwo, 2);
   const draugurTwo = base("vampire", "draugur"); draugurTwo.archetypeChoices.optionPicks = { "ancient-weapon": "blunt" }; withKnives(draugurTwo, 2);
   // L5b: marks add text to the Features column of a weapon row. A Strigoi holding four powers with two knives, and a Draugur running
-  // Blood of Valhalla with Blunt and two knives, print on the sheets `main` printed them on (measured without the marks: 5 and 5); the Strigoi's three powers and two knives take a sixth (L5b, Decision 292).
+  // Blood of Valhalla with Blunt and two knives, printed on 5 without the marks. The Strigoi's three powers and two knives take a sixth (L5b, Decision 292), and
+  // so does the Draugur: paper never shows a power running (Decision 416), so its rows carry the stopped mark, and `main` printed it on 6 with the power stopped (Ken, 2027-01-01).
   const strigoi = base("vampire", "strigoi"); strigoi.creation.powerLevel = "heroic"; withKnives(strigoi, 2);
   strigoi.archetypeChoices.basePowers = { "bone-spines": 1, "monstrous-maw": 1, "rending-claws": 1 };
   const runner = base("vampire", "draugur"); runner.archetypeChoices.optionPicks = { "ancient-weapon": "blunt" }; withKnives(runner, 2);
@@ -1604,7 +1605,7 @@ async function printFloors(browser, file, rows) {
     ["a True Warrior", base("professional", "true-warrior"), 4], ["a Draugur with Blunt and a knife", draugur, 5],
     ["a Werewolf in form with two knives", shiftedTwo, 4], ["a Draugur with Blunt and two knives", draugurTwo, 5],
     ["a mortal with four knives", withKnives(base("arcanist"), 4), 4],
-    ["L5b: a Strigoi with three powers and two knives", strigoi, 6], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, 5]];
+    ["L5b: a Strigoi with three powers and two knives", strigoi, 6], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, 6]];
   for (const [name, ch, budget] of cases) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await c.newPage();

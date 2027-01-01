@@ -4732,6 +4732,7 @@ function renderShAdmin(){
 // data alone — no character needed, since every label on a blank sheet comes
 // from SHADOWS_DATA, not a character. Defense fills from the worn armor
 // (Decision 100); its Nat column from Engine.naturalArmor() (Decision 104).
+// A filled print draws Engine.restedCopy(ch) (Decision 416): what passes is left blank, with a place to write it.
 function pLine(v){ return `<span class="p-line">${v==null||v===""?"":esc(v)}</span>`; }
 function pField(label, v){ return `<div class="p-field"><span class="p-label">${esc(label)}</span>${pLine(v)}</div>`; }
 function pBuildTag(){
@@ -4760,10 +4761,10 @@ function pStatsHtml(ch){
     }).join("") + `</tbody></table>`;
   const der = ch ? Engine.derived(ch) : null, luck = ch ? Engine.luckState(ch) : null, san = ch ? Engine.sanState(ch) : null;
   h += `<table class="p-stats"><thead><tr><th></th><th></th><th>Base</th><th>Current</th></tr></thead><tbody>` +
-    `<tr>${pStatIcon("WILL")}<td>WILL</td><td class="num">${pLine(der&&der.WILL)}</td><td class="num">${pLine(der&&der.WILL)}</td></tr>` +
-    `<tr>${pStatIcon("TOL")}<td>TOL</td><td class="num">${pLine(der&&der.TOL)}</td><td class="num">${pLine(der&&der.TOL)}</td></tr>` +
-    `<tr>${pStatIcon("LUCK")}<td>LUCK</td><td class="num">${pLine(luck&&luck.max)}</td><td class="num">${pLine(luck&&luck.current)}</td></tr>` +
-    `<tr>${pStatIcon("SAN")}<td>SAN %</td><td class="num">${pLine(san&&san.max)}</td><td class="num">${pLine(san&&san.current)}</td></tr>` +
+    `<tr>${pStatIcon("WILL")}<td>WILL</td><td class="num">${pLine(der&&der.WILL)}</td><td class="num">${pLine(null)}</td></tr>` +
+    `<tr>${pStatIcon("TOL")}<td>TOL</td><td class="num">${pLine(der&&der.TOL)}</td><td class="num">${pLine(null)}</td></tr>` +
+    `<tr>${pStatIcon("LUCK")}<td>LUCK</td><td class="num">${pLine(luck&&luck.max)}</td><td class="num">${pLine(null)}</td></tr>` +
+    `<tr>${pStatIcon("SAN")}<td>SAN %</td><td class="num">${pLine(san&&san.max)}</td><td class="num">${pLine(null)}</td></tr>` +
     `</tbody></table>`;
   return h;
 }
@@ -4789,7 +4790,8 @@ function pHealthHtml(ch){
   // Health Levels cap at 10 regardless of character (Decision 64) — a safe,
   // always-correct box count for the blank template, same as the reference sheet.
   const levels = hp ? hp.levels : 10;
-  const hlc = ch ? hlCells(ch) : [];
+  // The number in a box is the Skill penalty at that Health Level, for this character (Decision 416).
+  const ladder = Engine.painLadder(ch);
 
   // Group consecutive HL indices sharing a Pain Level into bands, so the
   // ladder reads as "these boxes hurt the same" instead of one flat row.
@@ -4806,43 +4808,34 @@ function pHealthHtml(ch){
   // front page past one printed page the first time this was tried.
   let h = `<div class="p-hlbands">` + bands.map(band=>{
     const cells = band.indices.map(i=>{
-      const label = i===0 ? "0" : "&minus;"+i;
-      if (hp){
-        const c = hlc[i];
-        return `<div class="p-hl${c.gone?" gone":""}${c.massive?" massive":""}"><b>${label}</b>${c.massive?"&times;":c.gone?"&mdash;":c.left+"/"+hp.hpPer}</div>`;
-      }
-      return `<div class="p-hl"><b>${label}</b>${pLine(null)}</div>`;
+      const n = ladder.boxes[i]||0, label = n<0 ? "&minus;"+(-n) : String(n);
+      return `<div class="p-hl"><b>${label}</b>${hp ? "__/"+hp.hpPer : pLine(null)}</div>`;
     }).join("");
     return `<div class="p-hlband p-pain-${band.level}">${cells}</div>`;
   }).join("") + `</div>`;
 
-  h += `<div class="p-fieldrow">${pField("Health Levels", hp&&hp.levels)}${pField("Total HP", hp&&hp.total)}${pField("Current HP", hp?Engine.hlState(ch).hpLeft:null)}</div>`;
+  h += `<div class="p-fieldrow">${pField("Health Levels", hp&&hp.levels)}${pField("Total HP", hp&&hp.total)}${pField("Current HP", null)}</div>`;
+  // Pain that never goes away is in the totals already, and the page says so.
   const pain = ch ? Engine.painState(ch) : null;
-  // Decision 236: the ladder shows the Health Levels' bands; a trait that moves the Pain Level is named beside it.
-  const moved = pain && painWhyLine(pain) ? ` ${painWhyLine(pain)}.` : "";
-  const thresholds = D.resources.healthLevels.painLevels.map(p=>p.hlLostThreshold).filter(n=>n>0).join(", ");
-  h += pain && (pain.level>0 || moved)
-    ? `<p class="p-note">${esc(pain.label)} — ${esc(pain.description)}${esc(moved)}</p>`
-    : `<p class="p-note">Border weight marks the Pain Level band (thresholds at ${esc(thresholds)} HL lost).</p>`;
+  const note = pain && pain.level>0
+    ? `Totals already include Pain Level ${pain.level} (${pain.painSources.join(", ")}).`
+    : "The number in each box is your Pain penalty there.";
+  h += `<p class="p-note">${esc(note)}${ladder.only?` ${esc(ladder.only)}.`:""}</p>`;
   return h;
 }
 // Conditions (Decision 95): the whole catalog as a tick list, so a paper
-// player can mark what they have. Filled prints tick the active ones and name
-// the body part. Death Marks get their own boxes — a counter, not a tick.
-function pConditionsHtml(ch){
-  const st = ch ? Engine.conditionState(ch) : null;
-  const box = on => `<span class="p-box${on?" on":""}"></span>`;
+// player can mark what they have. It prints blank, filled or not (Decision 416):
+// what's active passes. Death Marks get their own boxes — a counter, not a tick.
+function pConditionsHtml(){
+  const box = `<span class="p-box"></span>`;
   const row = c => {
-    const hits = st ? st.active.filter(a=>a.id===c.id) : [];
-    const where = c.location ? hits.map(a=>a.locationName).join(", ") : null;
     let marks = "";
     if (c.counter){
-      const n = hits.length ? (hits[0].marks||0) : 0;
       marks = `<span class="p-counter"><span class="p-label">${esc(c.counter.label)}</span>`;
-      for (let i=1;i<=c.counter.max;i++) marks += box(i<=n);
+      for (let i=1;i<=c.counter.max;i++) marks += box;
       marks += `</span>`;
     }
-    return `<li>${box(hits.length)}<span>${esc(c.name)}</span>${where!=null?pLine(where):""}${marks}</li>`;
+    return `<li>${box}<span>${esc(c.name)}</span>${c.location?pLine(null):""}${marks}</li>`;
   };
   // A body part or a counter needs a full-width row — a paper player writes
   // "left arm" in pen, and Death Marks are boxes, not a tick.
@@ -4861,7 +4854,8 @@ function pDefenseHtml(ch){
   const locs = [["head","Head"],["torso","Torso"],["right-arm","R Arm"],["left-arm","L Arm"],["right-leg","R Leg"],["left-leg","L Leg"]];
   let h = `<table class="p-table"><thead><tr><th>Location</th><th>Res</th><th>Int</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
     locs.map(([id,l])=>{ const on = w && w.coverage.includes(id);
-      return `<tr><td>${esc(l)}</td><td class="num">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on?w.integrity:null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
+      // Scrapped is lasting: its RES is struck and its Integrity reads "scrap", as on Loadout. Wear short of that prints the maximum.
+      return `<tr><td>${esc(l)}</td><td class="num${on && w.scrapped ? " p-res-off" : ""}">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on ? (w.scrapped ? "scrap" : w.integrityMax) : null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
     }).join("") + `</tbody></table>`;
   const others = as ? as.pieces.filter(p=>p.worn && p.slot!=="body") : [];
   const feats = w ? [...w.features, ...w.upgrades, ...others.flatMap(p=>p.features)] : [];
@@ -4923,7 +4917,7 @@ function pCarriedRows(ch){
 // Gear on paper: a catalog row prints its count or charges as its type.
 function pGearRows(ch){
   return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? Object.assign({}, ch.gear[l.index], l.inUse ? { type:[l.type, l.gives.join(" · "), "in use"].filter(Boolean).join(" · ") } : {})
-    : { name:l.name, type:[l.categoryName, l.charges?`${l.charges.left}/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""].filter(Boolean).join(" · "),
+    : { name:l.name, type:[l.categoryName, l.charges?`__/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""].filter(Boolean).join(" · "),
         notes:[l.spellName?`Holds ${l.spellName}`:"", l.notes].filter(Boolean).join(" · ") });
 }
 function pArmorRows(ch){
@@ -4931,10 +4925,11 @@ function pArmorRows(ch){
   const R = D.armorRules||{};
   return Engine.armorState(ch).pieces.map(p=>({ name: p.slot==="body" ? p.name : `${p.name} (${(R.slotNames||{})[p.slot]||p.slot})`,
     prot:p.prot||"", res:p.slot==="body"?"+"+p.res:"",
-    integrity:p.slot==="body"?`${p.integrity} / ${p.integrityMax}${p.scrapped?" scrap":p.compromised?" Compromised":""}`:"",
+    // Current Integrity is the player's to write; a scrapped piece stays scrapped.
+    integrity:p.slot==="body"?`__ / ${p.integrityMax}${p.scrapped?" scrap":""}`:"",
     worn:p.worn?"✓":"",
-    // A scrapped or Compromised piece's RES is gone: struck on paper as on screen, the number kept (W157).
-    cls:p.slot==="body" && armorIsDown(p) ? { res:"p-res-off" } : null }));
+    // A scrapped piece's RES is gone: struck on paper as on screen, the number kept (W157).
+    cls:p.slot==="body" && p.scrapped ? { res:"p-res-off" } : null }));
 }
 function pSkillIcons(s){
   const pri = iconSvg(s.primaryStat), syn = iconSvg(s.synergyStat);
@@ -4990,6 +4985,7 @@ function pCard(label, bodyHtml, variant){
   return `<div class="p-card${variant?" "+variant:""}"><div class="p-card-head">${esc(label)}</div><div class="p-card-body">${bodyHtml}</div></div>`;
 }
 function renderPrintView(ch){
+  if (ch) ch = Engine.restedCopy(ch);   // Decision 416: the one place the print path leaves anything out
   const pl = ch ? Engine.powerLevel(ch) : null, arch = ch ? Engine.archetype(ch) : null;
   const ip = ch ? Engine.ipState(ch) : null, id = ch ? ch.identity : {};
 
@@ -4999,7 +4995,7 @@ function renderPrintView(ch){
   const crkSt = ch && Engine.crankState(ch);
   p1main += `<div class="p-fieldrow">${pField("IP Available", ip&&numText(ip.available))}${pField("IP Spent", ip&&ip.spent)}${crankOn()?pField("CRANK", crkSt&&`${crkSt.rep} · ${crkSt.tier?crkSt.tier.name:""}${crkSt.below?" · half pay":""}`):""}</div>`;
   p1main += `<div class="p-frontbody">`;
-  p1main += `<div class="p-frontleft">${pCard("Stats", pStatsHtml(ch))}${pCard("Conditions", pConditionsHtml(ch), "magenta p-condcard")}</div>`;
+  p1main += `<div class="p-frontleft">${pCard("Stats", pStatsHtml(ch))}${pCard("Conditions", pConditionsHtml(), "magenta p-condcard")}</div>`;
   p1main += `<div class="p-frontright">` +
     pCard("Combat Quick-Ref", pSkillCellsHtml(ch,"combat"), "magenta") +
     pCard("Health Levels", pHealthHtml(ch)) +
@@ -5062,18 +5058,29 @@ function pArchetypePage(ch){
   let h = pHead(ch, "Archetype");
   h += `<div class="p-fieldrow p-archfields">${pField("Archetype", content && content.name)}${pField("Classification", cls && (cls.name + (cls.text ? `: ${cls.text}` : "")))}${spec?pField("Specialization", spec):""}</div>`;
   h += content && content.description ? `<p class="p-note p-archdesc">${esc(content.description)}</p>` : (ch ? "" : `<div class="p-fieldrow p-archfields wide">${pField("Description", null)}</div>`);
-  const textRows = list => named(list).map(x=>({ name:x.name, description:[x.description, x.benefit].filter(Boolean).join(" ") }));
+  // A filled row prints tight, so a Werewolf's Forms table costs no sheet; a blank row keeps its writing room.
+  const textRows = list => named(list).map(x=>({ tight:true, name:x.name, description:[x.description, x.benefit].filter(Boolean).join(" ") }));
   h += `<div class="p-section">Baseline Traits</div>${pRowsTableHtml(textRows(content && content.traits), ["name","description"], ["Trait","What it does"], 5, "p-archtable")}`;
-  const powers = named(content && content.powers).map(p=>({ name:p.rank!=null ? `${p.name} (rank ${p.rank})` : p.name, uses:p.uses||p.drain||p.cost||"", effect:[p.effect||p.description, p.perRank && `Per rank: ${p.perRank}`, p.notes].filter(Boolean).join(" — ") }));
+  h += pFormsHtml(ch);
+  const powers = named(content && content.powers).map(p=>({ tight:true, name:p.rank!=null ? `${p.name} (rank ${p.rank})` : p.name, uses:p.uses||p.drain||p.cost||"", effect:[p.effect||p.description, p.perRank && `Per rank: ${p.perRank}`, p.notes].filter(Boolean).join(" — ") }));
   h += `<div class="p-section">Powers</div>${pRowsTableHtml(powers, ["name","uses","effect"], ["Power","Uses","Effect"], 8, "p-archtable p-powertable")}`;
   // Decision 313: while Uses another pool is ticked, its pools with their max, or a blank to write one in.
   const wiOpts = ch ? Engine.writeInOptions(ch) : null;
   if (wiOpts && wiOpts.mechanics.some(m=>m.id==="pools" && m.on)){
-    const pools = Engine.poolsOf(ch).map(pl => { const p = Engine.archPanels(ch).find(x=>x.id===pl.id); return { name: p ? p.title : pl.name, max: p ? Engine.panelTracker(ch, p).max : null }; });
+    const pools = Engine.poolsOf(ch).map(pl => { const p = Engine.archPanels(ch).find(x=>x.id===pl.id); return { tight:true, name: p ? p.title : pl.name, max: p ? Engine.panelTracker(ch, p).max : null }; });
     h += `<div class="p-section">Pools</div>${pRowsTableHtml(pools, ["name","max"], ["Pool","Max"], 2, "p-archtable")}`;
   }
   h += `<div class="p-section">Vulnerabilities</div>${pRowsTableHtml(textRows(content && content.vulnerabilities), ["name","description"], ["Vulnerability","What it does"], 4, "p-archtable")}`;
   return h;
+}
+
+// Every form a toggle can put you in, with its attacks: the rest of the sheet is drawn unshifted (Decision 416).
+function pFormsHtml(ch){
+  const forms = ch ? Engine.formsOf(ch) : [];
+  if (!forms.length) return "";
+  const attack = w => `${w.name} ${w.attack==null?"":"1d10"+bonusText(w.attack, "")}${w.damage!=null?`, ${w.damage}${w.damageFormula?` (${w.damageFormula})`:""}`:w.damageFormula?`, ${w.damageFormula}`:""}`;
+  const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · ")].filter(Boolean).join(" ") }));
+  return `<div class="p-section">Forms. The rest of this sheet is your unshifted self.</div>${pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable")}`;
 }
 
 // The listed notes, printed before the free text (Decision 324): a heading per category, each note's title, its tags and its text.

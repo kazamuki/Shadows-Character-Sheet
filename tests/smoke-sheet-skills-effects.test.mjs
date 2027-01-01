@@ -717,6 +717,14 @@ const q5Ids = app => q5Lines(app).map(r => r.querySelector("[data-skillname]").d
 const q5Box = app => app.$("#main [data-skillfind]");
 const q5Type = (app, v) => { const f = q5Box(app); f.value = v; f.dispatchEvent(new app.window.Event("input", { bubbles: true })); };
 const q5Covers = s => [].concat(s.covers || []).join(", ").toLowerCase();
+// Below zero at rest, for the printed sheet, which leaves Pain from wounds and Conditions off (Decision 416).
+const q5Rest = () => {
+  const ch = q5Below();
+  ch.trackers.conditions = [];
+  ch.stats.BOD.base = 1;
+  ch.disadvantages = ["terminal-disease", "pain-sensitive"].map(id => ({ id, rank: 1, notes: "" }));
+  return ch;
+};
 const q5Below = () => {
   const ch = lockedCharacter();
   for (const id of Object.keys(ch.stats)) ch.stats[id].base = 1;
@@ -789,7 +797,7 @@ test("Q5 4: no match says so, and a category with nothing shown hides its headin
 });
 
 test("Q5 5: a check below zero reads with a minus sign, everywhere a check is written", () => {
-  const ch = q5Below();
+  const ch = q5Rest();
   ch.skills["martial-arts"] = { rank: 1, ipe: 0, selections: { style: ["karate"] } };
   ch.identity.archetype = "professional";
   ch.meta.gamedataVersion = D.meta.gamedataVersion;
@@ -842,7 +850,7 @@ test("Q5 6: the total is its own element, and the text reads as it did", () => {
 });
 
 test("Q5 5c: print's custom-weapon and archetype-weapon attack cells write the sign", () => {
-  const ch = q5Below();
+  const ch = q5Rest();
   ch.identity.archetype = "vampire"; ch.creation.powerLevel = "wcd"; ch.archetypeChoices.specialization = ["draugur"];
   ch.archetypeChoices.optionPicks = { "ancient-weapon": "blunt" };
   const cat = D.weaponCategories.find(c => c.skill && D.skills.some(s => s.id === c.skill));

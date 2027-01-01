@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.128.1";
+const APP_VERSION = "0.128.2";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -55,7 +55,7 @@ function renderTopChrome(){
         scrollPageTop(); update();
       });
       act.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>{ menu.hidden=true; exportChar(); });
-      act.querySelectorAll("[data-print]").forEach(b=>b.onclick=()=>{ menu.hidden=true; printSheet(S.ch); });
+      act.querySelectorAll("[data-print]").forEach(b=>b.onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus({ preventScroll:true }); printSheet(S.ch); });
       act.querySelectorAll("[data-home]").forEach(b=>b.onclick=goHome);
       // A guide line is drawn with the page, so the page draws again; setKeys moves the ? button's aria-keyshortcuts and nothing else.
       bindMenuSwitch(act, "guide", sheetGuideOn, on=>{ setSheetGuide(on); renderMain(); }, sheetGuide().ui);
@@ -431,9 +431,46 @@ function fillPrintSheet(ch){
 let printBusy=false;
 function printSheet(ch){
   if (!fillPrintSheet(ch)) return;
+  armPencilList(ch);
   printBusy=true;
   try { window.print(); } finally { printBusy=false; }
 }
+// Decision 416: after a character prints, what the paper leaves blank. Read once, when the print starts. It opens when the browser's
+// print window closes, or on the next press or key where that never comes, once only, and waits for any other dialog to close.
+let pencilOff=null, pencilWaiting=null;
+function armPencilList(ch){
+  if (pencilOff) pencilOff();
+  pencilWaiting=null;
+  if (!ch) return;
+  const lines=Engine.pencilList(ch);
+  if (!lines.length) return;
+  const list={ who:charName(ch, ""), arch:Engine.archetypeContent(ch).name || "Archetype", lines };
+  const types=["pointerup","keydown"];
+  const off=()=>{ pencilOff=null; window.removeEventListener("afterprint", open); for (const t of types) document.removeEventListener(t, open, true); };
+  const open=()=>{ off(); pencilWaiting=list; setTimeout(showPencilList, 0); };
+  pencilOff=off;
+  window.addEventListener("afterprint", open);
+  for (const t of types) document.addEventListener(t, open, true);
+}
+function showPencilList(){
+  const list=pencilWaiting;
+  // Any dialog that's up, and a death prompt on its way (DD1), go first; closeModal comes back for this.
+  if (!list || deathPending || document.querySelector("dialog[open]")) return;
+  pencilWaiting=null;
+  const pages={ front:"Front page", loadout:"Loadout", archetype:list.arch, chrome:"Cybernetics" };
+  const groups=[];
+  for (const l of list.lines){
+    let g=groups.find(x=>x.page===l.page);
+    if (!g) groups.push(g={ page:l.page, lines:[] });
+    g.lines.push(l);
+  }
+  openModal({ title:"Pencil these in",
+    html:`<p>These change in play, so they aren't printed. Pencil them onto ${list.who ? `${esc(list.who)}'s` : "your"} sheet.</p>` +
+      groups.map(g=>`<h3 class="pencil-page">${esc(pages[g.page])}</h3><dl class="pencil-list">${g.lines.map(l=>`<div><dt>${esc(l.what)}</dt><dd>${esc(l.now)}</dd></div>`).join("")}</dl>`).join(""),
+    foot:`<button type="button" class="btn primary" data-modalclose>Done</button>` });
+}
+function pencilAfterDialog(){ if (pencilWaiting) setTimeout(showPencilList, 0); }
+
 // The CRANK skims' two pages (order SK4), in the same container. A phone's print() returns before the page is captured, so
 // the pages are held until afterprint, or the next press or key if that never comes, and beforeprint leaves them be.
 let printHeld=false;
@@ -453,10 +490,10 @@ function printSkims(){
 // character, a seat's read-only sheet's character, or a table page as it reads. Home and the wizard are left alone.
 window.addEventListener("beforeprint", ()=>{
   if (printHeld || printBusy || document.body.classList.contains("table-print")) return;
-  if (S.screen==="sheet" && S.ch) fillPrintSheet(S.ch);
+  if (S.screen==="sheet" && S.ch){ fillPrintSheet(S.ch); armPencilList(S.ch); }
   else if (S.screen==="table" && S.table){
     const ch=seatSheetPrintCharacter();
-    if (ch) fillPrintSheet(ch);
+    if (ch){ fillPrintSheet(ch); armPencilList(ch); }
     else { const ready=prepareTablePrint(); if (ready) ready.armTouch(); }
   }
 });

@@ -2625,6 +2625,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     break. App **0.11.0 → 0.12.0** (minor, new capability). (Ken + Claude,
     2026-09-22)
     → **Superseded in part by Decision 283**: Trackers' full cards go, and the note field and the rule's notice are in Main's opened chip.
+     → **Superseded in part by Decision 416** — a filled print no longer ticks the active Conditions.
 
 97. **(Design-team rulings, 2026-09-22 — rules + data + engine)** **Four
     flags close on a ruling from the design team (Scott + Deighton), and a
@@ -2800,6 +2801,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
       Character schema unchanged (0.8 already carried every field).
       (Ken + Claude, 2026-09-22)
     → **Superseded in part by Decisions 100, 112, 143 and 219** — Resistance is applied: a matching lining halves the damage before PROT and RES, and Electric and Burning stay Energy with F23 closed (219); the bare "Restore a Massive level" button folded into Focused Healing (100); Take a hit opens as a modal, not a panel on Trackers, and Apply waits with its reason instead of alerting (112); the Magical damage type became Elemental, Spirit and Aether, each with its own Warding (143).
+     → **Superseded in part by Decision 416** — the print ladder no longer draws lost levels.
 
 100. **(Loadout & recovery — combat plan Session 4, data + engine + app)**
     **Loadout writes weapons and armor from the catalog, a weapon line is
@@ -5231,6 +5233,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 213 in part (an unconditional Pain shift is read). Decision 231 in part (these entries become computed rows). Extends 99, 220 and 223.
      - **Revisit if:** P21 adds power reductions to the same stage; Deighton rules the head differently; GM mode's PC rows gain a character (S3b), which would let them ask the melee box.
      - **Built:** app 0.51.0, game data 0.43, no schema bump, PR #218. Log 2026-10-18 (P20b).
+     → **Superseded in part by Decision 416** — print no longer names a trait's Pain shift beside the ladder; each Health Level box carries it.
 
 237. **A tweak's, Major's, power's, trait's or Aberration's effect on a Skill's check shows on its row, as an Advantage's does; Take X adds a kicker.**
      *2026-10-21 · Ken + Claude · Touches: traitRows, traitEffects, traitGrants, grantSources, skillLine, attackNotes, checkNotes, checkMod perRank, kicker whenText, skillsFrom, visibility shift, visibility mod, skillRowText, takeX text, naturalHealing, Speed Heal, baselineTraits, starterPower, aberrationState, Vanish, Concierge, Stunt Driver, Hunter's Calling, Unwavering Focus, Wind Dancing Defense, Quick Study, Hardcore Parkour, Survival Instinct, Night Eyes, Nocturnal, F45, F46, F47*
@@ -5878,6 +5881,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. Extends 104, 195, 200, 229, 247 and 248 (a class bonus reaches a natural line).
      - **Revisit if:** Deighton revises Scott's answers, LQ42 is answered otherwise, or a Milestone adds a natural attack.
      - **Built:** app 0.70.0 (minor), game data 0.55, no schema bump, PR #350, log 2026-11-15 (L4).
+     → **Superseded in part by Decision 416** — print reads the unshifted lines; a form's lines are in a table on the archetype page.
 
 291. **Every word: the game's words in one list, each read from where its rule lives, A–Z with a filter and a jump to a letter; a word the sheet uses with no rule gets one from the data or the CRB, or a flag.**
      *2026-11-15 · Ken + Claude · Touches: Every word, Engine.word, Engine.words, Engine.term, Engine.glossary, gameTerms, from.rule, damageTypes, weaponModGlossary, armorFeatureGlossary, armorUpgradeGlossary, spellTagGlossary, sheetGuide, words, gmGuide.words, filter, letter jump, helpView, TIPS, PROT, RES, Integrity, TN, TH, IP, Health Levels, EMP, AP, Decision 116, Decision 135, Decision 139, Decision 278, Decision 287, Decision 289, W150, W156*
@@ -5900,6 +5904,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 104 in part (a running power's weapon bonus is summed); LQ5 for running powers. Extends 237, 248, 266, 290.
      - **Revisit if:** the book gives AP a number; W110's "extended until retracted" powers (Steel Fangs, Serrated Claws, Bone Spines) get a stored state; Deighton rules Bone Spines' grappling (F55).
      - **Built:** app 0.72.0 (minor), game data 0.58, no schema bump, PR (this one), log 2026-11-16 (L5b).
+     → **Superseded in part by Decision 416** — print shows no running power: it prints as stopped.
 
 293. **An NPC's TOL is its formula unless the GM overrides it, and its WILL is its formula or higher; the data says which rule each follows.**
      *2026-11-16 · Ken + Claude, from Scott (GQ6, 2026-11-03) · Touches: stat block, block.authored, Engine.npc, TOL, WILL, derived npcRule, the cast builder, the cast page, the cast's print, GQ6, GQ43, GQ44, Decision 175*
@@ -7556,6 +7561,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 412 in part: it's no longer behind a switch that's off.
      - **Revisit if:** the skims have to be withdrawn: set it false, as 214 did for CRANK.
      - **Built:** app 0.128.0; PR #588, log entry 2026-12-27.
+
+416. **The printed sheet is the character, rested: what passes is never printed, and each has a labeled place to write it or a line on the pencil list.**
+     *2027-01-01 · Ken + Claude · Touches: restedCopy, TRACKER_KINDS, formsOf, renderPrintView, trackers, panelData toggles, Pain, Conditions, Death Marks, damage, SFR, LUCK, Exhaustion, current SAN, Integrity, charges, Health Level boxes, painLadder, chrome's faults, pencilList, Pencil these in, Forms, the blank sheet, Decision 89, Decision 96, Decision 99, Decision 236, Decision 290, Decision 292, Decision 329*
+     - **Decided:** `renderPrintView` reads `Engine.restedCopy(ch)`: a copy with everything the character can get back put back. Damage, pools, wear, Conditions, timers and anything running are cleared. What can't be got back prints: scrapped armor, a permanent Aberration, Pain a trait holds. After a print, `Engine.pencilList(ch)` names what was left blank and what it is now. Every `trackers` key is named lasting, passing or part, and a test fails on one that isn't.
+       A Health Level's box shows the Pain penalty there (`Engine.painLadder`), beyond what the totals already include. A form's weapons and Stats are a table on the archetype page (`Engine.formsOf`).
+     - **Why:** Ken (2026-12-31): the sheet and the app match exactly on the character, and nothing passing prints.
+     - **Rejected:** subtracting Pain and Conditions as it prints (arithmetic in the print path, 89); printing today's state beside the rested one (two numbers for one thing); asking each time (a question whose answer is always the same); printing wear as it stands (Ken: armor can be repaired).
+     - **Replaces:** Decision 96 in part: a filled print no longer ticks the active Conditions. Decisions 99, 236, 290 and 292 in part, on paper only: no lost levels drawn, no Pain shift named, no shifted or running lines.
+     - **Revisit if:** players print in the middle of a fight to carry on by hand.
+     - **Built:** app 0.128.2, work order PS1 part A, PR #594, log entry 2027-01-01.
 
 ## 5. Open Flags
 

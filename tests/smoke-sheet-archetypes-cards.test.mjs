@@ -239,12 +239,16 @@ test("Print: a Werewolf in form prints its claws and fangs", () => {
   assert.equal(names(loadout(ww))[1], "Fists", "Human form prints Fists alone");
   const shifted = activeChar(app);
   assert.ok(Engine.setToggle(shifted, "form", "Werewolf").ok);
+  // Decision 416: a shifted form passes, so Loadout is Human form's and the Claws and Fangs are on the archetype page.
   const pg = loadout(shifted), n = names(pg);
   assert.match(n[0], /^Natural attacks: 2 a round/);
-  assert.deepEqual(n.slice(1, 4), ["Claws", "Fangs", "Fists"]);
+  assert.equal(n[1], "Fists");
+  assert.ok(!n.includes("Claws"), "Loadout prints the form's weapons");
   assert.match(pg.textContent, /Two different natural weapons/);
   assert.doesNotMatch(pg.textContent, /×\s?2/);
   assert.equal(pg.querySelectorAll("tr.p-cat").length >= 1, true);
+  const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(shifted);
+  assert.match([...box.querySelectorAll(".p-page")].at(-1).textContent, /Forms\.[^]*Claws 1d10[^]*Fangs 1d10/, "the form isn't on the archetype page");
   assert.deepEqual(app.errors, []);
 });
 
@@ -271,10 +275,13 @@ test("Print: a Draugur's Ancient Weapon follows the natural group, off when the 
   const kept = rowsOf(activeChar(app));
   assert.deepEqual([kept.slice(1, 5), kept[5]].flat().map(n => n.replace(/^Natural.*/, "[heading]")), ["Bite", "Claws", "Fists", "Blunt", "Combat Knife"]);
   const broken = activeChar(app); assert.ok(Engine.setToggle(broken, "code", "Broken").ok);
+  // Decision 416: a broken Code passes. It prints as kept, and the pencil list says it's broken.
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(broken);
   const blunt = [...box.querySelectorAll("tr.p-tight")].find(r => /^Blunt/.test(r.cells[0].textContent.trim()));
   assert.ok(blunt, "the Ancient Weapon isn't printed");
-  assert.match(blunt.textContent, /doesn't answer/, "a broken Code isn't said");
+  assert.doesNotMatch(blunt.textContent, /doesn't answer/);
+  assert.match(blunt.cells[1].textContent, /^1d10/);
+  assert.ok(Engine.pencilList(broken).some(l => l.what === "The Code" && l.now === "Broken"));
 });
 
 test("Main: under 640px the natural group's rules sit behind its heading, a tap away; wider, they show", () => {
@@ -414,7 +421,10 @@ test("CH2a: print gives chrome a page of its own", () => {
   assert.equal(pg.length, 5, "front, Skills, Loadout, Cybernetics, Archetype");
   const cy = pg[3];
   assert.match(cy.querySelector(".p-name").textContent, /Cybernetics/);
-  assert.match(cy.textContent, /Class II NCI · EMS 1 · Aux 1 · Firewall 1 · NSB \+5% · SAN cost 2 · Integrating: half strength, 2 sessions left/);
+  // Decision 416: Integrating passes, so the page has the NCI's full numbers and the pencil list says it's integrating.
+  assert.match(cy.textContent, /Class II NCI · EMS \d+ · Aux \d+ · Firewall \d+ · NSB \+\d+% · SAN cost 2/);
+  assert.doesNotMatch(cy.textContent, /Integrating/);
+  assert.ok(Engine.pencilList(activeChar(app)).some(l => l.page === "chrome" && /^Integrating, 2 sessions/.test(l.now)));
   const names = [...cy.querySelectorAll("table.p-cytable tbody tr")].map(r => r.cells[0].textContent.trim());
   assert.deepEqual(names, ["Pain inhibitor", "Cyber arm", "\u2192 Blade housing"], "locations in the data's order, a Mod under its Frame");
   assert.match(cy.textContent, /SAN cost 3/);

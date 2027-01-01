@@ -264,7 +264,7 @@ test("a flat Condition penalty reaches the skill totals the sheet shows", () => 
   assert.deepEqual(app.errors, []);
 });
 
-test("the print sheet carries a Conditions box, blank and filled", () => {
+test("the print sheet carries a Conditions box, blank and filled, and ticks nothing", () => {
   const ch = lockedCharacter();
   ch.trackers.conditions = [{ id: "injured", location: "left-arm" }, { id: "dying", marks: 2 }];
   const app = openSheet(ch, "main");
@@ -274,8 +274,10 @@ test("the print sheet carries a Conditions box, blank and filled", () => {
   for (const c of D.conditions) assert.ok(html.includes(c.name), `blank print is missing ${c.name}`);
   assert.doesNotMatch(html, /p-box on/, "a blank sheet ticked something");
   const filled = app.window.renderPrintView(ch);
-  assert.equal((filled.match(/p-box on/g) || []).length, 1 + 1 + 2, "Injured + Dying ticks + two Death Marks");
-  assert.match(filled, /Left Arm/);
+  // Decision 416: what's active passes, so a filled print ticks nothing and names no body part.
+  assert.doesNotMatch(filled, /p-box on/);
+  assert.doesNotMatch(filled, /Left Arm/);
+  assert.match(filled, /Death Marks/);
 });
 
 // ── Take a hit (Decision 99) ──────────────────────────────────────────
@@ -550,7 +552,8 @@ test("the print sheet fills Defense and an Armor table from the worn piece; blan
   const app = openSheet(ch, "main");
   const filled = app.window.renderPrintView(ch);
   assert.match(filled, /Kevlar Vest/);
-  assert.match(filled, /18 \/ 20/, "the armor table has no Integrity");
+  assert.match(filled, /__ \/ 20/, "the armor table has no Integrity");
+  assert.doesNotMatch(filled, /18 \/ 20/, "current Integrity printed (Decision 416)");
   assert.match(filled, /8 \(BOD\+3\)/, "the weapon's damage isn't computed");
   assert.doesNotMatch(filled, /aren't tracked digitally/, "the old hand-tracking note survived");
   const blank = app.window.renderPrintView(null);
@@ -1324,18 +1327,18 @@ test("P20b 9: Pain says where it came from, on Main, Trackers and paper", () => 
   const tab = openSheet(JSON.parse(JSON.stringify(ch)), "trackers");
   assert.match(tab.$("#main").textContent, /Terminal Disease add\w* \+1/);
   const filled = app.window.renderPrintView(ch);
-  assert.match(filled, /\+1 Lv from Terminal Disease/, "paper doesn't name the trait beside the ladder");
+  assert.match(filled, /Totals already include Pain Level 1 \(Terminal Disease\)\./, "paper doesn't name the trait beside the ladder");
   // Pain Tolerance takes it back: level 0, and the card says who.
   held20b(ch, "advantages", "pain-tolerance");
   const calm = openSheet(JSON.parse(JSON.stringify(ch)), "main");
   assert.match(calm.$("#main").textContent, /no penalties · \+1 Lv from Terminal Disease · −1 Lv Pain Tolerance/);
   assert.match(openSheet(JSON.parse(JSON.stringify(ch)), "trackers").$("#main").textContent, /Pain Tolerance takes 1 off: −1 Pain Level\./);
-  assert.match(app.window.renderPrintView(ch), /−1 Lv Pain Tolerance/);
-  // The blank ladder's note reads its thresholds from the data (a mutant edit to the bands moves it).
-  const blank = () => app.window.renderPrintView(null).match(/thresholds at ([^)]*?) HL lost/)[1];
-  assert.equal(blank(), "2, 5, 8");
+  assert.doesNotMatch(app.window.renderPrintView(ch), /Totals already include/, "Pain Tolerance takes it off the page");
+  // The blank ladder's numbers read the data's bands (a mutant edit to the bands moves them).
+  const blank = () => [...app.window.renderPrintView(null).matchAll(/<div class="p-hl"><b>([^<]*)<\/b>/g)].map(m => m[1]).join(" ");
+  assert.equal(blank(), "0 0 &minus;1 &minus;1 &minus;1 &minus;2 &minus;2 &minus;2 &minus;3 &minus;3");
   app.window.eval("D.resources.healthLevels.painLevels[1].hlLostThreshold = 3");
-  assert.equal(blank(), "3, 5, 8", "the note is a copy of the data");
+  assert.equal(blank(), "0 0 0 &minus;1 &minus;1 &minus;2 &minus;2 &minus;2 &minus;3 &minus;3", "the numbers are a copy of the data");
   assert.deepEqual([...app.errors, ...calm.errors, ...tab.errors], []);
 });
 

@@ -967,6 +967,7 @@ function closeModal(){
   el.removeAttribute("aria-describedby");
   if (st && st.onClose) st.onClose();
   deathAfterDialog();   // sheet.js (DD1): the death prompt waits for any other dialog
+  pencilAfterDialog();   // app.js (Decision 416): and so does the pencil list
   if (st && st.land){ st.land(); return; }
   // Not every browser focuses a clicked button (Safari doesn't), so <body>
   // doesn't count as an opener.

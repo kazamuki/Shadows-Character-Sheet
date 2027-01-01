@@ -167,7 +167,7 @@ Each is *Rule or shape*, with its own work order and the loop in [`../WORK-ORDER
 
 | # | Session | What lands | Waits on |
 |---|---|---|---|
-| **PS1** | The rested copy (part A), then the look and the front page (part B). [Order approved](print-sheet/PS1-rested-copy-and-front-page.md) | A: the rested copy and the pencil list (§4), and a Werewolf's form on the archetype page. B: §3 on **every** page (cards, background, headings, identity strip, no bars or frame), the new front page, written-in Conditions with What Conditions Do on the Skills page, `group` on stats | Nothing for part A; part B on part A and the DUR rename |
+| **PS1** | The rested copy (part A), then the look and the front page (part B). [Order approved](print-sheet/PS1-rested-copy-and-front-page.md) | A: the rested copy and the pencil list (§4), and a Werewolf's form on the archetype page. B: §3 on **every** page (cards, background, headings, identity strip, no bars or frame), the new front page, written-in Conditions with What Conditions Do on the Skills page, `group` on stats | Part A is built (Decision 416, app 0.128.2). Part B: the DUR rename |
 | **PS2** | The archetype pages | The three kinds of page in one format, *Traits and Milestones* and Notes (PQ12), Cybernetics down the body with how it runs (PQ18), a print renderer per panel type, spells with Overflow, `short` lines, silhouettes, the one-page guard | PS1; the `short` lines, agreed on the word list (PQ10, §6) |
 | **PS3** | Skills and Loadout | The sum, Loadout's cards with gear by the armor, the extension pages used as continuations; W119's maneuver line if it fits | PS1 |
 | **PS4** | The print dialog | The three choices, what to include, the blank sheet's archetype, blank extension pages, and Noir | PS2 and PS3 |
