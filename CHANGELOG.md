@@ -25,11 +25,16 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.129.0
+## [Unreleased] — app 0.130.0
 
 ### The Sheet
 
+#### New
+- **Your traits, Milestones and notes have pages of their own on the printed sheet.** Each Advantage and Disadvantage says what it does in short, Milestones are on a ladder to 50, and Notes has a box to draw in.
+
 #### Improved
+- **The printed Skills page shows how each total adds up,** with your Combat Maneuvers and a place for timers. Skills you haven’t trained have room to write in the numbers when you do.
+- **Massive and Withering damage have places to mark on the printed Health Levels.**
 - **Armor has Durability now, not Integrity.** INT means Intelligence and nothing else. Your armor and its numbers haven’t changed.
 
 #### Look and feel

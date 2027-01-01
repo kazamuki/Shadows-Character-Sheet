@@ -1999,3 +1999,7 @@ An own spell's collapsed line shows the TN and TH as typed ("TN 8 / TH 2"), and 
 **W191 — The Master button says when Mastery won't lower a prepared form.** *Ken, on AE8's review (PR #477), 2026-12-12 · 💡 · Fix* → built 2026-12-26, app 0.126.1, SM7
 
 A prepared form is held at its floor (TH 2 for Enchantment, 5 for Alchemy), and Mastery's −1 never takes it below. A Book Arcanist's Everlight, or any Mastered Talisman made with extra time, can already sit at the floor, so Mastering it costs IP and lowers nothing. The Master button should say so before the player pays.
+
+**W119 — The Combat Maneuver line on the printed sheet.** *Claude, from P12b's PQ7 · 💡 · Fix · raised 2026-10-16* → built 2027-01-01, app 0.130.0, PS3 A (Decision 419)
+
+The printed Skills page has a Maneuvers line under Combat Skills, from `Engine.maneuverChecks`.

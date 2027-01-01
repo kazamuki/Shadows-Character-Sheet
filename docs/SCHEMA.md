@@ -6264,6 +6264,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. 323's shape and list are used as merged.
      - **Revisit if:** players stop using the free notes (fold them in, by a migrate step that keeps the text), or a player wants a note shared with the GM.
      - **Built:** app 0.81.0, character schema 0.35 → 0.36 (`migrate()` step), no game-data move (Decision 68), PR (this one), log 2026-11-27 (S30 PR 2).
+     → **Superseded in part by Decision 419**: the print lists the notes on a Notes page of their own, no longer with the Loadout.
 
 325. **A tab that isn't holding the newest copy of its character or table stops saving and says so, until the player loads the newer copy or keeps their own.**
      *2026-11-28 · Ken + Claude · Touches: saveChar, saveTable, lastSaved, lastTableSaved, markExported, markTableExported, openEntry, storage event, stale banner, Home, shadows.char.v1, shadows.table.v1, W38*
@@ -7591,6 +7592,15 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** Decision 94 in part (the frame, solid bars, spine and one-corner chamfer, and landscape only) and Decision 96 in part (the front page's tick list).
      - **Revisit if:** Scott draws a new set, or a browser stops printing `border-image`.
      - **Built:** app 0.129.0; PR #596, log entry 2027-01-01.
+
+419. **The printed Skills page shows each total's parts, traits and Milestones have a page, notes have a page, and a long list goes on to a second copy of its page.**
+     *2027-01-01 · Ken + Scott + Claude · Touches: Engine.skillSum, skillLine breakdown, Mods, Synergy untrained, maneuverChecks, Health Levels card, HP now, painLadder, Engine.milestoneLadder, milestones.rules, effectTagsFor, noteGroups, pencilList, printPageNames, renderPrintView, the Skills page, Traits and Milestones, Notes, Withering damage, Massive damage, timers, page 2, W119, Decision 89, Decision 290, Decision 324, Decision 416, Decision 418*
+     - **Decided:** A Skill prints TOTAL, Primary, Synergy, Rank and Mods, all from `Engine.skillSum`; Mods is everything else that lasts. An untrained Skill prints its Primary and Mods and leaves TOTAL, Synergy and Rank to write in; the front page's Combat Skills keep their totals. Maneuvers and Timers share the page; Health Levels takes Massive and Withering. Traits print beside the Milestone ladder, then notes. A list that doesn't fit both ways up goes on to "page 2", worked out from the words.
+     - **Why:** Scott's sum, and room (Ken, Scott, Deighton). Nothing can be measured where the sheet is built, and the blank file is built without a browser.
+     - **Rejected:** counting an untrained Synergy (the parts don't add up); printing it in brackets with a total (Ken: leave both blank to write in); Massive and Withering on the Skills page (marked away from the damage tracker); a box counting Massive levels (your Pain is easy to forget); a wider Health Levels card (Defense loses text); adding Mods up in print (89); letting the browser split a table anywhere (an unnamed second sheet, as 418 had).
+     - **Replaces:** Decision 324 in part: notes are no longer on the Loadout page.
+     - **Revisit if:** Synergy counts for an untrained Skill, or the app keeps what a Minor was spent on.
+     - **Built:** app 0.130.0; no game-data or schema move; log entry 2027-01-01 (PS3 A).
 
 ## 5. Open Flags
 
