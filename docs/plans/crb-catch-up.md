@@ -144,7 +144,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0460_Gear
 
-- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). The INTEGRITY (INT) entry, Repairing Armor, Compromised, Quality, the three armor tables' INT column, head and hand armor, Self-Healing, Tri-Weave and the Field Repair Kit (twice). **Leave Cerebryx-5's INT: it's Intelligence.** Also the vehicle, powered armor and mech sections and their tables, and the **Integrity Check**, which becomes the Durability Check (PQ25). *Structural Integrity Reinforcement* keeps its name.
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). The Massive tag, the INTEGRITY (INT) entry, Repairing Armor, Compromised, Quality, the three armor tables' INT column, head and hand armor, Self-Healing, Tri-Weave and the Field Repair Kit (twice). **Leave Cerebryx-5's INT: it's Intelligence.** Also the vehicle, powered armor and mech sections and their tables, and the **Integrity Check**, which becomes the Durability Check (PQ25). *Structural Integrity Reinforcement* keeps its name.
 - ☐ ⚖ **Weapon tags › Blast.** It says everyone caught Scrambles on a **REF** Essence Check; `0530` says **MOB** (*Scramble*, the grenade steps and the summary table). Ken ruled MOB on 2026-12-25 (SM5), and the sheet's Blast tag says MOB. Change the one word.
 - ☐ ⚖ **Armor › Upgrades › Resistance** (Decision 219; PQ1). Say that Resistance **halves the damage first, rounding down**, then PROT and RES, and which damage types each covers (Thermal: Burning; Electric: Electric; Freezing: none yet, F42).
 - ☐ ⚖ **Armor › Upgrades › Warding.** Replace the single Warding ("extends RES to magical damage") with **Warding — Elemental, Warding — Spirit, Warding — Aether and Self-mending**, each taking a mod slot, as 0480 Magic's Services already price them (Decision 143).
@@ -190,7 +190,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## Appendix_Book_of_Known_Spells
 
-- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Mend, Earthen Shield, Decay Burst, Frost Wall, Ironhide and Unmake: effects and Overflow. Then delete the word-swap lines in `R14` and the book-panel test (`tests/rules.test.mjs`).
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Mend, Earthen Shield, Decay Burst, Frost Wall, Ironhide and Unmake: effects and Overflow. Then delete the word-swap line in `R14` (`tests/rules.test.mjs`).
 - ✅ **Counterspell and Silence are back** (Counterspell under Advanced › Soul).
 - ✅ *(11-15)* The four inscribed Cantrips' TN 8 → **TN 7** (see 0480 above).
 - ☐ **Those four TN lines, retyped** (found moving the pointer, 2026-11-16). The 7 came through Word as its own italic run, so the mirror reads `*Insight · TN* *7* *· TH 3 …*` (`:2300`, `:2342`, `:2406`, `:2426`). Cosmetic now: the sheet's spells test joins the runs, and the data moved to TN 7 (app 0.71.1, game data 0.57). Retype each line as one italic run when you're next in the appendix.
@@ -203,11 +203,11 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0520_Environmental_Encounters
 
-- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Doors, locks, cameras and the rest have an *Integrity rating* (PQ25).
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Doors, locks, cameras and the rest have an *Integrity rating*, and the table of classes under it has an INT column (PQ25).
 
 ## 0530_Combat_Encounters
 
-- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Massive damage, *Wear and Integrity*, and the Quick Reference.
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Massive damage, *Wear and Integrity*, and the Quick Reference. Then delete the word-swap line in the book-panel test (`tests/rules.test.mjs`).
 - ☐ ⚖ **Movement › Jump** (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). The book promises a jump distance (MOB's description) and never gives one: **Jump = Sprint ÷ 4, rounded down**; with Fleet of Foot, Sprint doubles first. The sheet follows (W98).
 - ☐ ⚖ *(11-15: half there. `0530:120` now says order runs "as individuals or as sides, in waves", but the bullets under it are still the individual roll in descending order, ties re-rolled)* **Order of Engagement › as sides, in waves** (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). Write it as he runs it: the player closest to the danger rolls Combat Sense, the enemy rolls theirs, and the higher side acts first, its players in whatever order they work out; then it flips. The best roll leads each wave; whether the order is rolled again depends on the fight (Ken). GM mode follows (GQ30, Decision 210).
 - ☐ ⚖ **Making an Attack › Rate of Fire › Single** ("Stunt – Called Shot … apply the Injured or Maimed condition") and **Stunts › Called Shot › Limb** ("normal damage, plus Injured"). Both should say that a Called Shot inflicts Injured or Maimed **only when the weapon deals Massive damage**, a sniper rifle for example (CQ5). Also **Tens and Ones** ("the same grenade might … escalate to Injured") ties to the grenade question above.

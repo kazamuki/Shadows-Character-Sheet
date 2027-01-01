@@ -338,7 +338,8 @@ Mods, Availability, Cost), **Vehicle Armor Kits**, **Powered Armor** and **Mech
 Suits**. The first cut is a vehicle catalog in Loadout's picker
 (`openCatalog` takes a new `kind`, Decision 118) and an owned vehicle on
 Loadout that reads like a catalog line. *Later:* a vehicle's own damage
-(Integrity, Systems, the Integrity Check and the System Failure table) and its
+(Durability, which the book still calls Integrity, Systems, the Durability Check
+(Decision 417) and the System Failure table) and its
 mounted weapons.
 *To respect:* constraint 6 for every new id, `gamedataVersion` per Decision 68.
 An owned vehicle is a save-file shape change. Powered Armor is worn and
