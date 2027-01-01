@@ -791,3 +791,8 @@ test("PS1 B: nothing on the printed sheet sits on a filled background, so it pri
   }
   assert.deepEqual(bad, []);
 });
+
+test("PS1 B: a scrapped piece's RES is struck on the line, where the strike shows", () => {
+  const css = readFileSync(join(ROOT, "src/styles/print.css"), "utf8");
+  assert.match(css, /td\.p-res-off \.p-line\{[^}]*text-decoration:line-through/);
+});

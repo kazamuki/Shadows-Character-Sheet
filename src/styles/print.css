@@ -111,7 +111,8 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet table.p-table td{ border-bottom:1px solid #333; padding:1px 3px; height:18px; vertical-align:bottom }
 #printSheet table.p-table td .p-line, #printSheet table.p-table td .p-line:empty{ border:0 }
 #printSheet table.p-table td.num{ text-align:center; white-space:nowrap }
-#printSheet table.p-table td.p-res-off{ text-decoration:line-through; color:#777 }
+/* On the line inside the cell: a strike on the cell never reaches an inline-block. */
+#printSheet table.p-table td.p-res-off .p-line{ text-decoration:line-through; color:#777 }
 #printSheet table.p-table tr{ break-inside:avoid }
 #printSheet table.p-table tr.p-cat td{ font-weight:700; color:var(--p-violet) }
 #printSheet table.p-table tr.p-cat .p-small{ display:inline; margin-left:6px; font-weight:400; font-size:8.5px; line-height:1.1; color:#000; vertical-align:baseline }

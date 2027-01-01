@@ -324,6 +324,21 @@ test("PS1 21: portrait and landscape are the same page", () => {
   assert.deepEqual([...a.doc.querySelectorAll("[data-print]")].map(b => b.textContent.trim()), ["Print sheet", "Print sheet, landscape"]);
 });
 
+test("PS1 B: the way up asked for lasts for that print only", () => {
+  const a = openSheet(named("Kit"), "main");
+  const fire = type => a.window.dispatchEvent(new a.window.Event(type));
+  const way = () => { fire("beforeprint"); return a.$("#printSheet .p-page").classList.contains("p-land") ? "landscape" : "portrait"; };
+  a.window.print = () => {};   // a phone's returns before the page is captured
+  const ends = { afterprint: () => fire("afterprint") };
+  for (const type of ["pointerdown", "keydown"]) ends[type] = () => a.doc.body.dispatchEvent(new a.window.Event(type, { bubbles: true }));
+  for (const [name, end] of Object.entries(ends)) {
+    a.click("[data-menu-toggle]"); a.click('[data-print="landscape"]');
+    assert.equal(way(), "landscape", "the print asked for");
+    end();
+    assert.equal(way(), "portrait", `the browser's own Print, after ${name}`);
+  }
+});
+
 test("PS1 B: a hostile name, build and weapon print as text, on the strip too", () => {
   const bad = '<img src=x onerror="window.pwned=1">';
   const ch = ps1.each().find(c => c.identity.archetype === "arcanist");
