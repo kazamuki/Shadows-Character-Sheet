@@ -1995,8 +1995,8 @@ test("CH2a: a part's SAN cost is shown, and CH2b takes it off Maximum SAN", () =
   assert.match(app.$("#main [data-cysan]").textContent, /Chrome takes 3 Maximum SAN/);
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
   const pages = [...box.querySelectorAll(".p-page")];
-  assert.equal(pages.length, 5, "print has a Cybernetics page");
-  assert.match(pages[3].textContent, /SAN cost 3/, "print shows it too");
+  assert.equal(pages.length, 7, "print has a Cybernetics page");
+  assert.match(pages[5].textContent, /SAN cost 3/, "print shows it too");
   assert.deepEqual(app.errors, []);
 });
 

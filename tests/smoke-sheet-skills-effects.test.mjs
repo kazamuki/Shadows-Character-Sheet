@@ -139,8 +139,13 @@ test("P19 2 (sheet): a kicker is beside the number on the Skills tab, Main's tab
   const flat = e => e.textContent.replace(/\s+/g, "");
   const cells = app.$$("#printSheet .p-skillcell").map(flat), rows = app.$$("#printSheet tr").map(flat);
   assert.ok(cells.some(t => t.startsWith("CombatSense") && t.endsWith(`+${cs}+1d4`)), cells.join("|"));
-  assert.ok(rows.some(t => t.startsWith("Medical") && t.includes(`1d10+${med}+1d4`)), rows.filter(t => /Medical/.test(t)).join("|"));
-  assert.ok(rows.some(t => t.startsWith("Stealth") && t.includes("1d10+") && !t.includes("d4")));
+  // Decision 419: the Skills page's TOTAL and Mods both carry the kicker; untrained, TOTAL is left to write in.
+  const paper = name => [...app.$$("#printSheet table.p-sum tr")].find(r => r.cells[0].textContent === name).cells;
+  const medRow = paper("Medical");
+  assert.ok(Engine.skillLine(ch, "medical").trained, "the fixture's Medical is untrained");
+  assert.equal(medRow[1].textContent.replace(/\s+/g, ""), `+${med}+1d4`);
+  assert.match(medRow[5].textContent, /\+1d4/);
+  assert.doesNotMatch(paper("Stealth")[1].textContent + paper("Stealth")[5].textContent, /d4/);
   assert.ok(!cells.some(t => t.startsWith("Dodge") && t.includes("d4")));
   assert.deepEqual([...app.errors, ...main.errors], []);
 });
@@ -228,8 +233,10 @@ test("P21 1 (sheet): a Cleaner's Stealth shows Vanish's kicker in the cell and o
   app.window.print = () => {};
   app.click("[data-menu-toggle]"); app.click("[data-print]");
   const flat = e => e.textContent.replace(/\s+/g, "");
-  const rows = app.$$("#printSheet tr").map(flat), cells = app.$$("#printSheet .p-skillcell").map(flat);
-  assert.ok(rows.some(t => t.startsWith("Stealth") && t.includes(`1d10+${st}+1d6`)) || cells.some(t => t.startsWith("Stealth") && t.endsWith(`1d10+${st}+1d6`)), "paper lacks the kicker");
+  const stealth = [...app.$$("#printSheet table.p-sum tr")].find(r => r.cells[0].textContent === "Stealth").cells;
+  assert.ok(Engine.skillLine(ch, "stealth").trained, "the fixture's Stealth is untrained");
+  assert.equal(flat(stealth[1]), `+${st}+1d6`, "paper lacks the kicker");
+  assert.match(stealth[5].textContent, /\+1d6/);
   // A Wheelman's Pilot: the die face and the Take 6 with its when.
   const wh = openSheet(p21Pro("wheelman"), "skills");
   assert.deepEqual(p19Fx(wh, "pilot", "mark"), ["Explodes on a natural 9 or 10 · Stunt Driver"]);

@@ -216,11 +216,13 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-counter{ display:flex; align-items:center; gap:5px; white-space:nowrap }
 #printSheet .p-condnote{ margin-left:auto; color:var(--p-dim); font-size:9px; line-height:1; text-align:right }
 
-/* Health Levels: slanted cells with the penalty at the foot, then the totals and HP now. */
-#printSheet .p-only{ margin:-6px 0 2px; font-size:9px; text-align:center; color:var(--p-dim) }
+/* Health Levels: slanted cells with the penalty at the foot, then the totals, HP now and Withering damage, and where Massive goes
+   (Decision 419). The line about Vampires sits in the gap under the heading, so the boxes are where the blank has them. */
+#printSheet .p-c-health .p-card-head{ margin-bottom:12px }
+#printSheet .p-only{ margin:-11px 0 2px; font-size:9px; line-height:9px; text-align:center; color:var(--p-dim) }
 /* Two rows whatever your Health Levels, so the card is the blank's shape. */
-#printSheet .p-hlbands{ display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:41px 41px; gap:7px 3px; padding-right:8px }
-#printSheet .p-hl{ position:relative; display:flex; flex-direction:column; height:41px; box-sizing:border-box; border:1px solid var(--p-line); transform:skewX(-14deg); text-align:center }
+#printSheet .p-hlbands{ display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:39px 39px; gap:4px 3px; padding-right:8px }
+#printSheet .p-hl{ position:relative; display:flex; flex-direction:column; height:39px; box-sizing:border-box; border:1px solid var(--p-line); transform:skewX(-14deg); text-align:center }
 #printSheet .p-hl b{ order:2; border-top:1px solid var(--p-line); font-size:10.5px }
 #printSheet .p-hl .p-pain{ order:1; flex:1; display:grid; place-items:end center; padding-bottom:1px; transform:skewX(14deg); font:600 7.5px 'Inter',sans-serif; color:var(--p-dim) }
 #printSheet .p-hl i{ position:absolute; top:0; right:0; width:9px; height:9px; border:solid var(--p-line); border-width:0 0 1px 1px }
@@ -228,9 +230,19 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-hb > div{ text-align:center }
 #printSheet .p-hb .p-line{ display:block; width:32px; height:26px; box-sizing:border-box; min-width:0; margin:0 auto 2px; border:1px solid var(--p-line); font:600 15px/24px 'Oxanium Variable','Oxanium','Inter' }
 #printSheet .p-hb .p-hpnow .p-line{ width:52px }
-#printSheet .p-hb .p-label{ display:block; font-size:9.5px; line-height:1.05; max-width:32px; margin:0 auto }
-#printSheet .p-port .p-hx{ display:grid; grid-template-columns:1fr 196px; gap:16px }
-#printSheet .p-port .p-hb{ display:grid; grid-template-columns:repeat(3,1fr) 60px; align-content:center; margin:0 }
+#printSheet .p-hb .p-label{ display:block; font-size:8.5px; line-height:1.05; max-width:none; margin:0 auto; white-space:nowrap }
+#printSheet .p-hkey{ margin:3px 0 0; font-size:8.5px; line-height:9px; text-align:center; white-space:nowrap; color:var(--p-dim) }
+#printSheet .p-port .p-hx{ display:grid; grid-template-columns:1fr 196px; gap:0 16px }
+#printSheet .p-port .p-hkey{ grid-column:1 / -1 }
+#printSheet .p-port .p-hb{ display:grid; grid-template-columns:repeat(6,1fr); gap:5px 0; align-content:center; margin:0 }
+#printSheet .p-port .p-hb > div{ grid-column:span 2 }
+#printSheet .p-port .p-hb > div:nth-child(n+4){ grid-column:span 3 }
+#printSheet .p-port .p-hb > div:nth-child(n+4) .p-line{ width:50px }
+#printSheet .p-land .p-hb{ gap:1px; margin-top:4px }
+#printSheet .p-land .p-hb .p-line{ width:28px; height:25px; line-height:23px; margin-bottom:1px }
+#printSheet .p-land .p-hb > div:nth-child(n+4) .p-line{ width:40px }
+#printSheet .p-land .p-hb .p-label{ white-space:normal; line-height:8.5px; max-width:42px }
+#printSheet .p-land .p-hb > div:nth-child(-n+3) .p-label{ max-width:30px }
 
 /* Defense: what's worn on the left, the locations on the right. */
 #printSheet .p-df{ display:grid; grid-template-columns:1fr 172px; gap:22px; align-items:start }
@@ -253,37 +265,104 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet table.p-deftable td{ height:22px; text-align:center; font-size:12px }
 #printSheet table.p-deftable td:first-child{ border:0; text-align:left; font-weight:700; font-size:11.5px; white-space:nowrap }
 
-/* ── Skills ──────────────────────────────────────────────────────────── */
-#printSheet .p-skillcols{ display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:start }
-#printSheet .p-skillcols .p-card-head, #printSheet .p-loadout .p-card-head, #printSheet .p-cyber .p-card-head, #printSheet .p-arch .p-card-head{ font-size:14px; margin-bottom:5px; padding-bottom:2px }
-#printSheet table.p-skilltable{ table-layout:fixed }
-#printSheet table.p-skilltable th:nth-child(1){ width:32% }
-#printSheet table.p-skilltable th:nth-child(2){ width:12% }
-#printSheet table.p-skilltable th:nth-child(3){ width:11% }
-#printSheet table.p-skilltable th:nth-child(4){ width:15% }
-#printSheet table.p-skilltable td{ height:21px }
-/* Skill table Primary/Synergy icon pair — replaces cross-referencing a legend. */
-#printSheet .p-skicons{ white-space:nowrap; text-align:center }
-#printSheet .p-skicon{ display:inline-block; width:12px; height:12px; margin-right:3px; vertical-align:middle }
-#printSheet .p-skicon svg{ width:100%; height:100%; display:block; color:var(--p-violet) }
-#printSheet .p-skicon-syn svg{ color:#BC489A }
+/* ── Skills (Decision 419) ───────────────────────────────────────────── */
+#printSheet .p-skills .p-card-head, #printSheet .p-loadout .p-card-head, #printSheet .p-cyber .p-card-head, #printSheet .p-arch .p-card-head,
+#printSheet .p-traits .p-card-head, #printSheet .p-traitsmore .p-card-head, #printSheet .p-notespage .p-card-head{ font-size:14px; margin-bottom:5px; padding-bottom:2px }
+#printSheet .p-port .p-xport, #printSheet .p-land .p-xland{ display:none }
+/* Each column has a card held to its top and one held to its foot, so a Skill added to the data takes up the gap. */
+#printSheet .p-skills.p-port{ height:1055px }
+#printSheet .p-skills.p-land{ height:815px }
+#printSheet .p-skills .p-card{ margin:0 }
+#printSheet .p-skills > .p-card, #printSheet .p-k-side{ position:absolute }
+#printSheet .p-k-side{ display:flex; flex-direction:column; gap:8px }
+#printSheet .p-port .p-k-combat, #printSheet .p-port .p-k-side{ left:24px; width:380px }
+#printSheet .p-port .p-k-general, #printSheet .p-port .p-k-utility{ left:412px; width:380px }
+#printSheet .p-port .p-k-combat, #printSheet .p-port .p-k-general{ top:80px }
+#printSheet .p-port .p-k-side, #printSheet .p-port .p-k-utility{ bottom:24px }
+#printSheet .p-land .p-k-combat, #printSheet .p-land .p-k-utility{ left:24px; width:498px }
+#printSheet .p-land .p-k-general, #printSheet .p-land .p-k-side{ left:534px; width:498px }
+#printSheet .p-land .p-k-combat, #printSheet .p-land .p-k-general{ top:24px }
+#printSheet .p-land .p-k-utility{ bottom:167px }
+#printSheet .p-land .p-k-side{ bottom:22px }
+#printSheet table.p-sum{ table-layout:fixed }
+#printSheet table.p-sum th{ font-size:10.5px; white-space:nowrap; padding:1px 0 }
+#printSheet table.p-sum td{ height:23px; padding:0 2px; line-height:11px; font-size:11.5px; vertical-align:middle }
+#printSheet .p-port table.p-sum td{ height:33px }
+#printSheet .p-port .p-k-combat table.p-sum td{ height:31px }
+#printSheet table.p-sum th:nth-child(1){ width:27% }
+#printSheet table.p-sum th:nth-child(2){ width:16% }
+#printSheet table.p-sum th:nth-child(5){ width:10% }
+#printSheet table.p-sum th:nth-child(6){ width:14% }
+#printSheet table.p-sum td.p-tot{ text-align:center; font:700 13px 'Oxanium Variable','Oxanium'; white-space:nowrap }
+#printSheet table.p-sum td.p-tot small{ font-size:9.5px; margin-left:2px }
+#printSheet .p-snum{ white-space:nowrap }
+#printSheet .p-snum > span:last-child{ margin-left:6px }
+#printSheet .p-snum .p-hex{ width:22px; height:20px; vertical-align:middle }
+#printSheet .p-snum .p-hexline path{ stroke-width:6 }
+#printSheet .p-man{ margin-top:4px }
+#printSheet .p-man .p-label{ font-size:10.5px }
+#printSheet .p-man .p-line{ font-size:11px }
+#printSheet .p-synnote{ margin:3px 0 0; font-size:9.5px }
 #printSheet .p-condhelp{ list-style:none; margin:0 0 4px; padding:0; font-size:10px }
 #printSheet .p-condhelp li{ display:grid; grid-template-columns:72px 1fr; gap:4px; padding:1.5px 0; border-bottom:.5px solid #aaa; break-inside:avoid }
 #printSheet .p-land .p-condhelp{ columns:2; column-gap:14px }
 #printSheet .p-note{ margin:0 0 4px; font-size:10px; color:var(--p-dim) }
+#printSheet .p-timers{ display:grid; grid-template-columns:1fr 1fr; gap:0 20px }
+#printSheet .p-timer{ display:grid; grid-template-columns:1fr 66px; gap:8px }
+#printSheet .p-timer .p-line{ display:block; height:18px; min-width:0 }
+#printSheet .p-thead{ font-size:9px; line-height:9px; text-align:center }
+#printSheet .p-thead b{ font-weight:600 }
+
+/* ── Traits and Milestones ───────────────────────────────────────────── */
+#printSheet .p-traits .p-card, #printSheet .p-traitsmore .p-card, #printSheet .p-notespage .p-card{ margin-bottom:8px }
+#printSheet .p-t-two .p-card:last-child, #printSheet .p-n-lined{ margin-bottom:0 !important }
+#printSheet .p-traits table.p-table td, #printSheet .p-traitsmore table.p-table td{ height:24px; padding:3px 3px 0; font-size:10.5px; line-height:11px; vertical-align:bottom }
+#printSheet .p-traits table.p-table td .p-line, #printSheet .p-traitsmore table.p-table td .p-line{ display:block; min-width:0; line-height:11px; overflow-wrap:anywhere }
+#printSheet table.p-ttable{ table-layout:fixed }
+#printSheet .p-port table.p-ttable th:nth-child(1){ width:148px }
+#printSheet .p-land table.p-ttable th:nth-child(1){ width:140px }
+#printSheet table.p-ttable th:nth-child(2){ width:36px }
+#printSheet .p-land .p-t-side table.p-ttable th:nth-child(1){ width:118px }
+#printSheet .p-land .p-t-ladder{ position:absolute; left:24px; top:24px; width:312px; height:624px; margin:0; display:flex; flex-direction:column }
+#printSheet .p-land.p-traits .p-t-two{ margin-left:336px }
+#printSheet .p-land .p-t-side{ display:grid; grid-template-columns:1fr 1fr; gap:8px }
+#printSheet .p-land .p-t-side .p-card{ margin:0 }
+#printSheet .p-ladder{ list-style:none; margin:0; padding:0 }
+#printSheet .p-land .p-ladder{ flex:1; display:flex; flex-direction:column; justify-content:space-between; padding-bottom:4px }
+#printSheet .p-port .p-ladder{ columns:2; column-gap:22px }
+#printSheet .p-rung{ display:grid; grid-template-columns:40px 1fr; gap:8px; align-items:end; break-inside:avoid; min-height:38px }
+#printSheet .p-port .p-rung{ min-height:40px }
+#printSheet .p-rung > div{ border-bottom:1px solid #333; font-size:9.5px; line-height:10.5px; min-height:16px; padding:3px 0 2px; overflow-wrap:anywhere }
+#printSheet .p-rung > div b{ font-size:11.5px }
+#printSheet .p-at{ position:relative; width:38px; height:33px; display:grid; place-items:center }
+#printSheet .p-at svg{ position:absolute; inset:0; width:100%; height:100% }
+#printSheet .p-at b{ position:relative; font:700 13px 'Inter' }
+#printSheet .p-rung path, #printSheet .p-key path{ fill:#fff; stroke-width:5 }
+/* Color isn't the only sign: the Major's outline is thicker, and the key says which is which. */
+#printSheet .p-minor path{ stroke:#1fb5d2 }
+#printSheet .p-major path{ stroke:#722b8d; stroke-width:8 }
+#printSheet .p-key{ display:flex; gap:12px; justify-content:center; font-size:9px; margin:0 0 4px }
+#printSheet .p-key svg{ width:11px; height:10px; margin-right:3px; vertical-align:-1px }
+
+/* ── Notes ───────────────────────────────────────────────────────────── */
+/* Solid white behind both boxes (Ken, Deighton): the same outline with no see-through in its fill, drawn as a border-image so it
+   prints with background graphics off. */
+#printSheet .p-notespage .p-card{ border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M16 .5H32L47.5 16V32L32 47.5H16L.5 32V16Z' fill='%23fff' stroke='%238a7a99'/%3E%3C/svg%3E") }
+#printSheet .p-notespage{ display:flex; flex-direction:column }
+#printSheet .p-n-sketch{ flex:0 0 auto; height:273px }
+#printSheet .p-port .p-n-sketch{ height:300px }
+#printSheet .p-n-lined{ flex:1 }
+#printSheet .p-lined{ position:relative }
+#printSheet .p-nrules{ position:absolute; left:0; right:0; top:0 }
+#printSheet .p-nrules i{ display:block; height:24px; border-bottom:1px solid #333 }
+#printSheet .p-land .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+18), #printSheet .p-port .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+26){ display:none }
+#printSheet .p-ntext{ position:relative; font-size:12px; line-height:24px }
+#printSheet .p-ntext p{ margin:0 0 -3px; padding:3px 4px 0; overflow-wrap:anywhere; white-space:pre-wrap }
+#printSheet .p-nh{ font-weight:700; color:var(--p-violet) }
+#printSheet .p-nt{ font-weight:700 }
 
 /* ── Loadout, Cybernetics and the archetype ──────────────────────────── */
 #printSheet .p-cols2{ display:grid; grid-template-columns:1fr 1fr; gap:0 8px; align-items:start }
-#printSheet .p-notes{ position:relative; min-height:26mm }
-#printSheet .p-rules{ position:absolute; left:0; right:0; top:0 }
-#printSheet .p-rules i{ display:block; height:6.5mm; box-sizing:border-box; border-bottom:.75pt solid var(--p-rule) }
-#printSheet .p-notetext{ position:relative; line-height:6.5mm; white-space:pre-wrap; overflow-wrap:anywhere }
-/* The listed notes (Decision 324), above the free text. */
-#printSheet .p-ncards{ margin:0 0 8px }
-#printSheet .p-ncat{ font-size:10.5px; font-weight:700; color:var(--p-violet); margin:4px 0 2px }
-#printSheet .p-ncard{ font-size:11px; margin:0 0 4px; break-inside:avoid }
-#printSheet .p-ntags{ color:var(--p-dim); font-size:10px }
-#printSheet .p-ntext{ white-space:pre-wrap; overflow-wrap:anywhere }
 /* The archetype page (Decision 153): fields long enough to write a name in
  * by hand, and a name column narrower than what it does. */
 #printSheet .p-archfields{ flex-wrap:wrap; margin-bottom:4px }

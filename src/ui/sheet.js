@@ -4725,7 +4725,8 @@ function renderShAdmin(){
   return h;
 }
 
-// ── Print view — the front page, Skills, Loadout, Cybernetics and the archetype, styled entirely by print.css.
+// ── Print view — the front page, Skills, Loadout, Traits and Milestones, Notes, Cybernetics and the archetype, styled
+// entirely by print.css.
 // `ch` is optional: present renders live values via the engine; absent renders a blank fillable template built from game
 // data alone — every label on a blank sheet comes from SHADOWS_DATA, not a character. Defense fills from the worn armor
 // (Decision 100); its Nat column from Engine.naturalArmor() (Decision 104). A filled print draws Engine.restedCopy(ch)
@@ -4743,7 +4744,7 @@ function pNumField(label, v, cls){
 // What each printed page is called, on the page and over its lines in Pencil these in. The last one is the archetype's name.
 function printPageNames(ch){
   const content = ch ? Engine.archetypeContent(ch) : null;
-  return { front:"Front page", skills:"Skills", loadout:"Loadout", chrome:"Cybernetics", archetype:(content && content.name) || "Archetype" };
+  return { front:"Front page", skills:"Skills", loadout:"Loadout", traits:"Traits and Milestones", notes:"Notes", chrome:"Cybernetics", archetype:(content && content.name) || "Archetype" };
 }
 function pBuildTag(page){
   // A small HUD-style build stamp, not the wordmark — the two numbers that
@@ -4812,7 +4813,10 @@ function pHealthHtml(ch){
   return (ladder.only ? `<p class="p-only">${esc(ladder.only)}</p>` : "") +
     `<div class="p-hx"><div class="p-hlbands">${cells}</div><div class="p-hb">` +
     box("Health Levels", hp&&hp.levels) + box("HP per Level", hp&&hp.hpPer) + box("Total HP", hp&&hp.total) + box("HP now", null, "p-hpnow") +
-    `</div></div>`;
+    box("Withering (HP)", null, "p-h-with") +
+    // A level lost to Massive counts toward Pain like an emptied one, so it's marked in the next box. Pain that's Withering's alone
+    // doesn't move with it, so there it goes in the last (Decision 419, PQ30).
+    `</div><p class="p-hkey"><b>Massive:</b> write M in the ${ladder.only ? "last" : "next"} level. It's gone.</p></div>`;
 }
 // Pain that never goes away is in the totals already, and the paper says so.
 function pPainNote(ch){
@@ -4936,43 +4940,36 @@ function pArmorRows(ch){
     // A scrapped piece's RES is gone: struck on paper as on screen, the number kept (W157).
     cls:p.slot==="body" && p.scrapped ? { res:"p-res-off" } : null }));
 }
-function pSkillIcons(s){
-  const pri = iconSvg(s.primaryStat), syn = iconSvg(s.synergyStat);
-  return `<td class="p-skicons">` +
-    (pri ? `<span class="p-skicon" title="${esc(s.primaryStat)}">${pri}</span>` : "") +
-    (syn ? `<span class="p-skicon p-skicon-syn" title="${esc(s.synergyStat)}">${syn}</span>` : "") +
-    `</td>`;
-}
-function pSkillRowsHtml(ch, groups){
-  return groups.map(g=>{
-    const rows = g.skills.map(s=>{
-      const line = ch ? Engine.skillLine(ch, s.id) : null;
-      const rank = !line ? null : (line.trained ? line.rank : "—");
-      const check = line ? checkText(line, "") : null;
-      return `<tr><td>${esc(s.name)}</td>${pSkillIcons(s)}<td class="num">${pLine(rank)}</td><td class="num">${pLine(check)}</td><td></td></tr>`;
-    }).join("");
-    return `<tr class="p-cat"><td colspan="5">${esc(g.cname)}</td></tr>${rows}`;
+// ── Skills (Decision 419) ───────────────────────────────────────────
+// A card for each category in the data. These three have places on the page (print.css); any other prints last, and a test
+// fails until it's given one.
+const P_SKILL_PLACES = ["combat","general","utility"];
+function pSkillTable(ch, skills){
+  const stat = id => D.stats.find(x=>x.id===id) || {};
+  const num = (id, v) => `<td class="p-snum">${pBadge(id, stat(id).group)}<span>${v==null?"":esc(v)}</span></td>`;
+  const rows = skills.map(s=>{
+    const x = ch ? Engine.skillSum(ch, s.id) : null, dice = x ? x.kickers.map(k=>`+${k.die}`).join(" ") : "";
+    // An untrained Skill keeps its Primary and Mods; TOTAL, Synergy and Rank are left to write in once it's trained (PQ29).
+    return `<tr><td>${esc(s.name)}</td><td class="p-tot">${x && x.trained ? esc(bonusText(x.total, "")) + (dice ? `<small>${esc(dice)}</small>` : "") : ""}</td>` +
+      num(s.primaryStat, x && x.primary.value) + num(s.synergyStat, x && x.synergy.counts ? bonusText(x.synergy.mod, "") : null) +
+      `<td class="num">${x && x.rank ? esc(x.rank) : ""}</td><td class="num">${x ? esc([x.mods ? bonusText(x.mods, "") : "", dice].filter(Boolean).join(" ")) : ""}</td></tr>`;
   }).join("");
+  return `<table class="p-table p-sum"><thead><tr>${["Skill","TOTAL","Primary","Synergy","Rank","Mods"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
 }
-// Two side-by-side columns instead of one full-width table. The category split is computed from row counts, not
-// hardcoded, so a data-only category addition still balances them, and What Conditions Do goes under the shorter one.
-function pSkillsTableHtml(ch){
-  const cats = [["combat","Combat"],["utility","Utility"],["general","General"]];
-  const groups = cats.map(([cid,cname])=>({cname, skills:D.skills.filter(s=>s.category===cid)}))
-    .filter(g=>g.skills.length);
-  const rowsIn = gs => gs.reduce((n,g)=>n+g.skills.length+1,0);
-  const half = rowsIn(groups)/2;
-  let running=0, left=[], right=[];
-  groups.forEach(g=>{
-    (running<half ? left : right).push(g);
-    running += g.skills.length+1;
-  });
-  const thead = `<thead><tr><th>Skill</th><th>Stats</th><th>Rank</th><th>Check</th><th>Notes</th></tr></thead>`;
-  const table = gs => pCard(`${gs.map(g=>g.cname).join(" and ")} Skills`, `<table class="p-table p-skilltable">${thead}<tbody>${pSkillRowsHtml(ch,gs)}</tbody></table>`);
-  const columns = [left, right].filter(g=>g.length).map(g=>({ rows:rowsIn(g), html:table(g) }));
-  const shortest = columns.reduce((a,b)=>b.rows<a.rows ? b : a);
-  shortest.html += pConditionHelp(ch);
-  return `<div class="p-skillcols">${columns.map(c=>`<div class="p-col">${c.html}</div>`).join("")}</div>`;
+function pSkillsPage(ch){
+  const order = c => { const i = P_SKILL_PLACES.indexOf(c); return i<0 ? P_SKILL_PLACES.length : i; };
+  const cats = [...new Set(D.skills.map(s=>s.category))].sort((a, b)=>order(a)-order(b));
+  const cards = cats.map(cat=>{
+    const skills = D.skills.filter(s=>s.category===cat);
+    // The maneuvers a held style sharpens, under the card with their Skill: a bare label and line with none.
+    const man = skills.filter(s=>(s.maneuvers||[]).length).map(s=>`<div class="p-field p-man"><span class="p-label">Maneuvers:</span>${
+      pLine(ch ? Engine.maneuverChecks(ch, s.id).map(m=>`${m.name} ${bonusText(m.check, "")}`).join(" · ") : null)}</div>`).join("");
+    const untrained = cat==="combat" ? `<p class="p-note p-synnote">Untrained? Roll your Primary, plus any Mods.</p>` : "";
+    return pCard(`${cat.charAt(0).toUpperCase()}${cat.slice(1)} Skills`, pSkillTable(ch, skills) + man + untrained, `p-k-${cat}`);
+  }).join("");
+  const timer = `<div class="p-timer">${pLine(null)}${pLine(null)}</div>`;
+  const timers = pCard("Timers", `<div class="p-timers">${`<div class="p-timer p-thead"><b>What</b><b>Rounds left</b></div>`.repeat(2)}${timer.repeat(4)}</div>`, "p-k-track");
+  return cards + `<div class="p-k-side">${pConditionHelp(ch)}${timers}</div>`;
 }
 // Every Condition and what it does, so you know what to write on the front and what it costs.
 function pConditionHelp(ch){
@@ -4989,26 +4986,15 @@ function pRowsTableHtml(rows, cols, labels, blankRows, cls){
     data.map(r=>r.heading!=null ? `<tr class="p-cat"><td colspan="${cols.length}">${esc(r.heading)}${r.note?`<span class="p-small">${esc(r.note)}</span>`:""}</td></tr>`
       : `<tr${r.tight?` class="p-tight"`:""}>${cols.map(c=>`<td${r.cls && r.cls[c] ? ` class="${r.cls[c]}"` : ""}>${pLine(r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
 }
-function pTraitsTableHtml(list, lookupFn, label, blankRows){
-  const rows = (list && list.length) ? list.map(x=>{
-    const d = lookupFn(x.id) || {name:x.id, description:""};
-    return `<tr><td>${pLine(d.name)}</td><td class="num">${pLine(x.rank||1)}</td><td>${pLine(d.description)}</td></tr>`;
-  }) : Array.from({length:blankRows},()=>`<tr><td>${pLine(null)}</td><td class="num">${pLine(null)}</td><td>${pLine(null)}</td></tr>`);
-  return `<table class="p-table"><thead><tr><th>${esc(label)}</th><th>Rank</th><th>Description</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
-}
 function pCard(label, bodyHtml, cls){
   return `<div class="p-card${cls?" "+cls:""}"><div class="p-card-head p-section">${esc(label)}</div>${bodyHtml}</div>`;
 }
 // One sheet of paper, or more where it runs on. `kind` says which page; `p-corner` pages have room at the bottom left for
-// who they belong to, and the rest carry it along the foot.
-function pPage(kind, lay, body, ch){
-  const corner = kind==="front" || kind==="skills";
-  const page = printPageNames(ch)[{ cyber:"chrome", arch:"archetype" }[kind] || kind];
-  return `<div class="p-page p-${kind} ${corner?"p-corner":"p-strip"} ${lay}">${pHead(ch, page)}${body}</div>`;
-}
-// The ruled lines of the notes box are drawn as elements: a background is what a printer leaves out.
-function pNotesBox(text){
-  return `<div class="p-notes small"><div class="p-rules" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="p-notetext">${text?esc(text):""}</div></div>`;
+// who they belong to, and the rest carry it along the foot. A page that a long list runs on to says which one it is.
+function pPage(kind, lay, body, ch, opts){
+  const o = opts || {}, corner = o.corner!=null ? o.corner : kind==="front" || kind==="skills";
+  const name = printPageNames(ch)[{ cyber:"chrome", arch:"archetype", traitsmore:"traits", notespage:"notes" }[kind] || kind];
+  return `<div class="p-page p-${kind} ${corner?"p-corner":"p-strip"} ${lay}">${pHead(ch, o.index ? `${name}, page ${o.index+1}` : name)}${body}</div>`;
 }
 function pFrontPage(ch){
   const pl = ch ? Engine.powerLevel(ch) : null, arch = ch ? Engine.archetype(ch) : null;
@@ -5029,25 +5015,208 @@ function pFrontPage(ch){
     pCard("Defense", pDefenseHtml(ch), "p-c-defense");
 }
 function pLoadoutPage(ch){
-  // Weapons, Gear and Armor share the page's blank write-in lines (Decision 290): weapon rows past the five the table holds come out
+  // Weapons, Gear and Armor share the page's blank write-in lines (Decision 290): weapon rows past the nine the table holds come out
   // of the Gear and Armor blanks first, down to one each, so no real row or copy is cut and the page keeps its sheet count.
-  const wrows = pWeaponRows(ch), gearBlanks = Math.max(1, 5 - Math.max(0, wrows.filter(r=>Object.keys(r).length).length - 5));
+  const wrows = pWeaponRows(ch), gearBlanks = Math.max(1, 8 - Math.max(0, wrows.filter(r=>Object.keys(r).length).length - 9));
   let h = pCard("Weapons", pRowsTableHtml(wrows, ["name","attack","damage","range","rof","capacity","features","notes"],
-    ["Weapon","Attack","Damage","Range","RoF","Capacity","Features","Notes"], 5));
+    ["Weapon","Attack","Damage","Range","RoF","Capacity","Features","Notes"], 9));
   h += `<div class="p-cols2">${pCard("Gear", pRowsTableHtml(ch&&pGearRows(ch), GEAR_COLS, ["Item","Type","Notes"], gearBlanks))}` +
     `${pCard("Armor", pRowsTableHtml(pArmorRows(ch), ["name","prot","res","integrity","worn"], ["Armor","PROT","RES","Durability","Worn"], gearBlanks))}</div>`;
-  h += `<div class="p-cols2">${pCard("Advantages", pTraitsTableHtml(ch&&ch.advantages, Engine.advById, "Advantage", 5))}` +
-    `${pCard("Disadvantages", pTraitsTableHtml(ch&&ch.disadvantages, Engine.disById, "Disadvantage", 5))}</div>`;
-  h += pCard("Notes", pNoteCardsHtml(ch) + pNotesBox(ch&&ch.notes), "p-c-notes");
   return h;
+}
+
+// ── How much a page holds (Decision 419) ────────────────────────────
+// Nothing can be measured where the sheet is built, so a list's length is worked out from its words: each row's lines,
+// wrapped at the column's printed width in each layout, in units of one 24px row. A page takes only what fits BOTH ways up,
+// so the HTML is the same for both.
+const P_UNIT = 24;
+// A letter's width in ems, roughly. Wide scripts (CJK, emoji) take a whole em.
+const pEm = c => /[iljtfrI.,'’|!:;()\[\] ·]/.test(c) ? .33 : /[MW@%—]/.test(c) ? 1.02 : /[mw]/.test(c) ? .9 : /[A-Z0-9+−–&#]/.test(c) ? .67 : c.codePointAt(0)>=0x2E80 ? 1.1 : .57;
+const pTextWidth = (s, size) => [...s].reduce((n, c) => n + pEm(c), 0) * size;
+function pWrap(s, width, size){
+  let lines = 0;
+  for (const para of String(s==null ? "" : s).split("\n")){
+    let x = 0; lines++;
+    for (const word of para.split(" ")){
+      const w = pTextWidth(word, size), sp = x ? pEm(" ") * size : 0;
+      if (x && x + sp + w > width){ lines++; x = 0; } else x += sp;
+      if (w > width){ lines += Math.ceil(w / width) - 1; x = w % width; } else x += w;
+    }
+  }
+  return lines;
+}
+// A line of a cell's text is 11px, with 3px of air above and 2 below, so two lines make a row of 27px.
+const pUnits = lines => Math.max(1, (lines * 11 + 5) / P_UNIT);
+const pBoth = f => ({ port:f("port"), land:f("land") });
+// Each column's words' width in px, as print.css draws it: change a column, a font size or a padding and these are wrong.
+const P_COLW = {
+  port:{ traits:[142,30,538], traits2:[142,30,538] },
+  land:{ traits:[134,30,450], traits2:[112,30,300] },
+};
+const pRowCost = (r, key) => pBoth(l => pUnits(Math.max(...["name","rank","text"].map((c, i) => pWrap(r[c], P_COLW[l][key][i], 10.5)))));
+// Joined with " · ", a part drops its own full stop, and the last one keeps it.
+const pJoin = parts => parts.filter(Boolean).map((p, i, all)=>i<all.length-1 ? String(p).replace(/\.$/, "") : p).join(" · ");
+// Fill pages from several lists of { row, cost }. `fits(used, page)` says whether these amounts go on one page, both ways up.
+// Each list takes its next row in turn. One row always goes on a page, or a huge one would never print.
+function pFill(lists, fits){
+  const pages = [], at = lists.map(()=>0);
+  do {
+    const page = lists.map(()=>[]), used = lists.map(()=>({ port:0, land:0 })), open = lists.map(()=>true);
+    let first = true;
+    while (open.some(Boolean)) lists.forEach((list, k)=>{
+      if (!open[k]) return;
+      const it = list[at[k]];
+      if (!it){ open[k] = false; return; }
+      const next = used.map((u, j)=>j===k ? { port:u.port+it.cost.port, land:u.land+it.cost.land } : u);
+      if (!fits(next, pages.length) && !first){ open[k] = false; return; }
+      first = false; page[k].push(it.row); used[k] = next[k]; at[k]++;
+    });
+    pages.push({ page, used });
+  } while (lists.some((l, k)=>at[k]<l.length));
+  return pages;
+}
+// Blank rows: as many as the roomier layout needs, and a class hides the extra in the other.
+const pBlanks = (port, land, draw) => {
+  const p = Math.max(0, Math.floor(port+.01)), l = Math.max(0, Math.floor(land+.01));
+  return Array.from({ length:Math.max(p, l) }, (_, i)=>draw((i>=p ? " p-xport" : "") + (i>=l ? " p-xland" : ""))).join("");
+};
+
+// ── Traits and Milestones (Decision 419) ────────────────────────────
+// The room on a page, in rows, for the two trait lists. `more` is the second page: side by side in landscape.
+const P_TRAITS = { first:{ port:{ room:22, a:11 }, land:{ room:26, a:14 } }, more:{ port:{ room:34, a:17 }, land:{ room:27 } } };
+// A trait's name, rank, its short lines for what you hold, any pick they don't already say, and your own notes.
+function pTraitRows(ch, kind){
+  const list = ch && Array.isArray(ch[kind+"s"]) ? ch[kind+"s"] : [], find = kind==="advantage" ? Engine.advById : Engine.disById;
+  return list.map(x=>{
+    const tags = Engine.effectTagsFor(kind, x.id, x).map(t=>t.text), said = tags.join(" ");
+    const picks = Engine.picksFor(ch, kind, x.id).flatMap(st => st.pick.type==="text" ? [String(st.chosen).trim()]
+      : st.chosen.map(v => (st.options.find(o=>o.id===v)||{}).name)).filter(v => v && !said.includes(v));
+    return { name:(find(x.id)||{ name:x.id }).name, rank:x.rank||1, text:pJoin([...tags, ...picks, x.notes]) };
+  });
+}
+// The ladder's rung, as the page draws it, and about how tall it is.
+const pRungText = (ch, g) => g.taken ? { name:g.taken.name + (g.taken.power ? ` (${powerNameOf(ch, g.taken.power)})` : ""), text:g.taken.text } : null;
+const pRungHeight = (ch, g) => { const t = pRungText(ch, g); return Math.max(40, t ? pWrap(`${t.name} ${t.text}`, 300, 9.8) * 10.5 + 8 : 0); };
+// In portrait the ladder sits above the traits, two columns, so long Majors take rows from them.
+function pLadderExtra(ch, rungs){
+  const half = Math.ceil(rungs.length/2), sum = l => l.reduce((n, g)=>n + pRungHeight(ch, g), 0);
+  return Math.max(0, Math.ceil((Math.max(sum(rungs.slice(0, half)), sum(rungs.slice(half))) - 200) / P_UNIT));
+}
+// The ladder's pages: the first has the first ten rungs and what extras fit, the rest ten at a time.
+function pLadderPages(ch){
+  const lad = Engine.milestoneLadder(ch), tall = list => list.reduce((n, g)=>n + pRungHeight(ch, g), 0);
+  const fits = list => tall(list) <= 520 && pLadderExtra(ch, list) <= P_TRAITS.first.port.room - 8;
+  const first = lad.rungs.slice(0, 10), rest = lad.rungs.slice(10), extras = lad.extras.slice();
+  while (extras.length && fits(first.concat(extras[0]))) first.push(extras.shift());
+  const pages = [first], more = rest.concat(extras);
+  while (more.length){
+    const page = [more.shift()];
+    while (more.length && page.length<10 && fits(page.concat(more[0]))) page.push(more.shift());
+    pages.push(page);
+  }
+  return pages;
+}
+function pLadderCard(ch, rungs){
+  const hex = `<svg viewBox="0 0 100 88" aria-hidden="true"><path d="M26 2H74L98 44L74 86H26L2 44Z"/></svg>`;
+  const rung = g => { const t = pRungText(ch, g);
+    return `<li class="p-rung p-${g.kind}"><span class="p-at">${hex}<b>${g.at==null?"+":g.at}</b></span><div>${t ? `<b>${esc(t.name)}</b>${t.text?` ${esc(t.text)}`:""}` : ""}</div></li>`; };
+  const key = `<p class="p-key"><span class="p-minor">${hex}Minor</span><span class="p-major">${hex}Major</span>${rungs.some(g=>g.at==null)?`<span>+ from a trait or your GM</span>`:""}</p>`;
+  return pCard("Milestones", `${key}<ul class="p-ladder">${rungs.map(rung).join("")}</ul>`, "p-t-ladder");
+}
+const pTraitCard = (label, rows, port, land) => {
+  const cell = (r, c, cls) => `<td${cls?` class="${cls}"`:""}>${pLine(r[c])}</td>`;
+  return pCard(label, `<table class="p-table p-ttable"><thead><tr><th>Name</th><th>Rank</th><th>What it does</th></tr></thead><tbody>` +
+    rows.map(r=>`<tr>${cell(r, "name")}${cell(r, "rank", "num")}${cell(r, "text")}</tr>`).join("") +
+    pBlanks(port, land, c=>`<tr class="p-blank${c}"><td></td><td></td><td></td></tr>`) + `</tbody></table>`);
+};
+// The two trait cards. `side` is the second page's: Advantages beside Disadvantages in landscape.
+function pTraitPair({ page:[a, b], used:[ua, ub] }, R, side){
+  const ap = Math.max(ua.port, Math.min(R.port.a, R.port.room - Math.max(1, ub.port)));
+  const al = side ? R.land.room : Math.max(ua.land, Math.min(R.land.a, R.land.room - Math.max(1, ub.land)));
+  return `<div class="p-t-two${side?" p-t-side":""}">${pTraitCard("Advantages", a, ap-ua.port, al-ua.land)}${
+    pTraitCard("Disadvantages", b, R.port.room-ap-ub.port, (side ? R.land.room : R.land.room-al)-ub.land)}</div>`;
+}
+const pNoTraits = () => ({ page:[[],[]], used:[{ port:0, land:0 }, { port:0, land:0 }] });
+function pTraitsPages(ch){
+  const list = kind => pTraitRows(ch, kind).map(row=>({ row, cost:pRowCost(row, "traits"), cost2:pRowCost(row, "traits2") }));
+  const A = list("advantage"), B = list("disadvantage"), ladder = pLadderPages(ch);
+  const T = P_TRAITS, R1 = { port:{ ...T.first.port, room:T.first.port.room - pLadderExtra(ch, ladder[0]) }, land:T.first.land };
+  const fitsFirst = ([a, b]) => ["port","land"].every(l=>Math.max(1, a[l]) + Math.max(1, b[l]) <= R1[l].room);
+  const fitsMore = ([a, b]) => Math.max(1, a.port) + Math.max(1, b.port) <= T.more.port.room && Math.max(a.land, b.land) <= T.more.land.room;
+  // A row's height isn't the same on the two pages, so the first is filled, then the rest with the second's widths.
+  const first = pFill([A, B], fitsFirst)[0];
+  const rest = [A.slice(first.page[0].length), B.slice(first.page[1].length)].map(x=>x.map(i=>({ row:i.row, cost:i.cost2 })));
+  const more = rest.some(x=>x.length) ? pFill(rest, fitsMore) : [];
+  const pages = [{ kind:"traits", corner:true, html:pLadderCard(ch, ladder[0]) + pTraitPair(first, R1) }];
+  for (const rungs of ladder.slice(1)) pages.push({ kind:"traits", corner:true, html:pLadderCard(ch, rungs) + pTraitPair(pNoTraits(), T.first) });
+  return pages.concat(more.map(m=>({ kind:"traitsmore", corner:false, html:pTraitPair(m, T.more, true) })));
+}
+
+// ── Notes (Decisions 324, 419) ──────────────────────────────────────
+// Ruled lines, 24px apart, one line of text on each: how many each page holds, and how wide a line is.
+const P_NOTES = { first:{ port:25, land:17 }, more:{ port:37, land:28 }, width:{ port:736, land:976 } };
+// The lines to print, in order: the note lists by category (heading, title, text), then the free notes.
+function pNoteBlocks(ch){
+  const out = [], cards = ch && Array.isArray(ch.noteCards) ? ch.noteCards.filter(n=>n && typeof n==="object") : [];
+  if (cards.length){
+    // A heading names each category; only a list with no category at all goes without one.
+    const groups = Engine.noteGroups(cards, [], { by:"category" }), heads = groups.length>1 || groups[0].title!==null;
+    for (const g of groups){
+      if (heads) out.push({ cls:"p-nh", text:g.title===null ? "No category" : g.title });
+      for (const n of g.notes){
+        out.push({ cls:"p-nt", text:noteName(n) + (Array.isArray(n.tags) && n.tags.length ? ` (${n.tags.join(", ")})` : "") });
+        for (const p of String(n.text||"").split(/\r?\n/)) if (p.trim()) out.push({ cls:"", text:p });
+      }
+    }
+  }
+  if (ch && ch.notes) for (const p of String(ch.notes).split(/\r?\n/)) out.push({ cls:"", text:p });
+  return out;
+}
+// A block as the pieces a page can break between: words, and a word longer than a line in parts, so it breaks too.
+function pNoteTokens(text){
+  return text.split(" ").flatMap((w, i) => {
+    const c = Array.from(w), parts = [];
+    for (let at = 0; at===0 || at<c.length; at += 40) parts.push({ t:c.slice(at, at+40).join(""), space:i>0 && at===0 });
+    return parts;
+  });
+}
+const pNoteText = tokens => tokens.map((k, i)=>(i && k.space ? " " : "") + k.t).join("");
+function pNotesPages(ch){
+  const blocks = pNoteBlocks(ch).map(b=>({ cls:b.cls, tokens:pNoteTokens(b.text) })), pages = [];
+  const size = t => pBoth(l=>pWrap(t, P_NOTES.width[l], 12.5));
+  let i = 0;
+  do {
+    const R = pages.length ? P_NOTES.more : P_NOTES.first, used = { port:0, land:0 }, here = [];
+    const ok = x => used.port + x.port <= R.port && used.land + x.land <= R.land;
+    while (i < blocks.length){
+      const b = blocks[i], text = pNoteText(b.tokens), c = size(text);
+      // A heading isn't left alone at the foot of a page.
+      if (ok(b.cls && blocks[i+1] ? { port:c.port+1, land:c.land+1 } : c)){ here.push({ cls:b.cls, text }); used.port += c.port; used.land += c.land; i++; continue; }
+      if (b.cls && here.length) break;
+      // Too long for what's left: it breaks at a word.
+      let n = b.tokens.length;
+      while (n > 0 && !ok(size(pNoteText(b.tokens.slice(0, n))))) n--;
+      if (!n && here.length) break;
+      n = Math.max(1, n);
+      here.push({ cls:b.cls, text:pNoteText(b.tokens.slice(0, n)) });
+      if (n < b.tokens.length) blocks[i] = { cls:b.cls, tokens:b.tokens.slice(n) }; else i++;
+      break;
+    }
+    const lined = `<div class="p-lined"><div class="p-nrules" aria-hidden="true">${"<i></i>".repeat(Math.max(R.port, R.land))}</div><div class="p-ntext">${
+      here.map(b=>`<p${b.cls?` class="${b.cls}"`:""}>${esc(b.text)||"&nbsp;"}</p>`).join("")}</div></div>`;
+    pages.push((pages.length ? "" : pCard("Sketches and Maps", "", "p-n-sketch")) + pCard("Notes", lined, pages.length ? "p-n-lined p-n-more" : "p-n-lined"));
+  } while (i < blocks.length);
+  return pages;
 }
 function renderPrintView(ch, layout){
   if (ch) ch = Engine.restedCopy(ch);   // Decision 416: the one place the print path leaves anything out
   const lay = (Object.prototype.hasOwnProperty.call(PRINT_LAYOUTS, layout) ? PRINT_LAYOUTS[layout] : PRINT_LAYOUTS.portrait).cls;
   const cyber = pCyberwarePage(ch);
   return pPage("front", lay, pFrontPage(ch), ch) +
-    pPage("skills", lay, pSkillsTableHtml(ch), ch) +
+    pPage("skills", lay, pSkillsPage(ch), ch) +
     pPage("loadout", lay, pLoadoutPage(ch), ch) +
+    pTraitsPages(ch).map((p, i)=>pPage(p.kind, lay, p.html, ch, { corner:p.corner, index:i })).join("") +
+    pNotesPages(ch).map((h, i)=>pPage("notespage", lay, h, ch, { index:i })).join("") +
     (cyber ? pPage("cyber", lay, cyber, ch) : "") +
     pPage("arch", lay, pArchetypePage(ch), ch);
 }
@@ -5107,18 +5276,6 @@ function pFormsHtml(ch){
   const attack = w => `${w.name} ${w.attack==null?"":"1d10"+bonusText(w.attack, "")}${w.damage!=null?`, ${w.damage}${w.damageFormula?` (${w.damageFormula})`:""}`:w.damageFormula?`, ${w.damageFormula}`:""}`;
   const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · ")].filter(Boolean).join(" ") }));
   return pCard("Forms. The rest of this sheet is your unshifted self.", pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable"));
-}
-
-// The listed notes, printed before the free text (Decision 324): a heading per category, each note's title, its tags and its text.
-function pNoteCardsHtml(ch){
-  const cards = ch && Array.isArray(ch.noteCards) ? ch.noteCards.filter(n=>n && typeof n==="object") : [];
-  if (!cards.length) return "";
-  // A heading names each category; only a list with no category at all goes without one.
-  const groups = Engine.noteGroups(cards, [], { by:"category" }), heads = groups.length>1 || groups[0].title!==null;
-  return `<div class="p-ncards">${groups.map(g=>`${heads ? `<div class="p-ncat">${esc(g.title===null ? "No category" : g.title)}</div>` : ""}${g.notes.map(n=>{
-    const tags = Array.isArray(n.tags) ? n.tags : [];
-    return `<div class="p-ncard"><b>${esc(noteName(n))}</b>${tags.length ? ` <span class="p-ntags">${tags.map(esc).join(", ")}</span>` : ""}${String(n.text||"").trim() ? `<div class="p-ntext">${esc(n.text)}</div>` : ""}</div>`;
-  }).join("")}`).join("")}</div>`;
 }
 
 const SHEET_RENDER = { main:renderShMain, skills:renderShSkills, character:renderShCharacter,
