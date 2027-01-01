@@ -9202,6 +9202,133 @@ const Engine = (() => {
     c.identity.name = name ? `${name} (copy)` : "";
     return c;
   }
+  // Decision 416: the printed sheet is the character, rested. Every key of newCharacter().trackers says here what the rested
+  // copy does with it: "passing" takes a new character's value, "lasting" is kept, "part" is handled in restedCopy.
+  const TRACKER_KINDS = { san:"passing", damage:"passing", massiveLevels:"passing", witheringDamage:"passing", conditions:"passing", sfr:"passing",
+    heldSpells:"passing", interventions:"passing", chrome:"passing", timers:"passing", uses:"passing", encounter:"passing", running:"passing",
+    credits:"lasting", crank:"lasting", adjustments:"lasting", luck:"part", aberrations:"part", panel:"part" };
+  const readClone = ch => migrate(JSON.parse(JSON.stringify(isPlainObj(ch) ? ch : {})));
+  // The character with everything they can get back put back (damage, Conditions, pools, wear, a shifted form). Total, and never
+  // writes the one passed in.
+  function restedCopy(ch){
+    const c = readClone(ch), t = c.trackers, fresh = newCharacter().trackers;
+    for (const [k, kind] of Object.entries(TRACKER_KINDS)) if (kind==="passing") t[k] = fresh[k];
+    t.luck.spent = 0;
+    t.aberrations = t.aberrations.filter(e=>e.permanence==="permanent");
+    // A count of 0 and no count read the same, and so do an empty entry and none.
+    for (const [id, e] of Object.entries(t.panel)){
+      if (!isPlainObj(e)) continue;
+      delete e.value;
+      if (!Object.keys(e).length) delete t.panel[id];
+    }
+    for (const p of archPanels(c)) if (p.type==="toggle") delete c.panelData[p.id];   // the first option is the stored one's absence
+    for (const w of c.weapons) if (isPlainObj(w)) w.roundsSpent = 0;
+    for (const a of c.armor) if (isPlainObj(a)) a.integrityLoss = 0;
+    for (const g of c.gear) if (isPlainObj(g)) g.chargesUsed = 0;
+    for (const r of c.cyberware){ r.integrating = 0; delete r.spent; delete r.rejected; delete r.postOp; }   // as Maintenance does
+    return c;
+  }
+  // What the rested copy leaves blank, with what it is now: [{ page, what, now }], in the order the pages print. Each line comes from
+  // a reader the sheet uses. Total, and never writes `ch`.
+  function pencilList(ch){
+    try {
+      const c = readClone(ch), r = restedCopy(ch), out = [];
+      const add = (page, what, now) => out.push({ page, what:String(what), now:String(now) });
+      const rounds = n => `${n} round${n===1 ? "" : "s"}`;
+      const hs = hlState(c);
+      if (hs.damage>0 || hs.massive>0) add("front", "Current HP", `${hs.hpLeft} of ${hs.total}${hs.pastZero>0 ? ` (${hs.pastZero} past zero)` : ""}`);
+      if (hs.massive>0) add("front", "Massive damage", `${hs.massive} Health Level${hs.massive===1 ? "" : "s"} gone`);
+      if (c.trackers.witheringDamage>0) add("front", "Withering", `${c.trackers.witheringDamage} of the damage`);
+      const level = painState(c).level;
+      if (level!==painState(r).level) add("front", "Pain Level", level);
+      for (const a of conditionState(c).active){
+        add("front", "Condition", a.label);
+        if (a.counter) add("front", a.counter.label || "Counter", `${a.marks} of ${a.counter.max}`);
+      }
+      const luck = luckState(c);
+      if (luck.spent>0) add("front", "LUCK", `${luck.current} of ${luck.max}`);
+      const san = sanState(c);
+      if (san.lost>0) add("front", "SAN", `${san.current}%`);
+      for (const t of timers(c)) add("front", t.name, `${rounds(t.rounds)} left`);
+
+      for (const p of armorState(c).pieces) if (p.integrityLoss>0 && !p.scrapped) add("loadout", `${p.name} Integrity`, `${p.integrity} of ${p.integrityMax}`);
+      c.weapons.forEach((w, i)=>{
+        const line = weaponLine(c, i);
+        if (line && line.rounds && line.rounds.spent>0) add("loadout", `${line.name || "Weapon"} rounds`, `${line.rounds.left} of ${line.rounds.max}`);
+      });
+      c.gear.forEach((g, i)=>{
+        const line = gearLine(c, i);
+        if (line && line.charges && line.charges.used>0) add("loadout", `${line.name} charges`, `${line.charges.left} of ${line.charges.max}`);
+      });
+
+      // The Cybernetics page prints before the archetype's.
+      const free = !!chromeUpkeepFreeName(c), ex = chromeExtrasOf(c);
+      for (const row of cyRows(c).filter(cyKnown)){
+        const name = cyRowName(row);
+        if (row.integrating>0) add("chrome", name, `Integrating, ${row.integrating} session${row.integrating===1 ? "" : "s"} left`);
+        if (row.spent===true) add("chrome", name, "Fried");
+        if (row.rejected===true && !free) add("chrome", name, "Rejected");
+        if (row.postOp===true && !free) add("chrome", name, "First check due");
+      }
+      if (ex.emsSpent>0){ const ems = chromeEms(c); add("chrome", "EMS", ems.max>0 ? `${ems.left} of ${ems.max} left` : `${ex.emsSpent} used`); }
+      if (ex.aux) add("chrome", "Auxiliary Power", ex.auxTH>0 ? `on, +${ex.auxTH} TH` : "on");
+      if (ex.trauma){ const causes = rejectionCauses(); add("chrome", "Rejection check due", ex.trauma.map(id=>txt((causes.find(x=>x.id===id)||{}).name)).join(", ")); }
+      const parts = chromeParts(c), st = chromeStored(c, parts), named = rid => (parts.find(p=>p.rid===rid)||{}).name;
+      for (const rid of st.on) add("chrome", named(rid), "on");
+      for (const rid of st.billed) if (!st.on.includes(rid)) add("chrome", named(rid), "drawn this round");
+      for (const rid of Object.keys(st.uses)) add("chrome", named(rid), `used ${st.uses[rid]}× this round`);
+
+      for (const p of archPanels(c)){
+        if (p.type==="tracker"){
+          const t = panelTracker(c, p), turn = t.turn ? t.turn.spent : 0;
+          if (t.count!==0) add("archetype", p.title, t.step ? `${t.count}: ${t.step}` : t.down && t.max!=null ? `${t.shown} of ${t.max} left`
+            : t.max!=null ? `${t.count} of ${t.max}` : t.count);
+          else if (turn>0) add("archetype", p.title, `${turn} this round`);
+        } else if (p.type==="toggle"){
+          const cur = toggleCurrent(c, p), first = toggleOptions(p)[0];
+          if (cur && first && cur.name!==first.name) add("archetype", p.title, cur.name);
+        }
+      }
+      for (const a of aberrationState(c).temporary) add("archetype", "Temporary Aberration", a.name);
+      for (const u of limitedUses(c)) if (u.used>0) add("archetype", u.name, `${u.used} of ${u.max} used`);
+      const held = heldSpells(c);
+      for (const s of held.held.concat(held.over)) add("archetype", "Holding", s.name);
+      for (const p of runningPowers(c)) add("archetype", p.name, p.used>0 ? `running, ${p.used} absorbed` : "running");
+      for (const w of waitingInterventions(c)) add("archetype", "Intervention waiting", w.name);
+      return out;
+    } catch (e) { return []; }
+  }
+  // Every form a toggle can put this character in, computed as if it were on: one formView for each option that does anything.
+  // Total, and never writes `ch`.
+  function formsOf(ch){
+    try {
+      const c = readClone(ch), toggles = archPanels(c).filter(p=>p.type==="toggle"), out = [];
+      for (const p of toggles) for (const o of toggleOptions(p)){
+        if (!hasForm(o)) continue;
+        const x = readClone(c);
+        for (const other of toggles) delete x.panelData[other.id];
+        x.panelData[p.id] = o.name;
+        const view = formView(x);
+        if (view) out.push(view);
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // The Skill penalty at each Health Level, as if that many were lost to ordinary damage, less the penalty the rested totals already
+  // include. `only` names the one kind of damage that hurts a character immune to the rest. With no character, the plain row.
+  function painLadder(ch){
+    const hl = D().resources.healthLevels, per = hl.painPenaltiesPerLevel.skillChecks;
+    const plain = n => Array.from({ length:n }, (_, i)=>hl.painLevels.reduce((lvl, p)=>i>=p.hlLostThreshold ? p.level : lvl, 0) * per || 0);
+    if (!isPlainObj(ch)) return { boxes:plain(10), only:"" };
+    try {
+      const r = restedCopy(ch), h = health(r), immune = painImmunity(r), base = painState(r).skillPenalty;
+      const boxes = Array.from({ length:h.levels }, (_, i)=>{
+        const damage = i * h.hpPer;
+        return (painState({ ...r, trackers:{ ...r.trackers, damage, witheringDamage: immune ? damage : 0 } }).skillPenalty - base) || 0;
+      });
+      return { boxes, only: immune ? "Withering damage only" : "" };
+    } catch (e) { return { boxes:plain(10), only:"" }; }
+  }
   function migrate(c){
     if (!c || typeof c !== "object") c = {};
     // meta is filled explicitly below: seeding gamedataVersion from the current
@@ -14660,7 +14787,7 @@ const Engine = (() => {
     D, dataPath, formulaText, creditSymbol, glossary, skillById, advById, disById,
     conditionById, conditionKey, locationById, damageTypeById, damageCategoryById, aberrationById, spellById,
     // The character file: create, load, check, export
-    newCharacter, copyCharacter, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
+    newCharacter, copyCharacter, TRACKER_KINDS, restedCopy, pencilList, formsOf, painLadder, isIntakeId, madeAt, tagFromMade, fileTag, untaggedMatch, tagReading, tagNumber, tagBars, code128Runs, migrate, versionCheck, buildExport,
     statMax, statMaxText, statAtCap, humanMax, statOverCaps, statOverCap, derivedParts, startingCredits,
     // Stats, skills and derived values
     powerLevel, archetype, classification, canBuyAdvantage, archetypeContent, writeInOptions, poolsOf, poolIdFree, newPoolId, addPower, addCustomPower, ownPowers, improvePower, newPower, removePower, statMod, statValue, statTable, baseStatTable, derivedStats, statReading, termSpans, term, word, words, archStatBonus, scalingRow,

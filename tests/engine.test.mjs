@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { loadEngine } from "./harness.mjs";
 import { ROOT } from "../tools/build.mjs";
 import { takeSnapshot } from "./ae4-snapshot.mjs";
+import { ps1Kit } from "./ps1kit.mjs";
 import { takeSnapshot as takeSnapshot5 } from "./ae5-snapshot.mjs";
 import { takeSnapshot as takeSnapshot8 } from "./ae8-snapshot.mjs";
 import { expectedGazetteer, readPlaces, readPowers, readEnvironments } from "./gazetteer-book.mjs";
@@ -15234,7 +15235,7 @@ test("327: copyCharacter gives a new TAG, created and updated, an empty trail an
 
 test("327: a copy reads the same as its original", () => {
   // Every one-argument export, except the ones that read the TAG or the trail, or make a random id.
-  const skip = new Set(["fileTag", "migrate", "undoLastAction", "newPoolId", "newTable", "migratePack", "copyCharacter", "newCharacter", "newIntakeId", "untaggedMatch", "tagNumber"]);   // tagNumber reads the TAG itself
+  const skip = new Set(["restedCopy", "fileTag", "migrate", "undoLastAction", "newPoolId", "newTable", "migratePack", "copyCharacter", "newCharacter", "newIntakeId", "untaggedMatch", "tagNumber"]);   // tagNumber reads the TAG itself
   for (const locked of [true, false]) {
     const ch = copyable(); ch.creation.locked = locked;
     const c = Engine.copyCharacter(ch); c.identity.name = ch.identity.name;
@@ -21074,4 +21075,164 @@ test("SK2 1: gear fills Buffer and the check", () => {
   eq(read(ch => ch.gear.push({ custom: true, name: "SMART Deck III", inUse: true, qty: 1 })), [0, 1], "a written-in deck gives nothing");
   for (const bad of [null, undefined, 7, "x", [], {}]) { const g = Engine.skimGear(bad); assert.equal(typeof g.buffer, "number"); assert.equal(typeof g.bonus, "number"); }
   eq([Engine.skimGear(null).buffer, Engine.skimGear(null).bonus], [0, 0]);
+});
+
+// ── PS1 (Decision 416): the printed sheet is the character, rested ──────
+const ps1 = ps1Kit(Engine, D, subject);
+
+test("PS1 1: every tracker says whether it lasts", () => {
+  assert.deepEqual(Object.keys(Engine.TRACKER_KINDS).sort(), Object.keys(Engine.newCharacter().trackers).sort());
+  assert.deepEqual([...new Set(Object.values(Engine.TRACKER_KINDS))].sort(), ["lasting", "part", "passing"]);
+});
+
+test("PS1 2: a hurt character rests to the same character", () => {
+  for (const base of [...ps1.sample(), ...ps1.each()]) {
+    const ch = ps1.kit(base), hurt = ps1.wreck(ch);
+    assert.notDeepEqual(ps1.plain(hurt), ps1.plain(ch), `${ch.identity.name} wasn't hurt`);
+    assert.deepEqual(ps1.plain(Engine.restedCopy(hurt)), ps1.plain(Engine.restedCopy(ch)), ch.identity.name);
+  }
+});
+
+test("PS1 3: what lasts is kept", () => {
+  const ch = ps1.each().find(c => c.identity.archetype === "custom");
+  ch.trackers.panel.sfr = { value: 0, max: 14 }; ch.trackers.panel["pool-aaaaaaaa"] = { value: 2, max: 6 }; ch.trackers.sfr = { spent: 5, turn: 2 };
+  ch.armor.push({ id: "kevlar-vest", worn: true, upgrades: [], scrapped: true });
+  ch.weapons.push({ id: "combat-knife", notes: "mine" });
+  ch.gear.push({ id: D.equipment.find(e => e.charges).id, qty: 3, notes: "" });
+  ch.trackers.luck.bonus = 2; ch.trackers.adjustments = [{ target: "SAN", amount: 1, note: "gm" }];
+  ch.trackers.credits = { current: 900, ledger: [] }; ch.trackers.crank = { rep: 4, ledger: [] };
+  ch.trackers.aberrations = [{ id: D.aberrations[0].id, permanence: "permanent" }, { id: D.aberrations[1].id, permanence: "temporary" }];
+  const r = Engine.restedCopy(ch);
+  const sfr = Engine.archPanels(r).find(p => p.id === "sfr");
+  assert.equal(Engine.panelTracker(r, sfr).max, 14); assert.equal(r.trackers.sfr.spent, 0);
+  const pool = Engine.archPanels(r).find(p => p.id === "pool-aaaaaaaa");
+  assert.equal(Engine.panelTracker(r, pool).max, 6); assert.equal(Engine.panelTracker(r, pool).count, 0);
+  assert.equal(r.armor.at(-1).scrapped, true);
+  assert.equal(r.weapons.at(-1).notes, "mine");
+  assert.equal(r.gear.at(-1).qty, 3);
+  assert.equal(r.trackers.luck.bonus, 2); assert.equal(r.trackers.adjustments.length, 1);
+  assert.equal(r.trackers.credits.current, 900); assert.equal(r.trackers.crank.rep, 4);
+  assert.deepEqual(ps1.plain(r.trackers.aberrations.map(a => a.id)), [D.aberrations[0].id]);
+  assert.equal(r.meta.id, ch.meta.id, "the TAG stays");
+});
+
+test("PS1 4: Pain that never goes away stays", () => {
+  const rested = mut => { const ch = subject(); mut(ch); return Engine.painState(Engine.restedCopy(ch)).level; };
+  assert.equal(rested(ch => ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" })), 1);
+  assert.equal(rested(ch => ch.trackers.aberrations.push({ id: "phantom-pain", permanence: "permanent" })), 1);
+  assert.equal(rested(ch => ch.trackers.aberrations.push({ id: "phantom-pain", permanence: "temporary" })), 0);
+});
+
+test("PS1 5: restedCopy and formsOf are total and write nothing", () => {
+  const junk = [null, undefined, 5, "x", [], {}, { trackers: "x" }, { trackers: { panel: 5, luck: null, aberrations: "x" } }, { weapons: "x", armor: [null, 3], gear: [null], cyberware: [null, 3] }, { identity: { archetype: "werewolf" }, panelData: "x" }];
+  for (const j of junk) {
+    const before = JSON.stringify(j);
+    for (const fn of ["restedCopy", "formsOf", "pencilList", "painLadder"]) assert.doesNotThrow(() => Engine[fn](j), `${fn}(${before})`);
+    assert.equal(JSON.stringify(j), before);
+  }
+  const ch = ps1.wreck(ps1.kit(ps1.each().find(c => c.identity.archetype === "werewolf"))), before = JSON.stringify(ch);
+  for (const fn of ["restedCopy", "formsOf", "pencilList", "painLadder"]) Engine[fn](ch);
+  assert.equal(JSON.stringify(ch), before, "the character passed in was written");
+});
+
+test("PS1 6: formsOf", () => {
+  const dex = ps1.sample().find(c => c.identity.name.startsWith("Dex"));
+  const check = ch => {
+    const forms = Engine.formsOf(ch);
+    assert.equal(forms.length, 1);
+    assert.deepEqual(ps1.plain(forms[0].weapons.map(w => [w.name, w.attack, w.damage])), [["Claws", 20, 22], ["Fangs", 20, 24]]);
+    assert.ok(forms[0].summary && forms[0].endsText);
+    return forms[0];
+  };
+  const human = check(Engine.restedCopy(dex));
+  const shifted = Engine.restedCopy(dex); shifted.panelData.form = "Werewolf";
+  assert.deepEqual(ps1.plain(check(shifted).stats), ps1.plain(human.stats), "whichever form they're in, the same answer");
+  assert.equal(Engine.formsOf(subject()).length, 0);
+});
+
+test("PS1 11b: a Health Level box is the penalty there", () => {
+  const skill = D.skills[0].id;
+  const cases = [
+    ["no traits", ch => {}, [0, 0, -1, -1, -1, -2, -2, -2, -3, -3]],
+    ["Terminal Disease", ch => ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }), null],
+    ["Pain Tolerance", ch => ch.advantages.push({ id: "pain-tolerance", rank: 1, notes: "" }), [0, 0, 0, 0, 0, -1, -1, -1, -2, -2]],
+    ["Pain Sensitive", ch => ch.disadvantages.push({ id: "pain-sensitive", rank: 1, notes: "" }), null],
+    ["a Vampire", ch => { ch.identity.archetype = "vampire"; ch.creation.powerLevel = "wcd"; }, null],
+  ];
+  for (const [name, mut, want] of cases) {
+    const ch = subject({ bod: 10 }); mut(ch);
+    const ladder = Engine.painLadder(ch), rested = Engine.restedCopy(ch), per = Engine.health(rested).hpPer;
+    const base = Engine.skillLine(rested, skill).checkBonus;
+    assert.equal(ladder.boxes.length, Engine.health(rested).levels, name);
+    ladder.boxes.forEach((box, i) => {
+      const lost = Engine.restedCopy(ch);
+      lost.trackers.damage = i * per;
+      if (name === "a Vampire") lost.trackers.witheringDamage = i * per;
+      assert.equal(Engine.skillLine(lost, skill).checkBonus - base, box, `${name}, box ${i}`);
+    });
+    if (want) assert.deepEqual(ps1.plain(ladder.boxes), want, name);
+    assert.equal(ladder.only, name === "a Vampire" ? "Withering damage only" : "", name);
+    if (name === "Terminal Disease") assert.deepEqual(ps1.plain(ladder.boxes.slice(-2)), [-2, -2]);
+    if (name === "Pain Sensitive") assert.deepEqual(ps1.plain(ladder.boxes.slice(0, 5)), [0, 0, -2, -2, -2]);
+  }
+  assert.deepEqual(ps1.plain(Engine.painLadder(null).boxes), [0, 0, -1, -1, -1, -2, -2, -2, -3, -3]);
+});
+
+test("PS1 12: whatever the rested copy clears is on the pencil list", () => {
+  const custom = ps1.each().find(c => c.identity.archetype === "custom"), wolf = ps1.each().find(c => c.identity.archetype === "werewolf");
+  const pro = ps1.kit(ps1.each().find(c => c.identity.archetype === "professional")), draugur = ps1.each().find(c => c.identity.archetype === "vampire");
+  const line = (ch, mut) => {
+    const h = ps1.plain(ch); mut(h);
+    const add = Engine.pencilList(h).filter(l => !Engine.pencilList(ch).some(x => x.what === l.what && x.now === l.now));
+    return add.map(l => `${l.page}: ${l.what} ${l.now}`).join("; ");
+  };
+  const rid = (h, n) => h.cyberware.find(r => r.name === n).rid;
+  const cases = [
+    ["damage", pro, h => h.trackers.damage = 6, /front: Current HP/],
+    ["Massive", pro, h => h.trackers.massiveLevels = 1, /front: Massive damage/],
+    ["Withering", pro, h => h.trackers.witheringDamage = 3, /front: Withering/],
+    ["a Condition", pro, h => h.trackers.conditions = [{ id: "dying", marks: 2 }], /front: Condition Dying.*Death Marks 2 of/],
+    ["a body part", pro, h => h.trackers.conditions = [{ id: "maimed", location: "left-arm" }], /front: Condition Maimed \(Left Arm\)/],
+    ["LUCK", pro, h => h.trackers.luck.spent = 2, /front: LUCK/],
+    ["SAN", pro, h => h.trackers.san.loss = 5, /front: SAN \d+%/],
+    ["a timer", pro, h => { h.trackers.conditions = [{ id: "stunned" }]; h.trackers.timers = [{ condition: "stunned", rounds: 2 }]; }, /2 rounds left/],
+    ["armor", pro, h => h.armor[0].integrityLoss = 3, /loadout: .*Integrity \d+ of/],
+    ["rounds", pro, h => h.weapons[0].roundsSpent = 2, /loadout: .*rounds \d+ of/],
+    ["charges", pro, h => h.gear[0].chargesUsed = 1, /loadout: .*charges \d+ of/],
+    ["integrating", pro, h => h.cyberware.find(r => r.name === "Arm blade").integrating = 2, /chrome: Arm blade Integrating, 2 sessions left/],
+    ["fried", pro, h => h.cyberware.find(r => r.name === "Fuse").spent = true, /chrome: Fuse Fried/],
+    ["rejected", pro, h => h.cyberware.find(r => r.name === "Arm blade").rejected = true, /chrome: Arm blade Rejected/],
+    ["first check", pro, h => { const r = h.cyberware.find(x => x.name === "Arm blade"); r.shop = { name: "x", chopshop: true, discount: 0 }; r.postOp = true; }, /chrome: Arm blade First check due/],
+    ["a part on", pro, h => h.trackers.chrome = { on: [rid(h, "Arm blade")], billed: [rid(h, "Arm blade")], uses: {}, aux: false, auxTH: 0, emsSpent: 0 }, /chrome: Arm blade on/],
+    ["a part drawn", pro, h => h.trackers.chrome = { on: [], billed: [rid(h, "Arm blade")], uses: {}, aux: false, auxTH: 0, emsSpent: 0 }, /chrome: Arm blade drawn/],
+    ["a use", pro, h => h.trackers.chrome = { on: [], billed: [], uses: { [rid(h, "Flare")]: 2 }, aux: false, auxTH: 0, emsSpent: 0 }, /chrome: Flare used 2×/],
+    ["EMS", pro, h => h.trackers.chrome = { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 1 }, /chrome: EMS/],
+    ["Aux", pro, h => h.trackers.chrome = { on: [], billed: [], uses: {}, aux: true, auxTH: 2, emsSpent: 0 }, /chrome: Auxiliary Power on, \+2 TH/],
+    ["trauma", pro, h => h.trackers.chrome = { on: [], billed: [], uses: {}, aux: false, auxTH: 0, emsSpent: 0, trauma: [D.cyberwareRules.rejection.trauma[0].id] }, /chrome: Rejection check due/],
+    ["SFR", wolf, h => h.trackers.sfr = { spent: 2, turn: 0 }, /archetype: SFR/],
+    ["SFR this round", wolf, h => h.trackers.sfr = { spent: 0, turn: 1 }, /archetype: SFR 1 this round/],
+    ["a tracker", wolf, h => h.trackers.panel["call-of-the-wild"] = { value: 2 }, /archetype: .*2/],
+    ["a named pool", custom, h => h.trackers.panel["pool-aaaaaaaa"] = { value: 2, max: 6 }, /archetype: Nerve/],
+    ["a form", wolf, h => h.panelData.form = "Werewolf", /archetype: Form Werewolf/],
+    ["a temporary Aberration", pro, h => h.trackers.aberrations = [{ id: D.aberrations[0].id, permanence: "temporary" }], /archetype: Temporary Aberration/],
+    ["a broken Code", draugur, h => h.panelData.code = "Broken", /archetype: The Code Broken/],
+  ];
+  for (const [name, ch, mut, want] of cases) assert.match(line(ch, mut), want, name);
+  // The rest come from their own readers: a held spell, a running power, a waiting Intervention and a limited use.
+  const arc = ps1.each().find(c => c.identity.archetype === "arcanist");
+  const spell = D.spells.find(s => (s.tags || []).includes("Concentration"));
+  arc.panelData.grimoire = [{ spellId: spell.id, stage: "known", notes: "" }]; arc.archetypeChoices.disciplines = { mentalism: 3, evocation: 3, restoration: 3, divination: 3, conjuration: 3, alteration: 3, illusion: 3 };
+  assert.match(line(arc, h => h.trackers.heldSpells = [spell.id]), /archetype: Holding/);
+  // `encounter` alone is let off: it marks that a fight is on, which nothing on the paper reads.
+  assert.equal(line(pro, h => h.trackers.encounter = { round: 2, from: 0 }), "");
+  for (const ch of [...ps1.sample(), ...ps1.each()]) assert.deepEqual(ps1.plain(Engine.pencilList(Engine.restedCopy(ps1.wreck(ps1.kit(ch))))), [], `${ch.identity.name}: a rested copy has nothing to pencil in`);
+});
+
+test("PS1 13: the list's numbers are the sheet's", () => {
+  const list = n => Engine.pencilList(ps1.sample().find(c => c.identity.name.startsWith(n)));
+  const now = (n, what) => (list(n).find(l => l.what === what) || {}).now;
+  assert.equal(now("Hollis", "Current HP"), "5 of 45");
+  assert.equal(now("Hollis", "Pain Level"), "3");
+  assert.equal(now("Juno", "SAN"), "29%");
+  assert.deepEqual(ps1.plain(list("Kit")), []);
 });
