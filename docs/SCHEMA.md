@@ -7570,7 +7570,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** subtracting Pain and Conditions as it prints (arithmetic in the print path, 89); printing today's state beside the rested one (two numbers for one thing); asking each time (a question whose answer is always the same); printing wear as it stands (Ken: armor can be repaired).
      - **Replaces:** Decision 96 in part: a filled print no longer ticks the active Conditions. Decisions 99, 236, 290 and 292 in part, on paper only: no lost levels drawn, no Pain shift named, no shifted or running lines.
      - **Revisit if:** players print in the middle of a fight to carry on by hand.
-     - **Built:** app 0.128.2, work order PS1 part A, log entry 2027-01-01.
+     - **Built:** app 0.128.2, work order PS1 part A, PR #594, log entry 2027-01-01.
 
 ## 5. Open Flags
 
