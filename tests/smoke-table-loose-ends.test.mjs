@@ -91,15 +91,31 @@ test("329: beforeprint on a seat's read-only sheet fills #printSheet with that c
   assert.match(sheet.$("#printSheet").textContent, /Quill/);
 });
 
-test("W157: print's armor row strikes RES for a scrapped or Compromised body piece, and keeps the number", () => {
+test("W157: print strikes RES for a scrapped body piece, on Defense and the Armor table, and keeps the number; a Compromised one isn't struck", () => {
   const ch = Engine.migrate(lockedCharacter());
   ch.armor = [{ id: "reinforced-denim-vest", worn: true, integrityLoss: 0 }];
   const sheet = boot({ storage: { "shadows.active.v1": { ch, section: "main" } } });
   sheet.$$("#main button").find(b => /Open sheet/.test(b.textContent)).click();
-  const res = () => { fire(sheet, "beforeprint"); return sheet.$$("#printSheet td").filter(td => /^\+\d+$/.test(td.textContent.trim())); };
-  assert.equal(res().filter(td => td.classList.contains("p-res-off")).length, 0, "a sound piece is not struck");
-  sheet.window.eval(`S.ch.armor[0].scrapped = true`);
-  const struck = res().filter(td => td.classList.contains("p-res-off"));
-  assert.equal(struck.length, 1);
-  assert.match(struck[0].textContent, /^\+\d+$/, "the number stays");
+  const covered = sheet.window.eval("Engine.armorState(S.ch).worn.coverage.length");
+  // Each table by its headings: Defense starts at Location, the Armor table has Worn. RES is the second cell of one, the third of the other.
+  const res = () => {
+    fire(sheet, "beforeprint");
+    const table = has => sheet.$$("#printSheet table").find(t => has([...t.querySelectorAll("th")].map(h => h.textContent)));
+    const cells = (t, i) => [...t.querySelectorAll("tbody tr")].map(r => r.cells[i]).filter(td => td && /^\+\d+$/.test(td.textContent.trim()));
+    return { defense: cells(table(h => h[0] === "Location"), 1), armor: cells(table(h => h.includes("Worn")), 2) };
+  };
+  const struck = tds => tds.filter(td => td.classList.contains("p-res-off")).length;
+  const check = (what, want) => {
+    const r = res();
+    assert.equal(r.defense.length, covered, what + ": Defense keeps its numbers");
+    assert.equal(r.armor.length, 1, what + ": the Armor row keeps its number");
+    assert.deepEqual([struck(r.defense), struck(r.armor)], want, what);
+  };
+  assert.ok(covered > 0);
+  check("a sound piece", [0, 0]);
+  sheet.window.eval("S.ch.armor[0].integrityLoss = 999");
+  assert.ok(sheet.window.eval("Engine.armorState(S.ch).worn.compromised"), "the piece is Compromised");
+  check("Compromised, not scrapped", [0, 0]);
+  sheet.window.eval("S.ch.armor[0].scrapped = true");
+  check("scrapped", [covered, 1]);
 });
