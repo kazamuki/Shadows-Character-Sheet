@@ -396,3 +396,12 @@ test("PS1 B: every page says which it is, in the words the pencil list uses", ()
     for (const h of heads) assert.ok(pages.includes(h), h);
   });
 });
+
+test("PS1 B: Features has ruled lines to write on, the same blank and filled", () => {
+  for (const ch of [null, named("Dex")]) {
+    const box = front(ch).querySelector(".p-dffields .p-ruled");
+    assert.equal(box.querySelector(".p-label").textContent, "Features");
+    assert.equal(box.querySelectorAll(".p-frules i").length, 4);
+    assert.ok(box.querySelector(".p-line"));
+  }
+});

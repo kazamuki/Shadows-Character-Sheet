@@ -236,12 +236,17 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-df{ display:grid; grid-template-columns:1fr 172px; gap:22px; align-items:start }
 #printSheet .p-port .p-df{ grid-template-columns:1fr 204px; gap:28px }
 /* Each field has its own height and ends in "…" when it's full, so no armor can push the card or the table. */
-#printSheet .p-dffields .p-field{ height:38px }
-#printSheet .p-dffields .p-field + .p-field{ height:82px }
-#printSheet .p-dffields .p-field + .p-field + .p-field{ height:28px }
-#printSheet .p-dffields .p-line{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; height:auto; min-height:18px; max-height:34px; white-space:normal; font-size:10px; line-height:1.1 }
-#printSheet .p-dffields .p-field + .p-field .p-line{ -webkit-line-clamp:7; max-height:78px }
-#printSheet .p-dffields .p-field + .p-field + .p-field .p-line{ -webkit-line-clamp:2; max-height:23px }
+#printSheet .p-dffields .p-field{ height:36px }
+#printSheet .p-dffields .p-line{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; height:auto; min-height:18px; max-height:34px; white-space:normal; font-size:10px; line-height:11px }
+/* Features: four rules, 22px apart like the location table's rows. Text is 11px a line, so two lines fit between rules
+   without one crossing them, and the first sits on the first rule. */
+#printSheet .p-dffields .p-field.p-ruled{ height:88px; align-items:flex-start }
+#printSheet .p-ruled .p-label{ line-height:16px; margin-top:7px }
+#printSheet .p-rulebox{ position:relative; flex:1; min-width:0; height:88px }
+#printSheet .p-frules i{ display:block; height:22px; border-bottom:1px solid var(--p-line) }
+#printSheet .p-dffields .p-ruled .p-line{ position:absolute; left:0; right:0; top:0; height:88px; max-height:88px; padding:11px 4px 0; border:0; -webkit-line-clamp:7 }
+#printSheet .p-dffields .p-ruled + .p-field{ height:24px }
+#printSheet .p-dffields .p-ruled + .p-field .p-line{ -webkit-line-clamp:2; max-height:23px }
 #printSheet table.p-deftable{ width:100%; margin:0; table-layout:fixed; border-spacing:4px 0 }
 #printSheet table.p-deftable th{ border:0; font-size:11.5px }
 #printSheet table.p-deftable th:first-child{ width:44px }

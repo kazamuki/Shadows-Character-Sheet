@@ -4846,8 +4846,11 @@ function pDefenseHtml(ch){
     }).join("") + `</tbody></table>`;
   const others = as ? as.pieces.filter(p=>p.worn && p.slot!=="body") : [];
   const feats = w ? [...w.features, ...w.upgrades, ...others.flatMap(p=>p.features)] : [];
+  // Features runs longest, so it gets ruled lines to write on, drawn as elements like the notes box's.
+  const ruled = (label, v) => `<div class="p-field p-ruled"><span class="p-label">${esc(label)}</span><div class="p-rulebox">` +
+    `<div class="p-frules" aria-hidden="true">${"<i></i>".repeat(4)}</div>${pLine(v)}</div></div>`;
   const fields = pField("Components", w ? [w.name, ...others.map(p=>p.name)].join(", ") : null) +
-    pField("Features", feats.length ? [...new Set(feats)].join(", ") : null) +
+    ruled("Features", feats.length ? [...new Set(feats)].join(", ") : null) +
     pField("Warding", w ? D.damageTypes.filter(t=>t.magical && w.resAgainst.includes(t.resClass)).map(t=>t.name).join(", ") || null : null);
   return `<div class="p-df"><div class="p-dffields">${fields}</div>${h}</div>`;
 }
