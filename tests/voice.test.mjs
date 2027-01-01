@@ -505,8 +505,10 @@ test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => 
   assert.deepEqual(bad, []);
 
   // Rendered. `armor` is a place that is about armor alone, where even a bare "Int" is wrong.
-  const read = (where, text, armor = false) => {
-    const t = String(text).replace(STRUCTURAL, "");
+  // Text node by node, spaced: "ResIntNat" run together would hide a header.
+  const words = el => { const w = el.ownerDocument.createTreeWalker(el, 4); let s = []; while (w.nextNode()) s.push(w.currentNode.nodeValue); return s.join(" "); };
+  const read = (where, at, armor = false) => {
+    const t = words(at).replace(STRUCTURAL, "");
     assert.doesNotMatch(t, /integrit/i, `${where} says Integrity`);
     if (armor) assert.doesNotMatch(t, /\bint\b/i, `${where} says INT for armor`);
     assert.doesNotMatch(t, /\bINT\s*(?:[−-]\s*)?\d+\s*\/|\bINT\s*[−-]\d/, `${where} says INT for armor`);
@@ -516,22 +518,22 @@ test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => 
   const ch = lockedCharacter();
   ch.armor = [{ id: "kevlar-vest", worn: true, integrityLoss: 2, upgrades: [] }];
   const app = openSheet(ch, "loadout");
-  read("Loadout's armor", app.$(".lo-armor").textContent, true);
+  read("Loadout's armor", app.$(".lo-armor"), true);
   pickFromCatalog(app, "armor", "kevlar-vest");
-  read("the armor catalog", app.$("#modal").textContent, true);
+  read("the armor catalog", app.$("#modal"), true);
   app.click("#modal [data-modalclose]");
   app.click('[data-sec="trackers"]');
   app.click("[data-shelp]");
-  read("Trackers' Help", app.$("#ghelp").textContent);
+  read("Trackers' Help", app.$("#ghelp"));
   app.click("#ghelp [data-help-close]");
   app.click('[data-actopen="wear"]');
   type(app, '[data-act="roll"]', "4");
-  read("the wear roll", app.$('[data-actpanel="wear"]').textContent, true);
+  read("the wear roll", app.$('[data-actpanel="wear"]'), true);
   const print = new app.window.DOMParser().parseFromString(app.window.renderPrintView(ch), "text/html");
-  read("the print", print.body.textContent);
+  read("the print", print.body);
   const tables = [...print.querySelectorAll("table")].filter(x => /PROT/i.test(x.textContent));
   assert.ok(tables.length >= 2, "the print's armor tables weren't found");
-  for (const el of tables) read("a printed armor table", el.textContent, true);
+  for (const el of tables) read("a printed armor table", el, true);
 
   // A GM's fight, armor on both sides: a stat block's line and a seat's worn vest, each with a hit previewed.
   const seat = lockedCharacter();
@@ -551,14 +553,14 @@ test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => 
   gm.click("[data-enc-open]");
   const lines = gm.$$(".enc-armor");
   assert.equal(lines.length, 2, "both sides' armor lines weren't drawn");
-  for (const el of lines) read("a fight's armor line", el.textContent, true);
+  for (const el of lines) read("a fight's armor line", el, true);
   for (const id of gm.$$("[data-ehit]").map(x => x.dataset.ehit)) {
     gm.click(`[data-ehit="${id}"]`);
     type(gm, "[data-ehit-damage]", "12");
     if (gm.$("[data-ehit-prot]")) type(gm, "[data-ehit-prot]", "3");
-    read("a hit's preview", gm.$("[data-ehit-preview]").textContent, true);
+    read("a hit's preview", gm.$("[data-ehit-preview]"), true);
     gm.click('[data-ehit-cat="massive"]');
-    read("a Massive hit's preview", gm.$("[data-ehit-preview]").textContent, true);
+    read("a Massive hit's preview", gm.$("[data-ehit-preview]"), true);
     gm.click("[data-ehit-cancel]");
   }
   assert.deepEqual(app.errors.concat(gm.errors), []);
