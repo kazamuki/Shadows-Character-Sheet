@@ -84,7 +84,7 @@ test("CH5 16: a Rejected part says so in the Chrome popover and print", () => {
   app.click('#main [data-vpop="chrome"]');
   assert.match(flat(app.$("#vpop")), /Rejected: −1 to checks using it/);
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
-  const page = [...box.querySelectorAll(".p-page")].find(p => /Cybernetics/.test(p.querySelector(".p-name").textContent));
+  const page = box.querySelector(".p-page.p-cyber");
   assert.doesNotMatch(page.textContent, /Rejected/, "Maintenance mends it, so the paper leaves it off (Decision 416)");
   assert.ok(Engine.pencilList(activeChar(app)).some(l => l.page === "chrome" && l.what === "Chop" && l.now === "Rejected"));
   assert.deepEqual(app.errors, []);

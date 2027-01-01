@@ -9318,16 +9318,17 @@ const Engine = (() => {
   // include. `only` names the one kind of damage that hurts a character immune to the rest. With no character, the plain row.
   function painLadder(ch){
     const hl = D().resources.healthLevels, per = hl.painPenaltiesPerLevel.skillChecks;
-    const plain = n => Array.from({ length:n }, (_, i)=>hl.painLevels.reduce((lvl, p)=>i>=p.hlLostThreshold ? p.level : lvl, 0) * per || 0);
-    if (!isPlainObj(ch)) return { boxes:plain(10), only:"" };
+    const level = i => hl.painLevels.reduce((lvl, p)=>i>=p.hlLostThreshold ? p.level : lvl, 0);
+    const plain = n => { const levels = Array.from({ length:n }, (_, i)=>level(i)); return { boxes:levels.map(l=>l * per || 0), levels, only:"" }; };
+    if (!isPlainObj(ch)) return plain(10);
     try {
       const r = restedCopy(ch), h = health(r), immune = painImmunity(r), base = painState(r).skillPenalty;
-      const boxes = Array.from({ length:h.levels }, (_, i)=>{
+      const states = Array.from({ length:h.levels }, (_, i)=>{
         const damage = i * h.hpPer;
-        return (painState({ ...r, trackers:{ ...r.trackers, damage, witheringDamage: immune ? damage : 0 } }).skillPenalty - base) || 0;
+        return painState({ ...r, trackers:{ ...r.trackers, damage, witheringDamage: immune ? damage : 0 } });
       });
-      return { boxes, only: immune ? "Withering damage only" : "" };
-    } catch (e) { return { boxes:plain(10), only:"" }; }
+      return { boxes:states.map(p=>(p.skillPenalty - base) || 0), levels:states.map(p=>p.level), only: immune ? "Withering damage only" : "" };
+    } catch (e) { return plain(10); }
   }
   function migrate(c){
     if (!c || typeof c !== "object") c = {};

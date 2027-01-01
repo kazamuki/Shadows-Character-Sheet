@@ -84,10 +84,9 @@ test("CRANK: the print view has the field, blank and filled", () => {
   ch.trackers.crank.rep = 7;
   const app = openSheet(ch, "main", { storage: CRANK_ON });
   const filled = app.window.renderPrintView(ch);
-  assert.match(filled, /CRANK<\/span>.*7 · Competent/s);
+  assert.match(filled, /CRANK<\/span><span class="p-was">7 &rarr;<\/span><span class="p-line"><\/span>/);
   const blank = app.window.renderPrintView(null);
-  assert.match(blank, /CRANK/);
-  assert.doesNotMatch(blank, /Novice/);
+  assert.match(blank, /CRANK<\/span><span class="p-line"><\/span>/);
 });
 
 test("CRANK: Admin corrects rep through the ledger, and Undo takes a correction back", () => {

@@ -1515,7 +1515,7 @@ test("L2 9 (sheet): Main and the print sheet show a typed custom weapon's attack
   assert.match(cellsOf(row)[1], /^1d10 \+ 8/);
   assert.match(cellsOf(row)[2], /^8/);
   const page = app.window.renderPrintView(ch);
-  const tr = page.split("<tr>").find(r => /Zip gun/.test(r));
+  const tr = page.split('<div class="p-page ')[3].split("<tr>").find(r => /Zip gun/.test(r));
   assert.ok(tr, "the printed sheet has no row for the Zip gun");
   assert.match(tr, /1d10\+8 \(\+1 ACC\)/);
   assert.match(tr, />Short</);

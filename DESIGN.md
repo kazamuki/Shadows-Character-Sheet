@@ -166,8 +166,8 @@ components:
 # Design System: Shadows Character Sheet
 
 This records the **screen** system in `src/styles/shadows.css`. The printed sheet
-(`print.css`) is a separate system on purpose — white paper, black ink, Aether
-Pulse the only accent — and its restyle has its own plan
+(`print.css`) is a separate system on purpose — white paper, black ink and
+Scott's look (Decision 418), with its own plan for what is left
 (`docs/plans/print-sheet-scotts-look.md`). Product truth is in `PRODUCT.md`.
 Where this file and the stylesheet disagree, the stylesheet is what ships;
 fix whichever is wrong.

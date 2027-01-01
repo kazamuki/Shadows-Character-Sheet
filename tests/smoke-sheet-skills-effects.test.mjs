@@ -138,7 +138,7 @@ test("P19 2 (sheet): a kicker is beside the number on the Skills tab, Main's tab
   app.click("[data-menu-toggle]"); app.click("[data-print]");
   const flat = e => e.textContent.replace(/\s+/g, "");
   const cells = app.$$("#printSheet .p-skillcell").map(flat), rows = app.$$("#printSheet tr").map(flat);
-  assert.ok(cells.some(t => t.startsWith("CombatSense") && t.endsWith(`1d10+${cs}+1d4`)), cells.join("|"));
+  assert.ok(cells.some(t => t.startsWith("CombatSense") && t.endsWith(`+${cs}+1d4`)), cells.join("|"));
   assert.ok(rows.some(t => t.startsWith("Medical") && t.includes(`1d10+${med}+1d4`)), rows.filter(t => /Medical/.test(t)).join("|"));
   assert.ok(rows.some(t => t.startsWith("Stealth") && t.includes("1d10+") && !t.includes("d4")));
   assert.ok(!cells.some(t => t.startsWith("Dodge") && t.includes("d4")));
@@ -861,7 +861,7 @@ test("Q5 5c: print's custom-weapon and archetype-weapon attack cells write the s
   assert.ok(zip.attack < 0, `the custom weapon's attack is ${zip.attack}`);
   const app = openSheet(ch, "main");
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(ch);
-  const cell = name => [...box.querySelectorAll("tr")].find(r => r.cells[0] && r.cells[0].textContent.trim().startsWith(name)).cells[1].textContent;
+  const cell = name => [...box.querySelector(".p-loadout").querySelectorAll("tr")].find(r => r.cells[0] && r.cells[0].textContent.trim().startsWith(name)).cells[1].textContent;
   assert.match(cell("Zip Gun"), new RegExp(`^1d10−${Math.abs(zip.attack)}`));
   assert.match(cell("Blunt"), new RegExp(`^1d10−${Math.abs(own.attack)}`));
 });

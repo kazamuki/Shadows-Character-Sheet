@@ -2551,6 +2551,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     existing capability, not a bug fix and not new data. No game-data or
     character-schema change. (Ken + Scott + Claude, 2026-09-21)
 
+    → **Superseded in part by Decision 418** (the frame, solid bars, spine, one-corner chamfer and landscape only).
 95. **(Conditions — catalog and schema 0.8, data + engine)** **Conditions
     are a data catalog with structured effects, and the active ones are
     inputs on the character.** Ken signed off the combat plan's §3
@@ -2625,7 +2626,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
     break. App **0.11.0 → 0.12.0** (minor, new capability). (Ken + Claude,
     2026-09-22)
     → **Superseded in part by Decision 283**: Trackers' full cards go, and the note field and the rule's notice are in Main's opened chip.
-     → **Superseded in part by Decision 416** — a filled print no longer ticks the active Conditions.
+     → **Superseded in part by Decision 416** — a filled print no longer ticks the active Conditions. → **Superseded in part by Decision 418** — the front page has no tick list of Conditions.
 
 97. **(Design-team rulings, 2026-09-22 — rules + data + engine)** **Four
     flags close on a ruling from the design team (Scott + Deighton), and a
@@ -7580,6 +7581,16 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Replaces:** nothing. It renames a word older decisions use; their text stays as written.
      - **Revisit if:** the book settles on another word.
      - **Built:** app 0.128.3; PR #595, log entry 2027-01-01.
+
+418. **The printed sheet takes Scott's look, in portrait or landscape: one set of pages, two layouts, drawn so they print with background graphics off.**
+     *2027-01-01 · Ken + Scott + Deighton + Claude · Touches: print.css, @page, PRINT_LAYOUTS, portrait, landscape, Print sheet, renderPrintView, pHead, p-page, p-card, stats.group, stat badges, the front page, Attacks, Conditions, What Conditions Do, Health Levels, the TAG's bars, the blank sheet, Decision 89, Decision 94, Decision 96, Decision 320*
+     - **Decided:** Every page is a letter sheet, portrait or landscape, with no page margin and 24px of its own. The HTML is the same for both; a class picks the layout. Cards are a `border-image`, the background an image in `content`, the wordmark text. The front page is Stats, Character Info, Combat Skills,
+       four attacks, Conditions to write in, Health Levels and Defense. Pain Level and Death Marks are boxes, and HP now, IP, CRANK and Çredits have room for a new number. A Skills-page card explains the Conditions. A Stat's badge is colored by its `group`. The name, or a line to write it on, the TAG, the versions and the page's name are on every page. Portrait prints unless landscape is asked for.
+     - **Why:** browsers drop CSS backgrounds unless the player ticks a box, which lost 94's frame and turned its white titles gray. Portrait suits a binder, landscape is Scott's own, and all three of the team asked for both.
+     - **Rejected:** asking players to tick it; a second set of pages for portrait; reading the way up from the browser's print window (unreliable once a page names its size); Scott's files as they are (fixed boxes, old rules); measuring an outline by script (nothing can be measured there); Cerulean Nights (licensed; PQ1).
+     - **Replaces:** Decision 94 in part (the frame, solid bars, spine and one-corner chamfer, and landscape only) and Decision 96 in part (the front page's tick list).
+     - **Revisit if:** Scott draws a new set, or a browser stops printing `border-image`.
+     - **Built:** app 0.129.0; PR #596, log entry 2027-01-01.
 
 ## 5. Open Flags
 

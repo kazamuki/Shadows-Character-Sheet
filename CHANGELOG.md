@@ -25,12 +25,15 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.128.3
+## [Unreleased] — app 0.129.0
 
 ### The Sheet
 
 #### Improved
 - **Armor has Durability now, not Integrity.** INT means Intelligence and nothing else. Your armor and its numbers haven’t changed.
+
+#### Look and feel
+- **A new printed sheet.** Scott's look, on every page. Print it in portrait or landscape. The front page has your attacks and room to write in Conditions and your current HP, and it prints right without turning on background graphics. Each page says which one it is.
 
 #### Fixed
 - **Printing while you’re hurt.** The printed sheet now shows you rested, with blanks for what changes in play, so Pain and Conditions no longer stick to your rolls. After you print, the app lists what to pencil in.

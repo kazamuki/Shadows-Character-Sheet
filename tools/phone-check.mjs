@@ -50,9 +50,10 @@
  */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildHtml } from "./build.mjs";
+import { inflateSync } from "node:zlib";
+import { buildBlankSheetHtml, buildHtml } from "./build.mjs";
 import { launch } from "./launch-browser.mjs";
 import { loadEngine } from "../tests/harness.mjs";
 import { characterFixtures } from "../tests/character-fixtures.mjs";
@@ -1580,6 +1581,7 @@ const weaponChar = () => {
 // L4: the natural group prints on the Loadout page, where the blank rows were, so no character's printout gains a sheet. (The page
 // holds about five weapon rows: a Draugur with two carried weapons spills to another sheet, as six carried weapons did before L4.) The
 // budgets are the pages `main` printed for each (Letter landscape, the app's own print view through Chromium's PDF).
+// PS1 B: printed as a player prints (the stylesheet's own page, background graphics off), in portrait and in landscape.
 async function printFloors(browser, file, rows) {
   const { Engine } = loadEngine();
   const base = (arch, spec) => {
@@ -1606,16 +1608,155 @@ async function printFloors(browser, file, rows) {
     ["a Werewolf in form with two knives", shiftedTwo, 4], ["a Draugur with Blunt and two knives", draugurTwo, 5],
     ["a mortal with four knives", withKnives(base("arcanist"), 4), 4],
     ["L5b: a Strigoi with three powers and two knives", strigoi, 6], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, 6]];
-  for (const [name, ch, budget] of cases) {
+  for (const [name, ch, budget] of cases) for (const way of PRINT_WAYS) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await c.newPage();
     await page.goto(pathToFileURL(file).href);
     if (process.env.L5B_NO_MARKS) await page.evaluate(() => { delete window.SHADOWS_DATA.weaponRules.attackMods; });
-    await page.evaluate(j => { const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j)); }, JSON.stringify(JSON.parse(JSON.stringify(ch))));
+    const pages = pdfPages(await printOf(page, ch, way)).length;
+    rows.push({ width: "print", screen: `L4: ${name}, ${way}, prints on ${budget} sheets`, layout: pages <= budget ? `ok (${pages} sheets)` : `${pages} sheets, ${budget} at most`, ok: pages <= budget });
+    await c.close();
+  }
+}
+const PRINT_WAYS = ["portrait", "landscape"];
+async function printOf(page, ch, way) {
+  await page.evaluate(([j, w]) => { document.getElementById("printSheet").innerHTML = window.renderPrintView(JSON.parse(j), w); }, [JSON.stringify(ch), way]);
+  await page.emulateMedia({ media: "print" });
+  return page.pdf({ preferCSSPageSize: true, printBackground: false });
+}
+// Each sheet of a Chromium PDF: its size and where every run of text starts, in CSS pixels from the sheet's top left.
+function pdfPages(pdf) {
+  const text = pdf.toString("latin1"), objs = new Map();
+  for (const m of text.matchAll(/(?:^|\n)(\d+) 0 obj\n([\s\S]*?)\nendobj/g)) objs.set(+m[1], m[2]);
+  const stream = n => {
+    const o = objs.get(n), at = o.indexOf("stream\n"), raw = Buffer.from(o.slice(at + 7, o.lastIndexOf("\nendstream")), "latin1");
+    return (/FlateDecode/.test(o.slice(0, at)) ? inflateSync(raw) : raw).toString("latin1");
+  };
+  const times = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+    a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  return [...objs.values()].filter(o => /\/Type\s*\/Page\b(?!s)/.test(o)).map(o => {
+    const [, , w, h] = o.match(/\/MediaBox\s*\[([^\]]*)\]/)[1].trim().split(/\s+/).map(Number);
+    const contents = o.match(/\/Contents (\d+) 0 R/);
+    const at = [], saved = [], nums = [];
+    let ctm = [1, 0, 0, 1, 0, 0], tm = [1, 0, 0, 1, 0, 0];
+    // A form XObject's own text isn't read: Chromium draws a page's words straight into its content.
+    for (const [tok] of (contents ? stream(+contents[1]) : "").matchAll(/<<|>>|<[0-9A-Fa-f]*>|\((?:\\.|[^\\)])*\)|\[|\]|\/[^\s/\[\]<>()]+|[^\s/\[\]<>()]+/g)) {
+      if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(tok)) { nums.push(+tok); continue; }
+      if (tok === "q") saved.push(ctm);
+      else if (tok === "Q") ctm = saved.pop() || ctm;
+      else if (tok === "cm") ctm = times(nums.slice(-6), ctm);
+      else if (tok === "BT") tm = [1, 0, 0, 1, 0, 0];
+      else if (tok === "Tm") tm = nums.slice(-6);
+      else if (tok === "Td" || tok === "TD") tm = times([1, 0, 0, 1, ...nums.slice(-2)], tm);
+      else if (tok === "Tj" || tok === "TJ") { const p = times(tm, ctm); at.push({ x: p[4] / 0.75, y: (h - p[5]) / 0.75 }); }
+      if (/^[A-Za-z'"*]+$/.test(tok)) nums.length = 0;
+    }
+    return { w: w / 0.75, h: h / 0.75, at };
+  });
+}
+// PS1 B: the front page is one sheet, the same shape whoever's on it. Nothing may measure at print time, so it's held here: blank
+// against the sample table's five and the characters that press hardest on a line, both ways up. Then a Loadout that runs on to
+// a second sheet, where nothing may be against the paper's edge.
+async function printFront(browser, file, rows) {
+  const { Engine, D } = loadEngine();
+  const sample = JSON.parse(readFileSync(new URL("../samples/dead-air.shadows-table.json", import.meta.url), "utf8")).copies.map(c => Engine.migrate(c.character));
+  const plain = () => { const ch = lockedCharacter("arcanist", 0); ch.identity.name = "Print Check"; return ch; };
+  const knives = plain(); knives.weapons = Array.from({ length: 7 }, () => ({ id: "combat-knife", notes: "" }));
+  const long = plain(); long.identity.name = "Maximiliana Featherstonehaugh ".repeat(3).slice(0, 80);
+  // The heaviest set the catalog makes: the longest-featured body piece, helmet and gloves, and four linings.
+  const words = a => [a.name, ...(a.preInstalledFeatures || []), a.feature || ""].join(", ").length;
+  const heaviest = slot => D.armor.filter(a => a.slot === slot).sort((a, b) => words(b) - words(a))[0].id;
+  const armored = plain();
+  armored.armor = [{ id: "darksun-nightshade-armor", worn: true, upgrades: ["Ablative Plating", "Resistance — Thermal", "Resistance — Electric", "Resistance — Freezing"] },
+    { id: heaviest("head"), worn: true, upgrades: [] }, { id: heaviest("hand"), worn: true, upgrades: [] }];
+  const twoLines = plain(); twoLines.identity.name = "Alexandria 'Sparrow' Montgomery-Blackthorne II";
+  const hurts = plain(); hurts.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }, { id: "pain-sensitive", rank: 1, notes: "" });
+  hurts.trackers.aberrations = [{ id: "phantom-pain", permanence: "permanent" }];
+  // Longer than either has room for: what's cut has to say so.
+  const endless = plain(); endless.identity.name = "Maximiliana Featherstonehaugh ".repeat(6).trim();
+  endless.armor = [{ custom: true, slot: "body", worn: true, upgrades: [], name: "Grandfather's Patched and Repatched Riot Armor With Plates ".repeat(4).trim() }];
+  const written = plain(); written.identity.archetype = "custom";
+  written.archetypeChoices.writeIn = { name: "Reluctant Keeper of the Drowned Lighthouse at Gullwater Reach", description: null, classification: "mortal", classificationText: "", mechanics: [], pools: [], traits: [], vulnerabilities: [] };
+  const cases = [["blank", null], ["a long written-in archetype", Engine.migrate(written)], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
+    ["a two-line name", twoLines], ["the heaviest armor", armored], ["a name and an armor with no end", Engine.migrate(endless)], ["three kinds of lasting Pain", hurts]];
+  for (const way of PRINT_WAYS) {
+    const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
+    const c = await browser.newContext({ viewport: size });
+    const page = await c.newPage();
+    await page.goto(pathToFileURL(file).href);
     await page.emulateMedia({ media: "print" });
-    const pdf = await page.pdf({ format: "Letter", landscape: true, printBackground: true });
-    const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
-    rows.push({ width: "print", screen: `L4: ${name} prints on ${budget} sheets`, layout: pages <= budget ? `ok (${pages} sheets)` : `${pages} sheets, ${budget} at most`, ok: pages <= budget });
+    let blank = null;
+    for (const [name, ch] of cases) {
+      const got = await page.evaluate(([j, w]) => {
+        const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
+        const front = el.querySelector(".p-page.p-front"), at = front.getBoundingClientRect();
+        const over = [...front.querySelectorAll(".p-card")].filter(card => {
+          const b = card.getBoundingClientRect(), inside = [...card.querySelectorAll("*")].filter(n => n.getClientRects().length);
+          return b.bottom > at.bottom + .5 || b.right > at.right + .5 || card.scrollHeight > card.clientHeight + 1
+            || inside.some(n => n.getBoundingClientRect().bottom > b.bottom - 6);   // into the outline's band
+        }).map(card => card.querySelector(".p-section").textContent);
+        // Whose page it is stays clear of the 24px a printer can't reach, on the two pages that give it a corner. The art's
+        // patch has a 4px border of its own, so the bars and versions are measured, not the block.
+        for (const p of el.querySelectorAll(".p-page.p-front, .p-page.p-skills")) {
+          const box = p.getBoundingClientRect(), first = p.querySelector(".p-card").getBoundingClientRect();
+          for (const n of p.querySelectorAll(".p-who, .p-blankname, .p-intake, .p-buildtag")) {
+            const b = n.getBoundingClientRect(), port = p.classList.contains("p-port");
+            if (b.bottom > box.bottom - 23.5 || b.left < box.left + 23.5 || (port && p.classList.contains("p-front") && b.bottom > first.top + .5))
+              over.push(`${p.classList[1]} ${n.className}`);
+          }
+          // "Pain N" and the corner box beside it don't touch.
+          for (const h of p.querySelectorAll(".p-hl")) {
+            const words = h.querySelector(".p-pain"), corner = h.querySelector("i").getBoundingClientRect();
+            if (!words.textContent) continue;
+            const range = document.createRange(); range.selectNodeContents(words);
+            const t = range.getBoundingClientRect();
+            if (t.right > corner.left && t.left < corner.right && t.top < corner.bottom && t.bottom > corner.top) over.push(`${words.textContent} on its corner box`);
+          }
+        }
+        // Text that's cut ends in "…": its line limit is there, and no lower edge cuts it first.
+        for (const n of el.querySelectorAll(".p-front .p-who, .p-skills .p-who, .p-dffields .p-line")) {
+          const s = getComputedStyle(n), limit = parseInt(s.webkitLineClamp, 10);
+          if (n.scrollHeight > n.clientHeight + 1 && !(limit * parseFloat(s.lineHeight) <= n.clientHeight + 1)) over.push(`${n.className} cut with no "…"`);
+        }
+        // Health Levels are the character's own count, so their boxes are left out; the block that holds them isn't.
+        const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
+          const b = n.getBoundingClientRect();
+          return `${n.className || n.tagName} ${Math.round(b.top - at.top)}+${Math.round(b.height)}`;
+        });
+        return { height: Math.round(at.height), over, shape };
+      }, [JSON.stringify(ch), way]);
+      if (!blank) blank = got;
+      const moved = got.shape.filter((x, i) => x !== blank.shape[i]);
+      const bad = [got.height > size.height ? `${got.height}px tall` : "", got.over.length ? `past the bottom: ${got.over.join(", ")}` : "",
+        got.shape.length !== blank.shape.length ? `${got.shape.length} rows, blank has ${blank.shape.length}` : moved.length ? `${moved.length} rows moved: ${moved.slice(0, 3).join("; ")}` : ""].filter(Boolean).join(". ");
+      rows.push({ width: "print", screen: `PS1: front page, ${name}, ${way}`, layout: bad || "ok", ok: !bad });
+    }
+    // The blank sheet FILE carries none of the app's stylesheet, so it's held to the app's own blank, element by element.
+    const boxes = () => [...document.querySelectorAll("#printSheet .p-page.p-front *")].filter(n => n.getClientRects().length && !n.closest(".p-head")).map(n => {
+      const b = n.getBoundingClientRect(), p = n.closest(".p-page").getBoundingClientRect();
+      return `${n.getAttribute("class") || n.tagName} ${Math.round(b.left - p.left)},${Math.round(b.top - p.top)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+    });
+    if (way === "portrait") {
+      await page.evaluate(() => { document.getElementById("printSheet").innerHTML = window.renderPrintView(null, "portrait"); });
+      const app = await page.evaluate(boxes);
+      const other = await c.newPage(), blankFile = join(dirname(file), "blank.html");
+      writeFileSync(blankFile, buildBlankSheetHtml());
+      await other.goto(pathToFileURL(blankFile).href);
+      await other.emulateMedia({ media: "print" });
+      const got = await other.evaluate(boxes), off = got.filter((x, i) => x !== app[i]);
+      rows.push({ width: "print", screen: "PS1: the blank sheet file's front is the app's blank", ok: got.length === app.length && !off.length,
+        layout: got.length !== app.length ? `${got.length} elements, the app has ${app.length}` : off.length ? `${off.length} differ: ${off.slice(0, 3).join("; ")}` : "ok" });
+      await other.close();
+    }
+    const full = plain();
+    full.weapons = Array.from({ length: 30 }, () => ({ id: "combat-knife", notes: "" }));
+    const sheets = pdfPages(await printOf(page, full, way));
+    // Front, Skills, the Loadout's first sheet; then what it ran on to, and the archetype's page last.
+    const runOn = sheets.slice(3, -1);
+    const tight = runOn.flatMap((p, i) => p.at.filter(t => t.x < 24 || t.y < 24 || t.x > p.w - 24 || t.y > p.h - 24).map(t => `sheet ${i + 4} at ${Math.round(t.x)},${Math.round(t.y)}`));
+    const ranOn = runOn.length > 0 && runOn.every(p => p.at.length);
+    rows.push({ width: "print", screen: `PS1: a Loadout that runs on keeps off the edge, ${way}`, ok: ranOn && !tight.length,
+      layout: !ranOn ? `${sheets.length} sheets, ${sheets.filter(p => p.at.length).length} with text read` : tight.length ? `${tight.length} within 24px: ${tight.slice(0, 4).join("; ")}` : "ok" });
     await c.close();
   }
 }
@@ -4891,7 +5032,8 @@ const PASSES = [
   { name: "encounterTimerFloors", secs: 2, run: o => encounterTimerFloors(browser, file, o.rows) },
   { name: "encounterUseFloors", secs: 2, run: o => encounterUseFloors(browser, file, o.rows) },
   { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },
-  { name: "printFloors", secs: 3, run: o => printFloors(browser, file, o.rows) },
+  { name: "printFloors", secs: 6, run: o => printFloors(browser, file, o.rows) },
+  { name: "printFront", secs: 6, run: o => printFront(browser, file, o.rows) },
   { name: "tagScanFloors", parts: SCAN_WIDTHS, secs: 4, run: (o, z) => tagScanFloors(browser, file, o.rows, [z]) },
   { name: "nightFloors", parts: NIGHT_WIDTHS, secs: 4, run: (o, z) => nightFloors(browser, file, o.rows, [z]) },
   { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },
