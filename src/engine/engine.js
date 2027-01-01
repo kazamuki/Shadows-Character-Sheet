@@ -5,7 +5,7 @@ const Engine = (() => {
   const D = () => window.SHADOWS_DATA;
   // A catalog lookup by id — one shape for every table, null when absent.
   const byId = key => id => (D()[key]||[]).find(x=>x && x.id===id) || null;
-  // A stored count (damage, Integrity lost, a typed RES…) read as a whole
+  // A stored count (damage, Durability lost, a typed RES…) read as a whole
   // number ≥ 0. Anything unreadable is 0: the engine is total (constraint 8).
   const nonNegInt = v => Math.max(0, Math.floor(Number(v)||0));
 
@@ -1899,7 +1899,7 @@ const Engine = (() => {
     // already in the printed stats. Ken's ruling, Decision 100.
     const effects = upgrades;
     const bonus = effects.reduce((n,u)=>n + (Number((upgradeById(u)||{}).integrityBonus)||0), 0);
-    // Head and hand pieces don't roll PROT or track INT — features only (Gear).
+    // Head and hand pieces don't roll PROT or track DUR — features only (Gear).
     const tracks = slot==="body";
     const integrityMax = tracks ? (Number(src.integrity)||0) + bonus : 0;
     const integrityLoss = Math.min(nonNegInt(entry.integrityLoss), integrityMax);
@@ -2059,7 +2059,7 @@ const Engine = (() => {
     return { aimed, location: rd ? rd.to : aimed, redirectedBy: rd };
   }
 
-  // 0530 Massive: skips PROT and RES; strips INT equal to the damage; 1 HL per
+  // 0530 Massive: skips PROT and RES; strips DUR equal to the damage; 1 HL per
   // 10; +1 if the armor ends at 0 or there was none. Ending at 0 is scrap.
   function mitigateBypass(damage, armor, covered){
     const M = (D().damageRules||{}).massive || {};
@@ -2074,7 +2074,7 @@ const Engine = (() => {
   // 0530 regular: a matching Resistance halves the damage first (Decision
   // 219: rounded down, a covered part, armor that isn't Compromised or scrap,
   // AP or not), then PROT (the die rolled) + RES if the type matches and the
-  // hit isn't AP and the armor isn't Compromised/scrap. Fully soaked costs INT.
+  // hit isn't AP and the armor isn't Compromised/scrap. Fully soaked costs DUR.
   // Everything after the halving counts from the halved damage.
   function mitigateArmor(damage, type, hit, armor, covered, head){
     let prot = 0, res = 0, resSkipped = null, halved = null, doubled = null;
@@ -3246,7 +3246,7 @@ const Engine = (() => {
 
   // W4 — one catalog entry as the browser shows it, before it's added: the
   // same line Loadout would draw (a weapon's attack and damage for this
-  // character, an armor piece's PROT, RES and Integrity), its price, and
+  // character, an armor piece's PROT, RES and Durability), its price, and
   // whether Buy can go ahead and, if not, why. Null for an unknown id.
   // The currency sign is the data's (Decision 135), like every other number here.
   const creditSymbol = () => (((D().resources||{}).credits||{}).symbol) || "";
@@ -3546,7 +3546,7 @@ const Engine = (() => {
   }
 
   // The after-fight wear roll (0530): the die is the GM's call by difficulty,
-  // and the roll comes off the top of Integrity. It can leave armor
+  // and the roll comes off the top of Durability. It can leave armor
   // Compromised, never scrap -- only Massive does that. A feature with an
   // `afterEncounter` roll (Self-Healing) is asked for in the same action.
   // `noHit` (End encounter's form, Decision 372): no wear die, only that roll. It's after *each* encounter, hit or not.
@@ -3555,7 +3555,7 @@ const Engine = (() => {
     const e = listOf(ch, "armor")[index];
     if (!e || typeof e!=="object") return { ok:false, why:"That armor isn't on the sheet." };
     const p = armorPiece(e, index);
-    if (p.slot!=="body") return { ok:false, why:`${p.name} doesn't track Integrity.` };
+    if (p.slot!=="body") return { ok:false, why:`${p.name} doesn't track Durability.` };
     const noHit = input.noHit===true;
     const die = noHit ? "" : ((D().armorRules||{}).integrityLossByDifficulty||{})[input.difficulty];
     if (!noHit && !die) return { ok:false, why:"Choose how hard the fight was." };
@@ -3570,9 +3570,9 @@ const Engine = (() => {
       if (!c.ok) return c;
       let healed = 0;
       if (c.value >= A.succeedsOn){
-        const h = checkRoll(A.restoresDie, input.selfHealRoll, "Integrity it regains");
+        const h = checkRoll(A.restoresDie, input.selfHealRoll, "Durability it regains");
         if (!h.ok) return h;
-        healed = Math.min(h.value, loss);       // "Cannot restore INT beyond the armor's maximum"
+        healed = Math.min(h.value, loss);       // "Cannot restore DUR beyond the armor's maximum" (the book's INT)
         loss -= healed;
       }
       selfHeal = { feature:sh.id, check:c.value, healed };
@@ -3588,9 +3588,9 @@ const Engine = (() => {
     const e = listOf(ch, "armor")[index];
     if (!e || typeof e!=="object") return { ok:false, why:"That armor isn't on the sheet." };
     const p = armorPiece(e, index);
-    if (p.slot!=="body") return { ok:false, why:`${p.name} doesn't track Integrity.` };
+    if (p.slot!=="body") return { ok:false, why:`${p.name} doesn't track Durability.` };
     if (p.scrapped) return { ok:false, why:`${p.name} is scrap. It can't be repaired.` };
-    if (p.integrityLoss<=0) return { ok:false, why:`${p.name} is already at full Integrity.` };
+    if (p.integrityLoss<=0) return { ok:false, why:`${p.name} is already at full Durability.` };
     let restored = p.integrityLoss;
     if (!input.full){
       const r = checkRoll((D().armorRules||{}).repairKitDie, input.roll, "repair die");
@@ -7940,7 +7940,7 @@ const Engine = (() => {
     } catch (e) { return []; }
   }
   // The armor End's form asks to have wear rolled for: the body armor worn and not scrap, when you took damage or it lost
-  // Integrity since Start, or it repairs itself after each fight and has something to repair. Null otherwise.
+  // Durability since Start, or it repairs itself after each fight and has something to repair. Null otherwise.
   function wearAsked(ch){
     try {
       if (!encounterOpen(ch)) return null;
@@ -9251,7 +9251,7 @@ const Engine = (() => {
       if (san.lost>0) add("front", "SAN", `${san.current}%`);
       for (const t of timers(c)) add("front", t.name, `${rounds(t.rounds)} left`);
 
-      for (const p of armorState(c).pieces) if (p.integrityLoss>0 && !p.scrapped) add("loadout", `${p.name} Integrity`, `${p.integrity} of ${p.integrityMax}`);
+      for (const p of armorState(c).pieces) if (p.integrityLoss>0 && !p.scrapped) add("loadout", `${p.name} Durability`, `${p.integrity} of ${p.integrityMax}`);
       c.weapons.forEach((w, i)=>{
         const line = weaponLine(c, i);
         if (line && line.rounds && line.rounds.spent>0) add("loadout", `${line.name || "Weapon"} rounds`, `${line.rounds.left} of ${line.rounds.max}`);
@@ -13301,7 +13301,7 @@ const Engine = (() => {
         [_refNum(w.damage), _str(w.damageType) && w.damageType!=="Normal" ? _str(w.damageType) : ""].filter(x=>x!=="").join(" "),
         _str(w.reach) || _str(w.range), _refCost(w), (Array.isArray(w.tags) ? w.tags : []).map(_str).filter(x=>x.trim()).join(", "), _refWeaponNotes(w)]) }));
     parts.push(_refPart("Armor", {
-      columns:["Name", "Slot", "PROT", "RES", "Integrity", "Cost", "Notes"],
+      columns:["Name", "Slot", "PROT", "RES", "Durability", "Cost", "Notes"],
       rows:_list(d.armor).map(a=>[_refNameJoin(a.name, a.playerNote), _refCap(a.slot), _str(a.prot), _refNum(a.res), _refNum(a.integrity), _refCost(a), [a.feature, a.preInstalledFeatures, a.notes].map(_refList).filter(Boolean).join(" · ")]) }));
     return parts.filter(p=>p.rows.length);   // a category with nothing in it (or a note on nothing) isn't a table
   }

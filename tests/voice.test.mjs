@@ -18,6 +18,7 @@ import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { boot, loadEngine } from "./harness.mjs";
+import { GM_ON, openSheet, pickFromCatalog, tableCard, type } from "./smokekit.mjs";
 
 const { Engine, D } = loadEngine();
 
@@ -482,4 +483,83 @@ test("CH2a: chrome's words carry no flag id, no build state and no ledger number
   assert.ok(text.length > 3000 && /Cybernetics/.test(text) && /Install an NCI/.test(text) && /Needs an NCI to run/.test(text), "chrome rendered");
   for (const re of [/\bF\d{1,3}\b/, /\bTBD\b/, /\bCHQ\d+/, /Decision \d+/i, /\bCH[1-6]\b/, /confirm with D/i, /Maximum SAN (drops|falls|is lowered|moves)/i])
     assert.doesNotMatch(text, re, String(re));
+});
+
+// ── DUR: what armor loses is Durability (Decision N) ────────────────────
+// INT is Intelligence, and only that. One name is let through: the cyberware part, which is the book's.
+const STRUCTURAL = /Structural Integrity Reinforcement/g;
+// Where data says INT it means the Stat. Any other use is armor's old letters.
+const INTELLIGENCE = /\bINT(?=$|, COOL| Essence| Skill Checks| and TECH| or TECH| bonus)/g;
+
+test("DUR 1: nothing a player reads calls armor's pool Integrity or INT", () => {
+  // Every string in the data, by key. An id ("integrity", "armorRules.integrityNote") isn't words.
+  const bad = [];
+  const walk = (v, path) => {
+    if (typeof v === "string") {
+      if (/^[a-z][A-Za-z.-]*$/.test(v)) return;
+      const t = v.replace(STRUCTURAL, "");
+      if (/integrit/i.test(t) || /\bINT\b/.test(t.replace(INTELLIGENCE, ""))) bad.push(`${path}: ${v.slice(0, 120)}`);
+    } else if (v && typeof v === "object") for (const k of Object.keys(v)) walk(v[k], `${path}.${k}`);
+  };
+  walk(D, "D");
+  assert.deepEqual(bad, []);
+
+  // Rendered. `armor` is a place that is about armor alone, where even a bare "Int" is wrong.
+  const read = (where, text, armor = false) => {
+    const t = String(text).replace(STRUCTURAL, "");
+    assert.doesNotMatch(t, /integrit/i, `${where} says Integrity`);
+    if (armor) assert.doesNotMatch(t, /\bint\b/i, `${where} says INT for armor`);
+    assert.doesNotMatch(t, /\bINT\s*(?:[−-]\s*)?\d+\s*\/|\bINT\s*[−-]\d/, `${where} says INT for armor`);
+  };
+
+  // The sheet: Loadout's cards, the catalog, Help, the wear roll and the print.
+  const ch = lockedCharacter();
+  ch.armor = [{ id: "kevlar-vest", worn: true, integrityLoss: 2, upgrades: [] }];
+  const app = openSheet(ch, "loadout");
+  read("Loadout's armor", app.$(".lo-armor").textContent, true);
+  pickFromCatalog(app, "armor", "kevlar-vest");
+  read("the armor catalog", app.$("#modal").textContent, true);
+  app.click("#modal [data-modalclose]");
+  app.click('[data-sec="trackers"]');
+  app.click("[data-shelp]");
+  read("Trackers' Help", app.$("#ghelp").textContent);
+  app.click("#ghelp [data-help-close]");
+  app.click('[data-actopen="wear"]');
+  type(app, '[data-act="roll"]', "4");
+  read("the wear roll", app.$('[data-actpanel="wear"]').textContent, true);
+  const print = new app.window.DOMParser().parseFromString(app.window.renderPrintView(ch), "text/html");
+  read("the print", print.body.textContent);
+  const tables = [...print.querySelectorAll("table")].filter(x => /PROT/i.test(x.textContent));
+  assert.ok(tables.length >= 2, "the print's armor tables weren't found");
+  for (const el of tables) read("a printed armor table", el.textContent, true);
+
+  // A GM's fight, armor on both sides: a stat block's line and a seat's worn vest, each with a hit previewed.
+  const seat = lockedCharacter();
+  seat.identity.name = "Dez"; seat.meta.id = "TAG-DDDD-DDDD-DDDD";
+  seat.armor = [{ id: "kevlar-vest", worn: true, integrityLoss: 1 }];
+  const t = Engine.newTable("Dead Air"), pid = Engine.addPlayer(t, { name: "Brogan" }).id;
+  assert.ok(Engine.importSeat(t, pid, seat).ok);
+  t.audit = [];
+  const gm = boot({ storage: { ["shadows.table.v1." + t.meta.id]: { table: t, section: "encounters", changed: "2026-10-05T10:00:00.000Z", exported: null }, ...GM_ON } });
+  tableCard(gm, "Dead Air").querySelector("[data-topen]").click();
+  gm.window.eval(`Engine.addCastMember(S.table, { name: "Wren" }); Engine.setCastBlock(S.table, S.table.cast[0].id, ${JSON.stringify({ stats: { BOD: 8 }, armor: ["Leather Jacket (PROT 1d4, RES +2, INT 10)"] })});
+    const e = Engine.addEncounter(S.table, { name: "Job" }).id;
+    Engine.addParticipant(S.table, e, { kind: "cast", id: S.table.cast[0].id });
+    Engine.addParticipant(S.table, e, { kind: "pc", name: "Dez" });
+    Engine.startEncounter(S.table, e);`);
+  gm.click('[data-tsec="players"]'); gm.click('[data-tsec="encounters"]');
+  gm.click("[data-enc-open]");
+  const lines = gm.$$(".enc-armor");
+  assert.equal(lines.length, 2, "both sides' armor lines weren't drawn");
+  for (const el of lines) read("a fight's armor line", el.textContent, true);
+  for (const id of gm.$$("[data-ehit]").map(x => x.dataset.ehit)) {
+    gm.click(`[data-ehit="${id}"]`);
+    type(gm, "[data-ehit-damage]", "12");
+    if (gm.$("[data-ehit-prot]")) type(gm, "[data-ehit-prot]", "3");
+    read("a hit's preview", gm.$("[data-ehit-preview]").textContent, true);
+    gm.click('[data-ehit-cat="massive"]');
+    read("a Massive hit's preview", gm.$("[data-ehit-preview]").textContent, true);
+    gm.click("[data-ehit-cancel]");
+  }
+  assert.deepEqual(app.errors.concat(gm.errors), []);
 });

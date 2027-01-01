@@ -21245,3 +21245,16 @@ test("PS1 13: the list's numbers are the sheet's", () => {
   assert.equal(now("Juno", "SAN"), "29%");
   assert.deepEqual(ps1.plain(list("Kit")), []);
 });
+
+test("DUR 2: INT is still Intelligence", () => {
+  assert.equal(D.equipment.find(x => x.id === "cerebryx-5-blue").notes, "+3 INT Skill Checks, then −3");
+  assert.equal(D.stats.find(s => s.id === "INT").name, "Intelligence");
+});
+
+test("DUR 3: an old stat block still wears its armor", () => {
+  const line = w => `Kevlar Vest (PROT 1d6, RES +2, ${w} 10, Light Coverage)`;
+  const [old, now] = ["INT", "DUR"].map(w => Engine.encounterArmor({ armor: [line(w)] }));
+  assert.equal(old.piece.id, "kevlar-vest");
+  assert.equal(now.piece.id, old.piece.id);
+  assert.equal(JSON.stringify([now.stops, now.extra]), JSON.stringify([old.stops, old.extra]));
+});

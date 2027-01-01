@@ -324,7 +324,7 @@ Hard-edged with slightly softened corners. Radius scales with the size of the th
 Every surface is outlined by one 1px line, never a fill change alone. A floating message carries a **3px accent edge** on one side: cyan on the left of a tip or What's-new note, violet on the left of a toast, violet on the top of the modal. Damage has its own marks: filled Health Levels are washed magenta, and ones Massive damage removed are dashed and hatched at 135° so they never read as ordinary damage.
 
 ### Named Rules
-**The One-Line Frame Rule.** A surface is a tonal step plus one 1px Deep Circuit line. State recolours the line (cyan selected or worn, green picked, magenta danger (a worn armour piece at Integrity 0; dashed when it's scrap), violet on hover); it doesn't thicken it, except on the Pain bands, where weight *is* the meaning.
+**The One-Line Frame Rule.** A surface is a tonal step plus one 1px Deep Circuit line. State recolours the line (cyan selected or worn, green picked, magenta danger (a worn armour piece at Durability 0; dashed when it's scrap), violet on hover); it doesn't thicken it, except on the Pain bands, where weight *is* the meaning.
 
 ## Components
 
