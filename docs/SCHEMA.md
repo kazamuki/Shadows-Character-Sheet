@@ -7590,7 +7590,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** asking players to tick it; a second set of pages for portrait; reading the way up from the browser's print window (unreliable once a page names its size); Scott's files as they are (fixed boxes, old rules); measuring an outline by script (nothing can be measured there); Cerulean Nights (licensed; PQ1).
      - **Replaces:** Decision 94 in part (the frame, solid bars, spine and one-corner chamfer, and landscape only) and Decision 96 in part (the front page's tick list).
      - **Revisit if:** Scott draws a new set, or a browser stops printing `border-image`.
-     - **Built:** app 0.129.0; PR #PRNUM, log entry 2027-01-01.
+     - **Built:** app 0.129.0; PR #596, log entry 2027-01-01.
 
 ## 5. Open Flags
 
