@@ -124,7 +124,7 @@ Admin says so, but a player reading "20 CP" on a card can't tell which ranks wer
 *To respect:* Decision 227 rejected subtracting the journal's Advantage ranks from `advSpent` (a second source for one number, and Talented's free ranks aren't in the journal).
 
 **W119 — The Combat Maneuver line on the printed sheet.** *Claude, from P12b's PQ7 · 💡 · Fix · raised 2026-10-16*\
-**Plan:** none yet
+**Plan:** [print-sheet-scotts-look PS3](plans/print-sheet/PS3-skills-and-loadout.md)
 
 P12b put each style's Combat Maneuvers (Stun → Stunned · 1d10 + 10 (Karate +1)) under Martial Arts' row on Main and the Skills tab, and left print
 alone (Ken took PQ7's default). A character who plays from paper has the style chips and their "+1 Stun" text and no number to roll. `pSkillCellsHtml` is the
