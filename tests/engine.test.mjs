@@ -21367,6 +21367,17 @@ test("PS3 4: an archetype's Major, a general one, a written-in one and one with 
   const p = words(ch, m.id);
   assert.equal(p.power, "shadow-nonsense");
   assert.equal(p.name, m.name);
+  // A Major from an archetype you've left gives nothing now (majorById is null), so paper has its name and no benefit.
+  const left = take("professional", { id: own.id }), l = words(left, own.id);
+  assert.equal(Engine.majorById(left, own.id), null, "the Werewolf's Major still counts for a Professional");
+  assert.deepEqual([l.name, l.text, l.power], [own.name, "", null]);
+  // A general Major the archetype doesn't offer is still yours, words and all.
+  assert.ok(!Engine.majorListed(take("werewolf", { id: general.id })).some(x => x.id === general.id), "a Werewolf is offered the general list");
+  const g = words(take("werewolf", { id: general.id }), general.id);
+  assert.equal(g.name, general.name);
+  assert.ok(g.text.startsWith(general.benefit), g.text);
+  assert.equal(words(take("professional", { id: "no-such-major" }), "no-such-major").name, "no-such-major");
+
   const minor = ps3.pro(); minor.progression.milestonePoints = 5; minor.progression.milestones.minor = [{ id: "skilled" }];
   const k = words(Engine.migrate(minor), "skilled");
   assert.deepEqual([k.name, k.text], ["Skilled", ""]);

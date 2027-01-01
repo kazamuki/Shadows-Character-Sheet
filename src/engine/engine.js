@@ -4320,8 +4320,9 @@ const Engine = (() => {
   }
   // The printed ladder (Decision 419): a rung for each Milestone the rules give, to 50 or as far as the character's own
   // points reach, with what was taken on it, in the order it was taken. What's past the rungs reached (a trait's or a GM's
-  // extra) is in `extras`. A Major's `text` is its benefit and its details; a Minor's is "". Total: no character, or one it
-  // can't read, is the empty ladder to 50.
+  // extra) is in `extras`. A Major's `text` is its benefit and its details; a Minor's is "". A Major from an archetype the
+  // character has left keeps its name and no `text`, since it gives them nothing now. Total: no character, or one it can't
+  // read, is the empty ladder to 50.
   function milestoneLadder(ch){
     const r = (D().milestones||{}).rules || {};
     let st = null;
@@ -4339,7 +4340,8 @@ const Engine = (() => {
       let m = null;
       try { m = kind==="minor" ? minorDef(id) : majorById(ch, id); } catch (e) { m = null; }
       const text = kind==="major" && m ? [m.benefit, ...(Array.isArray(m.details) ? m.details : []), m.playerNote].filter(x=>typeof x==="string" && x).join(" ") : "";
-      return { id, name:txt(m && m.name) || id, text, power:kind==="major" && m && m.choice && typeof t.power==="string" ? t.power : null };
+      const left = kind==="major" && !m ? (D().archetypes||[]).flatMap(a => a && a.growth && Array.isArray(a.growth.majorMilestones) ? a.growth.majorMilestones : []).find(x => x && x.id===id) : null;
+      return { id, name:txt((m || left || {}).name) || id, text, power:kind==="major" && m && m.choice && typeof t.power==="string" ? t.power : null };
     };
     const listOf = k => st && Array.isArray(st[k+"Taken"]) ? st[k+"Taken"].filter(isPlainObj) : [];
     const used = { minor:0, major:0 };
