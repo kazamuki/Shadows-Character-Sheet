@@ -1672,10 +1672,13 @@ async function printFront(browser, file, rows) {
   const twoLines = plain(); twoLines.identity.name = "Alexandria 'Sparrow' Montgomery-Blackthorne II";
   const hurts = plain(); hurts.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }, { id: "pain-sensitive", rank: 1, notes: "" });
   hurts.trackers.aberrations = [{ id: "phantom-pain", permanence: "permanent" }];
+  // Longer than either has room for: what's cut has to say so.
+  const endless = plain(); endless.identity.name = "Maximiliana Featherstonehaugh ".repeat(6).trim();
+  endless.armor = [{ custom: true, slot: "body", worn: true, upgrades: [], name: "Grandfather's Patched and Repatched Riot Armor With Plates ".repeat(4).trim() }];
   const written = plain(); written.identity.archetype = "custom";
   written.archetypeChoices.writeIn = { name: "Reluctant Keeper of the Drowned Lighthouse at Gullwater Reach", description: null, classification: "mortal", classificationText: "", mechanics: [], pools: [], traits: [], vulnerabilities: [] };
   const cases = [["blank", null], ["a long written-in archetype", Engine.migrate(written)], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
-    ["a two-line name", twoLines], ["the heaviest armor", armored], ["three kinds of lasting Pain", hurts]];
+    ["a two-line name", twoLines], ["the heaviest armor", armored], ["a name and an armor with no end", Engine.migrate(endless)], ["three kinds of lasting Pain", hurts]];
   for (const way of PRINT_WAYS) {
     const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
     const c = await browser.newContext({ viewport: size });
@@ -1709,6 +1712,11 @@ async function printFront(browser, file, rows) {
             const t = range.getBoundingClientRect();
             if (t.right > corner.left && t.left < corner.right && t.top < corner.bottom && t.bottom > corner.top) over.push(`${words.textContent} on its corner box`);
           }
+        }
+        // Text that's cut ends in "…": its line limit is there, and no lower edge cuts it first.
+        for (const n of el.querySelectorAll(".p-front .p-who, .p-skills .p-who, .p-dffields .p-line")) {
+          const s = getComputedStyle(n), limit = parseInt(s.webkitLineClamp, 10);
+          if (n.scrollHeight > n.clientHeight + 1 && !(limit * parseFloat(s.lineHeight) <= n.clientHeight + 1)) over.push(`${n.className} cut with no "…"`);
         }
         // Health Levels are the character's own count, so their boxes are left out; the block that holds them isn't.
         const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
