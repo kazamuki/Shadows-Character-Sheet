@@ -5057,15 +5057,16 @@ function pArchetypePage(ch){
   let h = pHead(ch, "Archetype");
   h += `<div class="p-fieldrow p-archfields">${pField("Archetype", content && content.name)}${pField("Classification", cls && (cls.name + (cls.text ? `: ${cls.text}` : "")))}${spec?pField("Specialization", spec):""}</div>`;
   h += content && content.description ? `<p class="p-note p-archdesc">${esc(content.description)}</p>` : (ch ? "" : `<div class="p-fieldrow p-archfields wide">${pField("Description", null)}</div>`);
-  const textRows = list => named(list).map(x=>({ name:x.name, description:[x.description, x.benefit].filter(Boolean).join(" ") }));
+  // A filled row prints tight, so a Werewolf's Forms table costs no sheet; a blank row keeps its writing room.
+  const textRows = list => named(list).map(x=>({ tight:true, name:x.name, description:[x.description, x.benefit].filter(Boolean).join(" ") }));
   h += `<div class="p-section">Baseline Traits</div>${pRowsTableHtml(textRows(content && content.traits), ["name","description"], ["Trait","What it does"], 5, "p-archtable")}`;
   h += pFormsHtml(ch);
-  const powers = named(content && content.powers).map(p=>({ name:p.rank!=null ? `${p.name} (rank ${p.rank})` : p.name, uses:p.uses||p.drain||p.cost||"", effect:[p.effect||p.description, p.perRank && `Per rank: ${p.perRank}`, p.notes].filter(Boolean).join(" — ") }));
+  const powers = named(content && content.powers).map(p=>({ tight:true, name:p.rank!=null ? `${p.name} (rank ${p.rank})` : p.name, uses:p.uses||p.drain||p.cost||"", effect:[p.effect||p.description, p.perRank && `Per rank: ${p.perRank}`, p.notes].filter(Boolean).join(" — ") }));
   h += `<div class="p-section">Powers</div>${pRowsTableHtml(powers, ["name","uses","effect"], ["Power","Uses","Effect"], 8, "p-archtable p-powertable")}`;
   // Decision 313: while Uses another pool is ticked, its pools with their max, or a blank to write one in.
   const wiOpts = ch ? Engine.writeInOptions(ch) : null;
   if (wiOpts && wiOpts.mechanics.some(m=>m.id==="pools" && m.on)){
-    const pools = Engine.poolsOf(ch).map(pl => { const p = Engine.archPanels(ch).find(x=>x.id===pl.id); return { name: p ? p.title : pl.name, max: p ? Engine.panelTracker(ch, p).max : null }; });
+    const pools = Engine.poolsOf(ch).map(pl => { const p = Engine.archPanels(ch).find(x=>x.id===pl.id); return { tight:true, name: p ? p.title : pl.name, max: p ? Engine.panelTracker(ch, p).max : null }; });
     h += `<div class="p-section">Pools</div>${pRowsTableHtml(pools, ["name","max"], ["Pool","Max"], 2, "p-archtable")}`;
   }
   h += `<div class="p-section">Vulnerabilities</div>${pRowsTableHtml(textRows(content && content.vulnerabilities), ["name","description"], ["Vulnerability","What it does"], 4, "p-archtable")}`;
@@ -5077,7 +5078,7 @@ function pFormsHtml(ch){
   const forms = ch ? Engine.formsOf(ch) : [];
   if (!forms.length) return "";
   const attack = w => `${w.name} ${w.attack==null?"":"1d10"+bonusText(w.attack, "")}${w.damage!=null?`, ${w.damage}${w.damageFormula?` (${w.damageFormula})`:""}`:w.damageFormula?`, ${w.damageFormula}`:""}`;
-  const rows = forms.map(f=>({ name:f.name, what:[f.summary, f.weapons.map(attack).join(" · "), f.endsText].filter(Boolean).join(" ") }));
+  const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · "), f.endsText].filter(Boolean).join(" ") }));
   return `<div class="p-section">Forms. The rest of this sheet is your unshifted self.</div>${pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable")}`;
 }
 
