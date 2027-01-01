@@ -4725,60 +4725,66 @@ function renderShAdmin(){
   return h;
 }
 
-// ── Print view — a universal three-page sheet (Character Info/Stats/Combat/
-// Health, full Skills, Weapons/Armor/Gear/Advantages/Disadvantages/Notes),
-// styled entirely by print.css. `ch` is optional: present renders live values
-// via the engine; absent renders a blank fillable template built from game
-// data alone — no character needed, since every label on a blank sheet comes
-// from SHADOWS_DATA, not a character. Defense fills from the worn armor
-// (Decision 100); its Nat column from Engine.naturalArmor() (Decision 104).
-// A filled print draws Engine.restedCopy(ch) (Decision 416): what passes is left blank, with a place to write it.
+// ── Print view — the front page, Skills, Loadout, Cybernetics and the archetype, styled entirely by print.css.
+// `ch` is optional: present renders live values via the engine; absent renders a blank fillable template built from game
+// data alone — every label on a blank sheet comes from SHADOWS_DATA, not a character. Defense fills from the worn armor
+// (Decision 100); its Nat column from Engine.naturalArmor() (Decision 104). A filled print draws Engine.restedCopy(ch)
+// (Decision 416): what passes is left blank, with a place to write it.
+// Portrait and landscape are one set of HTML (Decision 418): a layout only changes each page's class, and print.css does
+// the rest. No renderer below asks which way up it is.
+const PRINT_LAYOUTS = { portrait:{ cls:"p-port" }, landscape:{ cls:"p-land" } };
 function pLine(v){ return `<span class="p-line">${v==null||v===""?"":esc(v)}</span>`; }
-function pField(label, v){ return `<div class="p-field"><span class="p-label">${esc(label)}</span>${pLine(v)}</div>`; }
+function pField(label, v, cls){ return `<div class="p-field${cls?" "+cls:""}"><span class="p-label">${esc(label)}</span>${pLine(v)}</div>`; }
+// A number that changes: what it is now, an arrow and a line for what it becomes. On a blank sheet, one plain line.
+function pNumField(label, v, cls){
+  const was = v==null || v==="" ? "" : `<span class="p-was">${esc(v)} &rarr;</span>`;
+  return `<div class="p-field p-num${cls?" "+cls:""}"><span class="p-label">${esc(label)}</span>${was}${pLine(null)}</div>`;
+}
 function pBuildTag(){
   // A small HUD-style build stamp, not the wordmark — the two numbers that
   // actually change when this layout does (APP_VERSION) or a character's
   // available content does (gamedataVersion), same pair the footer shows.
   return `<div class="p-buildtag">app <b>${esc(APP_VERSION)}</b> &middot; data <b>${esc(D.meta.gamedataVersion)}</b></div>`;
 }
-function pHead(ch, title){
-  return `<div class="p-head">
-    <div><div class="p-wordmark">Shadows<small>Adventures in NYTE City</small></div>${pBuildTag()}</div>
-    <div class="p-name"><span class="p-label">${esc(title)}</span>${pLine(ch && ch.identity.name)}${ch && intakeOf(ch)?`<div class="p-intake">${Engine.tagReading(ch)?`<b>${esc(Engine.tagReading(ch).label)}</b>`:""}${intakeBarsSvg(intakeOf(ch))}<span>${esc(Engine.tagNumber(ch))}</span></div>`:""}</div>
-  </div>`;
+// Who the page belongs to, on every page: the wordmark, then the name (or a line to write it on), the TAG's bars and number
+// (Decision 320) and the versions. print.css puts it across the top, at the bottom left or along the foot.
+function pHead(ch){
+  const name = ch && ch.identity.name;
+  const who = name ? `<b class="p-who">${esc(name)}</b>` : `<div class="p-blankname"><span class="p-label">Name</span>${pLine(null)}</div>`;
+  const tag = ch && intakeOf(ch) ? `<div class="p-intake">${Engine.tagReading(ch)?`<b>${esc(Engine.tagReading(ch).label)}</b>`:""}${intakeBarsSvg(intakeOf(ch))}<span>${esc(Engine.tagNumber(ch))}</span></div>` : "";
+  return `<div class="p-head"><div class="p-wordmark">Shadows<small>Adventures in NYTE City</small></div><div class="p-name">${who}${tag}${pBuildTag()}</div></div>`;
 }
-function pStatIcon(id){
-  const svg = iconSvg(id);
-  return svg ? `<td class="p-staticon">${svg}</td>` : `<td class="p-staticon"></td>`;
+// A Stat's badge: its glyph in a hexagon colored by the data's `group`. An unknown or missing group keeps the plain outline.
+function pBadge(id, group){
+  const g = /^[a-z]+$/.test(group||"") ? group : "none";
+  return `<span class="p-hex p-g-${g}"><svg class="p-hexline" viewBox="0 0 100 88" aria-hidden="true"><path d="M26 2H74L98 44L74 86H26L2 44Z"/></svg><span class="p-glyph">${iconSvg(id)}</span></span>`;
 }
 function pStatsHtml(ch){
   const t = ch ? Engine.statTable(ch) : null;
-  let h = `<table class="p-stats"><thead><tr><th></th><th>Stat</th><th>Score</th><th>Bonus</th></tr></thead><tbody>` +
+  const group = id => (D.stats.find(x=>x.id===id) || D.derived.find(x=>x.id===id) || {}).group;
+  const row = (id, g, label, a, b) => `<tr><td class="p-staticon">${pBadge(id, g)}</td><td>${esc(label)}</td><td class="num">${pLine(a)}</td><td class="num">${pLine(b)}</td></tr>`;
+  let h = `<table class="p-stats"><thead><tr><th></th><th></th><th>Score</th><th>Bonus</th></tr></thead><tbody>` +
     D.stats.map(s=>{
-      const row = t ? t[s.id] : null;
-      const mod = row ? modText(row.mod) : null;
-      return `<tr>${pStatIcon(s.id)}<td>${esc(s.id)}</td><td class="num">${pLine(row&&row.value)}</td><td class="num">${pLine(mod)}</td></tr>`;
+      const r = t ? t[s.id] : null;
+      return row(s.id, s.group, s.id, r&&r.value, r ? modText(r.mod) : null);
     }).join("") + `</tbody></table>`;
   const der = ch ? Engine.derived(ch) : null, luck = ch ? Engine.luckState(ch) : null, san = ch ? Engine.sanState(ch) : null;
-  h += `<table class="p-stats"><thead><tr><th></th><th></th><th>Base</th><th>Current</th></tr></thead><tbody>` +
-    `<tr>${pStatIcon("WILL")}<td>WILL</td><td class="num">${pLine(der&&der.WILL)}</td><td class="num">${pLine(null)}</td></tr>` +
-    `<tr>${pStatIcon("TOL")}<td>TOL</td><td class="num">${pLine(der&&der.TOL)}</td><td class="num">${pLine(null)}</td></tr>` +
-    `<tr>${pStatIcon("LUCK")}<td>LUCK</td><td class="num">${pLine(luck&&luck.max)}</td><td class="num">${pLine(null)}</td></tr>` +
-    `<tr>${pStatIcon("SAN")}<td>SAN %</td><td class="num">${pLine(san&&san.max)}</td><td class="num">${pLine(null)}</td></tr>` +
+  h += `<table class="p-stats p-pools"><thead><tr><th></th><th></th><th>Max</th><th>Current</th></tr></thead><tbody>` +
+    row("WILL", group("WILL"), "WILL", der&&der.WILL, null) +
+    row("TOL", group("TOL"), "TOL", der&&der.TOL, null) +
+    row("LUCK", D.resources.luck.group, "LUCK", luck&&luck.max, null) +
+    row("SAN", group("SAN"), "SAN", san&&san.max!=null ? san.max+"%" : null, null) +
     `</tbody></table>`;
   return h;
 }
 function pSkillCellsHtml(ch, category){
   return `<div class="p-cellrow">` + D.skills.filter(s=>s.category===category).map(s=>{
     const line = ch ? Engine.skillLine(ch, s.id) : null;
-    const icon = iconSvg(s.primaryStat);
-    return `<div class="p-skillcell">${icon?`<span class="p-scicon">${icon}</span>`:""}<span class="p-label">${esc(s.name)}</span>${pLine(line && checkText(line, ""))}</div>`;
+    return `<div class="p-skillcell"><span class="p-label">${esc(s.name)}</span>${pLine(line && pMod(checkText(line, "")))}</div>`;
   }).join("") + `</div>`;
 }
-// Which Pain Level band a given HL-lost count falls into — the same lookup
-// Engine.painState() does per-character, but by index so the blank ladder
-// (no character, no damage) can still show the bands. Thresholds come from
-// game data (never hardcoded), so a data edit to the bands moves this too.
+// Which Pain Level band a given HL-lost count falls into — the same lookup Engine.painState() does per-character, but by
+// index. The live sheet's Health track groups its boxes with it. Thresholds come from game data, never hardcoded.
 function pPainBandFor(hlLost){
   const levels = D.resources.healthLevels.painLevels;
   let lvl = levels[0];
@@ -4787,61 +4793,37 @@ function pPainBandFor(hlLost){
 }
 function pHealthHtml(ch){
   const hp = ch ? Engine.health(ch) : null;
-  // Health Levels cap at 10 regardless of character (Decision 64) — a safe,
-  // always-correct box count for the blank template, same as the reference sheet.
-  const levels = hp ? hp.levels : 10;
-  // The number in a box is the Skill penalty at that Health Level, for this character (Decision 416).
+  // The number in a box is the Skill penalty at that Health Level, for this character (Decision 416), and "Pain N" marks the
+  // box where this character's Pain Level steps up.
   const ladder = Engine.painLadder(ch);
-
-  // Group consecutive HL indices sharing a Pain Level into bands, so the
-  // ladder reads as "these boxes hurt the same" instead of one flat row.
-  const bands = [];
-  for (let i=0;i<levels;i++){
-    const band = pPainBandFor(i);
-    const last = bands[bands.length-1];
-    if (!last || last.level!==band.level) bands.push({level:band.level, indices:[i]});
-    else last.indices.push(i);
-  }
-
-  // One row, grouped into bands by a gap + the border-weight/color step
-  // already on .p-hl — NOT a labeled row per band, which is what blew the
-  // front page past one printed page the first time this was tried.
-  let h = `<div class="p-hlbands">` + bands.map(band=>{
-    const cells = band.indices.map(i=>{
-      const n = ladder.boxes[i]||0, label = n<0 ? "&minus;"+(-n) : String(n);
-      return `<div class="p-hl"><b>${label}</b>${hp ? "__/"+hp.hpPer : pLine(null)}</div>`;
-    }).join("");
-    return `<div class="p-hlband p-pain-${band.level}">${cells}</div>`;
-  }).join("") + `</div>`;
-
-  h += `<div class="p-fieldrow">${pField("Health Levels", hp&&hp.levels)}${pField("Total HP", hp&&hp.total)}${pField("Current HP", null)}</div>`;
-  // Pain that never goes away is in the totals already, and the page says so.
-  const pain = ch ? Engine.painState(ch) : null;
-  const note = pain && pain.level>0
-    ? `Totals already include Pain Level ${pain.level} (${pain.painSources.join(", ")}).`
-    : "The number in each box is your Pain penalty there.";
-  h += `<p class="p-note">${esc(note)}${ladder.only?` ${esc(ladder.only)}.`:""}</p>`;
-  return h;
+  // Health Levels cap at 10 regardless of character (Decision 64) — a safe, always-correct box count for the blank template.
+  const levels = hp ? hp.levels : 10;
+  const cells = Array.from({ length:levels }, (_, i)=>{
+    const n = ladder.boxes[i]||0, label = n<0 ? "&minus;"+(-n) : String(n);
+    const up = i>0 && ladder.levels[i]>ladder.levels[i-1] ? `Pain ${ladder.levels[i]}` : "";
+    return `<div class="p-hl"><b>${label}</b><span class="p-pain">${up}</span><i></i></div>`;
+  }).join("");
+  const box = (label, v, cls) => `<div${cls?` class="${cls}"`:""}>${pLine(v)}<span class="p-label">${esc(label)}</span></div>`;
+  return (ladder.only ? `<p class="p-only">${esc(ladder.only)}</p>` : "") +
+    `<div class="p-hx"><div class="p-hlbands">${cells}</div><div class="p-hb">` +
+    box("Health Levels", hp&&hp.levels) + box("HP per Level", hp&&hp.hpPer) + box("Total HP", hp&&hp.total) + box("HP now", null, "p-hpnow") +
+    `</div></div>`;
 }
-// Conditions (Decision 95): the whole catalog as a tick list, so a paper
-// player can mark what they have. It prints blank, filled or not (Decision 416):
-// what's active passes. Death Marks get their own boxes — a counter, not a tick.
-function pConditionsHtml(){
-  const box = `<span class="p-box"></span>`;
-  const row = c => {
-    let marks = "";
-    if (c.counter){
-      marks = `<span class="p-counter"><span class="p-label">${esc(c.counter.label)}</span>`;
-      for (let i=1;i<=c.counter.max;i++) marks += box;
-      marks += `</span>`;
-    }
-    return `<li>${box}<span>${esc(c.name)}</span>${c.location?pLine(null):""}${marks}</li>`;
-  };
-  // A body part or a counter needs a full-width row — a paper player writes
-  // "left arm" in pen, and Death Marks are boxes, not a tick.
-  const wide = c => c.location || c.counter;
-  return `<ul class="p-condlist">${D.conditions.filter(c=>!wide(c)).map(row).join("")}</ul>`
-       + `<ul class="p-condlist p-condloc">${D.conditions.filter(wide).map(row).join("")}</ul>`;
+// Pain that never goes away is in the totals already, and the paper says so.
+function pPainNote(ch){
+  const pain = ch ? Engine.painState(ch) : null;
+  return pain && pain.level>0 ? `Totals already include Pain Level ${pain.level} (${pain.painSources.join(", ")})` : "";
+}
+// Conditions (Decision 418): lines to write them on, then what's counted in boxes. They print blank, filled or not
+// (Decision 416): what's active passes. What each one does is on the Skills page.
+function pConditionsHtml(ch){
+  const boxes = n => Array.from({ length:n }, ()=>`<span class="p-box"></span>`).join("");
+  const pain = D.resources.healthLevels.painLevels.filter(p=>p.level>0)
+    .map(p=>`<span class="p-box"></span>${p.level}`).join("");
+  const counted = D.conditions.filter(c=>c.counter)
+    .map(c=>`<span class="p-counter"><b>${esc(c.counter.label)}</b>${boxes(c.counter.max)}</span>`).join("");
+  return `<div class="p-wi">${Array.from({ length:6 }, ()=>pLine(null)).join("")}</div>` +
+    `<div class="p-tk"><span class="p-counter"><b>Pain Level</b>${pain}</span>${counted}<em class="p-condnote">${esc(pPainNote(ch) || "What each Condition does: Skills page")}</em></div>`;
 }
 // Filled from the worn body piece (Decision 100): each location it covers
 // gets its RES, current Durability and PROT die. Nat is the always-on
@@ -4852,16 +4834,17 @@ function pDefenseHtml(ch){
   const as = ch ? Engine.armorState(ch) : null, w = as && as.worn;
   const nat = ch ? Engine.naturalArmor(ch).base : 0;
   const locs = [["head","Head"],["torso","Torso"],["right-arm","R Arm"],["left-arm","L Arm"],["right-leg","R Leg"],["left-leg","L Leg"]];
-  let h = `<table class="p-table"><thead><tr><th>Location</th><th>Res</th><th>Dur</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
+  let h = `<table class="p-table p-deftable"><thead><tr><th></th><th>Res</th><th>Dur</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
     locs.map(([id,l])=>{ const on = w && w.coverage.includes(id);
       // Scrapped is lasting: its RES is struck and its Durability reads "scrap", as on Loadout. Wear short of that prints the maximum.
       return `<tr><td>${esc(l)}</td><td class="num${on && w.scrapped ? " p-res-off" : ""}">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on ? (w.scrapped ? "scrap" : w.integrityMax) : null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
     }).join("") + `</tbody></table>`;
   const others = as ? as.pieces.filter(p=>p.worn && p.slot!=="body") : [];
   const feats = w ? [...w.features, ...w.upgrades, ...others.flatMap(p=>p.features)] : [];
-  h += `<div class="p-fieldrow">${pField("Components", w ? [w.name, ...others.map(p=>p.name)].join(", ") : null)}${
-    pField("Features", feats.length ? [...new Set(feats)].join(", ") : null)}${pField("Warding", w ? D.damageTypes.filter(t=>t.magical && w.resAgainst.includes(t.resClass)).map(t=>t.name).join(", ") || null : null)}</div>`;
-  return h;
+  const fields = pField("Components", w ? [w.name, ...others.map(p=>p.name)].join(", ") : null) +
+    pField("Features", feats.length ? [...new Set(feats)].join(", ") : null) +
+    pField("Warding", w ? D.damageTypes.filter(t=>t.magical && w.resAgainst.includes(t.resClass)).map(t=>t.name).join(", ") || null : null);
+  return `<div class="p-df"><div class="p-dffields">${fields}</div>${h}</div>`;
 }
 // The Loadout page's weapons: a catalog piece prints its computed line, and a
 // written-in one its picks the same way (Decision 247), the rest as typed.
@@ -4877,7 +4860,7 @@ function pNaturalRows(ch){
   return rows.concat(n.lines.map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"",
-    features:pFeatures(w.tags, w.conditional),
+    features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
     notes:naturalSubParts(w).join(" · ") })));
 }
 function pWeaponRows(ch){
@@ -4892,14 +4875,14 @@ function pWeaponRows(ch){
 function pOwnWeaponRows(ch){
   return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
-    range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional),
+    range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
     notes:[w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""].filter(Boolean).join(" · ") }));
 }
 // Chrome weapons that aren't natural, as Main lists them: after the group and the archetype's weapons (Decision 358).
 function pChromeRows(ch){
   return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
-    range:w.range||"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []),
+    range:w.range||"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []), special:pFeatures(w.tags),
     notes:chromeSubParts(w, true).join(" · ") }));
 }
 function pCarriedRows(ch){
@@ -4907,11 +4890,12 @@ function pCarriedRows(ch){
     if (l.custom){ const w=ch.weapons[l.index];
       return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
                damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""), range:l.range||"", rof:l.rof||"",
-               capacity:[l.count!=null ? `×${l.count}` : "", w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), notes:w.notes }; }
+               capacity:[l.count!=null ? `×${l.count}` : "", w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), special:pFeatures([w.features].filter(Boolean)), notes:w.notes }; }
     return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),
-             features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional), notes:l.notes };
+             features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional),
+             special:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)]), notes:l.notes };
   });
 }
 // Gear on paper: a catalog row prints its count or charges as its type.
@@ -4919,6 +4903,19 @@ function pGearRows(ch){
   return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? Object.assign({}, ch.gear[l.index], l.inUse ? { type:[l.type, l.gives.join(" · "), "in use"].filter(Boolean).join(" · ") } : {})
     : { name:l.name, type:[l.categoryName, l.charges?`__/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""].filter(Boolean).join(" · "),
         notes:[l.spellName?`Holds ${l.spellName}`:"", l.notes].filter(Boolean).join(" · ") });
+}
+// The front page gives a check's modifier alone: the strip and the attack lines have no room for the die.
+const pMod = t => String(t||"").replace(/^1d10/, "");
+// The front page's attacks: four lines whatever you carry, so nothing moves. Loadout has every one in full.
+function pAttacks(ch){
+  const all = ch ? pCarriedRows(ch).concat(pOwnWeaponRows(ch), pChromeRows(ch), pNaturalRows(ch).filter(r=>r.heading==null)) : [];
+  const rows = Array.from({ length:4 }, (_, i)=>{
+    const r = all[i] || {};
+    return { name:r.name, check:pMod(r.attack), damage:r.damage, range:r.range, rof:r.rof, capacity:r.capacity, special:r.special };
+  });
+  const title = all.length>4 ? `Attacks: 4 of ${all.length}, the rest on Loadout` : "Attacks";
+  return pCard(title, pRowsTableHtml(rows, ["name","check","damage","range","rof","capacity","special"],
+    ["Attack","Check","Damage","Range","RoF","Shots","Special"], 4, "p-attacks"), "p-c-attacks");
 }
 function pArmorRows(ch){
   if (!ch) return [];
@@ -4949,24 +4946,33 @@ function pSkillRowsHtml(ch, groups){
     return `<tr class="p-cat"><td colspan="5">${esc(g.cname)}</td></tr>${rows}`;
   }).join("");
 }
-// Two side-by-side panels instead of one full-width table — a blank
-// landscape page mostly wastes width on an empty Notes column otherwise.
-// The category/skill split is computed from row counts, not hardcoded, so
-// a data-only category addition still balances the two panels.
+// Two side-by-side columns instead of one full-width table. The category split is computed from row counts, not
+// hardcoded, so a data-only category addition still balances them, and What Conditions Do goes under the shorter one.
 function pSkillsTableHtml(ch){
   const cats = [["combat","Combat"],["utility","Utility"],["general","General"]];
   const groups = cats.map(([cid,cname])=>({cname, skills:D.skills.filter(s=>s.category===cid)}))
     .filter(g=>g.skills.length);
-  const totalRows = groups.reduce((n,g)=>n+g.skills.length+1,0);
-  const half = totalRows/2;
+  const rowsIn = gs => gs.reduce((n,g)=>n+g.skills.length+1,0);
+  const half = rowsIn(groups)/2;
   let running=0, left=[], right=[];
   groups.forEach(g=>{
     (running<half ? left : right).push(g);
     running += g.skills.length+1;
   });
   const thead = `<thead><tr><th>Skill</th><th>Stats</th><th>Rank</th><th>Check</th><th>Notes</th></tr></thead>`;
-  const table = rows => `<table class="p-table p-skilltable">${thead}<tbody>${rows}</tbody></table>`;
-  return `<div class="p-skillcols">${table(pSkillRowsHtml(ch,left))}${table(pSkillRowsHtml(ch,right))}</div>`;
+  const table = gs => pCard(`${gs.map(g=>g.cname).join(" and ")} Skills`, `<table class="p-table p-skilltable">${thead}<tbody>${pSkillRowsHtml(ch,gs)}</tbody></table>`);
+  const columns = [left, right].filter(g=>g.length).map(g=>({ rows:rowsIn(g), html:table(g) }));
+  const shortest = columns.reduce((a,b)=>b.rows<a.rows ? b : a);
+  shortest.html += pConditionHelp(ch);
+  return `<div class="p-skillcols">${columns.map(c=>`<div class="p-col">${c.html}</div>`).join("")}</div>`;
+}
+// Every Condition and what it does, so you know what to write on the front and what it costs.
+function pConditionHelp(ch){
+  const lasting = pPainNote(ch);
+  const items = D.conditions.map(c=>`<li><b>${esc(c.name)}</b><span>${esc(c.short||"")}</span></li>`).join("");
+  return pCard("What Conditions Do", `<ul class="p-condhelp">${items}</ul>` +
+    `<p class="p-note">Totals leave out Pain and Conditions.${lasting ? "" : " Take them off as you play."}</p>` +
+    (lasting ? `<p class="p-note">${esc(lasting)}.</p>` : ""), "p-c-condhelp");
 }
 function pRowsTableHtml(rows, cols, labels, blankRows, cls){
   const data = rows && rows.length ? rows : Array.from({length:blankRows},()=>({}));
@@ -4981,49 +4987,59 @@ function pTraitsTableHtml(list, lookupFn, label, blankRows){
   }) : Array.from({length:blankRows},()=>`<tr><td>${pLine(null)}</td><td class="num">${pLine(null)}</td><td>${pLine(null)}</td></tr>`);
   return `<table class="p-table"><thead><tr><th>${esc(label)}</th><th>Rank</th><th>Description</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
-function pCard(label, bodyHtml, variant){
-  return `<div class="p-card${variant?" "+variant:""}"><div class="p-card-head">${esc(label)}</div><div class="p-card-body">${bodyHtml}</div></div>`;
+function pCard(label, bodyHtml, cls){
+  return `<div class="p-card${cls?" "+cls:""}"><div class="p-card-head p-section">${esc(label)}</div>${bodyHtml}</div>`;
 }
-function renderPrintView(ch){
-  if (ch) ch = Engine.restedCopy(ch);   // Decision 416: the one place the print path leaves anything out
+// One sheet of paper, or more where it runs on. `kind` says which page; `p-corner` pages have room at the bottom left for
+// who they belong to, and the rest carry it along the foot.
+function pPage(kind, lay, body, ch){
+  const corner = kind==="front" || kind==="skills";
+  return `<div class="p-page p-${kind} ${corner?"p-corner":"p-strip"} ${lay}">${pHead(ch)}${body}</div>`;
+}
+// The ruled lines of the notes box are drawn as elements: a background is what a printer leaves out.
+function pNotesBox(text){
+  return `<div class="p-notes small"><div class="p-rules" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="p-notetext">${text?esc(text):""}</div></div>`;
+}
+function pFrontPage(ch){
   const pl = ch ? Engine.powerLevel(ch) : null, arch = ch ? Engine.archetype(ch) : null;
   const ip = ch ? Engine.ipState(ch) : null, id = ch ? ch.identity : {};
-
-  let p1main = pHead(ch, "Character Sheet");
-  p1main += `<div class="p-fieldrow">${pField("Age", id.age)}${pField("Build", id.build)}${pField("Archetype", arch&&Engine.archetypeContent(ch).name)}${pField("Power Level", pl&&pl.name)}</div>`;
-  p1main += `<div class="p-fieldrow">${pField("Hair", id.hair)}${pField("Eyes", id.eyes)}${pField("Skin", id.skin)}${pField("Çredits", ch ? numText(ch.trackers.credits.current) : null)}</div>`;
   const crkSt = ch && Engine.crankState(ch);
-  p1main += `<div class="p-fieldrow">${pField("IP Available", ip&&numText(ip.available))}${pField("IP Spent", ip&&ip.spent)}${crankOn()?pField("CRANK", crkSt&&`${crkSt.rep} · ${crkSt.tier?crkSt.tier.name:""}${crkSt.below?" · half pay":""}`):""}</div>`;
-  p1main += `<div class="p-frontbody">`;
-  p1main += `<div class="p-frontleft">${pCard("Stats", pStatsHtml(ch))}${pCard("Conditions", pConditionsHtml(), "magenta p-condcard")}</div>`;
-  p1main += `<div class="p-frontright">` +
-    pCard("Combat Quick-Ref", pSkillCellsHtml(ch,"combat"), "magenta") +
-    pCard("Health Levels", pHealthHtml(ch)) +
-    pCard("Defense", pDefenseHtml(ch), "magenta") +
-    `</div>`;
-  p1main += `</div>`;
-  let p1 = `<div class="p-frontpage"><div class="p-tabstrip"><span>Character Sheet — Front</span></div>` +
-    `<div class="p-frontmain">${p1main}</div></div>`;
-
-  let p2 = pHead(ch, "Skills");
-  p2 += `<div class="p-section">Skills</div>${pSkillsTableHtml(ch)}`;
-
-  let p3 = pHead(ch, "Loadout");
+  const row = (cls, fields) => `<div class="p-fieldrow ${cls}">${fields}</div>`;
+  const info = row("p-nm", pField("Name", id.name, "p-f-name") + pField("Player", null, "p-f-player")) +
+    row("p-r2", pField("Archetype", arch&&Engine.archetypeContent(ch).name, "p-f-arch") + pField("Power Level", pl&&pl.name, "p-f-level") + pField("TAG", ch && intakeOf(ch) ? Engine.tagNumber(ch) : null, "p-f-tag")) +
+    row("p-r3", pField("Age", id.age, "p-f-age") + pField("Build", id.build, "p-f-build") + pField("Hair", id.hair, "p-f-hair") + pField("Eyes", id.eyes, "p-f-eyes") + pField("Skin", id.skin, "p-f-skin")) +
+    row("p-r4", pNumField("IP Available", ip&&numText(ip.available)) + pNumField("IP Spent", ip&&ip.spent) +
+      (crankOn()?pNumField("CRANK", crkSt&&crkSt.rep):"") + pNumField("Çredits", ch ? numText(ch.trackers.credits.current) : null, "p-f-credits"));
+  return pCard("Stats", pStatsHtml(ch), "p-c-stats") +
+    pCard("Character Info", info, "p-c-info") +
+    pCard("Combat Skills", pSkillCellsHtml(ch,"combat"), "p-c-combat") +
+    pAttacks(ch) +
+    pCard("Conditions", pConditionsHtml(ch), "p-c-conditions") +
+    pCard("Health Levels", pHealthHtml(ch), "p-c-health") +
+    pCard("Defense", pDefenseHtml(ch), "p-c-defense");
+}
+function pLoadoutPage(ch){
   // Weapons, Gear and Armor share the page's blank write-in lines (Decision 290): weapon rows past the five the table holds come out
   // of the Gear and Armor blanks first, down to one each, so no real row or copy is cut and the page keeps its sheet count.
   const wrows = pWeaponRows(ch), gearBlanks = Math.max(1, 5 - Math.max(0, wrows.filter(r=>Object.keys(r).length).length - 5));
-  p3 += `<div class="p-section">Weapons</div>${pRowsTableHtml(wrows, ["name","attack","damage","range","rof","capacity","features","notes"],
-    ["Weapon","Attack","Damage","Range","RoF","Capacity","Features","Notes"], 5)}`;
-  // Armor sits beside Gear rather than below it: the blank Loadout page had
-  // about 68px spare, and a full-width armor table would spill to a 4th sheet.
-  p3 += `<div class="p-cols2"><div><div class="p-section">Gear</div>${pRowsTableHtml(ch&&pGearRows(ch), GEAR_COLS, ["Item","Type","Notes"], gearBlanks)}</div>` +
-        `<div><div class="p-section">Armor</div>${pRowsTableHtml(pArmorRows(ch), ["name","prot","res","integrity","worn"],
-          ["Armor","PROT","RES","Durability","Worn"], gearBlanks)}</div></div>`;
-  p3 += `<div class="p-cols2"><div><div class="p-section">Advantages</div>${pTraitsTableHtml(ch&&ch.advantages, Engine.advById, "Advantage", 5)}</div>` +
-        `<div><div class="p-section">Disadvantages</div>${pTraitsTableHtml(ch&&ch.disadvantages, Engine.disById, "Disadvantage", 5)}</div></div>`;
-  p3 += `<div class="p-section">Notes</div>${pNoteCardsHtml(ch)}<div class="p-notes small">${ch&&ch.notes?esc(ch.notes):""}</div>`;
-
-  return `<div class="p-page">${p1}</div><div class="p-page">${p2}</div><div class="p-page">${p3}</div>${pCyberwarePage(ch)}<div class="p-page">${pArchetypePage(ch)}</div>`;
+  let h = pCard("Weapons", pRowsTableHtml(wrows, ["name","attack","damage","range","rof","capacity","features","notes"],
+    ["Weapon","Attack","Damage","Range","RoF","Capacity","Features","Notes"], 5));
+  h += `<div class="p-cols2">${pCard("Gear", pRowsTableHtml(ch&&pGearRows(ch), GEAR_COLS, ["Item","Type","Notes"], gearBlanks))}` +
+    `${pCard("Armor", pRowsTableHtml(pArmorRows(ch), ["name","prot","res","integrity","worn"], ["Armor","PROT","RES","Durability","Worn"], gearBlanks))}</div>`;
+  h += `<div class="p-cols2">${pCard("Advantages", pTraitsTableHtml(ch&&ch.advantages, Engine.advById, "Advantage", 5))}` +
+    `${pCard("Disadvantages", pTraitsTableHtml(ch&&ch.disadvantages, Engine.disById, "Disadvantage", 5))}</div>`;
+  h += pCard("Notes", pNoteCardsHtml(ch) + pNotesBox(ch&&ch.notes), "p-c-notes");
+  return h;
+}
+function renderPrintView(ch, layout){
+  if (ch) ch = Engine.restedCopy(ch);   // Decision 416: the one place the print path leaves anything out
+  const lay = (Object.prototype.hasOwnProperty.call(PRINT_LAYOUTS, layout) ? PRINT_LAYOUTS[layout] : PRINT_LAYOUTS.portrait).cls;
+  const cyber = pCyberwarePage(ch);
+  return pPage("front", lay, pFrontPage(ch), ch) +
+    pPage("skills", lay, pSkillsTableHtml(ch), ch) +
+    pPage("loadout", lay, pLoadoutPage(ch), ch) +
+    (cyber ? pPage("cyber", lay, cyber, ch) : "") +
+    pPage("arch", lay, pArchetypePage(ch), ch);
 }
 
 // Chrome on paper (CHQ52): a page of its own after Loadout, only for a character with an NCI or any part, so the blank sheet and
@@ -5032,10 +5048,10 @@ function pCyberwarePage(ch){
   if (!ch) return "";
   const v = Engine.cyberware(ch);
   if (!v.nci && !v.rows.length && !v.extraNci.length) return "";
-  let h = pHead(ch, "Cybernetics");
+  let h = "";
   const n = v.nci;
-  if (n) h += `<div class="p-section">Neurocybernetic Interpreter</div><p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
-    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.charge!==n.sanCost ? ` (takes ${n.charge})` : ""}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}${n.rejected ? " · Rejected" : ""}`)}</p>`;
+  if (n) h += pCard("Neurocybernetic Interpreter", `<p class="p-note">${n.missing ? esc(copy("orphanChip")) : n.off ? esc(n.why) :
+    esc(`${n.name} NCI · EMS ${n.ems} · Aux ${n.aux} · Firewall ${n.firewall} · NSB +${n.nsb}% · SAN cost ${n.sanCost}${n.charge!==n.sanCost ? ` (takes ${n.charge})` : ""}${n.integrating>0 ? ` · Integrating: half strength, ${cySessions(n.integrating)} left` : ""}${n.issued ? " · Issued by your Interpreter" : ""}${n.rejected ? " · Rejected" : ""}`)}</p>`);
   const rows = [];
   const add = (r, depth) => {
     const where = r.frame ? (r.frameName ? `in ${r.frameName}` : "Not in a Frame") : r.locationName ? `${r.locationName}${r.side ? ` (${r.side})` : ""}` : "";
@@ -5044,8 +5060,8 @@ function pCyberwarePage(ch){
     (r.mods||[]).forEach(m=>add(m, depth+1));
   };
   for (const g of v.byLocation) for (const r of g.rows) add(r, 0);
-  if (rows.length) h += `<div class="p-section">Parts</div>${pRowsTableHtml(rows, ["name","category","where","energy","san","notes"], ["Part","Category","Location","Energy","SAN","Notes"], 0, "p-archtable p-cytable")}`;
-  return `<div class="p-page">${h}</div>`;
+  if (rows.length) h += pCard("Parts", pRowsTableHtml(rows, ["name","category","where","energy","san","notes"], ["Part","Category","Location","Energy","SAN","Notes"], 0, "p-archtable p-cytable"));
+  return h;
 }
 
 // The archetype on paper (Decision 153, XQ4): every archetype, since paper
@@ -5055,22 +5071,22 @@ function pArchetypePage(ch){
   const content = ch ? Engine.archetypeContent(ch) : null, cls = content && content.classification;
   const spec = ch ? Engine.archetypeLine(ch) : "";
   const named = list => (list||[]).filter(x=>x && x.name);
-  let h = pHead(ch, "Archetype");
-  h += `<div class="p-fieldrow p-archfields">${pField("Archetype", content && content.name)}${pField("Classification", cls && (cls.name + (cls.text ? `: ${cls.text}` : "")))}${spec?pField("Specialization", spec):""}</div>`;
-  h += content && content.description ? `<p class="p-note p-archdesc">${esc(content.description)}</p>` : (ch ? "" : `<div class="p-fieldrow p-archfields wide">${pField("Description", null)}</div>`);
+  let top = `<div class="p-fieldrow p-archfields">${pField("Archetype", content && content.name)}${pField("Classification", cls && (cls.name + (cls.text ? `: ${cls.text}` : "")))}${spec?pField("Specialization", spec):""}</div>`;
+  top += content && content.description ? `<p class="p-note p-archdesc">${esc(content.description)}</p>` : (ch ? "" : `<div class="p-fieldrow p-archfields wide">${pField("Description", null)}</div>`);
+  let h = pCard("Archetype", top);
   // A filled row prints tight, so a Werewolf's Forms table costs no sheet; a blank row keeps its writing room.
   const textRows = list => named(list).map(x=>({ tight:true, name:x.name, description:[x.description, x.benefit].filter(Boolean).join(" ") }));
-  h += `<div class="p-section">Baseline Traits</div>${pRowsTableHtml(textRows(content && content.traits), ["name","description"], ["Trait","What it does"], 5, "p-archtable")}`;
+  h += pCard("Baseline Traits", pRowsTableHtml(textRows(content && content.traits), ["name","description"], ["Trait","What it does"], 5, "p-archtable"));
   h += pFormsHtml(ch);
   const powers = named(content && content.powers).map(p=>({ tight:true, name:p.rank!=null ? `${p.name} (rank ${p.rank})` : p.name, uses:p.uses||p.drain||p.cost||"", effect:[p.effect||p.description, p.perRank && `Per rank: ${p.perRank}`, p.notes].filter(Boolean).join(" — ") }));
-  h += `<div class="p-section">Powers</div>${pRowsTableHtml(powers, ["name","uses","effect"], ["Power","Uses","Effect"], 8, "p-archtable p-powertable")}`;
+  h += pCard("Powers", pRowsTableHtml(powers, ["name","uses","effect"], ["Power","Uses","Effect"], 8, "p-archtable p-powertable"));
   // Decision 313: while Uses another pool is ticked, its pools with their max, or a blank to write one in.
   const wiOpts = ch ? Engine.writeInOptions(ch) : null;
   if (wiOpts && wiOpts.mechanics.some(m=>m.id==="pools" && m.on)){
     const pools = Engine.poolsOf(ch).map(pl => { const p = Engine.archPanels(ch).find(x=>x.id===pl.id); return { tight:true, name: p ? p.title : pl.name, max: p ? Engine.panelTracker(ch, p).max : null }; });
-    h += `<div class="p-section">Pools</div>${pRowsTableHtml(pools, ["name","max"], ["Pool","Max"], 2, "p-archtable")}`;
+    h += pCard("Pools", pRowsTableHtml(pools, ["name","max"], ["Pool","Max"], 2, "p-archtable"));
   }
-  h += `<div class="p-section">Vulnerabilities</div>${pRowsTableHtml(textRows(content && content.vulnerabilities), ["name","description"], ["Vulnerability","What it does"], 4, "p-archtable")}`;
+  h += pCard("Vulnerabilities", pRowsTableHtml(textRows(content && content.vulnerabilities), ["name","description"], ["Vulnerability","What it does"], 4, "p-archtable"));
   return h;
 }
 
@@ -5080,7 +5096,7 @@ function pFormsHtml(ch){
   if (!forms.length) return "";
   const attack = w => `${w.name} ${w.attack==null?"":"1d10"+bonusText(w.attack, "")}${w.damage!=null?`, ${w.damage}${w.damageFormula?` (${w.damageFormula})`:""}`:w.damageFormula?`, ${w.damageFormula}`:""}`;
   const rows = forms.map(f=>({ tight:true, name:f.name, what:[f.summary, f.weapons.map(attack).join(" · ")].filter(Boolean).join(" ") }));
-  return `<div class="p-section">Forms. The rest of this sheet is your unshifted self.</div>${pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable")}`;
+  return pCard("Forms. The rest of this sheet is your unshifted self.", pRowsTableHtml(rows, ["name","what"], ["Form","What it does"], 0, "p-archtable"));
 }
 
 // The listed notes, printed before the free text (Decision 324): a heading per category, each note's title, its tags and its text.

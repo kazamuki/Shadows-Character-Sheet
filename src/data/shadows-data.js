@@ -67,41 +67,49 @@ window.SHADOWS_DATA = {
   "stats": [
     {
       "id": "BOD",
+      "group": "physical",
       "name": "Body",
       "description": "The broadest of the physical Basic Stats. This is your whole body. Ranks in BOD play into the amount of health you have, your physical endurance and how much you can lift, capacity to handle pain, how well you resist poison or disease and infection. It also determines the baseline damage for melee weapons, kicks, and punches."
     },
     {
       "id": "REF",
+      "group": "physical",
       "name": "Reflexes",
       "description": "Hand-eye coordination, agility, reflexes, and accuracy with weapons. Used heavily in combat, spellcasting under pressure, and any moment where hesitation gets you killed."
     },
     {
       "id": "MOB",
+      "group": "physical",
       "name": "Mobility",
       "description": "A physical representation of how easy it is for you to get around. Determines your base running speed, sprint speed, and how far you can jump with a running start."
     },
     {
       "id": "INT",
+      "group": "mental",
       "name": "Intelligence",
       "description": "The edge that cuts through noise. Pattern recognition, argumentation, the ability to think three moves ahead when everyone else is still reacting."
     },
     {
       "id": "TECH",
+      "group": "mental",
       "name": "Technological Aptitude",
       "description": "How well you understand the machines that run the city - and how badly things go when you don't. Governs your ability to use, break, modify, or survive technology that was never designed with your safety in mind."
     },
     {
       "id": "COOL",
+      "group": "social",
       "name": "Cool",
       "description": "How you act when everything is on the line and everyone is watching. Panic is contagious. So is confidence. COOL decides which one you bring into the room."
     },
     {
       "id": "MAG",
+      "group": "social",
       "name": "Magnetism",
       "description": "Presence. The way a room shifts when you walk in. People trust you, follow you, and sometimes don't know why. That's not charm -- that's gravity."
     },
     {
       "id": "EMP",
+      "group": "spiritual",
       "name": "Empathy",
       "description": "The emotional and intuitive Stat. It has direct correlation to your Sanity and is a snapshot of your character's overall humanity. Low EMP leaves people cold to themselves and colder to others. It is also the first thing NYTE City takes."
     }
@@ -171,6 +179,7 @@ window.SHADOWS_DATA = {
   "derived": [
     {
       "id": "TOL",
+      "group": "physical",
       "name": "Tolerance",
       "type": "sumOfModifiers",
       "base": 1,
@@ -185,6 +194,7 @@ window.SHADOWS_DATA = {
     },
     {
       "id": "WILL",
+      "group": "spiritual",
       "name": "Will",
       "type": "sumOfModifiers",
       "base": 1,
@@ -199,6 +209,7 @@ window.SHADOWS_DATA = {
     },
     {
       "id": "SAN",
+      "group": "mental",
       "name": "Sanity",
       "type": "percent",
       "formula": {
@@ -263,6 +274,7 @@ window.SHADOWS_DATA = {
     },
     "luck": {
       "startingValue": 4,
+      "group": "spiritual",
       "cpCostPerPoint": 1,
       "spend": [
         {

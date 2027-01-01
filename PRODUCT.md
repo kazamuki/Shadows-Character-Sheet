@@ -105,8 +105,8 @@ All four together; a fillable PDF or a generic VTT sheet can't claim any of them
   creation-pool rules.
 - **Files:** the character is a `.shadows.json` file the player keeps, shares
   and brings to the table. Every file is treated as untrusted input.
-- **Print:** a landscape printable sheet, filled in or blank. The front page is
-  full, so anything more on it pushes onto a second page.
+- **Print:** a printable sheet in portrait or landscape, filled in or blank. The
+  front page is one sheet with each card in its own place.
 - **Home:** a roster of characters, one per TAG.
 
 ## Capabilities and Constraints
@@ -129,9 +129,8 @@ limit design work:
 - Dark and light themes both exist, and a contrast guard checks both.
 - Phone layout is a tested concern (`npm run phone-check`). The header is two
   thin rows and the tabs scroll sideways.
-- **Open:** the print sheet's visual system (Scott's look, not yet approved);
-  whether Cerulean Nights can be embedded (PQ1); Scott's artwork (PQ2); a
-  known print/PDF frame-texture defect. See `docs/STATE.md` §3.
+- **Open:** whether Cerulean Nights can be embedded (PQ1); Scott's artwork
+  (PQ2). See `docs/STATE.md` §3.
 
 ## Brand Commitments
 

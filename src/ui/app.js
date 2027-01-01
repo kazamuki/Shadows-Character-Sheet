@@ -12,7 +12,7 @@
 //   minor — a capability a player can use that wasn't there before
 //   major — existing character files or the workflow break
 // The other three versions have their own triggers; see CLAUDE.md.
-const APP_VERSION = "0.128.3";
+const APP_VERSION = "0.129.0";
 
 // ── Main render + events ─────────────────────────────────────────────
 // Header chrome: brand context + the section tabs (which now live in the
@@ -41,7 +41,8 @@ function renderTopChrome(){
           ${menuSwitchHtml("keys", sheetGuide().ui.keySwitch, keysOn(), sheetGuide().ui)}
           <button data-admin="1">${S.admin?"Exit admin mode":"Admin mode (free edit)"}</button>
           <button data-export="1">Export .shadows.json</button>
-          <button data-print="1">Print sheet</button>
+          <button data-print="portrait">Print sheet</button>
+          <button data-print="landscape">Print sheet, landscape</button>
           <button data-whatsnew="1">What's new</button>
           <button data-home="1">Home</button>
         </div>`;
@@ -55,7 +56,7 @@ function renderTopChrome(){
         scrollPageTop(); update();
       });
       act.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>{ menu.hidden=true; exportChar(); });
-      act.querySelectorAll("[data-print]").forEach(b=>b.onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus({ preventScroll:true }); printSheet(S.ch); });
+      act.querySelectorAll("[data-print]").forEach(b=>b.onclick=()=>{ menu.hidden=true; kb.setAttribute("aria-expanded","false"); kb.focus({ preventScroll:true }); printSheet(S.ch, b.dataset.print); });
       act.querySelectorAll("[data-home]").forEach(b=>b.onclick=goHome);
       // A guide line is drawn with the page, so the page draws again; setKeys moves the ? button's aria-keyshortcuts and nothing else.
       bindMenuSwitch(act, "guide", sheetGuideOn, on=>{ setSheetGuide(on); renderMain(); }, sheetGuide().ui);
@@ -421,16 +422,27 @@ function renderMain(){
 // Populates the print-only container (hidden on screen, styled by print.css)
 // and hands off to the browser's native print dialog. `ch` is optional — pass
 // none for the blank fillable template, reachable from Home with no character
-// loaded at all.
-function fillPrintSheet(ch){
+// loaded at all. `layout` is which way up (PRINT_LAYOUTS); portrait unless given (Decision 418).
+function fillPrintSheet(ch, layout){
   const el=$("printSheet"); if (!el) return false;
-  el.innerHTML = renderPrintView(ch);
+  el.innerHTML = renderPrintView(ch, layout);
   return true;
 }
 // True while print() is open from a button, which has already prepared the page: beforeprint then has nothing to do.
 let printBusy=false;
-function printSheet(ch){
-  if (!fillPrintSheet(ch)) return;
+// A phone's print() returns before the page is captured, so the way up asked for is remembered until the print is over: the
+// browser's own Print after that is portrait again.
+let printWay=null;
+function holdPrintWay(layout){
+  const types=["pointerdown","keydown"];
+  const letGo=()=>{ printWay=null; window.removeEventListener("afterprint", letGo); for (const t of types) document.removeEventListener(t, letGo, true); };
+  printWay=layout;
+  window.addEventListener("afterprint", letGo);
+  for (const t of types) document.addEventListener(t, letGo, true);
+}
+function printSheet(ch, layout){
+  if (!fillPrintSheet(ch, layout)) return;
+  holdPrintWay(layout);
   armPencilList(ch);
   printBusy=true;
   try { window.print(); } finally { printBusy=false; }
@@ -490,7 +502,7 @@ function printSkims(){
 // character, a seat's read-only sheet's character, or a table page as it reads. Home and the wizard are left alone.
 window.addEventListener("beforeprint", ()=>{
   if (printHeld || printBusy || document.body.classList.contains("table-print")) return;
-  if (S.screen==="sheet" && S.ch){ fillPrintSheet(S.ch); armPencilList(S.ch); }
+  if (S.screen==="sheet" && S.ch){ fillPrintSheet(S.ch, printWay); armPencilList(S.ch); }
   else if (S.screen==="table" && S.table){
     const ch=seatSheetPrintCharacter();
     if (ch){ fillPrintSheet(ch); armPencilList(ch); }

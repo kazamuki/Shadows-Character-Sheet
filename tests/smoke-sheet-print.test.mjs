@@ -77,10 +77,10 @@ test("PS1 10: the current boxes are blank", () => {
   const ch = ps1.wreck(ps1.kit(named("Hollis")));
   for (const page of [docOf(render(ch)), docOf(render(null))]) {
     const stats = rows([...page.querySelectorAll("table.p-stats")][1]);
-    for (const name of ["WILL", "TOL", "LUCK", "SAN %"]) assert.equal(stats.find(r => r[1] === name)[3], "", `${name} Current`);
+    for (const name of ["WILL", "TOL", "LUCK", "SAN"]) assert.equal(stats.find(r => r[1] === name)[3], "", `${name} Current`);
     assert.equal(page.querySelectorAll(".p-box.on").length, 0, "a Condition is ticked");
-    const field = [...page.querySelectorAll(".p-field")].find(f => f.querySelector(".p-label").textContent === "Current HP");
-    assert.equal(field.querySelector(".p-line").textContent, "");
+    assert.equal(page.querySelector(".p-hpnow .p-line").textContent, "", "HP now");
+    for (const i of page.querySelectorAll(".p-hl i")) assert.equal(i.textContent, "");
   }
   const page = docOf(render(ch));
   const armor = rows(tableAfter(page, "Armor")).filter(r => r[0]);
@@ -88,21 +88,25 @@ test("PS1 10: the current boxes are blank", () => {
   for (const r of armor) if (r[3]) assert.match(r[3], /^__ \/ \d+( scrap)?$/, `${r[0]}: ${r[3]}`);
   assert.match(tableAfter(page, "Gear").textContent, /__\/\d+ charges/);
   assert.doesNotMatch(tableAfter(page, "Gear").textContent, /\d\/\d+ charges/);
-  for (const b of page.querySelectorAll(".p-hl")) assert.match(b.textContent, /^[0−-]?\d*__\/\d+$/, b.textContent);
+  for (const b of page.querySelectorAll(".p-hl")) assert.match(b.textContent, /^[0−-]?\d*(Pain \d)?$/, b.textContent);
   assert.doesNotMatch(page.textContent, /Integrating|Rejected|fried|Compromised/i);
 });
 
 test("PS1 10b: the Pain note names only what never goes away", () => {
   const ch = subjectOf(Engine, D)();
-  const note = c => docOf(render(c)).querySelector(".p-hlbands").parentElement.querySelector(".p-note").textContent;
-  assert.equal(note(ch), "The number in each box is your Pain penalty there.");
+  const front = c => docOf(render(c)).querySelector(".p-front");
+  const note = c => front(c).querySelector(".p-condnote").textContent;
+  const plain = "What each Condition does: Skills page";
+  assert.equal(note(ch), plain);
   ch.trackers.damage = 30;
-  assert.equal(note(ch), "The number in each box is your Pain penalty there.");
+  assert.equal(note(ch), plain);
   ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" });
-  assert.equal(note(ch), "Totals already include Pain Level 1 (Terminal Disease).");
-  assert.equal(note(null), "The number in each box is your Pain penalty there.");
+  assert.equal(note(ch), "Totals already include Pain Level 1 (Terminal Disease)");
+  assert.equal(note(null), plain);
   ch.identity.archetype = "vampire"; ch.disadvantages = []; ch.creation.powerLevel = "wcd";
-  assert.equal(note(ch), "The number in each box is your Pain penalty there. Withering damage only.");
+  assert.equal(note(ch), plain);
+  assert.equal(front(ch).querySelector(".p-only").textContent, "Withering damage only");
+  assert.equal(front(null).querySelector(".p-only"), null);
 });
 
 test("PS1 11: a Werewolf's form is on paper", () => {
@@ -211,4 +215,131 @@ test("PS1 10c: scrapped worn armor reads as scrap on the front, and worn-down ar
   const gone = row(ch);
   assert.equal(gone.cells[2].textContent, "scrap");
   assert.ok(gone.cells[1].classList.contains("p-res-off"), "its RES isn't struck");
+});
+
+/* ── Part B: the look and the front page (Decision 418) ─────────────────── */
+const everyone = () => [null, ...ps1.sample(), ...ps1.each()];
+const front = ch => docOf(render(ch)).querySelector(".p-page.p-front");
+const attackRows = ch => rows(front(ch).querySelector("table.p-attacks"));
+// Element names and classes, in order, without what's written in them: what decides where a thing sits on the page.
+const shape = el => [...el.querySelectorAll(".p-card, tr, .p-field, .p-hl, .p-box, .p-skillcell, .p-hx, .p-hb > div, .p-wi > *")]
+  .map(n => n.tagName + "." + [...n.classList].filter(c => !["p-tight", "p-res-off"].includes(c)).join("."));
+
+test("PS1 16: the front page is the same shape blank and filled", () => {
+  const blank = shape(front(null));
+  assert.ok(blank.length > 40, "the shape reads nothing");
+  // A blank sheet has no CRANK value but does have its line, and always ten Health Levels.
+  const ch = ps1.wreck(ps1.kit(ps1.each().find(c => c.identity.archetype === "arcanist")));
+  ch.identity.name = "";
+  for (const c of [ps1.each().find(x => x.identity.archetype === "arcanist"), ch]) {
+    const got = shape(front(c));
+    const levels = Engine.health(Engine.restedCopy(c)).levels;
+    const strip = a => a.filter(x => x !== "DIV.p-hl");
+    assert.deepEqual(strip(got), strip(blank));
+    assert.equal(got.filter(x => x === "DIV.p-hl").length, levels);
+  }
+});
+
+test("PS1 17: four attacks, what you carry first", () => {
+  const ch = ps1.each().find(c => c.identity.archetype === "werewolf");
+  for (let i = 0; i < 5; i++) ch.weapons.push({ custom: true, name: "Blade " + i, notes: "" });
+  const c = Engine.migrate(ch);
+  const names = Engine.restedCopy(c).weapons.map((w, i) => Engine.weaponLine(c, i).name || w.name);
+  const got = attackRows(c);
+  assert.equal(got.length, 4);
+  got.forEach((r, i) => assert.ok(r[0].startsWith("Blade " + i), r[0]));
+  const total = names.length + Engine.naturalAttacks(c).lines.length;
+  assert.equal(front(c).querySelector(".p-c-attacks .p-section").textContent, `Attacks: 4 of ${total}, the rest on Loadout`);
+  const loadout = docOf(render(c)).querySelector(".p-page.p-loadout").textContent;
+  for (let i = 0; i < 5; i++) assert.ok(loadout.includes("Blade " + i), "Blade " + i + " isn't on Loadout");
+  for (const l of Engine.naturalAttacks(c).lines) assert.ok(loadout.includes(l.name), l.name);
+  // With room to spare, the natural ones follow, and the heading doesn't count.
+  c.weapons.length = 1;
+  const few = attackRows(c);
+  assert.ok(few[0][0].startsWith("Blade 0"));
+  assert.equal(few[1][0], Engine.naturalAttacks(c).lines[0].name);
+  assert.equal(front(null).querySelector(".p-c-attacks .p-section").textContent, "Attacks");
+  assert.equal(attackRows(null).length, 4);
+});
+
+test("PS1 18: every Condition is on the Skills page", () => {
+  assert.ok(D.conditions.length > 5);
+  for (const ch of [null, named("Dex")]) {
+    const items = [...docOf(render(ch)).querySelectorAll(".p-page.p-skills .p-condhelp li")]
+      .map(li => [li.querySelector("b").textContent, li.querySelector("span").textContent]);
+    assert.equal(json(items), json(D.conditions.map(c => [c.name, c.short || ""])));
+  }
+});
+
+test("PS1 19: whose page is it", () => {
+  for (const ch of everyone()) {
+    const pages = [...docOf(render(ch)).querySelectorAll(".p-page")];
+    assert.ok(pages.length >= 4);
+    for (const p of pages) {
+      const head = p.querySelector(".p-head");
+      assert.ok(head, "a page with no owner");
+      assert.match(head.querySelector(".p-buildtag").textContent, /^app \S+ · data \S+$/);
+      if (!ch) { assert.equal(head.querySelector(".p-blankname .p-label").textContent, "Name"); assert.ok(head.querySelector(".p-blankname .p-line")); continue; }
+      assert.equal(head.querySelector(".p-who").textContent, ch.identity.name);
+      const tag = head.querySelector(".p-intake");
+      if (ch.meta.id && app.window.eval(`!!intakeOf(${json(ch)})`)) {
+        assert.ok(tag.querySelector("svg"), "no TAG bars");
+        assert.equal(tag.querySelector("span").textContent, Engine.tagNumber(ch));
+      }
+    }
+  }
+  assert.ok(docOf(render(named("Dex"))).querySelector(".p-intake svg"), "no sample prints TAG bars");
+});
+
+test("PS1 20: a Stat's badge follows its group", () => {
+  const badges = page => new Map([...page.querySelectorAll("table.p-stats tbody tr")].map(tr => [tr.cells[1].textContent, tr.querySelector(".p-hex").className]));
+  const got = badges(front(null));
+  const want = Object.fromEntries(D.stats.map(s => [s.id, s.group]));
+  for (const d of D.derived) if (got.has(d.id)) want[d.id] = d.group;
+  want.LUCK = D.resources.luck.group;
+  assert.equal(got.size, D.stats.length + 4);
+  for (const [id, group] of Object.entries(want)) {
+    assert.ok(group, id + " has no group");
+    assert.equal(got.get(id), "p-hex p-g-" + group, id);
+  }
+  assert.ok(front(null).querySelectorAll("table.p-stats .p-glyph svg").length === got.size, "a badge has no glyph");
+  for (const bad of [undefined, "", '"><img src=x>'])
+    assert.equal(docOf(app.window.eval(`pBadge("BOD", ${json(bad ?? null)})`)).firstChild.className, "p-hex p-g-none");
+});
+
+test("PS1 21: portrait and landscape are the same page", () => {
+  const way = (ch, lay) => app.window.eval(`renderPrintView(${ch ? json(ch) : "null"}, ${json(lay)})`);
+  for (const ch of everyone()) {
+    const port = way(ch, "portrait"), land = way(ch, "landscape");
+    assert.ok(port.includes(" p-port\">") && land.includes(" p-land\">"));
+    assert.equal(land.replaceAll(" p-land\">", " p-port\">"), port);
+    for (const other of [null, "upside-down", "toString", "__proto__"]) assert.equal(way(ch, other), port, String(other));
+    assert.equal(render(ch), port);
+  }
+  const a = openSheet(named("Kit"), "main");
+  const seen = [];
+  a.window.print = () => { seen.push(a.$("#printSheet .p-page").classList.contains("p-land") ? "landscape" : "portrait"); a.window.dispatchEvent(new a.window.Event("afterprint")); };
+  for (const way of ["portrait", "landscape", "portrait"]) { a.click("[data-menu-toggle]"); a.click(`[data-print="${way}"]`); }
+  assert.deepEqual(seen, ["portrait", "landscape", "portrait"]);
+  assert.deepEqual([...a.doc.querySelectorAll("[data-print]")].map(b => b.textContent.trim()), ["Print sheet", "Print sheet, landscape"]);
+});
+
+test("PS1 B: a hostile name, build and weapon print as text, on the strip too", () => {
+  const bad = '<img src=x onerror="window.pwned=1">';
+  const ch = ps1.each().find(c => c.identity.archetype === "arcanist");
+  ch.identity.name = bad; ch.identity.build = bad; ch.weapons.push({ custom: true, name: bad, features: bad, notes: bad });
+  const page = docOf(render(Engine.migrate(ch)));
+  assert.equal(page.querySelector("img"), null);
+  for (const p of page.querySelectorAll(".p-page")) assert.equal(p.querySelector(".p-who").textContent, bad);
+  assert.equal(page.querySelector(".p-f-build .p-line").textContent, bad);
+  assert.ok(page.querySelector("table.p-attacks tbody td").textContent.startsWith(bad));
+});
+
+test("PS1 B: 'Pain N' marks the box where this character's penalty steps up, named by its level", () => {
+  const marks = ch => [...front(ch).querySelectorAll(".p-hl")].map((b, i) => [i + 1, b.querySelector(".p-pain").textContent]).filter(x => x[1]);
+  const ch = ps1.each().find(c => c.identity.archetype === "arcanist");
+  assert.equal(json(marks(null)), json([[3, "Pain 1"], [6, "Pain 2"], [9, "Pain 3"]]));
+  ch.stats.BOD.base = 10;
+  ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" });
+  assert.equal(json(marks(Engine.migrate(ch))), json([[3, "Pain 2"], [6, "Pain 3"]]));
 });

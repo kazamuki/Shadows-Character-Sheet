@@ -778,3 +778,16 @@ test("no two src/ui scripts declare the same top-level name", () => {
   assert.ok(seen.size > 500, `only ${seen.size} names found: has the way they're declared changed?`);
   assert.deepEqual(twice, []);
 });
+
+test("PS1 B: nothing on the printed sheet sits on a filled background, so it prints with background graphics off", () => {
+  const css = readFileSync(join(ROOT, "src/styles/print.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\([^)]*\)/g, "url()")
+    .replace(/@media screen\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");   // the blank file on screen isn't paper
+  const bad = [];
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    // The GM's table page and the skims are their own print pages.
+    if (!selectors.includes("#printSheet") || /\.p-skim|table-print/.test(selectors)) continue;
+    for (const [, value] of body.matchAll(/(?:^|;)\s*background(?:-color|-image)?\s*:\s*([^;]+)/g))
+      if (!/^(none|transparent|white|#fff(fff)?)(\s*!important)?$/i.test(value.trim())) bad.push(`${selectors.trim()} { ${value.trim()} }`);
+  }
+  assert.deepEqual(bad, []);
+});

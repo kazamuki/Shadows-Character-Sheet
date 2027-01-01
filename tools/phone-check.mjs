@@ -52,6 +52,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { inflateSync } from "node:zlib";
 import { buildHtml } from "./build.mjs";
 import { launch } from "./launch-browser.mjs";
 import { loadEngine } from "../tests/harness.mjs";
@@ -1580,6 +1581,7 @@ const weaponChar = () => {
 // L4: the natural group prints on the Loadout page, where the blank rows were, so no character's printout gains a sheet. (The page
 // holds about five weapon rows: a Draugur with two carried weapons spills to another sheet, as six carried weapons did before L4.) The
 // budgets are the pages `main` printed for each (Letter landscape, the app's own print view through Chromium's PDF).
+// PS1 B: printed as a player prints (the stylesheet's own page, background graphics off), in portrait and in landscape.
 async function printFloors(browser, file, rows) {
   const { Engine } = loadEngine();
   const base = (arch, spec) => {
@@ -1606,16 +1608,102 @@ async function printFloors(browser, file, rows) {
     ["a Werewolf in form with two knives", shiftedTwo, 4], ["a Draugur with Blunt and two knives", draugurTwo, 5],
     ["a mortal with four knives", withKnives(base("arcanist"), 4), 4],
     ["L5b: a Strigoi with three powers and two knives", strigoi, 6], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, 6]];
-  for (const [name, ch, budget] of cases) {
+  for (const [name, ch, budget] of cases) for (const way of PRINT_WAYS) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await c.newPage();
     await page.goto(pathToFileURL(file).href);
     if (process.env.L5B_NO_MARKS) await page.evaluate(() => { delete window.SHADOWS_DATA.weaponRules.attackMods; });
-    await page.evaluate(j => { const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j)); }, JSON.stringify(JSON.parse(JSON.stringify(ch))));
+    const pages = pdfPages(await printOf(page, ch, way)).length;
+    rows.push({ width: "print", screen: `L4: ${name}, ${way}, prints on ${budget} sheets`, layout: pages <= budget ? `ok (${pages} sheets)` : `${pages} sheets, ${budget} at most`, ok: pages <= budget });
+    await c.close();
+  }
+}
+const PRINT_WAYS = ["portrait", "landscape"];
+async function printOf(page, ch, way) {
+  await page.evaluate(([j, w]) => { document.getElementById("printSheet").innerHTML = window.renderPrintView(JSON.parse(j), w); }, [JSON.stringify(ch), way]);
+  await page.emulateMedia({ media: "print" });
+  return page.pdf({ preferCSSPageSize: true, printBackground: false });
+}
+// Each sheet of a Chromium PDF: its size and where every run of text starts, in CSS pixels from the sheet's top left.
+function pdfPages(pdf) {
+  const text = pdf.toString("latin1"), objs = new Map();
+  for (const m of text.matchAll(/(?:^|\n)(\d+) 0 obj\n([\s\S]*?)\nendobj/g)) objs.set(+m[1], m[2]);
+  const stream = n => {
+    const o = objs.get(n), at = o.indexOf("stream\n"), raw = Buffer.from(o.slice(at + 7, o.lastIndexOf("\nendstream")), "latin1");
+    return (/FlateDecode/.test(o.slice(0, at)) ? inflateSync(raw) : raw).toString("latin1");
+  };
+  const times = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+    a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  return [...objs.values()].filter(o => /\/Type\s*\/Page\b(?!s)/.test(o)).map(o => {
+    const [, , w, h] = o.match(/\/MediaBox\s*\[([^\]]*)\]/)[1].trim().split(/\s+/).map(Number);
+    const contents = o.match(/\/Contents (\d+) 0 R/);
+    const at = [], saved = [], nums = [];
+    let ctm = [1, 0, 0, 1, 0, 0], tm = [1, 0, 0, 1, 0, 0];
+    // A form XObject's own text isn't read: Chromium draws a page's words straight into its content.
+    for (const [tok] of (contents ? stream(+contents[1]) : "").matchAll(/<<|>>|<[0-9A-Fa-f]*>|\((?:\\.|[^\\)])*\)|\[|\]|\/[^\s/\[\]<>()]+|[^\s/\[\]<>()]+/g)) {
+      if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(tok)) { nums.push(+tok); continue; }
+      if (tok === "q") saved.push(ctm);
+      else if (tok === "Q") ctm = saved.pop() || ctm;
+      else if (tok === "cm") ctm = times(nums.slice(-6), ctm);
+      else if (tok === "BT") tm = [1, 0, 0, 1, 0, 0];
+      else if (tok === "Tm") tm = nums.slice(-6);
+      else if (tok === "Td" || tok === "TD") tm = times([1, 0, 0, 1, ...nums.slice(-2)], tm);
+      else if (tok === "Tj" || tok === "TJ") { const p = times(tm, ctm); at.push({ x: p[4] / 0.75, y: (h - p[5]) / 0.75 }); }
+      if (/^[A-Za-z'"*]+$/.test(tok)) nums.length = 0;
+    }
+    return { w: w / 0.75, h: h / 0.75, at };
+  });
+}
+// PS1 B: the front page is one sheet, the same shape whoever's on it. Nothing may measure at print time, so it's held here: blank
+// against the sample table's five and the characters that press hardest on a line, both ways up. Then a Loadout that runs on to
+// a second sheet, where nothing may be against the paper's edge.
+async function printFront(browser, file, rows) {
+  const { Engine, D } = loadEngine();
+  const sample = JSON.parse(readFileSync(new URL("../samples/dead-air.shadows-table.json", import.meta.url), "utf8")).copies.map(c => Engine.migrate(c.character));
+  const plain = () => { const ch = lockedCharacter("arcanist", 0); ch.identity.name = "Print Check"; return ch; };
+  const knives = plain(); knives.weapons = Array.from({ length: 7 }, () => ({ id: "combat-knife", notes: "" }));
+  const long = plain(); long.identity.name = "Maximiliana Featherstonehaugh ".repeat(3).slice(0, 80);
+  const armored = plain();
+  const body = D.armor.filter(a => a.slot === "body").sort((a, b) => JSON.stringify(b.features || []).length - JSON.stringify(a.features || []).length)[0];
+  armored.armor = [{ id: body.id, worn: true, upgrades: [] }];
+  const cases = [["blank", null], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long], ["the armor with the longest features", armored]];
+  for (const way of PRINT_WAYS) {
+    const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
+    const c = await browser.newContext({ viewport: size });
+    const page = await c.newPage();
+    await page.goto(pathToFileURL(file).href);
     await page.emulateMedia({ media: "print" });
-    const pdf = await page.pdf({ format: "Letter", landscape: true, printBackground: true });
-    const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
-    rows.push({ width: "print", screen: `L4: ${name} prints on ${budget} sheets`, layout: pages <= budget ? `ok (${pages} sheets)` : `${pages} sheets, ${budget} at most`, ok: pages <= budget });
+    let blank = null;
+    for (const [name, ch] of cases) {
+      const got = await page.evaluate(([j, w]) => {
+        const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
+        const front = el.querySelector(".p-page.p-front"), at = front.getBoundingClientRect();
+        const over = [...front.querySelectorAll(".p-card")].filter(card => {
+          const b = card.getBoundingClientRect();
+          return b.bottom > at.bottom + .5 || b.right > at.right + .5 || card.scrollHeight > card.clientHeight + 1;
+        }).map(card => card.querySelector(".p-section").textContent);
+        // Health Levels are the character's own count, so their boxes are left out; the block that holds them isn't.
+        const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
+          const b = n.getBoundingClientRect();
+          return `${n.className || n.tagName} ${Math.round(b.top - at.top)}+${Math.round(b.height)}`;
+        });
+        return { height: Math.round(at.height), over, shape };
+      }, [JSON.stringify(ch), way]);
+      if (!blank) blank = got;
+      const moved = got.shape.filter((x, i) => x !== blank.shape[i]);
+      const bad = [got.height > size.height ? `${got.height}px tall` : "", got.over.length ? `past the bottom: ${got.over.join(", ")}` : "",
+        got.shape.length !== blank.shape.length ? `${got.shape.length} rows, blank has ${blank.shape.length}` : moved.length ? `${moved.length} rows moved: ${moved.slice(0, 3).join("; ")}` : ""].filter(Boolean).join(". ");
+      rows.push({ width: "print", screen: `PS1: front page, ${name}, ${way}`, layout: bad || "ok", ok: !bad });
+    }
+    const full = plain();
+    full.weapons = Array.from({ length: 30 }, () => ({ id: "combat-knife", notes: "" }));
+    const sheets = pdfPages(await printOf(page, full, way));
+    // Front, Skills, the Loadout's first sheet; then what it ran on to, and the archetype's page last.
+    const runOn = sheets.slice(3, -1);
+    const tight = runOn.flatMap((p, i) => p.at.filter(t => t.x < 24 || t.y < 24 || t.x > p.w - 24 || t.y > p.h - 24).map(t => `sheet ${i + 4} at ${Math.round(t.x)},${Math.round(t.y)}`));
+    const ranOn = runOn.length > 0 && runOn.every(p => p.at.length);
+    rows.push({ width: "print", screen: `PS1: a Loadout that runs on keeps off the edge, ${way}`, ok: ranOn && !tight.length,
+      layout: !ranOn ? `${sheets.length} sheets, ${sheets.filter(p => p.at.length).length} with text read` : tight.length ? `${tight.length} within 24px: ${tight.slice(0, 4).join("; ")}` : "ok" });
     await c.close();
   }
 }
@@ -4891,7 +4979,8 @@ const PASSES = [
   { name: "encounterTimerFloors", secs: 2, run: o => encounterTimerFloors(browser, file, o.rows) },
   { name: "encounterUseFloors", secs: 2, run: o => encounterUseFloors(browser, file, o.rows) },
   { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },
-  { name: "printFloors", secs: 3, run: o => printFloors(browser, file, o.rows) },
+  { name: "printFloors", secs: 6, run: o => printFloors(browser, file, o.rows) },
+  { name: "printFront", secs: 6, run: o => printFront(browser, file, o.rows) },
   { name: "tagScanFloors", parts: SCAN_WIDTHS, secs: 4, run: (o, z) => tagScanFloors(browser, file, o.rows, [z]) },
   { name: "nightFloors", parts: NIGHT_WIDTHS, secs: 4, run: (o, z) => nightFloors(browser, file, o.rows, [z]) },
   { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },

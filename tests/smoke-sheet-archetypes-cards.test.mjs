@@ -420,7 +420,7 @@ test("CH2a: print gives chrome a page of its own", () => {
   const pg = pages(app.window.renderPrintView(activeChar(app)));
   assert.equal(pg.length, 5, "front, Skills, Loadout, Cybernetics, Archetype");
   const cy = pg[3];
-  assert.match(cy.querySelector(".p-name").textContent, /Cybernetics/);
+  assert.ok(cy.classList.contains("p-cyber"));
   // Decision 416: Integrating passes, so the page has the NCI's full numbers and the pencil list says it's integrating.
   assert.match(cy.textContent, /Class II NCI · EMS \d+ · Aux \d+ · Firewall \d+ · NSB \+\d+% · SAN cost 2/);
   assert.doesNotMatch(cy.textContent, /Integrating/);
@@ -428,7 +428,7 @@ test("CH2a: print gives chrome a page of its own", () => {
   const names = [...cy.querySelectorAll("table.p-cytable tbody tr")].map(r => r.cells[0].textContent.trim());
   assert.deepEqual(names, ["Pain inhibitor", "Cyber arm", "\u2192 Blade housing"], "locations in the data's order, a Mod under its Frame");
   assert.match(cy.textContent, /SAN cost 3/);
-  assert.match(pg[2].querySelector(".p-name").textContent, /Loadout/, "Loadout stays the third page");
+  assert.ok(pg[2].classList.contains("p-loadout"), "Loadout stays the third page");
   assert.match(pg[4].textContent, /Baseline Traits/, "the archetype page is still last");
   // The blank sheet and a character with none have four pages, as before.
   assert.equal(pages(app.window.renderPrintView(null)).length, 4);

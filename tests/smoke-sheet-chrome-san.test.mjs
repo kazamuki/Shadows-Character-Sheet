@@ -36,7 +36,7 @@ test("CH2b 15: Loadout says what chrome takes", () => {
   assert.match(row("Pain inhibitor"), /SAN cost 3/);
   assert.match(row("Blank lace"), /No SAN cost/);
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(activeChar(app));
-  const page = [...box.querySelectorAll(".p-page")].find(p => /Cybernetics/.test(p.querySelector(".p-name").textContent));
+  const page = box.querySelector(".p-page.p-cyber");
   assert.match(page.textContent, /SAN cost 5 \(takes 2\)/);
   assert.match(page.textContent, /SAN cost 3(?! \()/);
   assert.deepEqual(app.errors, []);

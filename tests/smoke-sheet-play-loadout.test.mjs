@@ -353,7 +353,7 @@ test("L5 11 (sheet): Custom Fit's die and Weapon Expert's kicker show on Loadout
   const mainRow = app.$$("#main table.ref tbody tr").find(tr => /AP-7/.test(tr.textContent));
   assert.match(cellsOf(mainRow)[1], new RegExp(`^1d10 \\+ ${attack} \\+ 1d4`));
   const page = app.window.renderPrintView(activeChar(app));
-  assert.match(page.split("<tr>").find(r => /AP-7/.test(r)), new RegExp(`1d10\\+${attack}\\+1d4`));
+  assert.match(page.split('<div class="p-page ')[3].split("<tr>").find(r => /AP-7/.test(r)), new RegExp(`1d10\\+${attack}\\+1d4`));
   assert.match(page, /<td class="num">1d8<\/td>|>1d8</);
   // the hit modal: a roll of 8 answers a d8
   app.click('[data-sec="trackers"]');
