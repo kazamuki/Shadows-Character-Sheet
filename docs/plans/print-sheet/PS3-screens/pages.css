@@ -1,0 +1,95 @@
+/* PS3's prototype, over print.css. */
+#printSheet .p-skills3, #printSheet .p-loadout3, #printSheet .p-traits, #printSheet .p-traitsmore, #printSheet .p-notes3{ display:block }
+#printSheet .p-skills3 .p-card-head, #printSheet .p-loadout3 .p-card-head, #printSheet .p-traits .p-card-head, #printSheet .p-traitsmore .p-card-head, #printSheet .p-notes3 .p-card-head{ font-size:14px; margin-bottom:5px; padding-bottom:2px }
+#printSheet .p-port .p-xport, #printSheet .p-land .p-xland{ display:none }
+#printSheet .p-loadout3 table.p-table td, #printSheet .p-traits table.p-table td, #printSheet .p-traitsmore table.p-table td{ height:24px; padding:3px 3px 0; font-size:10.5px; line-height:11px }
+#printSheet .p-loadout3 table.p-table td .p-line, #printSheet .p-traits table.p-table td .p-line, #printSheet .p-traitsmore table.p-table td .p-line{ display:block; min-width:0; line-height:11px; overflow-wrap:anywhere }
+#printSheet table.p-wtable, #printSheet table.p-atable, #printSheet table.p-gtable, #printSheet table.p-ttable, #printSheet table.p-sum{ table-layout:fixed }
+#printSheet .p-blank td{ height:24px }
+
+/* Skills: each column has a card held to its top and one held to its foot, so a Skill added to the data takes up the gap. */
+#printSheet .p-skills3.p-port{ height:1055px } #printSheet .p-skills3.p-land{ height:815px }
+#printSheet .p-skills3 .p-card{ margin:0 }
+#printSheet .p-skills3 > .p-card, #printSheet .p-k-side{ position:absolute }
+#printSheet .p-k-side{ display:flex; flex-direction:column; gap:8px }
+#printSheet .p-port .p-k-combat, #printSheet .p-port .p-k-side{ left:24px; width:380px }
+#printSheet .p-port .p-k-general, #printSheet .p-port .p-k-utility{ left:412px; width:380px }
+#printSheet .p-port .p-k-combat, #printSheet .p-port .p-k-general{ top:80px }
+#printSheet .p-port .p-k-side, #printSheet .p-port .p-k-utility{ bottom:24px }
+#printSheet .p-land .p-k-combat, #printSheet .p-land .p-k-utility{ left:24px; width:498px }
+#printSheet .p-land .p-k-general, #printSheet .p-land .p-k-side{ left:534px; width:498px }
+#printSheet .p-land .p-k-combat, #printSheet .p-land .p-k-general{ top:24px }
+#printSheet .p-land .p-k-utility{ bottom:167px } #printSheet .p-land .p-k-side{ bottom:22px }
+#printSheet table.p-sum th{ font-size:10.5px; white-space:nowrap; padding:1px 0 }
+#printSheet table.p-sum td{ height:23px; padding:0 2px; line-height:11px; font-size:11.5px; vertical-align:middle }
+#printSheet .p-port table.p-sum td{ height:33px }
+#printSheet .p-port .p-k-combat table.p-sum td{ height:31px }
+#printSheet table.p-sum th:nth-child(1){ width:27% } #printSheet table.p-sum th:nth-child(2){ width:16% }
+#printSheet table.p-sum th:nth-child(5){ width:10% } #printSheet table.p-sum th:nth-child(6){ width:14% }
+#printSheet table.p-sum td.p-tot{ text-align:center; font:700 13px 'Oxanium Variable','Oxanium'; white-space:nowrap }
+#printSheet table.p-sum td.p-tot small{ font-size:9.5px; margin-left:2px }
+#printSheet .p-snum{ white-space:nowrap } #printSheet .p-snum > span:last-child{ margin-left:6px }
+#printSheet .p-snum .p-hex{ width:22px; height:20px; vertical-align:middle } #printSheet .p-snum .p-hexline path{ stroke-width:6 }
+#printSheet .p-man{ margin-top:4px } #printSheet .p-man .p-label{ font-size:10.5px } #printSheet .p-man .p-line{ font-size:11px }
+#printSheet .p-synnote{ margin:3px 0 0; font-size:9.5px }
+#printSheet .p-port .p-k-side .p-condhelp li{ padding:1.5px 0 }
+#printSheet .p-timers{ display:grid; grid-template-columns:1fr 1fr; gap:0 20px } #printSheet .p-timer{ display:grid; grid-template-columns:1fr 66px; gap:8px }
+#printSheet .p-timer .p-line{ display:block; height:18px; min-width:0 } #printSheet .p-thead{ font-size:9px; line-height:9px; text-align:center } #printSheet .p-thead b{ font-weight:600 }
+
+/* Loadout: Weapons across, then Armor and Gear, side by side in landscape. */
+#printSheet .p-land .p-l-two{ display:grid; grid-template-columns:468px 532px; gap:8px; align-items:stretch }
+#printSheet .p-loadout3 .p-card, #printSheet .p-traits .p-card, #printSheet .p-traitsmore .p-card, #printSheet .p-notes3 .p-card{ margin-bottom:8px }
+#printSheet .p-l-gear, #printSheet .p-land .p-l-two .p-card, #printSheet .p-t-two .p-card:last-child, #printSheet .p-n-lined{ margin-bottom:0 !important }
+#printSheet table.p-wtable td:nth-child(n+2):nth-child(-n+6){ text-align:center }
+#printSheet .p-land table.p-wtable th:nth-child(1){ width:200px } #printSheet .p-land table.p-wtable th:nth-child(2), #printSheet .p-land table.p-wtable th:nth-child(3){ width:104px }
+#printSheet .p-land table.p-wtable th:nth-child(4){ width:82px } #printSheet .p-land table.p-wtable th:nth-child(5){ width:48px } #printSheet .p-land table.p-wtable th:nth-child(6){ width:78px }
+#printSheet .p-port table.p-wtable th:nth-child(1){ width:158px } #printSheet .p-port table.p-wtable th:nth-child(2){ width:96px } #printSheet .p-port table.p-wtable th:nth-child(3){ width:92px }
+#printSheet .p-port table.p-wtable th:nth-child(4){ width:70px } #printSheet .p-port table.p-wtable th:nth-child(5){ width:40px } #printSheet .p-port table.p-wtable th:nth-child(6){ width:64px }
+#printSheet table.p-atable th:nth-child(1){ width:42% } #printSheet table.p-atable th:nth-child(2){ width:11% } #printSheet table.p-atable th:nth-child(3), #printSheet table.p-atable th:nth-child(4){ width:13% }
+#printSheet table.p-atable tr:first-child td:nth-child(n+2){ text-align:center }
+#printSheet .p-piece tr:first-child td{ font-weight:600 } #printSheet .p-piece .p-label{ font-weight:400; color:var(--p-dim); font-size:9.5px }
+#printSheet .p-piece tr:last-child td{ border-bottom-width:1px } #printSheet .p-piece tr:first-child td{ border-bottom-color:#999 }
+#printSheet table.p-gtable th:nth-child(1){ width:32% } #printSheet table.p-gtable th:nth-child(2){ width:35% }
+
+/* Traits and Milestones. */
+#printSheet table.p-ttable td{ vertical-align:bottom }
+#printSheet .p-port table.p-ttable th:nth-child(1){ width:148px } #printSheet .p-land table.p-ttable th:nth-child(1){ width:140px } #printSheet table.p-ttable th:nth-child(2){ width:36px }
+#printSheet .p-land .p-t-side table.p-ttable th:nth-child(1){ width:118px }
+#printSheet .p-land .p-t-ladder{ position:absolute; left:24px; top:24px; width:312px; height:624px; margin:0 }
+#printSheet .p-land.p-traits .p-t-two{ margin-left:336px }
+#printSheet .p-land .p-t-side{ display:grid; grid-template-columns:1fr 1fr; gap:8px } #printSheet .p-land .p-t-side .p-card{ margin:0 }
+#printSheet .p-ladder{ list-style:none; margin:0; padding:0 }
+#printSheet .p-land .p-t-ladder{ display:flex; flex-direction:column } #printSheet .p-land .p-ladder{ flex:1; display:flex; flex-direction:column; justify-content:space-between; padding-bottom:4px }
+#printSheet .p-port .p-ladder{ columns:2; column-gap:22px }
+#printSheet .p-rung{ display:grid; grid-template-columns:40px 1fr; gap:8px; align-items:end; break-inside:avoid; min-height:38px }
+#printSheet .p-port .p-rung{ min-height:40px }
+#printSheet .p-rung > div{ border-bottom:1px solid #333; font-size:9.5px; line-height:10.5px; min-height:16px; padding:3px 0 2px; overflow-wrap:anywhere }
+#printSheet .p-rung > div b{ font-size:11.5px }
+#printSheet .p-at{ position:relative; width:38px; height:33px; display:grid; place-items:center } #printSheet .p-at svg{ position:absolute; inset:0; width:100%; height:100% } #printSheet .p-at b{ position:relative; font:700 13px 'Inter' }
+#printSheet .p-rung path, #printSheet .p-key path{ fill:#fff; stroke-width:5 } #printSheet .p-minor path{ stroke:#1fb5d2 } #printSheet .p-major path{ stroke:#722b8d; stroke-width:8 }
+#printSheet .p-key{ display:flex; gap:12px; justify-content:center; font-size:9px; margin:0 0 4px } #printSheet .p-key svg{ width:11px; height:10px; margin-right:3px; vertical-align:-1px }
+
+/* Notes. Solid white behind both boxes: the same outline with no see-through in its fill, which prints with background graphics off. */
+#printSheet .p-notes3 .p-card{ border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M16 .5H32L47.5 16V32L32 47.5H16L.5 32V16Z' fill='%23fff' stroke='%238a7a99'/%3E%3C/svg%3E") }
+#printSheet .p-notes3{ display:flex; flex-direction:column }
+#printSheet .p-n-sketch{ flex:0 0 auto; height:273px } #printSheet .p-port .p-n-sketch{ height:300px } #printSheet .p-n-lined{ flex:1 }
+#printSheet .p-lined{ position:relative } #printSheet .p-nrules{ position:absolute; left:0; right:0; top:0 } #printSheet .p-nrules i{ display:block; height:24px; border-bottom:1px solid #333 }
+#printSheet .p-land.p-notes3 .p-nrules i:nth-child(n+18), #printSheet .p-port.p-notes3 .p-nrules i:nth-child(n+26){ display:none }
+#printSheet .p-land.p-notes3:not(:has(.p-n-sketch)) .p-nrules i:nth-child(-n+28), #printSheet .p-port.p-notes3:not(:has(.p-n-sketch)) .p-nrules i:nth-child(-n+37){ display:block }
+#printSheet .p-ntext3{ position:relative; font-size:12px; line-height:24px } #printSheet .p-ntext3 p{ margin:0; padding:3px 4px 0; margin-bottom:-3px; overflow-wrap:anywhere; white-space:pre-wrap }
+#printSheet .p-nh{ font-weight:700; color:var(--p-violet) } #printSheet .p-nt{ font-weight:700 }
+
+/* Health Levels: two more places to write, A or B. Both keep the card's size and everything around it. */
+#printSheet .p-c-health .p-card-head{ margin-bottom:12px } #printSheet .p-c-health .p-only{ margin:-11px 0 2px; line-height:9px }   /* in the gap, so it moves nothing */
+#printSheet .p-c-health .p-hb .p-label{ max-width:none; white-space:nowrap; font-size:8.5px }
+#printSheet .p-c-health.p-hA .p-hb, #printSheet .p-port .p-hB .p-hb{ display:grid; grid-template-columns:repeat(6,1fr); gap:5px 0 }
+#printSheet .p-c-health.p-hA .p-hb > div, #printSheet .p-port .p-hB .p-hb > div{ grid-column:span 2 }
+#printSheet .p-port .p-hB .p-hb > div:nth-child(n+4){ grid-column:span 3 }
+#printSheet .p-c-health.p-hA .p-hb > div:nth-child(n+4) .p-line, #printSheet .p-port .p-hB .p-hb > div:nth-child(n+4) .p-line{ width:50px }
+#printSheet .p-land .p-hA .p-hlbands{ grid-template-rows:34px 34px; gap:4px 3px } #printSheet .p-land .p-hA .p-hl{ height:34px } #printSheet .p-land .p-hA .p-hl .p-pain{ padding:0; line-height:7px; font-size:7px } #printSheet .p-land .p-hA .p-hl b{ line-height:12px } #printSheet .p-land .p-hA .p-hl i{ width:8px; height:8px }
+#printSheet .p-land .p-hA .p-hb{ margin-top:4px; gap:2px 0 } #printSheet .p-land .p-hA .p-hb .p-line{ height:23px; line-height:21px; margin-bottom:1px }
+#printSheet .p-hB .p-hlbands{ grid-template-rows:39px 39px; gap:4px 3px } #printSheet .p-hB .p-hl{ height:39px }
+#printSheet .p-hkey{ margin:3px 0 0; font-size:8.5px; line-height:9px; text-align:center; white-space:nowrap; color:var(--p-dim) }
+#printSheet .p-port .p-hB .p-hx{ row-gap:0 } #printSheet .p-port .p-hB .p-hkey{ grid-column:1 / -1 }
+#printSheet .p-land .p-hB .p-hb{ gap:1px; margin-top:4px } #printSheet .p-land .p-hB .p-hb .p-line{ width:28px; height:25px; line-height:23px; margin-bottom:1px } #printSheet .p-land .p-hB .p-hb > div:nth-child(n+4) .p-line{ width:40px }
+#printSheet .p-land .p-hB .p-hb .p-label{ white-space:normal; line-height:8.5px; max-width:42px } #printSheet .p-land .p-hB .p-hb > div:nth-child(-n+3) .p-label{ max-width:30px }
