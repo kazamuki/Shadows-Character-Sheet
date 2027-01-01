@@ -4854,7 +4854,8 @@ function pDefenseHtml(ch){
   const locs = [["head","Head"],["torso","Torso"],["right-arm","R Arm"],["left-arm","L Arm"],["right-leg","R Leg"],["left-leg","L Leg"]];
   let h = `<table class="p-table"><thead><tr><th>Location</th><th>Res</th><th>Int</th><th>Nat</th><th>Prot</th></tr></thead><tbody>` +
     locs.map(([id,l])=>{ const on = w && w.coverage.includes(id);
-      return `<tr><td>${esc(l)}</td><td class="num">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on?w.integrityMax:null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
+      // Scrapped is lasting: its RES is struck and its Integrity reads "scrap", as on Loadout. Wear short of that prints the maximum.
+      return `<tr><td>${esc(l)}</td><td class="num${on && w.scrapped ? " p-res-off" : ""}">${pLine(on?"+"+w.res:null)}</td><td class="num">${pLine(on ? (w.scrapped ? "scrap" : w.integrityMax) : null)}</td><td class="num">${pLine(nat>0?nat:null)}</td><td class="num">${pLine(on?w.prot:null)}</td></tr>`;
     }).join("") + `</tbody></table>`;
   const others = as ? as.pieces.filter(p=>p.worn && p.slot!=="body") : [];
   const feats = w ? [...w.features, ...w.upgrades, ...others.flatMap(p=>p.features)] : [];

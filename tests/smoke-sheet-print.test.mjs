@@ -199,3 +199,16 @@ test("PS1 15: a hostile name in the list is text", async () => {
   assert.match(a.$("#modal").textContent, /<img src=x/);
   assert.equal(a.window.pwned, undefined);
 });
+
+test("PS1 10c: scrapped worn armor reads as scrap on the front, and worn-down armor keeps its maximum", () => {
+  const row = ch => { const d = docOf(render(ch)); return [...d.querySelectorAll("tr")].find(r => r.cells[0].textContent === "Torso"); };
+  const ch = ps1.each().find(c => c.identity.archetype === "arcanist");
+  ch.armor.push({ id: "kevlar-vest", worn: true, upgrades: [], integrityLoss: 99 });
+  const worn = row(ch);
+  assert.match(worn.cells[2].textContent, /^\d+$/);
+  assert.ok(!worn.cells[1].classList.contains("p-res-off"));
+  ch.armor[0].scrapped = true;
+  const gone = row(ch);
+  assert.equal(gone.cells[2].textContent, "scrap");
+  assert.ok(gone.cells[1].classList.contains("p-res-off"), "its RES isn't struck");
+});

@@ -21227,6 +21227,11 @@ test("PS1 12: whatever the rested copy clears is on the pencil list", () => {
   const spell = D.spells.find(s => (s.tags || []).includes("Concentration"));
   arc.panelData.grimoire = [{ spellId: spell.id, stage: "known", notes: "" }]; arc.archetypeChoices.disciplines = { mentalism: 3, evocation: 3, restoration: 3, divination: 3, conjuration: 3, alteration: 3, illusion: 3 };
   assert.match(line(arc, h => h.trackers.heldSpells = [spell.id]), /archetype: Holding/);
+  const runner = ps1.plain(draugur); runner.archetypeChoices.basePowers = { "blood-of-valhalla": 1 };
+  assert.match(line(Engine.migrate(runner), h => h.trackers.running = [{ id: "blood-of-valhalla" }]), /archetype: Blood of Valhalla running/);
+  assert.match(line(arc, h => h.trackers.interventions = [{ id: "nudge" }]), /archetype: Intervention waiting Nudge/);
+  const lucky = ps1.plain(arc); lucky.advantages = [{ id: "nine-lives", rank: 1, notes: "" }];
+  assert.match(line(Engine.migrate(lucky), h => h.trackers.uses = { "nine-lives": 1 }), /archetype: Nine Lives 1 of \d+ used/);
   // `encounter` alone is let off: it marks that a fight is on, which nothing on the paper reads.
   assert.equal(line(pro, h => h.trackers.encounter = { round: 2, from: 0 }), "");
   for (const ch of [...ps1.sample(), ...ps1.each()]) assert.deepEqual(ps1.plain(Engine.pencilList(Engine.restedCopy(ps1.wreck(ps1.kit(ch))))), [], `${ch.identity.name}: a rested copy has nothing to pencil in`);
