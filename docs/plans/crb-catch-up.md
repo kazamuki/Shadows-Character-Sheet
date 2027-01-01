@@ -24,6 +24,7 @@
 
 ## 0300_Core_Mechanics
 
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). *Armor integrity*, in the list of situational limits.
 - ✅ ⚖ **Resources › Luck.** The book never says what Luck you start with. **Everyone starts with 4 LUCK** at every Power Level (Decision 157), and more can be bought at creation for **1 CP a point** (Decision 97). A bought point sits on top of the 4.
 - ✅ ❓ **Resources › Credits.** The book never says what Çredits you start with. The sheet rolls **Street 3d4 × 100 · Heroic 4d4 × 100 · Shadows 5d4 × 100 · World Coming Down 5d10 × 100**. Those numbers came from the older REF draft. Confirm they still stand (Ken/D), then put them here or in 0400's table. *(11-01: the book prints these same rolls in `0433` and `0434`.)*
 - ☐ ⚖ **A minus is a minus** (Ken, 2026-10-09). Write a negative number with the true minus, `−`, as 0530 already does, not a hyphen. Two places: **Overextension Risk: Essence Checks › Essence Check Outcomes**, the example's *Net Hits = -1* (its `–` there is a separator, and stays), and **Resources › Hit Points & Health Levels**, *Apply -1 modifier to any roll* and the worked example's *(-1 on Skill Checks*. The sheet shows `−` from app 0.39.1.
@@ -143,6 +144,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0460_Gear
 
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). The INTEGRITY (INT) entry, Repairing Armor, Compromised, Quality, the three armor tables' INT column, head and hand armor, Self-Healing, Tri-Weave and the Field Repair Kit (twice). **Leave Cerebryx-5's INT: it's Intelligence.** Also the vehicle, powered armor and mech sections and their tables, and the **Integrity Check**, which becomes the Durability Check (PQ25). *Structural Integrity Reinforcement* keeps its name.
 - ☐ ⚖ **Weapon tags › Blast.** It says everyone caught Scrambles on a **REF** Essence Check; `0530` says **MOB** (*Scramble*, the grenade steps and the summary table). Ken ruled MOB on 2026-12-25 (SM5), and the sheet's Blast tag says MOB. Change the one word.
 - ☐ ⚖ **Armor › Upgrades › Resistance** (Decision 219; PQ1). Say that Resistance **halves the damage first, rounding down**, then PROT and RES, and which damage types each covers (Thermal: Burning; Electric: Electric; Freezing: none yet, F42).
 - ☐ ⚖ **Armor › Upgrades › Warding.** Replace the single Warding ("extends RES to magical damage") with **Warding — Elemental, Warding — Spirit, Warding — Aether and Self-mending**, each taking a mod slot, as 0480 Magic's Services already price them (Decision 143).
@@ -188,14 +190,24 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## Appendix_Book_of_Known_Spells
 
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Mend, Earthen Shield, Decay Burst, Frost Wall, Ironhide and Unmake: effects and Overflow. Then delete the word-swap lines in `R14` and the book-panel test (`tests/rules.test.mjs`).
 - ✅ **Counterspell and Silence are back** (Counterspell under Advanced › Soul).
 - ✅ *(11-15)* The four inscribed Cantrips' TN 8 → **TN 7** (see 0480 above).
 - ☐ **Those four TN lines, retyped** (found moving the pointer, 2026-11-16). The 7 came through Word as its own italic run, so the mirror reads `*Insight · TN* *7* *· TH 3 …*` (`:2300`, `:2342`, `:2406`, `:2426`). Cosmetic now: the sheet's spells test joins the runs, and the data moved to TN 7 (app 0.71.1, game data 0.57). Retype each line as one italic run when you're next in the appendix.
 - ☐ **Consecration (inscribed)** still says "cyborgs" (`:2452`); see the Cyborg list below.
 - ℹ️ Mastering an inscribed spell prices off the form's TH, so Warding — Aether (TH 9) costs **270 IP** to Master. That isn't a mistake, but Scott may want to see the number.
 
+## 0000_Index
+
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). The one mention in the Combat Encounters summary.
+
+## 0520_Environmental_Encounters
+
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Doors, locks, cameras and the rest have an *Integrity rating* (PQ25).
+
 ## 0530_Combat_Encounters
 
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Massive damage, *Wear and Integrity*, and the Quick Reference.
 - ☐ ⚖ **Movement › Jump** (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). The book promises a jump distance (MOB's description) and never gives one: **Jump = Sprint ÷ 4, rounded down**; with Fleet of Foot, Sprint doubles first. The sheet follows (W98).
 - ☐ ⚖ *(11-15: half there. `0530:120` now says order runs "as individuals or as sides, in waves", but the bullets under it are still the individual roll in descending order, ties re-rolled)* **Order of Engagement › as sides, in waves** (Deighton, 2026-10-10; `reference/rulings-2026-10-10.md`). Write it as he runs it: the player closest to the danger rolls Combat Sense, the enemy rolls theirs, and the higher side acts first, its players in whatever order they work out; then it flips. The best roll leads each wave; whether the order is rolled again depends on the fight (Ken). GM mode follows (GQ30, Decision 210).
 - ☐ ⚖ **Making an Attack › Rate of Fire › Single** ("Stunt – Called Shot … apply the Injured or Maimed condition") and **Stunts › Called Shot › Limb** ("normal damage, plus Injured"). Both should say that a Called Shot inflicts Injured or Maimed **only when the weapon deals Massive damage**, a sniper rifle for example (CQ5). Also **Tens and Ones** ("the same grenade might … escalate to Injured") ties to the grenade question above.
@@ -224,6 +236,7 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 ## 0550_Downtime
 
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). *Armor Integrity* comes back through repair kits and shops.
 - ☐ ⚖ **Healing › Focused Healing.** Make it agree with 0540 on Injured (CQ13).
 - ✅ *(12-18: 0470 › Removal now restores the ceiling, with the same 60/65 example)* **Sanity › Maximum SAN against `0470`.** `0550` says removing the hardware brings Maximum SAN back (the 60/65 example); `0470` › Removal still reads "Open: whether removal restores SAN ceiling." Close `0470`'s note to match. *The sheet carries neither yet (W90).*
 - ☐ *(12-03)* **Sanity › IP.** `0550` says IP brings back Maximum SAN; `0450` says IP restores "Sanity lost to chrome, horror, and everything else", never past "EMP × 10%, no higher than 95%". Both can be true (IP buys back either), but `0450`'s maximum leaves out a Disadvantage's cut, which the sheet applies (P20a). Say which maximum. *The sheet restores lost SAN at 10 for 50 IP, up to the maximum after the cut.*
@@ -243,9 +256,17 @@ This chapter carries most of the creation economy, and almost none of it is writ
 - ☐ ❓ **The profiles' two ⚑ marks are still open** (`Threat_Codex_Site_Profiles.md:289` and `:373`): the Ramble's *Overflow one x-tier higher* against Magic 3.0's Overflow tiers, and the Ley-Grid's *DeSync*. The sheet copies both as text.
 - ☐ ❓ **The fifteen profiles are a draft** (`private/crb/README.md:86`, "not approved"). The sheet builds all fifteen from it; say when they are approved.
 
+## 2000_GM_Workshop
+
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Custom armor's *integrity pool* and Tri-Weave. *Integrity of the information market* is fiction and stays.
+
 ## 2410_Factions_and_City and 2644_Faction_Tracker
 
 - ☐ ❓ **The stance and the positions never mention each other.** The Faction Tracker's *Stance toward the Crew* is a line from *Hostile* to *Allied*; `2410`'s positions are *Neutral*, *Aware* and *Active*. Say whether the second describes how closely the faction watches the crew and the first where it stands, or whether one replaces the other. The sheet keeps both, as the book prints them. *(Found by S7's pre-flight, 2026-10-23.)*
+
+## 2520_Customizing_NYTE_City
+
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). The same two custom armor sentences as 2000.
 
 ## 2530_Customizing_Characters (GM Workshop)
 
@@ -258,6 +279,10 @@ This chapter carries most of the creation economy, and almost none of it is writ
 
 - ☐ ⚖ **Running a CRANK job off-screen** (Scott, 2026-11-03: "Off-screen jobs always pay the lowest of the range. Legendary shouldn't be done off-screen."). `2625` says "Çredits in the lower half of their tier's payout range". The sheet follows Scott (Decision 295): the floor of the tier's range, and no off-screen Legendary work. The book should say the same.
 - ☐ ⚖ **Rep stops at 0** (Scott, 2026-11-03, F37). The book never says what a walk-out does at rep 0 or 1. The sheet stops it at 0 (Decision 296); only **Burned** (`0431`) starts a character below 0. The book could say so in the Reputation paragraph.
+
+## 2612_Mortal_Threats
+
+- ☐ ⚖ **Durability (DUR), not Integrity (INT)** (Decision 417). Stat blocks' armor lines say *INT 10*; so does 2230's example table. The GM's pack takes it from the next pack build. The trait *Structural Integrity* stays.
 
 ## Cyborg removal: every place the book mentions it
 

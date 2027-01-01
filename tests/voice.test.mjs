@@ -485,7 +485,7 @@ test("CH2a: chrome's words carry no flag id, no build state and no ledger number
     assert.doesNotMatch(text, re, String(re));
 });
 
-// ── DUR: what armor loses is Durability (Decision N) ────────────────────
+// ── DUR: what armor loses is Durability (Decision 417) ────────────────────
 // INT is Intelligence, and only that. One name is let through: the cyberware part, which is the book's.
 const STRUCTURAL = /Structural Integrity Reinforcement/g;
 // Where data says INT it means the Stat. Any other use is armor's old letters.

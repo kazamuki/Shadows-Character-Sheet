@@ -1121,7 +1121,7 @@ test("R14: every spell in the Book of Known Spells is in the catalog, as the boo
   // keeps the tier's own TH, so those are checked through Engine.spellForm,
   // and the Ench./Alch. tag has to agree with `disciplines`. Four traps are
   // printed in both parts; the Inscribed copy is the newer text and wins.
-  // DUR (Decision N): the book still says Integrity and the app says Durability, so the two count as one word.
+  // DUR (Decision 417): the book still says Integrity and the app says Durability, so the two count as one word.
   // Delete the second replace when the book changes (crb-catch-up.md).
   const md = crb("Appendix_Book_of_Known_Spells.md").replace(/\r/g, "")
     .replace(/Integrity/g, "Durability");
@@ -1597,7 +1597,7 @@ test("CRB: the Reference's book panels are quoted verbatim from the mirror", () 
       const end = rest.indexOf("\n## ");
       text = end < 0 ? rest : rest.slice(0, end);
     }
-    // DUR (Decision N): the book still says Integrity and the app says Durability, so the two count as one word.
+    // DUR (Decision 417): the book still says Integrity and the app says Durability, so the two count as one word.
     // Delete this line when the book changes (crb-catch-up.md).
     text = text.replace(/Integrity/g, "Durability");
     const book = norm(text);
