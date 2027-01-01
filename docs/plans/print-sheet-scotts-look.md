@@ -214,7 +214,7 @@ For Deighton and Scott, and nothing here waits on them:
 - **PQ19:** which Stats share a color? **Ken, 2026-12-31: Deighton's four groups**, in place of PQ3's three: Physical BOD, REF, MOB, TOL; Mental INT, TECH, SAN; Social COOL, MAG; Spiritual EMP, WILL, LUCK. The order on the page doesn't move.
 - **Extension page names:** the spells extension page is the **Grimoire** (Deighton; Ken, 2026-12-31), no extension page says "More" (Ken), and the gear one matches the Loadout page (Ken).
 - **PQ12:** where do milestones go? **Ken and Scott, 2026-12-31: a standard page,** with Advantages and Disadvantages moved onto it (Scott).
-- **PQ17:** is Integrity now Durability (DUR)? **Ken, 2026-12-31: yes.** The app and the book change together, as their own small order before PS1's part B.
+- **PQ17:** is Integrity now Durability (DUR)? **Ken, 2026-12-31: yes.** It's its own small order, [approved 2027-01-01](print-sheet/DUR-integrity-becomes-durability.md), built between PS1's two parts. It covers vehicles, powered armor and barriers too. The app goes first, and the book's edits go on the catch-up list (PQ25–PQ27).
 - **PQ18:** does chrome get its own page by body part? **Ken and Scott, 2026-12-31: yes,** with the mechanic on it, as SFR and spellcasting have theirs.
 - **PQ2:** which silhouettes are Scott's? **Scott, 2026-12-31: all but the Power Armor and the d4.** We use neither; the Custom page goes without until he draws one.
 - **PQ3:** does the physical, mental and spiritual split work? **Ken and Scott, 2026-12-31: yes.** → Replaced by PQ19 the same day. It was: BOD, REF, MOB; INT, TECH; COOL, MAG, EMP.
