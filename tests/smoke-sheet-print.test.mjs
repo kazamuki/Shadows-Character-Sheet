@@ -337,9 +337,23 @@ test("PS1 B: a hostile name, build and weapon print as text, on the strip too", 
 
 test("PS1 B: 'Pain N' marks the box where this character's penalty steps up, named by its level", () => {
   const marks = ch => [...front(ch).querySelectorAll(".p-hl")].map((b, i) => [i + 1, b.querySelector(".p-pain").textContent]).filter(x => x[1]);
-  const ch = ps1.each().find(c => c.identity.archetype === "arcanist");
-  assert.equal(json(marks(null)), json([[3, "Pain 1"], [6, "Pain 2"], [9, "Pain 3"]]));
-  ch.stats.BOD.base = 10;
+  const plain = ps1.each().find(c => c.identity.archetype === "arcanist");
+  plain.stats.BOD.base = 10;
+  const with_ = (list, id) => { const ch = JSON.parse(json(plain)); ch[list].push({ id, rank: 1, notes: "" }); return Engine.migrate(ch); };
+  const usual = [[3, "Pain 1"], [6, "Pain 2"], [9, "Pain 3"]];
+  assert.equal(json(marks(null)), json(usual));
+  assert.equal(json(marks(Engine.migrate(JSON.parse(json(plain))))), json(usual));
+  assert.equal(json(marks(with_("disadvantages", "terminal-disease"))), json([[3, "Pain 2"], [6, "Pain 3"]]));
+  assert.equal(json(marks(with_("advantages", "pain-tolerance"))), json([[6, "Pain 1"], [9, "Pain 2"]]));
+  assert.equal(json(marks(with_("disadvantages", "pain-sensitive"))), json([[3, "Pain 2"], [6, "Pain 3"]]));
+});
+
+test("PS1 B: the Skills card's line on Pain, with and without Pain that stays", () => {
+  const line = ch => [...docOf(render(ch)).querySelectorAll(".p-c-condhelp .p-note")].map(p => p.textContent);
+  const plain = "Totals leave out Pain and Conditions. Take them off as you play.";
+  assert.equal(json(line(null)), json([plain]));
+  const ch = subjectOf(Engine, D)();
+  assert.equal(json(line(ch)), json([plain]));
   ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" });
-  assert.equal(json(marks(Engine.migrate(ch))), json([[3, "Pain 2"], [6, "Pain 3"]]));
+  assert.equal(json(line(ch)), json(["Totals already include Pain Level 1 (Terminal Disease). Take off further Pain and Conditions as you play."]));
 });

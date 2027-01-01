@@ -4970,9 +4970,10 @@ function pSkillsTableHtml(ch){
 function pConditionHelp(ch){
   const lasting = pPainNote(ch);
   const items = D.conditions.map(c=>`<li><b>${esc(c.name)}</b><span>${esc(c.short||"")}</span></li>`).join("");
-  return pCard("What Conditions Do", `<ul class="p-condhelp">${items}</ul>` +
-    `<p class="p-note">Totals leave out Pain and Conditions.${lasting ? "" : " Take them off as you play."}</p>` +
-    (lasting ? `<p class="p-note">${esc(lasting)}.</p>` : ""), "p-c-condhelp");
+  // With Pain that stays, one line says both: what's in the totals already, and what's still yours to take off.
+  const note = lasting ? `${lasting}. Take off further Pain and Conditions as you play.`
+    : "Totals leave out Pain and Conditions. Take them off as you play.";
+  return pCard("What Conditions Do", `<ul class="p-condhelp">${items}</ul><p class="p-note">${esc(note)}</p>`, "p-c-condhelp");
 }
 function pRowsTableHtml(rows, cols, labels, blankRows, cls){
   const data = rows && rows.length ? rows : Array.from({length:blankRows},()=>({}));
