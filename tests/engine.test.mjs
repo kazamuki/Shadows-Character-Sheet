@@ -21301,6 +21301,14 @@ test("PS3 1: a Skill's parts add up to its total", () => {
   assert.equal(Engine.skillSum(wired, "survival").mods, 2, "Navigation isn't installed");
   assert.equal(Engine.skillSum(wired, "dodge").primary.value, Engine.skillSum(plain, "dodge").primary.value + 3, "Snap Reflexes isn't installed");
   both(wired, "chrome");
+
+  // A Werewolf in form with Clear Head rolls TECH Skills at a penalty, which is the form's part of Mods.
+  const wolf = werewolf("forge-fang", { base: 8 });
+  wolf.progression.milestones.major = [{ id: "clear-head" }];
+  assert.ok(Engine.setToggle(wolf, "form", "Werewolf").ok);
+  const tech = D.skills.find(s => s.primaryStat === "TECH").id;
+  assert.equal(Engine.skillSum(wolf, tech).mods, -2, "Clear Head isn't counted");
+  both(wolf, "a Werewolf in form");
 });
 
 test("PS3 2: an untrained Skill is its Primary and Mods", () => {
