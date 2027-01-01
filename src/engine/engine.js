@@ -1556,6 +1556,21 @@ const Engine = (() => {
              breakdown:{ rank, primary:{id:pri, value:priVal}, synergy:{id:syn, mod:synMod}, pain, conditions, form:formPenalty, traits, traitParts:fx.parts },
              dataWarning: (pri && syn) ? null : `Skill "${def.name}" references an unknown stat (${!pri?def.primaryStat:def.synergyStat}).` };
   }
+  // The printed Skills page's sum (Decision 419): the total and the parts that make it. `mods` is every part of the check
+  // that isn't the Stats or the Rank, and `synergy.counts` is false untrained, when the check leaves Synergy out. Total:
+  // an id the data hasn't got, or a character it can't read, is zeros and no Stats.
+  function skillSum(ch, id){
+    const none = { total:0, kickers:[], trained:false, primary:{ id:null, value:0 }, synergy:{ id:null, mod:0, counts:false }, rank:0, mods:0 };
+    try {
+      if (!skillById(id)) return none;
+      const l = skillLine(ch, id), b = l.breakdown || {}, n = v => Number(v) || 0;
+      const part = p => ({ id:(p && p.id) || null, value:n(p && p.value), mod:n(p && p.mod) });
+      const pri = part(b.primary), syn = part(b.synergy);
+      return { total:n(l.checkBonus), kickers:l.kickers, trained:l.trained, primary:{ id:pri.id, value:pri.value },
+               synergy:{ id:syn.id, mod:syn.mod, counts:l.trained }, rank:n(b.rank),
+               mods:n(b.pain) + n(b.conditions) + n(b.form) + n(b.traits) };
+    } catch (e) { return none; }
+  }
   // What Night Vision and its kind cancel on an attack (Decision 233), and what Night Eyes shifts (Decision 237): one
   // line per held trait that names attacks, its light levels and their penalties read from the `visibility` table.
   function attackNotes(ch){
@@ -4302,6 +4317,38 @@ const Engine = (() => {
              majorLeft: majorAvail - majorTaken.length,
              nextMinorAt: next(r.minorFirstAt, r.minorEvery), nextMajorAt: next(r.majorFirstAt, r.majorEvery),
              minorCadence: cadence(r.minorFirstAt, r.minorEvery), majorCadence: cadence(r.majorFirstAt, r.majorEvery) };
+  }
+  // The printed ladder (Decision 419): a rung for each Milestone the rules give, to 50 or as far as the character's own
+  // points reach, with what was taken on it, in the order it was taken. What's past the rungs reached (a trait's or a GM's
+  // extra) is in `extras`. A Major's `text` is its benefit and its details; a Minor's is "". Total: no character, or one it
+  // can't read, is the empty ladder to 50.
+  function milestoneLadder(ch){
+    const r = (D().milestones||{}).rules || {};
+    let st = null;
+    try { if (ch) st = milestoneState(ch); } catch (e) { st = null; }
+    const mp = st ? Number(st.mp)||0 : 0, top = Math.max(50, mp), rungs = [];
+    for (const [kind, first, every] of [["minor", r.minorFirstAt, r.minorEvery], ["major", r.majorFirstAt, r.majorEvery]]){
+      for (let at = Number(first); at<=top && at>0; at += Number(every)){
+        rungs.push({ kind, at, taken:null });
+        if (!(Number(every)>0)) break;
+      }
+    }
+    rungs.sort((a, b) => a.at - b.at);
+    const entry = (kind, t) => {
+      const id = txt(t && t.id);
+      let m = null;
+      try { m = kind==="minor" ? minorDef(id) : majorById(ch, id); } catch (e) { m = null; }
+      const text = kind==="major" && m ? [m.benefit, ...(Array.isArray(m.details) ? m.details : []), m.playerNote].filter(x=>typeof x==="string" && x).join(" ") : "";
+      return { id, name:txt(m && m.name) || id, text, power:kind==="major" && m && m.choice && typeof t.power==="string" ? t.power : null };
+    };
+    const listOf = k => st && Array.isArray(st[k+"Taken"]) ? st[k+"Taken"].filter(isPlainObj) : [];
+    const used = { minor:0, major:0 };
+    for (const g of rungs){
+      const t = listOf(g.kind)[used[g.kind]];
+      if (g.at<=mp && t){ g.taken = entry(g.kind, t); used[g.kind]++; }
+    }
+    const extras = ["minor","major"].flatMap(k => listOf(k).slice(used[k]).map(t => ({ kind:k, taken:entry(k, t) })));
+    return { rungs, extras };
   }
   const noneUnlocked = (tier, at) => `No ${tier} Milestone unlocked${at==null ? "" : ` (next at ${at} MP)`}.`;
   const minorDef = id => (D().milestones.minorShared||[]).find(m=>m && m.id===id) || null;
@@ -9249,7 +9296,7 @@ const Engine = (() => {
       if (luck.spent>0) add("front", "LUCK", `${luck.current} of ${luck.max}`);
       const san = sanState(c);
       if (san.lost>0) add("front", "SAN", `${san.current}%`);
-      for (const t of timers(c)) add("front", t.name, `${rounds(t.rounds)} left`);
+      for (const t of timers(c)) add("skills", t.name, `${rounds(t.rounds)} left`);   // the Timers card is on the Skills page (Decision 419)
 
       for (const p of armorState(c).pieces) if (p.integrityLoss>0 && !p.scrapped) add("loadout", `${p.name} Durability`, `${p.integrity} of ${p.integrityMax}`);
       c.weapons.forEach((w, i)=>{
@@ -14792,7 +14839,7 @@ const Engine = (() => {
     statMax, statMaxText, statAtCap, humanMax, statOverCaps, statOverCap, derivedParts, startingCredits,
     // Stats, skills and derived values
     powerLevel, archetype, classification, canBuyAdvantage, archetypeContent, writeInOptions, poolsOf, poolIdFree, newPoolId, addPower, addCustomPower, ownPowers, improvePower, newPower, removePower, statMod, statValue, statTable, baseStatTable, derivedStats, statReading, termSpans, term, word, words, archStatBonus, scalingRow,
-    derived, health, sfr, skillLine, adjFor, skillRankCap, disciplineCap, disciplineRanks, powerRanks, archetypePowers, powerAllowance,
+    derived, health, sfr, skillLine, skillSum, adjFor, skillRankCap, disciplineCap, disciplineRanks, powerRanks, archetypePowers, powerAllowance,
     powerPool, basePowerState, placeBasePower, powerCpOf, powerCpSpent, powerCpState, buyPowerRank, buyDisciplineRank, optionChoices, setOptionPick, archetypeWeapons, painImmunity,
     feedView, feedGain, feed, goUnfed, goUnrested,
     // Creation: pools, costs, grants and the wizard's checks
@@ -14822,7 +14869,7 @@ const Engine = (() => {
     castingPool, startingSpells, canAddStartingSpell, addStartingSpell,
     // Progression and play: IP, Milestones, sessions, Çredits, panels
     ipState, ipCost, spendIP, grantIP, advantageOffer,
-    milestoneState, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
+    milestoneState, milestoneLadder, canTakeMinor, majorPrereqs, majorPool, majorOffered, majorListed, majorById, formGrants, takeMilestone, untakeMilestone, minorChoice, takeMinorChoice, addCustomMajor,
     majorChoice, takeMajorChoice, specializationOpening, gainSpecialization, gainedSpecializations,
     logSession, nextMilestoneAt, trainingCost, startTraining, settleTraining, localDay, ipRoll, ipRollTotal, addCredits, skimGear, crankState, crankStart, addCrankRep, crankPayText, crankJob, archPanels, panelMax, chromeAllowed, chromeSan, nci, cyberware, chromeRun, chromeCapacity, chromeCheck, systemFailureCheck, systemFailure, emPulse, emsRestore, clearTimer, chromeSwitch, chromeUse, chromeBill, chromeBillText, chromeHistory, resetTol, resetHp, chromeGrants, calibrateCyberware, chromeUpkeep, maintainCyberware, chromeTrauma, installCyberware, installCatalog, catalogFits, cyberwareCatalog, chromeAttacks, editCyberware, removeCyberware, issuedCyberware, installIssued, panelTracker, adjustPanelTracker, movement,
     // A form (Decision 195): what a toggle is on, what it does, and switching it

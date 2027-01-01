@@ -21258,3 +21258,142 @@ test("DUR 3: an old stat block still wears its armor", () => {
   assert.equal(now.piece.id, old.piece.id);
   assert.equal(JSON.stringify([now.stops, now.extra]), JSON.stringify([old.stops, old.extra]));
 });
+
+// ── PS3 part A (Decision 419): the printed Skills page's sum, the Milestone ladder, and the pencil list's new pages ──
+const ps3 = {
+  trait: (t, rank) => ({ id: t.id, rank: rank || 1, notes: "", selections: {} }),
+  // A Professional, since an Arcanist (ps1kit's subject) can't take powered parts.
+  pro() { const ch = subject(); ch.identity.archetype = "professional"; return Engine.migrate(ch); },
+  wired() {
+    const ch = ps3.pro();
+    const ok = r => { assert.ok(r.ok, r.why); return r; };
+    ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }));
+    const oc = ok(Engine.installCatalog(ch, "cyber-oculus", { side: "left", sanCost: 1 }));
+    ok(Engine.installCatalog(ch, "navigation", { frame: oc.rid }));
+    ok(Engine.installCatalog(ch, "snap-reflexes", {}));
+    for (const r of ch.cyberware) r.integrating = 0;
+    return Engine.migrate(ch);
+  },
+  check(ch, what) {
+    for (const s of D.skills) {
+      const x = Engine.skillSum(ch, s.id), l = Engine.skillLine(ch, s.id);
+      assert.equal(x.total, l.checkBonus, `${what}: ${s.id} total`);
+      assert.equal(x.trained, l.trained, `${what}: ${s.id} trained`);
+      assert.equal(x.synergy.counts, l.trained, `${what}: ${s.id} counts`);
+      assert.equal(x.primary.value + (x.synergy.counts ? x.synergy.mod : 0) + x.rank + x.mods, x.total, `${what}: ${s.id} doesn't add up`);
+    }
+  },
+};
+
+test("PS3 1: a Skill's parts add up to its total", () => {
+  const train = ch => { for (const s of D.skills) ch.skills[s.id] = { rank: 3, ipe: 0 }; return ch; };
+  const both = (ch, what) => { ps3.check(ch, what); ps3.check(train(ps1.plain(ch)), `${what}, trained`); };
+  for (const ch of [...ps1.sample(), ...ps1.each()]) both(ch, ch.identity.name);
+  for (const [list, traits] of [["advantages", D.advantages], ["disadvantages", D.disadvantages]]) {
+    for (const t of traits) for (const rank of new Set([1, t.maxRank || 1])) {
+      const ch = ps3.pro(); ch[list] = [ps3.trait(t, rank)]; both(ch, `${t.id} ${rank}`);
+    }
+  }
+  const sick = ps3.pro(); sick.disadvantages = [{ id: "terminal-disease", rank: 1, notes: "" }]; both(sick, "Terminal Disease");
+  const deck = ps3.pro(); deck.gear = [{ id: "smart-deck-ii", qty: 1, notes: "", inUse: true }]; both(deck, "a SMART Deck");
+  assert.equal(Engine.skillSum(deck, "interface").mods, 2, "the deck isn't in use");
+  const wired = ps3.wired(), plain = ps3.pro();
+  assert.equal(Engine.skillSum(wired, "survival").mods, 2, "Navigation isn't installed");
+  assert.equal(Engine.skillSum(wired, "dodge").primary.value, Engine.skillSum(plain, "dodge").primary.value + 3, "Snap Reflexes isn't installed");
+  both(wired, "chrome");
+});
+
+test("PS3 2: an untrained Skill is its Primary and Mods", () => {
+  const dex = Engine.restedCopy(ps1.sample().find(c => c.identity.name.startsWith("Dex")));
+  const x = Engine.skillSum(dex, "heavy-weapons");
+  assert.equal(x.trained, false);
+  assert.equal(x.primary.value, 8);
+  assert.equal(x.synergy.mod, 4);
+  assert.equal(x.synergy.counts, false);
+  assert.equal(x.total, 8);
+  dex.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" });
+  const y = Engine.skillSum(dex, "heavy-weapons");
+  assert.equal(y.mods, -1);
+  assert.equal(y.total, 7);
+});
+
+test("PS3 3: the ladder is the rules' own", () => {
+  const rungs = Engine.milestoneLadder(null).rungs;
+  assert.deepEqual(ps1.plain(rungs.map(g => [g.kind, g.at]).slice(0, 4)), [["minor", 5], ["major", 10], ["minor", 15], ["major", 20]]);
+  assert.equal(rungs.length, 10);
+  assert.equal(rungs.at(-1).at, 50);
+  assert.ok(rungs.every(g => g.taken === null));
+  const was = D.milestones.rules.minorEvery;
+  D.milestones.rules.minorEvery = 20;
+  try { assert.deepEqual(ps1.plain(Engine.milestoneLadder(null).rungs.filter(g => g.kind === "minor").map(g => g.at)), [5, 25, 45]); }
+  finally { D.milestones.rules.minorEvery = was; }
+  const ch = ps3.pro(), ids = D.milestones.majorGeneral.slice(0, 5).map(m => m.id);
+  ch.progression.milestonePoints = 50;
+  ch.progression.milestones.major = ids.map(id => ({ id }));
+  const majors = Engine.milestoneLadder(ch).rungs.filter(g => g.kind === "major");
+  assert.deepEqual(ps1.plain(majors.map(g => [g.at, g.taken && g.taken.id])), ps1.plain(ids.map((id, i) => [10 + i * 10, id])));
+  const old = ps3.pro(); old.advantages = [ps3.trait({ id: "long-lived" }, D.advantages.find(a => a.id === "long-lived").maxRank)];
+  old.progression.milestones.major = [{ id: ids[0] }];
+  const lad = Engine.milestoneLadder(old);
+  assert.equal(lad.rungs.filter(g => g.taken).length, 0, "no rung is reached at 0 points");
+  assert.deepEqual(ps1.plain(lad.extras.map(g => [g.kind, g.taken.id])), ps1.plain([["major", ids[0]]]));
+  ch.progression.milestonePoints = 72;
+  assert.equal(Engine.milestoneLadder(ch).rungs.at(-1).at, 70);
+});
+
+test("PS3 4: an archetype's Major, a general one, a written-in one and one with a power all have their words", () => {
+  const general = D.milestones.majorGeneral[0];
+  const own = (D.archetypes.find(a => a.id === "werewolf").growth.majorMilestones)[0];
+  const withPower = D.archetypes.flatMap(a => (Array.isArray((a.growth || {}).majorMilestones) ? a.growth.majorMilestones : []).map(m => [a, m])).find(([, m]) => m.choice && m.choice.type === "power");
+  assert.ok(withPower, "no Major asks for a power");
+  const words = (ch, id) => Engine.milestoneLadder(ch).rungs.map(g => g.taken).filter(Boolean).find(t => t.id === id);
+  const take = (arch, entry) => { const ch = ps3.pro(); ch.identity.archetype = arch; ch.progression.milestonePoints = 20; ch.progression.milestones.major = [entry]; return Engine.migrate(ch); };
+  for (const [arch, m] of [["professional", general], ["werewolf", own]]) {
+    const t = words(take(arch, { id: m.id }), m.id);
+    assert.equal(t.name, m.name);
+    assert.ok(t.text.startsWith(m.benefit), t.text);
+  }
+  const t = words(take("professional", { id: "mm-abcdefgh", custom: true, name: "Own thing", benefit: "Does a thing." }), "mm-abcdefgh");
+  assert.deepEqual([t.name, t.text], ["Own thing", "Does a thing."]);
+  const [a, m] = withPower, ch = take(a.id, { id: m.id, power: "shadow-nonsense" });
+  const p = words(ch, m.id);
+  assert.equal(p.power, "shadow-nonsense");
+  assert.equal(p.name, m.name);
+  const minor = ps3.pro(); minor.progression.milestonePoints = 5; minor.progression.milestones.minor = [{ id: "skilled" }];
+  const k = words(Engine.migrate(minor), "skilled");
+  assert.deepEqual([k.name, k.text], ["Skilled", ""]);
+});
+
+test("PS3 5: skillSum and milestoneLadder are total and write nothing", () => {
+  const junk = [undefined, null, 5, "x", [], {}, { skills: 5 }, { progression: { milestones: { minor: 5, major: "x" } } }, { progression: null }];
+  for (const j of junk) {
+    const s = Engine.skillSum(j, "dodge"), l = Engine.milestoneLadder(j);
+    assert.equal(typeof s.total, "number");
+    assert.ok(Array.isArray(l.rungs) && Array.isArray(l.extras));
+  }
+  for (const id of [undefined, null, 5, "nope", "__proto__"]) {
+    const s = Engine.skillSum(ps3.pro(), id);
+    assert.deepEqual([s.total, s.mods, s.primary.id, s.synergy.id], [0, 0, null, null]);
+  }
+  const ch = ps1.wreck(ps1.kit(ps3.pro())), before = JSON.stringify(ch);
+  for (const s of D.skills) Engine.skillSum(ch, s.id);
+  Engine.milestoneLadder(ch);
+  assert.equal(JSON.stringify(ch), before);
+});
+
+test("PS3 12: a level lost to Massive is marked where its Pain is right", () => {
+  // The order's rule: the M goes in the next Health Level, or the last for a character whose Pain is Withering's alone.
+  const mk = f => { const ch = subject({ bod: 8 }); ch.identity.archetype = "professional"; f(ch); return Engine.migrate(ch); };
+  const who = { none: mk(() => {}), tolerant: mk(c => c.advantages = [{ id: "pain-tolerance", rank: 1, notes: "" }]),
+    sick: mk(c => c.disadvantages = [{ id: "terminal-disease", rank: 1, notes: "" }]), vampire: mk(c => { c.identity.archetype = "vampire"; c.archetypeChoices.specialization = ["strigoi"]; }) };
+  for (const [name, ch] of Object.entries(who)) {
+    const hp = Engine.health(ch), ladder = Engine.painLadder(ch), base = Engine.painState(Engine.restedCopy(ch)).skillPenalty;
+    assert.equal(!!ladder.only, name === "vampire");
+    for (let massive = 0; massive < hp.levels; massive++) for (let emptied = 0; massive + emptied < hp.levels; emptied++) {
+      const hurt = { ...ch, trackers: { ...ch.trackers, massiveLevels: massive, damage: emptied * hp.hpPer, witheringDamage: ladder.only ? emptied * hp.hpPer : 0 } };
+      // On paper: marked levels are counted as emptied ones (next), or from the far end (last).
+      const box = ladder.only ? emptied : Math.min(hp.levels - 1, massive + emptied);
+      assert.equal(ladder.boxes[box], (Engine.painState(hurt).skillPenalty - base) || 0, `${name}: ${massive} Massive, ${emptied} emptied`);
+    }
+  }
+});
