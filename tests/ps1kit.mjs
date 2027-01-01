@@ -51,7 +51,7 @@ export const ps1Kit = (Engine, D, subject) => { const ps1 = {
     sfr: () => ({ spent: 3, turn: 1 }), heldSpells: () => ["x"], interventions: () => [{ id: "nudge" }],
     chrome: ch => { const parts = ch.cyberware.filter(r => r.energy > 0), on = parts.filter(r => r.draws === "sustained").map(r => r.rid), use = parts.filter(r => r.draws === "use");
       return { on, billed: on, uses: Object.fromEntries(use.map(r => [r.rid, 2])), aux: true, auxTH: 2, emsSpent: 1, trauma: D.cyberwareRules.rejection.trauma.map(c => c.id) }; },
-    timers: () => [{ condition: D.conditions.find(c => !c.location).id, rounds: 3 }], uses: () => ({ x: 1 }),
+    timers: () => [{ condition: D.conditions.find(c => !c.location).id, rounds: 3 }], uses: () => ({ "nine-lives": 1, "junkyard-genius": 1 }),   // real ids: an unknown one is dropped on load
     encounter: () => ({ round: 2, from: 0 }), running: () => [{ id: "blood-of-valhalla" }],
     luck: (ch, v) => ({ ...v, spent: 3 }),
     aberrations: (ch, v) => [...v, { id: D.aberrations[0].id, permanence: "temporary" }],
