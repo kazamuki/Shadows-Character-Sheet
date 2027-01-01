@@ -72,6 +72,9 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-blankname .p-line{ flex:1; height:30px; border-bottom-width:1.2px }
 #printSheet .p-buildtag{ font:500 8px 'Roboto Mono',ui-monospace,monospace; color:var(--p-dim) }
 #printSheet .p-buildtag b{ font-weight:500 }
+/* The page's name shares the versions' line, and a long archetype name ends in "…". */
+#printSheet .p-buildtag{ white-space:nowrap }
+#printSheet .p-pagename{ display:inline-block; max-width:150px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; font-weight:700 }
 #printSheet .p-head .p-intake{ display:flex; align-items:center; gap:6px;
   font:600 8px/1 'Roboto Mono',monospace; letter-spacing:.06em; text-transform:uppercase; color:#222 }
 #printSheet .p-head .p-intake svg{ height:10pt; width:83.5pt; color:#111; padding:0; margin:0; opacity:1 }   /* Z1: every TAG is 167 units, so 83.5pt keeps the 0.5pt a unit the order names (an auto width would read the svg's 2px-a-unit attribute: 167pt). the screen's .intake-bars padding (the flip's patch) is not the print header's */

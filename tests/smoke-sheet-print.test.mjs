@@ -278,7 +278,7 @@ test("PS1 19: whose page is it", () => {
     for (const p of pages) {
       const head = p.querySelector(".p-head");
       assert.ok(head, "a page with no owner");
-      assert.match(head.querySelector(".p-buildtag").textContent, /^app \S+ · data \S+$/);
+      assert.match(head.querySelector(".p-buildtag").textContent, /^.+ · app \S+ · data \S+$/);
       if (!ch) { assert.equal(head.querySelector(".p-blankname .p-label").textContent, "Name"); assert.ok(head.querySelector(".p-blankname .p-line")); continue; }
       assert.equal(head.querySelector(".p-who").textContent, ch.identity.name);
       const tag = head.querySelector(".p-intake");
@@ -371,4 +371,28 @@ test("PS1 B: the Skills card's line on Pain, with and without Pain that stays", 
   assert.equal(json(line(ch)), json([plain]));
   ch.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" });
   assert.equal(json(line(ch)), json(["Totals already include Pain Level 1 (Terminal Disease). Take off further Pain and Conditions as you play."]));
+});
+
+test("PS1 B: every page says which it is, in the words the pencil list uses", () => {
+  const names = html => [...docOf(html).querySelectorAll(".p-page")].map(p => p.querySelector(".p-pagename").textContent);
+  assert.equal(json(names(render(null))), json(["Front page", "Skills", "Loadout", "Archetype"]));
+  for (const base of [...ps1.sample(), ...ps1.each()]) {
+    const ch = ps1.wreck(ps1.kit(base)), got = names(render(ch));
+    const arch = Engine.archetypeContent(ch).name;
+    assert.equal(json(got), json(["Front page", "Skills", "Loadout", ...(got.length === 5 ? ["Cybernetics"] : []), arch]), ch.identity.name);
+    const heads = app.window.eval(`Engine.pencilList(${json(ch)}).map(l => printPageNames(${json(ch)})[l.page])`);
+    assert.ok(heads.length, ch.identity.name);
+    // wreck() gives everyone chrome trackers; one with no chrome has no page for them, and no real character gets those lines.
+    for (const h of heads) if (h !== "Cybernetics" || got.length === 5) assert.ok(got.includes(h), `${ch.identity.name}: no page is called ${h}`);
+  }
+  // And the dialog's headings are those names.
+  const a = openSheet(ps1.wreck(ps1.kit(named("Hollis"))), "main");
+  let pages;
+  a.window.print = () => { pages = [...a.doc.querySelectorAll("#printSheet .p-pagename")].map(n => n.textContent); a.window.dispatchEvent(new a.window.Event("afterprint")); };
+  a.click("[data-menu-toggle]"); a.click("[data-print]");
+  return tick().then(() => {
+    const heads = [...a.doc.querySelectorAll("#modal .pencil-page")].map(h => h.textContent);
+    assert.ok(heads.length > 2, heads.join());
+    for (const h of heads) assert.ok(pages.includes(h), h);
+  });
 });

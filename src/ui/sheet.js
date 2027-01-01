@@ -4740,19 +4740,24 @@ function pNumField(label, v, cls){
   const was = v==null || v==="" ? "" : `<span class="p-was">${esc(v)} &rarr;</span>`;
   return `<div class="p-field p-num${cls?" "+cls:""}"><span class="p-label">${esc(label)}</span>${was}${pLine(null)}</div>`;
 }
-function pBuildTag(){
+// What each printed page is called, on the page and over its lines in Pencil these in. The last one is the archetype's name.
+function printPageNames(ch){
+  const content = ch ? Engine.archetypeContent(ch) : null;
+  return { front:"Front page", skills:"Skills", loadout:"Loadout", chrome:"Cybernetics", archetype:(content && content.name) || "Archetype" };
+}
+function pBuildTag(page){
   // A small HUD-style build stamp, not the wordmark — the two numbers that
   // actually change when this layout does (APP_VERSION) or a character's
   // available content does (gamedataVersion), same pair the footer shows.
-  return `<div class="p-buildtag">app <b>${esc(APP_VERSION)}</b> &middot; data <b>${esc(D.meta.gamedataVersion)}</b></div>`;
+  return `<div class="p-buildtag"><span class="p-pagename">${esc(page)}</span> &middot; app <b>${esc(APP_VERSION)}</b> &middot; data <b>${esc(D.meta.gamedataVersion)}</b></div>`;
 }
 // Who the page belongs to, on every page: the wordmark, then the name (or a line to write it on), the TAG's bars and number
 // (Decision 320) and the versions. print.css puts it across the top, at the bottom left or along the foot.
-function pHead(ch){
+function pHead(ch, page){
   const name = ch && ch.identity.name;
   const who = name ? `<b class="p-who">${esc(name)}</b>` : `<div class="p-blankname"><span class="p-label">Name</span>${pLine(null)}</div>`;
   const tag = ch && intakeOf(ch) ? `<div class="p-intake">${Engine.tagReading(ch)?`<b>${esc(Engine.tagReading(ch).label)}</b>`:""}${intakeBarsSvg(intakeOf(ch))}<span>${esc(Engine.tagNumber(ch))}</span></div>` : "";
-  return `<div class="p-head"><div class="p-wordmark">Shadows<small>Adventures in NYTE City</small></div><div class="p-name">${who}${tag}${pBuildTag()}</div></div>`;
+  return `<div class="p-head"><div class="p-wordmark">Shadows<small>Adventures in NYTE City</small></div><div class="p-name">${who}${tag}${pBuildTag(page)}</div></div>`;
 }
 // A Stat's badge: its glyph in a hexagon colored by the data's `group`. An unknown or missing group keeps the plain outline.
 function pBadge(id, group){
@@ -4995,7 +5000,8 @@ function pCard(label, bodyHtml, cls){
 // who they belong to, and the rest carry it along the foot.
 function pPage(kind, lay, body, ch){
   const corner = kind==="front" || kind==="skills";
-  return `<div class="p-page p-${kind} ${corner?"p-corner":"p-strip"} ${lay}">${pHead(ch)}${body}</div>`;
+  const page = printPageNames(ch)[{ cyber:"chrome", arch:"archetype" }[kind] || kind];
+  return `<div class="p-page p-${kind} ${corner?"p-corner":"p-strip"} ${lay}">${pHead(ch, page)}${body}</div>`;
 }
 // The ruled lines of the notes box are drawn as elements: a background is what a printer leaves out.
 function pNotesBox(text){

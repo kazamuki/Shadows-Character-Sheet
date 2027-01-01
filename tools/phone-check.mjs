@@ -1672,7 +1672,9 @@ async function printFront(browser, file, rows) {
   const twoLines = plain(); twoLines.identity.name = "Alexandria 'Sparrow' Montgomery-Blackthorne II";
   const hurts = plain(); hurts.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }, { id: "pain-sensitive", rank: 1, notes: "" });
   hurts.trackers.aberrations = [{ id: "phantom-pain", permanence: "permanent" }];
-  const cases = [["blank", null], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
+  const written = plain(); written.identity.archetype = "custom";
+  written.archetypeChoices.writeIn = { name: "Reluctant Keeper of the Drowned Lighthouse at Gullwater Reach", description: null, classification: "mortal", classificationText: "", mechanics: [], pools: [], traits: [], vulnerabilities: [] };
+  const cases = [["blank", null], ["a long written-in archetype", Engine.migrate(written)], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
     ["a two-line name", twoLines], ["the heaviest armor", armored], ["three kinds of lasting Pain", hurts]];
   for (const way of PRINT_WAYS) {
     const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };

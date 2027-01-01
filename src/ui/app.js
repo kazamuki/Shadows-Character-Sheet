@@ -456,7 +456,7 @@ function armPencilList(ch){
   if (!ch) return;
   const lines=Engine.pencilList(ch);
   if (!lines.length) return;
-  const list={ who:charName(ch, ""), arch:Engine.archetypeContent(ch).name || "Archetype", lines };
+  const list={ who:charName(ch, ""), pages:printPageNames(ch), lines };
   const types=["pointerup","keydown"];
   const off=()=>{ pencilOff=null; window.removeEventListener("afterprint", open); for (const t of types) document.removeEventListener(t, open, true); };
   const open=()=>{ off(); pencilWaiting=list; setTimeout(showPencilList, 0); };
@@ -469,7 +469,6 @@ function showPencilList(){
   // Any dialog that's up, and a death prompt on its way (DD1), go first; closeModal comes back for this.
   if (!list || deathPending || document.querySelector("dialog[open]")) return;
   pencilWaiting=null;
-  const pages={ front:"Front page", loadout:"Loadout", archetype:list.arch, chrome:"Cybernetics" };
   const groups=[];
   for (const l of list.lines){
     let g=groups.find(x=>x.page===l.page);
@@ -478,7 +477,7 @@ function showPencilList(){
   }
   openModal({ title:"Pencil these in",
     html:`<p>These change in play, so they aren't printed. Pencil them onto ${list.who ? `${esc(list.who)}'s` : "your"} sheet.</p>` +
-      groups.map(g=>`<h3 class="pencil-page">${esc(pages[g.page])}</h3><dl class="pencil-list">${g.lines.map(l=>`<div><dt>${esc(l.what)}</dt><dd>${esc(l.now)}</dd></div>`).join("")}</dl>`).join(""),
+      groups.map(g=>`<h3 class="pencil-page">${esc(list.pages[g.page])}</h3><dl class="pencil-list">${g.lines.map(l=>`<div><dt>${esc(l.what)}</dt><dd>${esc(l.now)}</dd></div>`).join("")}</dl>`).join(""),
     foot:`<button type="button" class="btn primary" data-modalclose>Done</button>` });
 }
 function pencilAfterDialog(){ if (pencilWaiting) setTimeout(showPencilList, 0); }

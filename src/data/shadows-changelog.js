@@ -11,7 +11,7 @@ window.SHADOWS_CHANGELOG = [
         "title": "The Sheet",
         "items": [
           "**Armor has Durability now, not Integrity.** INT means Intelligence and nothing else. Your armor and its numbers haven’t changed.",
-          "**A new printed sheet.** Scott's look, on every page. Print it in portrait or landscape. The front page has your attacks and room to write in Conditions and your current HP, and it prints right without turning on background graphics.",
+          "**A new printed sheet.** Scott's look, on every page. Print it in portrait or landscape. The front page has your attacks and room to write in Conditions and your current HP, and it prints right without turning on background graphics. Each page says which one it is.",
           "**Printing while you’re hurt.** The printed sheet now shows you rested, with blanks for what changes in play, so Pain and Conditions no longer stick to your rolls. After you print, the app lists what to pencil in.",
           "**Health Level boxes.** The number in each box is now the Pain penalty you take there, not a count of the boxes.",
           "**Werewolf forms.** Your claws, fangs and shifted Stats are on the archetype page, whichever form you print from."
