@@ -50,10 +50,10 @@
  */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { inflateSync } from "node:zlib";
-import { buildHtml } from "./build.mjs";
+import { buildBlankSheetHtml, buildHtml } from "./build.mjs";
 import { launch } from "./launch-browser.mjs";
 import { loadEngine } from "../tests/harness.mjs";
 import { characterFixtures } from "../tests/character-fixtures.mjs";
@@ -1663,10 +1663,17 @@ async function printFront(browser, file, rows) {
   const plain = () => { const ch = lockedCharacter("arcanist", 0); ch.identity.name = "Print Check"; return ch; };
   const knives = plain(); knives.weapons = Array.from({ length: 7 }, () => ({ id: "combat-knife", notes: "" }));
   const long = plain(); long.identity.name = "Maximiliana Featherstonehaugh ".repeat(3).slice(0, 80);
+  // The heaviest set the catalog makes: the longest-featured body piece, helmet and gloves, and four linings.
+  const words = a => [a.name, ...(a.preInstalledFeatures || []), a.feature || ""].join(", ").length;
+  const heaviest = slot => D.armor.filter(a => a.slot === slot).sort((a, b) => words(b) - words(a))[0].id;
   const armored = plain();
-  const body = D.armor.filter(a => a.slot === "body").sort((a, b) => JSON.stringify(b.features || []).length - JSON.stringify(a.features || []).length)[0];
-  armored.armor = [{ id: body.id, worn: true, upgrades: [] }];
-  const cases = [["blank", null], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long], ["the armor with the longest features", armored]];
+  armored.armor = [{ id: "darksun-nightshade-armor", worn: true, upgrades: ["Ablative Plating", "Resistance — Thermal", "Resistance — Electric", "Resistance — Freezing"] },
+    { id: heaviest("head"), worn: true, upgrades: [] }, { id: heaviest("hand"), worn: true, upgrades: [] }];
+  const twoLines = plain(); twoLines.identity.name = "Alexandria 'Sparrow' Montgomery-Blackthorne II";
+  const hurts = plain(); hurts.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }, { id: "pain-sensitive", rank: 1, notes: "" });
+  hurts.trackers.aberrations = [{ id: "phantom-pain", permanence: "permanent" }];
+  const cases = [["blank", null], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
+    ["a two-line name", twoLines], ["the heaviest armor", armored], ["three kinds of lasting Pain", hurts]];
   for (const way of PRINT_WAYS) {
     const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
     const c = await browser.newContext({ viewport: size });
@@ -1679,9 +1686,28 @@ async function printFront(browser, file, rows) {
         const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
         const front = el.querySelector(".p-page.p-front"), at = front.getBoundingClientRect();
         const over = [...front.querySelectorAll(".p-card")].filter(card => {
-          const b = card.getBoundingClientRect();
-          return b.bottom > at.bottom + .5 || b.right > at.right + .5 || card.scrollHeight > card.clientHeight + 1;
+          const b = card.getBoundingClientRect(), inside = [...card.querySelectorAll("*")].filter(n => n.getClientRects().length);
+          return b.bottom > at.bottom + .5 || b.right > at.right + .5 || card.scrollHeight > card.clientHeight + 1
+            || inside.some(n => n.getBoundingClientRect().bottom > b.bottom - 6);   // into the outline's band
         }).map(card => card.querySelector(".p-section").textContent);
+        // Whose page it is stays clear of the 24px a printer can't reach, on the two pages that give it a corner. The art's
+        // patch has a 4px border of its own, so the bars and versions are measured, not the block.
+        for (const p of el.querySelectorAll(".p-page.p-front, .p-page.p-skills")) {
+          const box = p.getBoundingClientRect(), first = p.querySelector(".p-card").getBoundingClientRect();
+          for (const n of p.querySelectorAll(".p-who, .p-blankname, .p-intake, .p-buildtag")) {
+            const b = n.getBoundingClientRect(), port = p.classList.contains("p-port");
+            if (b.bottom > box.bottom - 23.5 || b.left < box.left + 23.5 || (port && p.classList.contains("p-front") && b.bottom > first.top + .5))
+              over.push(`${p.classList[1]} ${n.className}`);
+          }
+          // "Pain N" and the corner box beside it don't touch.
+          for (const h of p.querySelectorAll(".p-hl")) {
+            const words = h.querySelector(".p-pain"), corner = h.querySelector("i").getBoundingClientRect();
+            if (!words.textContent) continue;
+            const range = document.createRange(); range.selectNodeContents(words);
+            const t = range.getBoundingClientRect();
+            if (t.right > corner.left && t.left < corner.right && t.top < corner.bottom && t.bottom > corner.top) over.push(`${words.textContent} on its corner box`);
+          }
+        }
         // Health Levels are the character's own count, so their boxes are left out; the block that holds them isn't.
         const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
           const b = n.getBoundingClientRect();
@@ -1694,6 +1720,23 @@ async function printFront(browser, file, rows) {
       const bad = [got.height > size.height ? `${got.height}px tall` : "", got.over.length ? `past the bottom: ${got.over.join(", ")}` : "",
         got.shape.length !== blank.shape.length ? `${got.shape.length} rows, blank has ${blank.shape.length}` : moved.length ? `${moved.length} rows moved: ${moved.slice(0, 3).join("; ")}` : ""].filter(Boolean).join(". ");
       rows.push({ width: "print", screen: `PS1: front page, ${name}, ${way}`, layout: bad || "ok", ok: !bad });
+    }
+    // The blank sheet FILE carries none of the app's stylesheet, so it's held to the app's own blank, element by element.
+    const boxes = () => [...document.querySelectorAll("#printSheet .p-page.p-front *")].filter(n => n.getClientRects().length && !n.closest(".p-head")).map(n => {
+      const b = n.getBoundingClientRect(), p = n.closest(".p-page").getBoundingClientRect();
+      return `${n.getAttribute("class") || n.tagName} ${Math.round(b.left - p.left)},${Math.round(b.top - p.top)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+    });
+    if (way === "portrait") {
+      await page.evaluate(() => { document.getElementById("printSheet").innerHTML = window.renderPrintView(null, "portrait"); });
+      const app = await page.evaluate(boxes);
+      const other = await c.newPage(), blankFile = join(dirname(file), "blank.html");
+      writeFileSync(blankFile, buildBlankSheetHtml());
+      await other.goto(pathToFileURL(blankFile).href);
+      await other.emulateMedia({ media: "print" });
+      const got = await other.evaluate(boxes), off = got.filter((x, i) => x !== app[i]);
+      rows.push({ width: "print", screen: "PS1: the blank sheet file's front is the app's blank", ok: got.length === app.length && !off.length,
+        layout: got.length !== app.length ? `${got.length} elements, the app has ${app.length}` : off.length ? `${off.length} differ: ${off.slice(0, 3).join("; ")}` : "ok" });
+      await other.close();
     }
     const full = plain();
     full.weapons = Array.from({ length: 30 }, () => ({ id: "combat-knife", notes: "" }));

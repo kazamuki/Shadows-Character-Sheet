@@ -51,6 +51,8 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-land.p-strip{ padding-bottom:58px }
 #printSheet .p-port.p-front{ height:1055px }
 #printSheet .p-land.p-front{ height:815px }
+/* The app's stylesheet resets these; the blank sheet file hasn't got it. `:where` weighs nothing, so every rule here wins. */
+:where(#printSheet), :where(#printSheet) *, :where(#printSheet) *::before, :where(#printSheet) *::after{ box-sizing:border-box; margin:0; padding:0 }
 #printSheet .p-front{ overflow:hidden }
 #printSheet .p-page::before{ content:var(--p-texture); position:absolute; left:0; top:0; z-index:-1;
   line-height:0; opacity:.45; pointer-events:none }
@@ -63,7 +65,8 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-wordmark small{ font-size:12px; text-shadow:-1.2px .6px 0 #1fb5d2 }
 /* A white patch under the name and the bars, so the art doesn't run behind what's scanned or written on. */
 #printSheet .p-name{ min-width:0; border:4px solid transparent; border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Crect width='3' height='3' fill='%23fff' fill-opacity='.88'/%3E%3C/svg%3E") 1 fill / 4px stretch }
-#printSheet .p-who{ display:block; font:700 15px/1.2 'Inter',sans-serif; overflow-wrap:anywhere }
+/* Two lines at most: that's the room each corner has above the card and above the 24px a printer can't reach. */
+#printSheet .p-who{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font:700 13.5px/1.15 'Inter',sans-serif; overflow-wrap:anywhere }
 #printSheet .p-blankname{ display:flex; align-items:flex-end; gap:8px; height:32px }
 #printSheet .p-blankname .p-label{ font:700 15px 'Inter',sans-serif }
 #printSheet .p-blankname .p-line{ flex:1; height:30px; border-bottom-width:1.2px }
@@ -79,10 +82,9 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-port .p-name{ width:360px; text-align:right }
 #printSheet .p-port .p-intake{ justify-content:flex-end }
 /* Landscape: at the bottom left of the front and Skills, along the foot of the rest. */
-#printSheet .p-land.p-corner .p-head{ top:660px; left:24px; width:312px }
-#printSheet .p-land.p-corner .p-wordmark{ font-size:62px; text-align:center }
-#printSheet .p-land.p-corner .p-wordmark small{ display:block; margin-top:6px; padding-right:26px; font-size:14.5px; text-align:right }
-#printSheet .p-land.p-corner .p-name{ margin-top:4px }
+#printSheet .p-land.p-corner .p-head{ top:656px; left:24px; width:312px }
+#printSheet .p-land.p-corner .p-wordmark{ font-size:56px; text-align:center }
+#printSheet .p-land.p-corner .p-wordmark small{ display:block; margin-top:2px; padding-right:26px; font-size:13px; text-align:right }
 #printSheet .p-land.p-strip .p-head{ left:24px; right:24px; bottom:14px }
 #printSheet .p-land.p-strip .p-wordmark{ display:none }
 #printSheet .p-land.p-strip .p-name{ display:flex; justify-content:space-between; align-items:center; gap:12px }
@@ -203,13 +205,13 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 
 /* Conditions: lines to write on, then what's counted. */
 #printSheet .p-wi{ display:grid; grid-template-columns:repeat(3,1fr); gap:0 14px }
-#printSheet .p-wi .p-line{ height:21px }
+#printSheet .p-wi .p-line{ height:20px }
 #printSheet .p-port .p-wi{ grid-template-columns:1fr 1fr }
 #printSheet .p-port .p-wi .p-line{ height:22px }
-#printSheet .p-tk{ display:flex; align-items:center; gap:22px; margin-top:5px; font-size:10.5px }
+#printSheet .p-tk{ display:flex; align-items:center; gap:22px; height:18px; margin-top:4px; font-size:10.5px }
 #printSheet .p-port .p-tk{ gap:16px }
 #printSheet .p-counter{ display:flex; align-items:center; gap:5px; white-space:nowrap }
-#printSheet .p-condnote{ margin-left:auto; color:var(--p-dim); font-size:9.5px; text-align:right }
+#printSheet .p-condnote{ margin-left:auto; color:var(--p-dim); font-size:9px; line-height:1; text-align:right }
 
 /* Health Levels: slanted cells with the penalty at the foot, then the totals and HP now. */
 #printSheet .p-only{ margin:-6px 0 2px; font-size:9px; text-align:center; color:var(--p-dim) }
@@ -217,7 +219,7 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-hlbands{ display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:41px 41px; gap:7px 3px; padding-right:8px }
 #printSheet .p-hl{ position:relative; display:flex; flex-direction:column; height:41px; box-sizing:border-box; border:1px solid var(--p-line); transform:skewX(-14deg); text-align:center }
 #printSheet .p-hl b{ order:2; border-top:1px solid var(--p-line); font-size:10.5px }
-#printSheet .p-hl .p-pain{ order:1; flex:1; display:grid; place-items:center; transform:skewX(14deg); font:600 7.5px 'Inter',sans-serif; color:var(--p-dim) }
+#printSheet .p-hl .p-pain{ order:1; flex:1; display:grid; place-items:end center; padding-bottom:1px; transform:skewX(14deg); font:600 7.5px 'Inter',sans-serif; color:var(--p-dim) }
 #printSheet .p-hl i{ position:absolute; top:0; right:0; width:9px; height:9px; border:solid var(--p-line); border-width:0 0 1px 1px }
 #printSheet .p-hb{ display:flex; justify-content:space-around; gap:2px; margin-top:6px }
 #printSheet .p-hb > div{ text-align:center }
@@ -228,10 +230,15 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-port .p-hb{ display:grid; grid-template-columns:repeat(3,1fr) 60px; align-content:center; margin:0 }
 
 /* Defense: what's worn on the left, the locations on the right. */
-#printSheet .p-df{ display:grid; grid-template-columns:1fr 172px; gap:22px }
+#printSheet .p-df{ display:grid; grid-template-columns:1fr 172px; gap:22px; align-items:start }
 #printSheet .p-port .p-df{ grid-template-columns:1fr 204px; gap:28px }
-#printSheet .p-dffields .p-field{ min-height:40px }
-#printSheet .p-dffields .p-line{ height:auto; min-height:18px; white-space:normal; overflow:visible; line-height:1.15; font-size:12px }
+/* Each field has its own height and ends in "…" when it's full, so no armor can push the card or the table. */
+#printSheet .p-dffields .p-field{ height:38px }
+#printSheet .p-dffields .p-field + .p-field{ height:82px }
+#printSheet .p-dffields .p-field + .p-field + .p-field{ height:28px }
+#printSheet .p-dffields .p-line{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; height:auto; min-height:18px; max-height:34px; white-space:normal; font-size:10px; line-height:1.1 }
+#printSheet .p-dffields .p-field + .p-field .p-line{ -webkit-line-clamp:7; max-height:78px }
+#printSheet .p-dffields .p-field + .p-field + .p-field .p-line{ -webkit-line-clamp:2; max-height:23px }
 #printSheet table.p-deftable{ width:100%; margin:0; table-layout:fixed; border-spacing:4px 0 }
 #printSheet table.p-deftable th{ border:0; font-size:11.5px }
 #printSheet table.p-deftable th:first-child{ width:44px }
