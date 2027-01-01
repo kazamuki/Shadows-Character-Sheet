@@ -21194,7 +21194,7 @@ test("PS1 12: whatever the rested copy clears is on the pencil list", () => {
   const cases = [
     ["damage", pro, h => h.trackers.damage = 6, /front: Current HP/],
     ["Massive", pro, h => h.trackers.massiveLevels = 1, /front: Massive damage/],
-    ["Withering", pro, h => h.trackers.witheringDamage = 3, /front: Withering/],
+    ["Withering", pro, h => h.trackers.witheringDamage = 3, /front: Withering damage 3$/],
     ["a Condition", pro, h => h.trackers.conditions = [{ id: "dying", marks: 2 }], /front: Condition Dying.*Death Marks 2 of/],
     ["a body part", pro, h => h.trackers.conditions = [{ id: "maimed", location: "left-arm" }], /front: Condition Maimed \(Left Arm\)/],
     ["LUCK", pro, h => h.trackers.luck.spent = 2, /front: LUCK/],

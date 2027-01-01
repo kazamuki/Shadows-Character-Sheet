@@ -9238,7 +9238,7 @@ const Engine = (() => {
       const hs = hlState(c);
       if (hs.damage>0 || hs.massive>0) add("front", "Current HP", `${hs.hpLeft} of ${hs.total}${hs.pastZero>0 ? ` (${hs.pastZero} past zero)` : ""}`);
       if (hs.massive>0) add("front", "Massive damage", `${hs.massive} Health Level${hs.massive===1 ? "" : "s"} gone`);
-      if (c.trackers.witheringDamage>0) add("front", "Withering", `${c.trackers.witheringDamage} of the damage`);
+      if (c.trackers.witheringDamage>0) add("front", "Withering damage", c.trackers.witheringDamage);
       const level = painState(c).level;
       if (level!==painState(r).level) add("front", "Pain Level", level);
       for (const a of conditionState(c).active){

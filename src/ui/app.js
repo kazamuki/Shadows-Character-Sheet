@@ -465,7 +465,7 @@ function showPencilList(){
     g.lines.push(l);
   }
   openModal({ title:"Pencil these in",
-    html:`<p>These change in play, so they print as blanks. Copy them onto ${list.who ? `${esc(list.who)}'s` : "your"} sheet.</p>` +
+    html:`<p>These change in play, so they aren't printed. Pencil them onto ${list.who ? `${esc(list.who)}'s` : "your"} sheet.</p>` +
       groups.map(g=>`<h3 class="pencil-page">${esc(pages[g.page])}</h3><dl class="pencil-list">${g.lines.map(l=>`<div><dt>${esc(l.what)}</dt><dd>${esc(l.now)}</dd></div>`).join("")}</dl>`).join(""),
     foot:`<button type="button" class="btn primary" data-modalclose>Done</button>` });
 }

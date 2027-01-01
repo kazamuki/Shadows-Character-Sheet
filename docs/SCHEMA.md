@@ -7562,7 +7562,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Revisit if:** the skims have to be withdrawn: set it false, as 214 did for CRANK.
      - **Built:** app 0.128.0; PR #588, log entry 2026-12-27.
 
-416. **The printed sheet is the character, rested: what passes is never printed, and each has a labeled place to write it.**
+416. **The printed sheet is the character, rested: what passes is never printed, and each has a labeled place to write it or a line on the pencil list.**
      *2027-01-01 · Ken + Claude · Touches: restedCopy, TRACKER_KINDS, formsOf, renderPrintView, trackers, panelData toggles, Pain, Conditions, Death Marks, damage, SFR, LUCK, Exhaustion, current SAN, Integrity, charges, Health Level boxes, painLadder, chrome's faults, pencilList, Pencil these in, Forms, the blank sheet, Decision 89, Decision 96, Decision 99, Decision 236, Decision 290, Decision 292, Decision 329*
      - **Decided:** `renderPrintView` reads `Engine.restedCopy(ch)`: a copy with everything the character can get back put back. Damage, pools, wear, Conditions, timers and anything running are cleared. What can't be got back prints: scrapped armor, a permanent Aberration, Pain a trait holds. After a print, `Engine.pencilList(ch)` names what was left blank and what it is now. Every `trackers` key is named lasting, passing or part, and a test fails on one that isn't.
        A Health Level's box shows the Pain penalty there (`Engine.painLadder`), beyond what the totals already include. A form's weapons and Stats are a table on the archetype page (`Engine.formsOf`).

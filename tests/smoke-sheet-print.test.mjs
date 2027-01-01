@@ -132,7 +132,7 @@ test("PS1 14: the list opens after a print, once", async () => {
   a.click("[data-menu-toggle]"); a.click("[data-print]");
   await tick();
   assert.equal(a.$("#modal-title").textContent, "Pencil these in");
-  assert.match(a.$("#modal .modal-body p").textContent, /^These change in play, so they print as blanks\. Copy them onto Dex .*'s sheet\.$/);
+  assert.match(a.$("#modal .modal-body p").textContent, /^These change in play, so they aren't printed\. Pencil them onto Dex .*'s sheet\.$/);
   assert.match(a.$("#modal").textContent, /Front page/);
   a.click("#modal [data-modalclose]");
   assert.equal(a.doc.activeElement, a.$("[data-menu-toggle]"), "focus goes back to the menu button");
