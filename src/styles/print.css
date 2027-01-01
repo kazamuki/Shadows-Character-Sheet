@@ -355,7 +355,8 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-lined{ position:relative }
 #printSheet .p-nrules{ position:absolute; left:0; right:0; top:0 }
 #printSheet .p-nrules i{ display:block; height:24px; border-bottom:1px solid #333 }
-#printSheet .p-land .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+18), #printSheet .p-port .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+26){ display:none }
+#printSheet .p-land .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+18), #printSheet .p-port .p-n-lined:not(.p-n-more) .p-nrules i:nth-child(n+26),
+#printSheet .p-land .p-n-more .p-nrules i:nth-child(n+29){ display:none }
 #printSheet .p-ntext{ position:relative; font-size:12px; line-height:24px }
 #printSheet .p-ntext p{ margin:0 0 -3px; padding:3px 4px 0; overflow-wrap:anywhere; white-space:pre-wrap }
 #printSheet .p-nh{ font-weight:700; color:var(--p-violet) }

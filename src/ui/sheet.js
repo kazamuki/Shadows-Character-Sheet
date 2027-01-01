@@ -5094,26 +5094,29 @@ function pTraitRows(ch, kind){
     return { name:(find(x.id)||{ name:x.id }).name, rank:x.rank||1, text:pJoin([...tags, ...picks, x.notes]) };
   });
 }
-// The ladder's rung, as the page draws it, and about how tall it is.
+// The ladder's rung, as the page draws it, and about how tall it is each way up: its column is narrower in landscape, and the
+// name is bigger than the text after it.
 const pRungText = (ch, g) => g.taken ? { name:g.taken.name + (g.taken.power ? ` (${powerNameOf(ch, g.taken.power)})` : ""), text:g.taken.text } : null;
-const pRungHeight = (ch, g) => { const t = pRungText(ch, g); return Math.max(40, t ? pWrap(`${t.name} ${t.text}`, 300, 9.8) * 10.5 + 8 : 0); };
-// In portrait the ladder sits above the traits, two columns, so long Majors take rows from them.
+const P_RUNG = { port:{ width:297, min:40 }, land:{ width:236, min:38 } };
+const pRungHeight = (ch, g, way) => { const t = pRungText(ch, g), R = P_RUNG[way];
+  return Math.max(R.min, t ? (pWrap(t.name, R.width, 11.5) - 1 + pWrap(`${t.name} ${t.text}`, R.width, 9.8)) * 10.5 + 8 : 0); };
+// In portrait the ladder sits above the traits in two columns, and a rung doesn't split, so long Majors take rows from them.
+const pSum = list => list.reduce((n, h)=>n + h, 0);
 function pLadderExtra(ch, rungs){
-  const half = Math.ceil(rungs.length/2), sum = l => l.reduce((n, g)=>n + pRungHeight(ch, g), 0);
-  return Math.max(0, Math.ceil((Math.max(sum(rungs.slice(0, half)), sum(rungs.slice(half))) - 200) / P_UNIT));
+  const h = rungs.map(g=>pRungHeight(ch, g, "port"));
+  const tallest = Math.min(...h.map((_, k)=>Math.max(pSum(h.slice(0, k+1)), pSum(h.slice(k+1)))));
+  return Math.max(0, Math.ceil((tallest - 200) / P_UNIT));
 }
-// The ladder's pages: the first has the first ten rungs and what extras fit, the rest ten at a time.
+// The ladder's pages: up to ten rungs each, fewer when long Majors leave no room, and the first takes what extras fit.
 function pLadderPages(ch){
-  const lad = Engine.milestoneLadder(ch), tall = list => list.reduce((n, g)=>n + pRungHeight(ch, g), 0);
-  const fits = list => tall(list) <= 520 && pLadderExtra(ch, list) <= P_TRAITS.first.port.room - 8;
-  const first = lad.rungs.slice(0, 10), rest = lad.rungs.slice(10), extras = lad.extras.slice();
-  while (extras.length && fits(first.concat(extras[0]))) first.push(extras.shift());
-  const pages = [first], more = rest.concat(extras);
-  while (more.length){
-    const page = [more.shift()];
-    while (more.length && page.length<10 && fits(page.concat(more[0]))) page.push(more.shift());
+  const lad = Engine.milestoneLadder(ch);
+  const fits = list => pSum(list.map(g=>pRungHeight(ch, g, "land"))) <= 575 && pLadderExtra(ch, list) <= P_TRAITS.first.port.room - 8;
+  const queue = lad.rungs.concat(lad.extras), pages = [];
+  do {
+    const page = [queue.shift()].filter(Boolean);
+    while (queue.length && (page.length<10 || (!pages.length && queue[0].at==null)) && fits(page.concat(queue[0]))) page.push(queue.shift());
     pages.push(page);
-  }
+  } while (queue.length);
   return pages;
 }
 function pLadderCard(ch, rungs){
@@ -5140,15 +5143,17 @@ const pNoTraits = () => ({ page:[[],[]], used:[{ port:0, land:0 }, { port:0, lan
 function pTraitsPages(ch){
   const list = kind => pTraitRows(ch, kind).map(row=>({ row, cost:pRowCost(row, "traits"), cost2:pRowCost(row, "traits2") }));
   const A = list("advantage"), B = list("disadvantage"), ladder = pLadderPages(ch);
-  const T = P_TRAITS, R1 = { port:{ ...T.first.port, room:T.first.port.room - pLadderExtra(ch, ladder[0]) }, land:T.first.land };
+  const T = P_TRAITS, under = rungs => ({ port:{ ...T.first.port, room:T.first.port.room - pLadderExtra(ch, rungs) }, land:T.first.land });
+  const R1 = under(ladder[0]);
   const fitsFirst = ([a, b]) => ["port","land"].every(l=>Math.max(1, a[l]) + Math.max(1, b[l]) <= R1[l].room);
   const fitsMore = ([a, b]) => Math.max(1, a.port) + Math.max(1, b.port) <= T.more.port.room && Math.max(a.land, b.land) <= T.more.land.room;
   // A row's height isn't the same on the two pages, so the first is filled, then the rest with the second's widths.
-  const first = pFill([A, B], fitsFirst)[0];
+  // A row too tall for what the ladder leaves waits for the next page, which has more room.
+  const filled = pFill([A, B], fitsFirst)[0], first = fitsFirst([filled.used[0], filled.used[1]]) ? filled : pNoTraits();
   const rest = [A.slice(first.page[0].length), B.slice(first.page[1].length)].map(x=>x.map(i=>({ row:i.row, cost:i.cost2 })));
   const more = rest.some(x=>x.length) ? pFill(rest, fitsMore) : [];
   const pages = [{ kind:"traits", corner:true, html:pLadderCard(ch, ladder[0]) + pTraitPair(first, R1) }];
-  for (const rungs of ladder.slice(1)) pages.push({ kind:"traits", corner:true, html:pLadderCard(ch, rungs) + pTraitPair(pNoTraits(), T.first) });
+  for (const rungs of ladder.slice(1)) pages.push({ kind:"traits", corner:true, html:pLadderCard(ch, rungs) + pTraitPair(pNoTraits(), under(rungs)) });
   return pages.concat(more.map(m=>({ kind:"traitsmore", corner:false, html:pTraitPair(m, T.more, true) })));
 }
 
