@@ -71,7 +71,7 @@ test("257: the Hit panel on a claimed row asks the sheet's questions, and Apply 
   const app = open();
   const id = withDez(app);
   assert.match(app.$("[data-erow] .enc-health").textContent, /HP 26 \/ 30/);
-  assert.match(app.$("[data-erow]").textContent, /Reinforced Denim Vest · PROT 1d4 · RES \+4 · INT 9\/10/);
+  assert.match(app.$("[data-erow]").textContent, /Reinforced Denim Vest · PROT 1d4 · RES \+4 · DUR 9\/10/);
   assert.equal(app.$("[data-ehp]"), null, "the GM's own HP field is hidden while claimed");
   app.click(`[data-ehit="${id}"]`);
   assert.ok(app.$("[data-ehit-prot]"), "PROT roll");
@@ -121,7 +121,7 @@ test("257: the preview says what the armor lost, and a clash among three seats s
   const app = open();
   const id = withDez(app);
   hitDez(app, id, "3", "4");
-  assert.match(app.$("[data-ehit-preview]").textContent, /0 through · 0 Health Levels · INT −1$/);
+  assert.match(app.$("[data-ehit-preview]").textContent, /0 through · 0 Health Levels · DUR −1$/);
   app.click("[data-ehit-cancel]");
   for (const n of ["Wren", "Vex"]) {
     const f = dez(); f.identity.name = n; f.meta.id = n === "Wren" ? "TAG-FFFF-FFFF-FFFF" : "TAG-GGGG-GGGG-GGGG";
@@ -136,10 +136,10 @@ test("257: a Compromised vest reads 'Compromised: RES is gone' on the row and in
   const app = open();
   const id = withDez(app);
   ev(app, `tableChange(() => { const r = S.table.encounters[0].rows[0]; r.armorLoss = 10; })`);
-  assert.match(app.$("[data-erow] .enc-armor").textContent, /INT 0\/10 · Compromised: RES is gone$/);
+  assert.match(app.$("[data-erow] .enc-armor").textContent, /DUR 0\/10 · Compromised: RES is gone$/);
   assert.match(app.$("[data-erow] .enc-armor .res-off").textContent, /^RES \+\d+$/, "W157: the Compromised piece's RES is struck, as on the sheet");
   app.click(`[data-ehit="${id}"]`);
-  assert.match(app.$(".enc-seat-armor").textContent, /INT 0\/10 · Compromised: RES is gone$/);
+  assert.match(app.$(".enc-seat-armor").textContent, /DUR 0\/10 · Compromised: RES is gone$/);
   assert.ok(app.$(".enc-seat-armor .res-off"), "W157: and in the Hit panel");
   ev(app, `tableChange(() => { S.table.encounters[0].rows[0].scrapped = true; })`);
   assert.match(app.$("[data-erow] .enc-armor").textContent, /· Scrap$/);
@@ -261,6 +261,6 @@ test("W157: a sound piece's seat line leaves RES plain", () => {
   const app = open();
   withDez(app);
   assert.equal(app.$("[data-erow] .enc-armor .res-off"), null);
-  assert.match(app.$("[data-erow] .enc-armor").textContent, /RES \+\d+ · INT/);
+  assert.match(app.$("[data-erow] .enc-armor").textContent, /RES \+\d+ · DUR/);
   assert.deepEqual(app.errors, []);
 });

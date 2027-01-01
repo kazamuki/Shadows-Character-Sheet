@@ -156,7 +156,7 @@ test("EN5 screen: wear is greyed on half an answer, with armorWear's own words, 
   assert.equal(go().disabled, false);
   change(app, `${DR} [data-act="shCheck"]`, "3");
   change(app, `${DR} [data-act="shRoll"]`, "2");
-  assert.match(flat(app.$(`${DR} [data-encwear]`)), /Self-Healing gives Hammerlock Reaper Overcoat 2 Integrity back: 25 → 27\./);
+  assert.match(flat(app.$(`${DR} [data-encwear]`)), /Self-Healing gives Hammerlock Reaper Overcoat 2 Durability back: 25 → 27\./);
   apply(app);
   assert.equal(activeChar(app).armor[0].integrityLoss, 3);
   assert.match(last(app).label, /Armor wear: Hammerlock Reaper Overcoat \+2 Self-Healing/);

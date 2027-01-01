@@ -586,16 +586,16 @@
      },
      {
       "term": "Massive",
-      "text": "skips all of the above. Strips Integrity equal to the weapon's damage and takes 1 Health Level per 10 points of it, plus another if the armor drops to 0 or there was none. Those Levels don't come back with rest.",
+      "text": "skips all of the above. Strips Durability equal to the weapon's damage and takes 1 Health Level per 10 points of it, plus another if the armor drops to 0 or there was none. Those Levels don't come back with rest.",
       "more": []
      },
      {
-      "term": "Integrity",
+      "term": "Durability",
       "text": "1 point for every hit the armor stops outright. Anyone hit at all rolls once for wear at the end of the encounter, 1d4 to 1d10, depending on difficulty.",
       "more": []
      },
      {
-      "term": "At Integrity 0",
+      "term": "At Durability 0",
       "text": "RES gone, PROT remains. Armor taken to 0 by Massive is scrap.",
       "more": []
      }
@@ -649,7 +649,7 @@
     "items": [
      {
       "term": "",
-      "text": "Massive strips Integrity equal to the damage and removes 1 Health Level per 10 points of it, plus one more if the armor ends at 0 or there was none. Those Levels are gone, not emptied. Rest and chems don't bring them back. It takes Focused Healing and a replacement: a prosthetic, or something stranger.",
+      "text": "Massive strips Durability equal to the damage and removes 1 Health Level per 10 points of it, plus one more if the armor ends at 0 or there was none. Those Levels are gone, not emptied. Rest and chems don't bring them back. It takes Focused Healing and a replacement: a prosthetic, or something stranger.",
       "more": []
      }
     ],

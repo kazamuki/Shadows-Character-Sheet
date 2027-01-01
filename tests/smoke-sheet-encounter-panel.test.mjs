@@ -728,13 +728,13 @@ test("SM5 9: Blinded, Prone and Restrained say Main's own line, and no penalty i
   }
 });
 
-test("SM5 9: worn armor, with PROT, RES and Integrity; damaged armor adds Main's note", () => {
+test("SM5 9: worn armor, with PROT, RES and Durability; damaged armor adds Main's note", () => {
   const ch = defender(c => { assert.equal(Engine.addLoadout(c, "armor", "kevlar-vest").ok, true); });
   const p = Engine.armorState(ch).worn;
   const app = open(started(ch), "main", WIDE);
   const text = flat(app.$(`${DEF} [data-encarmor]`));
   assert.ok(text.startsWith(`${p.name} PROT ${p.prot}`), text);
-  assert.ok(text.includes(`RES +${p.res} (`) && text.includes(`Integrity ${p.integrity} / ${p.integrityMax}`), text);
+  assert.ok(text.includes(`RES +${p.res} (`) && text.includes(`Durability ${p.integrity} / ${p.integrityMax}`), text);
   assert.equal(app.$(`${DEF} [data-armordown]`), null);
   ch.armor[0].integrityLoss = 999;
   const down = open(ch, "main", WIDE);   // the encounter is already open on it
