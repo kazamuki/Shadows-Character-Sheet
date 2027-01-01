@@ -1804,6 +1804,9 @@ function printPageCases() {
       c.notes = Array.from({ length: 14 }, (_, i) => `Session ${i + 1}. ` + lorem.repeat(3)).join("\n"); })],
     ["everything there is", plain("arcanist", c => { c.advantages = D.advantages.map(trait); c.disadvantages = D.disadvantages.map(trait); c.notes = lorem.repeat(150);
       c.progression.milestonePoints = 72; c.progression.milestones = { minor: Array.from({ length: 9 }, () => ({ id: "skilled" })), major: [] }; })],
+    // Capitals and figures leave the word-counting the least room, so a column that drifts narrower shows here.
+    ["notes in capitals", plain("arcanist", c => { const noted = t => ({ ...trait(t), notes: "THE DOCK CREW HOLDS 4000 OF OURS UNTIL FRIDAY NOON. ".repeat(4) });
+      c.advantages = D.advantages.slice(0, 12).map(noted); c.disadvantages = D.disadvantages.slice(0, 12).map(noted); })],
     ["the widest letters", plain("arcanist", c => { c.advantages = [{ id: "nine-lives", rank: 1, notes: "WM".repeat(1000) }]; c.notes = "W".repeat(3000);
       c.noteCards = [{ title: "MMMM WWWW ".repeat(20), category: "WWWW", tags: ["WWWW"], text: "\u65E5\u672C\u8A9E".repeat(300) + " \uD83D\uDE00".repeat(200) }];
       c.progression.milestonePoints = 20; c.progression.milestones = { minor: [], major: [{ id: "mm-abcdefgh", custom: true, name: "W".repeat(100), benefit: "Very long words go here. ".repeat(80) }] }; })]];
