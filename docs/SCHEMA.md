@@ -7604,7 +7604,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
 
 420. **The printed Loadout page is weapons, armor and gear: each armor piece has a full line for its Features, and gear sits beside armor in landscape.**
      *2027-01-01 · Ken + Scott + Claude · Touches: pLoadoutPages, pWeaponRows, pArmorRows, pGearRows, armor features, upgrades, Shots, rounds left, DUR now / max, blank rows, page 2, Decision 290, Decision 418*
-     - **Decided:** Weapons go across the page with one column for features and notes, and Shots as a blank over the capacity (a written-in weapon's capacity as typed). An armor piece is two lines: its numbers, then Features, naming every feature and upgrade installed, then your note. The three lists share the page's rows, a long one takes the others' blanks, and one that doesn't fit goes on to "Loadout, page 2".
+     - **Decided:** Weapons go across the page with one column for features and notes, and Shots as a blank over the capacity, for a written-in gun too when the app counts its rounds (any other typed capacity prints as typed). An armor piece is two lines: its numbers, then Features, naming every feature and upgrade installed, then your note. The three lists share the page's rows, a long one takes the others' blanks, and one that doesn't fit goes on to "Loadout, page 2".
      - **Why:** the front page cuts a long Features line (418), so paper needs one place with all of it. Ken asked for gear beside armor.
      - **Rejected:** a Features column (a piece can have several Features and four upgrades, too long for a narrow cell); printing rounds left (it passes, 416).
      - **Replaces:** nothing. Extends 418.

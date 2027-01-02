@@ -692,14 +692,25 @@ test("PS3 15b: Loadout's joined words keep one full stop, the last one's", () =>
 
 test("PS3 15: a gun has a place for rounds left", () => {
   const gun = D.weapons.find(w => /^\d/.test(String(w.capacity || "")));
-  const ch = mk("professional", c => { c.weapons = [{ id: gun.id, notes: "" }, { custom: true, name: "Zip Gun", capacity: "6", notes: "" }]; });
+  const thrown = D.weaponCategories.find(c => c.counted).id;
+  const ch = mk("professional", c => { c.weapons = [{ id: gun.id, notes: "" },
+    { custom: true, name: "Zip Gun", capacity: "6", notes: "" },
+    { custom: true, name: "Slugger", capacity: "15+1", ammo: "AP", notes: "" },
+    { custom: true, name: "Hose", capacity: "Belt", ammo: "Ball", notes: "" },
+    { custom: true, name: "Knives", category: thrown, capacity: "0", qty: 3, notes: "" }]; });
   const shots = c => written(render(c), "p-wtable").reduce((m, tr) => m.set(tr.cells[0].textContent, tr.cells[5].textContent), new Map());
   const before = shots(ch);
   assert.equal(before.get(gun.name), `__ / ${gun.capacity}`);
-  assert.equal(before.get("Zip Gun"), "6");
+  assert.equal(before.get("Zip Gun"), "__ / 6", "a written-in gun the app counts rounds for");
+  assert.equal(before.get("Slugger"), "__ / 15+1 (AP)", "its ammo stays beside it");
+  assert.equal(before.get("Hose"), "Belt (Ball)", "no number, no blank");
+  assert.equal(before.get("Knives"), "×3 0", "counted, not loaded: as the cell already showed it");
   assert.ok(Engine.fireWeapon(ch, 0).ok);
   assert.equal(shots(ch).get(gun.name), `__ / ${gun.capacity}`, "still blank after firing");
-  assert.equal(attackRows(ch).find(r => r[0] === gun.name)[5], String(gun.capacity), "the front keeps the plain number");
+  const front = name => attackRows(ch).find(r => r[0] === name)[5];
+  assert.equal(front(gun.name), String(gun.capacity), "the front keeps the plain number");
+  assert.equal(front("Zip Gun"), "6");
+  assert.equal(front("Slugger"), "15+1 (AP)");
 });
 
 test("PS3: a hostile note, trait note, Milestone and weapon print as text", () => {

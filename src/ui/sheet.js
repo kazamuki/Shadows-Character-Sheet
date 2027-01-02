@@ -4899,9 +4899,10 @@ function pChromeRows(ch){
 function pCarriedRows(ch){
   return ch.weapons.map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{
     if (l.custom){ const w=ch.weapons[l.index];
+      const typed = cap => [l.count!=null ? `×${l.count}` : "", cap, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" ");
       return { name:[w.name,l.typeText].filter(Boolean).join(" · "), attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
                damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""), range:l.range||"", rof:l.rof||"",
-               capacity:[l.count!=null ? `×${l.count}` : "", w.capacity, w.ammo?`(${w.ammo})`:""].filter(Boolean).join(" "), features:pFeatures([w.features].filter(Boolean), l.conditional), special:pFeatures([w.features].filter(Boolean)), notes:w.notes }; }
+               capacity:typed(w.capacity), shots: l.rounds ? typed(`__ / ${w.capacity}`) : "", features:pFeatures([w.features].filter(Boolean), l.conditional), special:pFeatures([w.features].filter(Boolean)), notes:w.notes }; }
     return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),
