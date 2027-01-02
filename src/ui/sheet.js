@@ -4873,29 +4873,28 @@ function pNaturalRows(ch){
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"",
     features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
-    notes:naturalSubParts(w).join(" · ") })));
+    notes:pJoin(naturalSubParts(w)) })));
 }
+// Loadout's rows: print matches Main, so the Ancient Weapon follows the natural group, an off one with its words. A gun's Shots is
+// a blank over the capacity, to write what's left on, and Features and notes share one column.
 function pWeaponRows(ch){
   if (!ch) return [];
-  // Rows the group and the archetype's carried weapon take count toward the blank lines a sheet leaves to write on, so the page
-  // never gains a sheet (a heading is a row too). Print matches Main: the Ancient Weapon follows the group, an off one with its words.
-  const nat = pNaturalRows(ch), own = pOwnWeaponRows(ch).concat(pChromeRows(ch)), carried = pCarriedRows(ch);
-  const used = nat.length + own.length + carried.length;
-  return nat.concat(own, carried, Array.from({ length: Math.max(0, 5 - used) }, () => ({})));
+  return pNaturalRows(ch).concat(pOwnWeaponRows(ch), pChromeRows(ch), pCarriedRows(ch))
+    .map(r=>r.heading!=null ? r : { ...r, capacity:r.shots || r.capacity, what:pJoin([r.features, r.notes]) });
 }
 // The archetype's weapons that aren't natural (the Draugur's Ancient Weapon), as Main lists them after the group.
 function pOwnWeaponRows(ch){
   return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
-    notes:[w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""].filter(Boolean).join(" · ") }));
+    notes:pJoin([w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""]) }));
 }
 // Chrome weapons that aren't natural, as Main lists them: after the group and the archetype's weapons (Decision 358).
 function pChromeRows(ch){
   return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:w.range||"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []), special:pFeatures(w.tags),
-    notes:chromeSubParts(w, true).join(" · ") }));
+    notes:pJoin(chromeSubParts(w, true)) }));
 }
 function pCarriedRows(ch){
   return ch.weapons.map((e,i)=>Engine.weaponLine(ch,i)).filter(Boolean).map(l=>{
@@ -4906,15 +4905,17 @@ function pCarriedRows(ch){
     return { name:l.name, attack:l.attack==null?"":"1d10"+bonusText(l.attack, "")+pKickers(l)+(l.acc?` (+${l.acc} ACC)`:""),
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),
+             // Rounds pass, so Loadout gives a blank to write what's left in; the front's Attacks keep the plain capacity.
+             shots: l.count==null && l.rounds ? `__ / ${l.capacity}` : "",
              features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional),
              special:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)]), notes:l.notes };
   });
 }
 // Gear on paper: a catalog row prints its count or charges as its type.
 function pGearRows(ch){
-  return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? Object.assign({}, ch.gear[l.index], l.inUse ? { type:[l.type, l.gives.join(" · "), "in use"].filter(Boolean).join(" · ") } : {})
-    : { name:l.name, type:[l.categoryName, l.charges?`__/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""].filter(Boolean).join(" · "),
-        notes:[l.spellName?`Holds ${l.spellName}`:"", l.notes].filter(Boolean).join(" · ") });
+  return (ch.gear||[]).map((e,i)=>Engine.gearLine(ch,i)).filter(Boolean).map(l=>l.custom ? Object.assign({}, ch.gear[l.index], l.inUse ? { type:pJoin([l.type, ...l.gives, "in use"]) } : {})
+    : { name:l.name, type:pJoin([l.categoryName, l.charges?`__/${l.charges.max} charges`:l.roundsLeft!=null?`${plural(l.roundsLeft, l.countUnit)} left`:l.qty>1||l.consumable?`×${l.qty}`:"", l.inUse?"in use":""]),
+        notes:pJoin([l.spellName?`Holds ${l.spellName}`:"", l.notes]) });
 }
 // The front page gives a check's modifier alone: the strip and the attack lines have no room for the die.
 const pMod = t => String(t||"").replace(/^1d10/, "");
@@ -4933,9 +4934,11 @@ function pArmorRows(ch){
   if (!ch) return [];
   const R = D.armorRules||{};
   return Engine.armorState(ch).pieces.map(p=>({ name: p.slot==="body" ? p.name : `${p.name} (${(R.slotNames||{})[p.slot]||p.slot})`,
+    // Every Feature and upgrade the piece has, each one installed, then your note (Decision 420).
+    feats:pJoin([[...(p.features||[]), ...(p.upgrades||[])].join(", "), (ch.armor[p.index]||{}).notes]),
     prot:p.prot||"", res:p.slot==="body"?"+"+p.res:"",
     // Current Durability is the player's to write; a scrapped piece stays scrapped.
-    integrity:p.slot==="body"?`__ / ${p.integrityMax}${p.scrapped?" scrap":""}`:"",
+    integrity:p.slot==="body"?`____ / ${p.integrityMax}${p.scrapped?" scrap":""}`:"",
     worn:p.worn?"✓":"",
     // A scrapped piece's RES is gone: struck on paper as on screen, the number kept (W157).
     cls:p.slot==="body" && p.scrapped ? { res:"p-res-off" } : null }));
@@ -5014,17 +5017,6 @@ function pFrontPage(ch){
     pCard("Health Levels", pHealthHtml(ch), "p-c-health") +
     pCard("Defense", pDefenseHtml(ch), "p-c-defense");
 }
-function pLoadoutPage(ch){
-  // Weapons, Gear and Armor share the page's blank write-in lines (Decision 290): weapon rows past the nine the table holds come out
-  // of the Gear and Armor blanks first, down to one each, so no real row or copy is cut and the page keeps its sheet count.
-  const wrows = pWeaponRows(ch), gearBlanks = Math.max(1, 8 - Math.max(0, wrows.filter(r=>Object.keys(r).length).length - 9));
-  let h = pCard("Weapons", pRowsTableHtml(wrows, ["name","attack","damage","range","rof","capacity","features","notes"],
-    ["Weapon","Attack","Damage","Range","RoF","Capacity","Features","Notes"], 9));
-  h += `<div class="p-cols2">${pCard("Gear", pRowsTableHtml(ch&&pGearRows(ch), GEAR_COLS, ["Item","Type","Notes"], gearBlanks))}` +
-    `${pCard("Armor", pRowsTableHtml(pArmorRows(ch), ["name","prot","res","integrity","worn"], ["Armor","PROT","RES","Durability","Worn"], gearBlanks))}</div>`;
-  return h;
-}
-
 // ── How much a page holds (Decision 419) ────────────────────────────
 // Nothing can be measured where the sheet is built, so a list's length is worked out from its words: each row's lines,
 // wrapped at the column's printed width in each layout, in units of one 24px row. A page takes only what fits BOTH ways up,
@@ -5050,10 +5042,10 @@ const pUnits = lines => Math.max(1, (lines * 11 + 5) / P_UNIT);
 const pBoth = f => ({ port:f("port"), land:f("land") });
 // Each column's words' width in px, as print.css draws it: change a column, a font size or a padding and these are wrong.
 const P_COLW = {
-  port:{ traits:[142,30,538], traits2:[142,30,538] },
-  land:{ traits:[134,30,450], traits2:[112,30,300] },
+  port:{ traits:[142,30,538], traits2:[142,30,538], weapons:[152,90,86,64,34,58,178], gear:[227,249,234], armor:[295,73,87,87,144] },
+  land:{ traits:[134,30,450], traits2:[112,30,300], weapons:[194,98,98,76,42,72,322], gear:[151,166,156], armor:[169,40,48,48,81] },
 };
-const pRowCost = (r, key) => pBoth(l => pUnits(Math.max(...["name","rank","text"].map((c, i) => pWrap(r[c], P_COLW[l][key][i], 10.5)))));
+const pRowCost = (r, cols, key) => pBoth(l => pUnits(Math.max(...cols.map((c, i) => pWrap(r[c], P_COLW[l][key][i], 10.5)))));
 // Joined with " · ", a part drops its own full stop, and the last one keeps it.
 const pJoin = parts => parts.filter(Boolean).map((p, i, all)=>i<all.length-1 ? String(p).replace(/\.$/, "") : p).join(" · ");
 // Fill pages from several lists of { row, cost }. `fits(used, page)` says whether these amounts go on one page, both ways up.
@@ -5080,6 +5072,46 @@ const pBlanks = (port, land, draw) => {
   const p = Math.max(0, Math.floor(port+.01)), l = Math.max(0, Math.floor(land+.01));
   return Array.from({ length:Math.max(p, l) }, (_, i)=>draw((i>=p ? " p-xport" : "") + (i>=l ? " p-xland" : ""))).join("");
 };
+
+// ── Loadout (Decision 420) ──────────────────────────────────────────
+// Weapons across, then Armor and Gear: side by side in landscape, one above the other in portrait. The three share a page's rows
+// (31 in portrait, 25 in landscape), and a long list takes the others' blanks before it runs on to the same page again.
+const P_LOAD = { port:{ room:31, weapons:9, armor:8 }, land:{ room:25, weapons:9 } };
+const P_WCOLS = ["name","attack","damage","range","rof","capacity","what"];
+const pCell = (r, c) => `<td${r.cls && r.cls[c] ? ` class="${r.cls[c]}"` : ""}>${pLine(r[c])}</td>`;
+const pTable = (cls, heads, body) => `<table class="p-table ${cls}"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead>${body}</table>`;
+const pEmpty = (n, cls) => `<tr class="p-blank${cls}">${"<td></td>".repeat(n)}</tr>`;
+function pLoadoutPages(ch){
+  // A heading runs across the whole table, so it wraps at every column's width together.
+  const wide = l => P_COLW[l].weapons.reduce((n, w)=>n + w, 0);
+  const W = pWeaponRows(ch).map(row=>({ row, cost: row.heading==null ? pRowCost(row, P_WCOLS, "weapons") : pBoth(l=>pUnits(pWrap(`${row.heading} ${row.note||""}`, wide(l), 10.5))) }));
+  // An armor piece is its numbers' line, then Features: its own tbody, so the two don't part.
+  const A = pArmorRows(ch).map(row=>{
+    const first = pRowCost(row, ["name","worn","prot","res","integrity"], "armor");
+    const cost = pBoth(l=>first[l] + pUnits(pWrap(`Features: ${row.feats}`, P_COLW[l].armor.reduce((n, w)=>n + w, 0), 10.5)));
+    return { row, cost };
+  });
+  const G = (ch ? pGearRows(ch) : []).map(row=>({ row, cost:pRowCost(row, GEAR_COLS, "gear") }));
+  const fits = ([w, a, g]) => w.port + Math.max(2, a.port) + Math.max(1, g.port) <= P_LOAD.port.room && w.land + Math.max(2, a.land, g.land) <= P_LOAD.land.room;
+  return pFill([W, A, G], fits).map(({ page:[w, a, g], used:[uw, ua, ug] })=>{
+    const P = P_LOAD.port, L = P_LOAD.land;
+    const wp = Math.max(uw.port, Math.min(P.weapons, P.room - Math.max(2, ua.port) - Math.max(1, ug.port)));
+    const wl = Math.max(uw.land, Math.min(L.weapons, L.room - Math.max(2, ua.land, ug.land)));
+    const ap = Math.max(ua.port, Math.min(P.armor, P.room - wp - Math.max(1, ug.port))), al = L.room - wl;
+    const weapons = pTable("p-wtable", ["Weapon","Check","Damage","Range","RoF","Shots","Features and notes"], `<tbody>` +
+      w.map(r=>r.heading!=null ? `<tr class="p-cat"><td colspan="${P_WCOLS.length}">${esc(r.heading)}${r.note?`<span class="p-small">${esc(r.note)}</span>`:""}</td></tr>`
+        : `<tr>${P_WCOLS.map(c=>pCell(r, c)).join("")}</tr>`).join("") +
+      pBlanks(wp - uw.port, wl - uw.land, c=>pEmpty(P_WCOLS.length, c)) + `</tbody>`);
+    const piece = (r, cls) => `<tbody class="p-piece${cls||""}"><tr>${["name","worn","prot","res","integrity"].map(c=>pCell(r, c)).join("")}</tr>` +
+      `<tr><td colspan="5"><span class="p-label">Features:</span> ${esc(r.feats||"")}</td></tr></tbody>`;
+    const armor = pTable("p-atable", ["Armor","Worn","PROT","RES","DUR now / max"],
+      a.map(r=>piece(r)).join("") + pBlanks((ap - ua.port)/2, (al - ua.land)/2, c=>piece({}, c)));
+    const gear = pTable("p-gtable", ["Item","Kind and count","Notes"], `<tbody>` +
+      g.map(r=>`<tr>${GEAR_COLS.map(c=>pCell(r, c)).join("")}</tr>`).join("") +
+      pBlanks(P.room - wp - ap - ug.port, L.room - wl - ug.land, c=>pEmpty(GEAR_COLS.length, c)) + `</tbody>`);
+    return pCard("Weapons", weapons, "p-l-weapons") + `<div class="p-l-two">${pCard("Armor", armor, "p-l-armor")}${pCard("Gear", gear, "p-l-gear")}</div>`;
+  });
+}
 
 // ── Traits and Milestones (Decision 419) ────────────────────────────
 // The room on a page, in rows, for the two trait lists. `more` is the second page: side by side in landscape.
@@ -5145,7 +5177,7 @@ function pTraitPair({ page:[a, b], used:[ua, ub] }, R, side){
 }
 const pNoTraits = () => ({ page:[[],[]], used:[{ port:0, land:0 }, { port:0, land:0 }] });
 function pTraitsPages(ch){
-  const list = kind => pTraitRows(ch, kind).map(row=>({ row, cost:pRowCost(row, "traits"), cost2:pRowCost(row, "traits2") }));
+  const cols = ["name","rank","text"], list = kind => pTraitRows(ch, kind).map(row=>({ row, cost:pRowCost(row, cols, "traits"), cost2:pRowCost(row, cols, "traits2") }));
   const A = list("advantage"), B = list("disadvantage"), ladder = pLadderPages(ch);
   const T = P_TRAITS, under = rungs => ({ port:{ ...T.first.port, room:T.first.port.room - pLadderExtra(ch, rungs) }, land:T.first.land });
   const R1 = under(ladder[0]);
@@ -5229,7 +5261,7 @@ function renderPrintView(ch, layout){
   const cyber = pCyberwarePage(ch);
   return pPage("front", lay, pFrontPage(ch), ch) +
     pPage("skills", lay, pSkillsPage(ch), ch) +
-    pPage("loadout", lay, pLoadoutPage(ch), ch) +
+    pLoadoutPages(ch).map((h, i)=>pPage("loadout", lay, h, ch, { index:i })).join("") +
     pTraitsPages(ch).map((p, i)=>pPage(p.kind, lay, p.html, ch, { corner:p.corner, index:i })).join("") +
     pNotesPages(ch).map((h, i)=>pPage("notespage", lay, h, ch, { index:i })).join("") +
     (cyber ? pPage("cyber", lay, cyber, ch) : "") +

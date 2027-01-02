@@ -1777,8 +1777,8 @@ async function printFront(browser, file, rows) {
 }
 // PS3 (Decision 419): the pages the word-counting fills, both ways up. No page is taller than its paper, no card's words pass its
 // edge, no two cards overlap, each page is one sheet, and nothing shows through the Notes boxes. Then the blank sheet file's pages
-// against the app's blank. Loadout and the archetype's page aren't counted here (Loadout is Part B's, the archetype PS2's).
-const PS3_PAGES = ".p-skills, .p-traits, .p-traitsmore, .p-notespage";
+// against the app's blank. The archetype's page isn't counted here (PS2's).
+const PS3_PAGES = ".p-skills, .p-loadout, .p-traits, .p-traitsmore, .p-notespage";
 function printPageCases() {
   const { Engine, D } = loadEngine();
   const plain = (arch, f) => { const ch = lockedCharacter(arch, 0); ch.identity.name = "Print Check"; ch.stats.BOD.base = 8; f(ch); return Engine.migrate(ch); };
@@ -1791,7 +1791,10 @@ function printPageCases() {
   const worst = plain("professional", c => {
     c.identity.name = "Maximiliana Featherstonehaugh-Cholmondeley of the Lower Canal Street Irregulars";
     c.skills["martial-arts"] = { rank: 4, ipe: 0 };
-    c.weapons = D.weapons.slice(0, 5).map(w => ({ id: w.id, notes: "Serial numbers filed; in Ray's van" }));
+    c.weapons = [...D.weapons].sort((a, b) => JSON.stringify([b.tags, b.features]).length - JSON.stringify([a.tags, a.features]).length).slice(0, 5).map(w => ({ id: w.id, notes: "Serial numbers filed; in Ray's van" }));
+    const ups = D.armorUpgradeGlossary.filter(x => !x.retired).map(x => x.id).sort((a, b) => b.length - a.length);
+    c.armor = [{ id: "darksun-nightshade-armor", worn: true, upgrades: ups.slice(0, 4) }, { id: "sentinel-vanguard-helmet", worn: true, upgrades: [] }, { id: "infernoshield-gloves", worn: true, upgrades: [] }, { id: "darksun-nightshade-armor", worn: false, upgrades: ups.slice(4, 8) }];
+    c.gear = D.equipment.slice(0, 8).map(g => ({ id: g.id, qty: 2, notes: "" }));
     c.advantages = long(D.advantages, "advantage").slice(0, 6).map(trait); c.disadvantages = long(D.disadvantages, "disadvantage").slice(0, 5).map(trait);
     taken(c, D.milestones.majorGeneral);
   });
@@ -1800,13 +1803,19 @@ function printPageCases() {
   const sample = JSON.parse(readFileSync(new URL("../samples/dead-air.shadows-table.json", import.meta.url), "utf8")).copies.map(c => Engine.migrate(c.character));
   return [["blank", null], ...sample.map(c => [c.identity.name, c]), ["the worst start", worst],
     ["a Werewolf's Majors", plain("werewolf", c => { c.archetypeChoices.specialization = ["forge-fang"]; taken(c, majors("werewolf")); })],
-    ["lists that run on", plain("arcanist", c => { c.advantages = D.advantages.slice(0, 22).map(trait); c.disadvantages = D.disadvantages.slice(0, 16).map(trait);
+    ["lists that run on", plain("arcanist", c => { c.weapons = D.weapons.slice(0, 16).map(w => ({ id: w.id, notes: "" })); c.gear = D.equipment.slice(0, 30).map(g => ({ id: g.id, qty: 1, notes: "" }));
+      c.armor = D.armor.filter(a => a.slot === "body").slice(0, 7).map((a, i) => ({ id: a.id, worn: !i, upgrades: [] })); c.advantages = D.advantages.slice(0, 22).map(trait); c.disadvantages = D.disadvantages.slice(0, 16).map(trait);
       c.notes = Array.from({ length: 14 }, (_, i) => `Session ${i + 1}. ` + lorem.repeat(3)).join("\n"); })],
-    ["everything there is", plain("arcanist", c => { c.advantages = D.advantages.map(trait); c.disadvantages = D.disadvantages.map(trait); c.notes = lorem.repeat(150);
+    ["everything there is", plain("arcanist", c => { c.weapons = D.weapons.map(w => ({ id: w.id, notes: "" })); c.gear = D.equipment.map(g => ({ id: g.id, qty: 1, notes: "" }));
+      c.armor = D.armor.map(a => ({ id: a.id, upgrades: [] })); c.advantages = D.advantages.map(trait); c.disadvantages = D.disadvantages.map(trait); c.notes = lorem.repeat(150);
       c.progression.milestonePoints = 72; c.progression.milestones = { minor: Array.from({ length: 9 }, () => ({ id: "skilled" })), major: [] }; })],
     // Capitals and figures leave the word-counting the least room, so a column that drifts narrower shows here.
     ["notes in capitals", plain("arcanist", c => { const noted = t => ({ ...trait(t), notes: "THE DOCK CREW HOLDS 4000 OF OURS UNTIL FRIDAY NOON. ".repeat(4) });
       c.advantages = D.advantages.slice(0, 12).map(noted); c.disadvantages = D.disadvantages.slice(0, 12).map(noted); })],
+    ["the widest Loadout", plain("arcanist", c => {
+      c.weapons = Array.from({ length: 6 }, () => ({ custom: true, name: "MMMM WWWW MMMM", type: "WWWWWWWWWW", damage: "WWWWWWWW", range: "WWWWWWWW", rof: "WWWW", capacity: "WWWWWWWW", features: "MW".repeat(40), notes: "W".repeat(200) }));
+      c.armor = Array.from({ length: 4 }, () => ({ custom: true, slot: "body", worn: true, name: "MMMM WWWW MMMM WWWW", prot: "WWWWWWWW", upgrades: [], notes: "WM".repeat(80) + " \u65E5\u672C\u8A9E".repeat(30) }));
+      c.gear = Array.from({ length: 12 }, () => ({ custom: true, name: "MMMM WWWW MMMM WWWW", type: "WWWWWWWWWWWWWWWWWWWWWWWWW", notes: "MW".repeat(60) + " \uD83D\uDE00".repeat(30) })); })],
     ["the widest letters", plain("arcanist", c => { c.advantages = [{ id: "nine-lives", rank: 1, notes: "WM".repeat(1000) }]; c.notes = "W".repeat(3000);
       c.noteCards = [{ title: "MMMM WWWW ".repeat(20), category: "WWWW", tags: ["WWWW"], text: "\u65E5\u672C\u8A9E".repeat(300) + " \uD83D\uDE00".repeat(200) }];
       c.progression.milestonePoints = 20; c.progression.milestones = { minor: [], major: [{ id: "mm-abcdefgh", custom: true, name: "W".repeat(100), benefit: "Very long words go here. ".repeat(80) }] }; })]];

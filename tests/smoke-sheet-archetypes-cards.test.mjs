@@ -277,7 +277,7 @@ test("Print: a Draugur's Ancient Weapon follows the natural group, off when the 
   const broken = activeChar(app); assert.ok(Engine.setToggle(broken, "code", "Broken").ok);
   // Decision 416: a broken Code passes. It prints as kept, and the pencil list says it's broken.
   const box = app.doc.createElement("div"); box.innerHTML = app.window.renderPrintView(broken);
-  const blunt = [...box.querySelectorAll("tr.p-tight")].find(r => /^Blunt/.test(r.cells[0].textContent.trim()));
+  const blunt = [...box.querySelectorAll("table.p-wtable tbody tr")].find(r => /^Blunt/.test(r.cells[0].textContent.trim()));
   assert.ok(blunt, "the Ancient Weapon isn't printed");
   assert.doesNotMatch(blunt.textContent, /doesn't answer/);
   assert.match(blunt.cells[1].textContent, /^1d10/);

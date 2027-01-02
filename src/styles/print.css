@@ -314,10 +314,10 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-thead b{ font-weight:600 }
 
 /* ── Traits and Milestones ───────────────────────────────────────────── */
-#printSheet .p-traits .p-card, #printSheet .p-traitsmore .p-card, #printSheet .p-notespage .p-card{ margin-bottom:8px }
-#printSheet .p-t-two .p-card:last-child, #printSheet .p-n-lined{ margin-bottom:0 !important }
-#printSheet .p-traits table.p-table td, #printSheet .p-traitsmore table.p-table td{ height:24px; padding:3px 3px 0; font-size:10.5px; line-height:11px; vertical-align:bottom }
-#printSheet .p-traits table.p-table td .p-line, #printSheet .p-traitsmore table.p-table td .p-line{ display:block; min-width:0; line-height:11px; overflow-wrap:anywhere }
+#printSheet .p-traits .p-card, #printSheet .p-traitsmore .p-card, #printSheet .p-notespage .p-card, #printSheet .p-loadout .p-card{ margin-bottom:8px }
+#printSheet .p-t-two .p-card:last-child, #printSheet .p-n-lined, #printSheet .p-l-gear, #printSheet .p-land .p-l-two .p-card{ margin-bottom:0 !important }
+#printSheet .p-traits table.p-table td, #printSheet .p-traitsmore table.p-table td, #printSheet .p-loadout table.p-table td{ height:24px; padding:3px 3px 0; font-size:10.5px; line-height:11px; vertical-align:bottom }
+#printSheet .p-traits table.p-table td .p-line, #printSheet .p-traitsmore table.p-table td .p-line, #printSheet .p-loadout table.p-table td .p-line{ display:block; min-width:0; line-height:11px; overflow-wrap:anywhere }
 #printSheet table.p-ttable{ table-layout:fixed }
 #printSheet .p-port table.p-ttable th:nth-child(1){ width:148px }
 #printSheet .p-land table.p-ttable th:nth-child(1){ width:140px }
@@ -362,8 +362,36 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet .p-nh{ font-weight:700; color:var(--p-violet) }
 #printSheet .p-nt{ font-weight:700 }
 
-/* ── Loadout, Cybernetics and the archetype ──────────────────────────── */
-#printSheet .p-cols2{ display:grid; grid-template-columns:1fr 1fr; gap:0 8px; align-items:start }
+/* ── Loadout (Decision 420) ─────────────────────────────────────────── */
+/* Weapons across, then Armor and Gear, side by side in landscape. */
+#printSheet .p-land .p-l-two{ display:grid; grid-template-columns:468px 532px; gap:8px; align-items:stretch }
+#printSheet table.p-wtable, #printSheet table.p-atable, #printSheet table.p-gtable{ table-layout:fixed }
+/* A word longer than its cell breaks: a heading and an armor piece's Features aren't in a .p-line. */
+#printSheet .p-loadout table.p-table td{ overflow-wrap:anywhere }
+#printSheet .p-blank td{ height:24px }
+#printSheet table.p-wtable td:nth-child(n+2):nth-child(-n+6){ text-align:center }
+#printSheet .p-land table.p-wtable th:nth-child(1){ width:200px }
+#printSheet .p-land table.p-wtable th:nth-child(2), #printSheet .p-land table.p-wtable th:nth-child(3){ width:104px }
+#printSheet .p-land table.p-wtable th:nth-child(4){ width:82px }
+#printSheet .p-land table.p-wtable th:nth-child(5){ width:48px }
+#printSheet .p-land table.p-wtable th:nth-child(6){ width:78px }
+#printSheet .p-port table.p-wtable th:nth-child(1){ width:158px }
+#printSheet .p-port table.p-wtable th:nth-child(2){ width:96px }
+#printSheet .p-port table.p-wtable th:nth-child(3){ width:92px }
+#printSheet .p-port table.p-wtable th:nth-child(4){ width:70px }
+#printSheet .p-port table.p-wtable th:nth-child(5){ width:40px }
+#printSheet .p-port table.p-wtable th:nth-child(6){ width:64px }
+/* An armor piece: its numbers, then Features across the card. */
+#printSheet table.p-atable th:nth-child(1){ width:42% }
+#printSheet table.p-atable th:nth-child(2){ width:11% }
+#printSheet table.p-atable th:nth-child(3), #printSheet table.p-atable th:nth-child(4){ width:13% }
+#printSheet table.p-atable tr:first-child td:nth-child(n+2){ text-align:center }
+#printSheet .p-loadout table.p-atable .p-piece tr:first-child td{ font-weight:600; border-bottom-color:#999 }
+#printSheet .p-piece .p-label{ font-weight:400; color:var(--p-dim); font-size:9.5px }
+#printSheet table.p-gtable th:nth-child(1){ width:32% }
+#printSheet table.p-gtable th:nth-child(2){ width:35% }
+
+/* ── Cybernetics and the archetype ───────────────────────────────────── */
 /* The archetype page (Decision 153): fields long enough to write a name in
  * by hand, and a name column narrower than what it does. */
 #printSheet .p-archfields{ flex-wrap:wrap; margin-bottom:4px }
