@@ -661,6 +661,20 @@ test("PS3 14: everything carried prints once", () => {
   loadout(html).forEach((p, i) => assert.equal(p.querySelector(".p-pagename").textContent, i ? `Loadout, page ${i + 1}` : "Loadout"));
 });
 
+// Where parts are joined, each but the last drops its own full stop.
+test("PS3 15b: Loadout's joined words keep one full stop, the last one's", () => {
+  const ch = mk("professional", c => {
+    c.weapons = [{ custom: true, name: "Zip", features: "Loud.", notes: "Borrowed." }];
+    c.armor = [{ custom: true, slot: "body", name: "Coat", worn: true, upgrades: [], notes: "Torn." }];
+    const held = D.equipment.find(e => e.charges);
+    c.gear = [{ id: held.id, qty: 1, notes: "Cracked." }, { custom: true, name: "Lens", type: "Optic.", notes: "" }];
+  });
+  const row = (table, name) => written(render(ch), table).find(tr => tr.cells[0].textContent === name);
+  assert.equal(row("p-wtable", "Zip").cells[6].textContent, "Loud · Borrowed.");
+  assert.equal(pieces(render(ch))[0].rows[1].textContent, "Features: Torn.");
+  assert.ok(!docOf(render(ch)).textContent.includes(". ·"));
+});
+
 test("PS3 15: a gun has a place for rounds left", () => {
   const gun = D.weapons.find(w => /^\d/.test(String(w.capacity || "")));
   const ch = mk("professional", c => { c.weapons = [{ id: gun.id, notes: "" }, { custom: true, name: "Zip Gun", capacity: "6", notes: "" }]; });

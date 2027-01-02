@@ -4906,7 +4906,7 @@ function pCarriedRows(ch){
              damage: l.damage!=null ? String(l.damage)+(l.damageFormula?` (${l.damageFormula})`:"") : (l.damageFormula||""),
              range: l.reach ? `Reach ${l.reach}` : (l.range||""), rof:l.rof||"", capacity:l.count!=null ? `×${l.count}` : (l.capacity||""),
              // Rounds pass, so Loadout gives a blank to write what's left in; the front's Attacks keep the plain capacity.
-             shots: l.count==null && l.rounds ? `__ / ${l.capacity}` : "",
+             shots: l.rounds ? `__ / ${l.capacity}` : "",
              features:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)], l.conditional),
              special:pFeatures([...(l.tags||[]), ...(l.features||[]), ...(l.mods||[]).map(m=>m.id)]), notes:l.notes };
   });
