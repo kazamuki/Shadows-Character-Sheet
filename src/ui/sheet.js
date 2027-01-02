@@ -5088,9 +5088,13 @@ const P_TRAITS = { first:{ port:{ room:22, a:11 }, land:{ room:26, a:14 } }, mor
 function pTraitRows(ch, kind){
   const list = ch && Array.isArray(ch[kind+"s"]) ? ch[kind+"s"] : [], find = kind==="advantage" ? Engine.advById : Engine.disById;
   return list.map(x=>{
-    const tags = Engine.effectTagsFor(kind, x.id, x).map(t=>t.text), said = tags.join(" ");
-    const picks = Engine.picksFor(ch, kind, x.id).flatMap(st => st.pick.type==="text" ? [String(st.chosen).trim()]
-      : st.chosen.map(v => (st.options.find(o=>o.id===v)||{}).name)).filter(v => v && !said.includes(v));
+    const line = row => Engine.effectTagsFor(kind, x.id, row).map(t=>t.text), tags = line(x), said = tags.join(" ");
+    // A pick the line doesn't already carry prints after it. Carried means the line changes without the pick: matching its
+    // words would drop a pick the line's own examples happen to name.
+    const picks = Engine.picksFor(ch, kind, x.id).flatMap(st => {
+      if (line({ ...x, selections:{ ...x.selections, [st.pick.id]:undefined } }).join(" ") !== said) return [];
+      return st.pick.type==="text" ? [String(st.chosen).trim()] : st.chosen.map(v => (st.options.find(o=>o.id===v)||{}).name);
+    }).filter(Boolean);
     return { name:(find(x.id)||{ name:x.id }).name, rank:x.rank||1, text:pJoin([...tags, ...picks, x.notes]) };
   });
 }
@@ -5195,8 +5199,14 @@ function pNotesPages(ch){
     const ok = x => used.port + x.port <= R.port && used.land + x.land <= R.land;
     while (i < blocks.length){
       const b = blocks[i], text = pNoteText(b.tokens), c = size(text);
-      // A heading isn't left alone at the foot of a page.
-      if (ok(b.cls && blocks[i+1] ? { port:c.port+1, land:c.land+1 } : c)){ here.push({ cls:b.cls, text }); used.port += c.port; used.land += c.land; i++; continue; }
+      // A heading isn't left alone at the foot of a page: it needs room for its note's title and a line of the text too.
+      const need = { ...c };
+      if (b.cls){
+        let j = i;
+        if (b.cls==="p-nh" && blocks[j+1] && blocks[j+1].cls==="p-nt"){ const t = size(pNoteText(blocks[++j].tokens)); need.port += t.port; need.land += t.land; }
+        if (blocks[j+1] && !blocks[j+1].cls){ need.port++; need.land++; }
+      }
+      if (ok(need)){ here.push({ cls:b.cls, text }); used.port += c.port; used.land += c.land; i++; continue; }
       if (b.cls && here.length) break;
       // Too long for what's left: it breaks at a word.
       let n = b.tokens.length;

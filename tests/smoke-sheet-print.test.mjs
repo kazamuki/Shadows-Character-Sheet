@@ -505,6 +505,9 @@ test("PS3 9: every trait and Milestone you have prints once", () => {
     c.advantages = D.advantages.map(t => trait(t.id, t.maxRank || 1, `note-${t.id}`));
     c.disadvantages = D.disadvantages.map(t => trait(t.id, t.maxRank || 1));
     c.disadvantages.find(t => t.id === "enemies").selections = { detail: "The Red Hand Gang." };
+    // A pick whose words the trait's own line already has, and one the line is written around.
+    c.disadvantages.find(t => t.id === "minor-insanity").selections = { detail: "paranoia" };
+    c.advantages.find(t => t.id === "immunity").selections = { detail: "Wolfsbane" };
     c.progression.milestonePoints = 30;
     c.progression.milestones = { minor: [{ id: "skilled" }], major: D.milestones.majorGeneral.slice(0, 2).map(m => ({ id: m.id })) };
   });
@@ -515,6 +518,9 @@ test("PS3 9: every trait and Milestone you have prints once", () => {
   assert.deepEqual([...names].sort(), [...D.advantages, ...D.disadvantages].map(t => t.name).sort());
   const text = got.map(p => p.textContent).join(" ");
   assert.equal(text.split("The Red Hand Gang").length, 2, "a pick prints once");
+  const line = name => rowsOfTraits.find(tr => tr.children[0].textContent === name).children[2].textContent;
+  assert.ok(line("Minor Insanity").endsWith("paranoia"), line("Minor Insanity"));
+  assert.equal(line("Immunity").split("Wolfsbane").length, 2, line("Immunity"));
   assert.equal(text.split("note-nine-lives").length, 2, "a note prints once");
   for (const t of [...D.advantages, ...D.disadvantages]) if (t.description && t.description.length > 120) assert.ok(!text.includes(t.description.slice(0, 120)), `${t.id}: its description printed`);
   assert.ok(!docOf(html).textContent.includes(". ·"), "a joined part kept its full stop");
@@ -534,6 +540,16 @@ test("PS3 9b: a Milestone past the rungs you've reached prints once, marked +", 
     assert.equal(hit[0].querySelector(".p-at b").textContent, "+", m.name);
   }
   assert.match(got[0].querySelector(".p-key").textContent, /\+ from a trait or your GM/);
+});
+
+test("PS3 10b: a category's heading is never the last line of a Notes page", () => {
+  for (let lines = 10; lines < 32; lines++){
+    const ch = mk("professional", c => {
+      c.noteCards = [{ title: "First", category: "Aa", tags: [], text: Array.from({ length: lines }, (_, i) => `Line ${i}`).join("\n") },
+        { title: "Second", category: "Bb", tags: [], text: "Its text." }];
+    });
+    for (const p of pages(render(ch), "p-notespage")) assert.equal([...p.querySelectorAll(".p-ntext p")].at(-1).className, "", `${lines} lines`);
+  }
 });
 
 test("PS3 10: every word of the notes prints, once, in order", () => {
