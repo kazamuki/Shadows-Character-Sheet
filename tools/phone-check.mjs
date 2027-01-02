@@ -1603,12 +1603,15 @@ async function printFloors(browser, file, rows) {
   strigoi.archetypeChoices.basePowers = { "bone-spines": 1, "monstrous-maw": 1, "rending-claws": 1 };
   const runner = base("vampire", "draugur"); runner.archetypeChoices.optionPicks = { "ancient-weapon": "blunt" }; withKnives(runner, 2);
   runner.archetypeChoices.basePowers = { "blood-of-valhalla": 1 }; runner.trackers.running = [{ id: "blood-of-valhalla" }];
-  const cases = [["a bare Arcanist", base("arcanist"), 4], ["a Werewolf in form", shifted, 4],
-    ["a True Warrior", base("professional", "true-warrior"), 4], ["a Draugur with Blunt and a knife", draugur, 5],
-    ["a Werewolf in form with two knives", shiftedTwo, 4], ["a Draugur with Blunt and two knives", draugurTwo, 5],
-    ["a mortal with four knives", withKnives(base("arcanist"), 4), 4],
-    ["L5b: a Strigoi with three powers and two knives", strigoi, 6], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, 6]];
-  for (const [name, ch, budget] of cases) for (const way of PRINT_WAYS) {
+  // PS3: traits and notes have pages of their own, so a sheet is 6 (7 for the ones whose archetype page runs on). A budget for
+  // each way up, [portrait, landscape].
+  const cases = [["a bare Arcanist", base("arcanist"), [6, 6]], ["a Werewolf in form", shifted, [6, 6]],
+    ["a True Warrior", base("professional", "true-warrior"), [6, 6]], ["a Draugur with Blunt and a knife", draugur, [6, 7]],
+    ["a Werewolf in form with two knives", shiftedTwo, [6, 6]], ["a Draugur with Blunt and two knives", draugurTwo, [6, 7]],
+    ["a mortal with four knives", withKnives(base("arcanist"), 4), [6, 6]],
+    ["L5b: a Strigoi with three powers and two knives", strigoi, [7, 7]], ["L5b: a Draugur running Blood of Valhalla, Blunt and two knives", runner, [6, 7]]];
+  for (const [name, ch, budgets] of cases) for (const [i, way] of PRINT_WAYS.entries()) {
+    const budget = budgets[i];
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await c.newPage();
     await page.goto(pathToFileURL(file).href);
@@ -1677,7 +1680,12 @@ async function printFront(browser, file, rows) {
   endless.armor = [{ custom: true, slot: "body", worn: true, upgrades: [], name: "Grandfather's Patched and Repatched Riot Armor With Plates ".repeat(4).trim() }];
   const written = plain(); written.identity.archetype = "custom";
   written.archetypeChoices.writeIn = { name: "Reluctant Keeper of the Drowned Lighthouse at Gullwater Reach", description: null, classification: "mortal", classificationText: "", mechanics: [], pools: [], traits: [], vulnerabilities: [] };
-  const cases = [["blank", null], ["a long written-in archetype", Engine.migrate(written)], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
+  const vampire = lockedCharacter("vampire", 0); vampire.identity.name = "Print Check"; vampire.archetypeChoices.specialization = ["strigoi"];
+  const tall = plain(); tall.stats.BOD.base = 10;
+  const hurtsLong = plain(); hurtsLong.stats.BOD.base = 10; hurtsLong.disadvantages.push({ id: "terminal-disease", rank: 1, notes: "" }, { id: "pain-sensitive", rank: 1, notes: "" });
+  hurtsLong.trackers.aberrations = [{ id: "phantom-pain", permanence: "permanent" }];
+  const cases = [["a Vampire", Engine.migrate(vampire)], ["ten Health Levels", Engine.migrate(tall)], ["lasting Pain with the longest note", Engine.migrate(hurtsLong)],
+    ["blank", null], ["a long written-in archetype", Engine.migrate(written)], ...sample.map(ch => [ch.identity.name, ch]), ["seven carried weapons", knives], ["an 80-letter name", long],
     ["a two-line name", twoLines], ["the heaviest armor", armored], ["a name and an armor with no end", Engine.migrate(endless)], ["three kinds of lasting Pain", hurts]];
   for (const way of PRINT_WAYS) {
     const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
@@ -1686,7 +1694,7 @@ async function printFront(browser, file, rows) {
     await page.goto(pathToFileURL(file).href);
     await page.emulateMedia({ media: "print" });
     let blank = null;
-    for (const [name, ch] of cases) {
+    for (const [name, ch] of [...cases].sort((a, b) => (b[0] === "blank") - (a[0] === "blank"))) {
       const got = await page.evaluate(([j, w]) => {
         const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
         const front = el.querySelector(".p-page.p-front"), at = front.getBoundingClientRect();
@@ -1719,13 +1727,13 @@ async function printFront(browser, file, rows) {
           if (n.scrollHeight > n.clientHeight + 1 && !(limit * parseFloat(s.lineHeight) <= n.clientHeight + 1)) over.push(`${n.className} cut with no "…"`);
         }
         // Health Levels are the character's own count, so their boxes are left out; the block that holds them isn't.
-        const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
+        const shape = [...front.querySelectorAll(".p-card, tr, .p-field, .p-hx, .p-hb > div, .p-hkey, .p-skillcell, .p-wi > *, .p-tk")].map(n => {
           const b = n.getBoundingClientRect();
           return `${n.className || n.tagName} ${Math.round(b.top - at.top)}+${Math.round(b.height)}`;
         });
         return { height: Math.round(at.height), over, shape };
       }, [JSON.stringify(ch), way]);
-      if (!blank) blank = got;
+      if (name === "blank") blank = got;
       const moved = got.shape.filter((x, i) => x !== blank.shape[i]);
       const bad = [got.height > size.height ? `${got.height}px tall` : "", got.over.length ? `past the bottom: ${got.over.join(", ")}` : "",
         got.shape.length !== blank.shape.length ? `${got.shape.length} rows, blank has ${blank.shape.length}` : moved.length ? `${moved.length} rows moved: ${moved.slice(0, 3).join("; ")}` : ""].filter(Boolean).join(". ");
@@ -1749,16 +1757,136 @@ async function printFront(browser, file, rows) {
       await other.close();
     }
     const full = plain();
-    full.weapons = Array.from({ length: 30 }, () => ({ id: "combat-knife", notes: "" }));
-    const sheets = pdfPages(await printOf(page, full, way));
-    // Front, Skills, the Loadout's first sheet; then what it ran on to, and the archetype's page last.
-    const runOn = sheets.slice(3, -1);
-    const tight = runOn.flatMap((p, i) => p.at.filter(t => t.x < 24 || t.y < 24 || t.x > p.w - 24 || t.y > p.h - 24).map(t => `sheet ${i + 4} at ${Math.round(t.x)},${Math.round(t.y)}`));
+    full.weapons = Array.from({ length: 60 }, () => ({ id: "combat-knife", notes: "" }));
+    // Loadout's pages alone, without the heading strip (its wordmark's shadow sits nearer the edge): the first sheet, then what
+    // it runs on to.
+    await page.evaluate(([j, w]) => {
+      const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
+      for (const p of [...el.querySelectorAll(".p-page")]) if (!p.classList.contains("p-loadout")) p.remove();
+      for (const h of el.querySelectorAll(".p-head")) h.remove();
+    }, [JSON.stringify(full), way]);
+    await page.emulateMedia({ media: "print" });
+    const sheets = pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+    const runOn = sheets.slice(1);
+    const tight = runOn.flatMap((p, i) => p.at.filter(t => t.x < 24 || t.y < 24 || t.x > p.w - 24 || t.y > p.h - 24).map(t => `sheet ${i + 2} at ${Math.round(t.x)},${Math.round(t.y)}`));
     const ranOn = runOn.length > 0 && runOn.every(p => p.at.length);
     rows.push({ width: "print", screen: `PS1: a Loadout that runs on keeps off the edge, ${way}`, ok: ranOn && !tight.length,
       layout: !ranOn ? `${sheets.length} sheets, ${sheets.filter(p => p.at.length).length} with text read` : tight.length ? `${tight.length} within 24px: ${tight.slice(0, 4).join("; ")}` : "ok" });
     await c.close();
   }
+}
+// PS3 (Decision 419): the pages the word-counting fills, both ways up. No page is taller than its paper, no card's words pass its
+// edge, no two cards overlap, each page is one sheet, and nothing shows through the Notes boxes. Then the blank sheet file's pages
+// against the app's blank. Loadout and the archetype's page aren't counted here (Loadout is Part B's, the archetype PS2's).
+const PS3_PAGES = ".p-skills, .p-traits, .p-traitsmore, .p-notespage";
+function printPageCases() {
+  const { Engine, D } = loadEngine();
+  const plain = (arch, f) => { const ch = lockedCharacter(arch, 0); ch.identity.name = "Print Check"; ch.stats.BOD.base = 8; f(ch); return Engine.migrate(ch); };
+  const trait = t => ({ id: t.id, rank: t.maxRank || 1, notes: "", selections: {} });
+  const long = (list, kind) => [...list].sort((a, b) => Engine.effectTagsFor(kind, b.id, { rank: 1 }).map(x => x.text).join().length - Engine.effectTagsFor(kind, a.id, { rank: 1 }).map(x => x.text).join().length);
+  const byText = list => [...list].sort((a, b) => [b.benefit, ...(b.details || [])].join().length - [a.benefit, ...(a.details || [])].join().length);
+  const majors = a => (((D.archetypes.find(x => x.id === a) || {}).growth || {}).majorMilestones || []);
+  const taken = (c, list) => { c.progression.milestonePoints = 50; c.progression.milestones = { minor: ["skilled", "honed", "talented", "steadied", "redeemed"].map(id => ({ id })), major: byText(list).slice(0, 5).map(m => ({ id: m.id })) }; };
+  const lorem = "We met Halloran at the ferry terminal, and he had the ledger in a wet paper bag. He wants it gone before the Saturday crew counts the crates. ";
+  const worst = plain("professional", c => {
+    c.identity.name = "Maximiliana Featherstonehaugh-Cholmondeley of the Lower Canal Street Irregulars";
+    c.skills["martial-arts"] = { rank: 4, ipe: 0 };
+    c.weapons = D.weapons.slice(0, 5).map(w => ({ id: w.id, notes: "Serial numbers filed; in Ray's van" }));
+    c.advantages = long(D.advantages, "advantage").slice(0, 6).map(trait); c.disadvantages = long(D.disadvantages, "disadvantage").slice(0, 5).map(trait);
+    taken(c, D.milestones.majorGeneral);
+  });
+  const style = D.skills.find(s => s.id === "martial-arts").styles;
+  for (const id of style.slice(0, 4).map(x => x.id)) Engine.addPickInPlay(worst, "skill", "martial-arts", "style", id);
+  const sample = JSON.parse(readFileSync(new URL("../samples/dead-air.shadows-table.json", import.meta.url), "utf8")).copies.map(c => Engine.migrate(c.character));
+  return [["blank", null], ...sample.map(c => [c.identity.name, c]), ["the worst start", worst],
+    ["a Werewolf's Majors", plain("werewolf", c => { c.archetypeChoices.specialization = ["forge-fang"]; taken(c, majors("werewolf")); })],
+    ["lists that run on", plain("arcanist", c => { c.advantages = D.advantages.slice(0, 22).map(trait); c.disadvantages = D.disadvantages.slice(0, 16).map(trait);
+      c.notes = Array.from({ length: 14 }, (_, i) => `Session ${i + 1}. ` + lorem.repeat(3)).join("\n"); })],
+    ["everything there is", plain("arcanist", c => { c.advantages = D.advantages.map(trait); c.disadvantages = D.disadvantages.map(trait); c.notes = lorem.repeat(150);
+      c.progression.milestonePoints = 72; c.progression.milestones = { minor: Array.from({ length: 9 }, () => ({ id: "skilled" })), major: [] }; })],
+    // Capitals and figures leave the word-counting the least room, so a column that drifts narrower shows here.
+    ["notes in capitals", plain("arcanist", c => { const noted = t => ({ ...trait(t), notes: "THE DOCK CREW HOLDS 4000 OF OURS UNTIL FRIDAY NOON. ".repeat(4) });
+      c.advantages = D.advantages.slice(0, 12).map(noted); c.disadvantages = D.disadvantages.slice(0, 12).map(noted); })],
+    ["the widest letters", plain("arcanist", c => { c.advantages = [{ id: "nine-lives", rank: 1, notes: "WM".repeat(1000) }]; c.notes = "W".repeat(3000);
+      c.noteCards = [{ title: "MMMM WWWW ".repeat(20), category: "WWWW", tags: ["WWWW"], text: "\u65E5\u672C\u8A9E".repeat(300) + " \uD83D\uDE00".repeat(200) }];
+      c.progression.milestonePoints = 20; c.progression.milestones = { minor: [], major: [{ id: "mm-abcdefgh", custom: true, name: "W".repeat(100), benefit: "Very long words go here. ".repeat(80) }] }; })]];
+}
+async function printPages(browser, file, rows) {
+  const cases = printPageCases();
+  for (const way of PRINT_WAYS) {
+    const size = way === "portrait" ? { width: 816, height: 1056 } : { width: 1056, height: 816 };
+    const c = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+    const page = await c.newPage();
+    await page.goto(pathToFileURL(file).href);
+    await page.emulateMedia({ media: "print" });
+    for (const [name, ch] of cases) {
+      const got = await page.evaluate(async ([j, w, sel, height]) => {
+        const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
+        for (const p of [...el.querySelectorAll(".p-page")]) if (!p.matches(sel)) p.remove();
+        await document.fonts.ready;
+        const bad = [];
+        for (const p of el.querySelectorAll(".p-page")) {
+          const at = p.getBoundingClientRect(), tag = p.querySelector(".p-pagename").textContent;
+          if (at.height > height + .5) bad.push(`${tag} is ${Math.round(at.height)}px tall`);
+          const cards = [...p.querySelectorAll(".p-card")], boxes = cards.map(k => k.getBoundingClientRect());
+          boxes.forEach((a, i) => {
+            const card = cards[i], title = card.querySelector(".p-section").textContent;
+            if (a.bottom > at.bottom + .5 || a.right > at.right + .5) bad.push(`${tag}: ${title} passes the page`);
+            if (card.scrollHeight > card.clientHeight + 1) bad.push(`${tag}: ${title} is over by ${card.scrollHeight - card.clientHeight}px`);
+            const past = [...card.querySelectorAll("*")].filter(n => n.getClientRects().length && !n.closest(".p-nrules")).find(n => {
+              const b = n.getBoundingClientRect(); return b.bottom > a.bottom + .5 || b.right > a.right + .5 || (/^(TD|P)$/.test(n.tagName) && n.scrollWidth > n.clientWidth + 1); });
+            if (past) bad.push(`${tag}: ${title}: "${past.textContent.slice(0, 30)}" passes its edge`);
+            boxes.forEach((z, k) => { if (k > i && a.left < z.right - 1 && z.left < a.right - 1 && a.top < z.bottom - 1 && z.top < a.bottom - 1) bad.push(`${tag}: ${title} overlaps ${cards[k].querySelector(".p-section").textContent}`); });
+          });
+        }
+        return { pages: el.querySelectorAll(".p-page").length, bad };
+      }, [JSON.stringify(ch), way, PS3_PAGES, size.height]);
+      const sheets = pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })).length;
+      if (sheets !== got.pages) got.bad.push(`${sheets} sheets for ${got.pages} pages`);
+      rows.push({ width: "print", screen: `PS3: the new pages, ${name}, ${way}`, ok: !got.bad.length, layout: got.bad.length ? got.bad.slice(0, 4).join("; ") : `ok (${got.pages} pages)` });
+    }
+    // Nothing shows through the Notes boxes: the inside of each, with the art behind the page and with it gone, is the same picture.
+    const notes = cases.find(x => x[0] === "lists that run on")[1];
+    await page.evaluate(([j, w]) => {
+      const el = document.getElementById("printSheet"); el.innerHTML = window.renderPrintView(JSON.parse(j), w);
+      for (const p of [...el.querySelectorAll(".p-page")]) if (!p.classList.contains("p-notespage")) p.remove();
+    }, [JSON.stringify(notes), way]);
+    const count = await page.locator("#printSheet .p-notespage .p-card").count();
+    const shoot = async () => {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const box = await page.evaluate(i => { const k = document.querySelectorAll("#printSheet .p-notespage .p-card")[i]; k.scrollIntoView(); const b = k.getBoundingClientRect();
+          return { x: b.left + 18, y: b.top + 12, width: b.width - 36, height: Math.min(b.height - 24, window.innerHeight - b.top - 12) }; }, i);
+        out.push(await page.screenshot({ clip: box }));
+      }
+      return out;
+    };
+    const behind = await shoot();
+    await page.addStyleTag({ content: "#printSheet .p-page::before{ content:none !important }" });
+    const bare = await shoot();
+    const through = behind.map((b, i) => b.equals(bare[i]) ? "" : `box ${i + 1}`).filter(Boolean);
+    const notesPages = await page.locator("#printSheet .p-notespage").count();
+    rows.push({ width: "print", screen: `PS3: nothing shows through the Notes boxes, ${way}`, ok: notesPages > 1 && count > 2 && !through.length,
+      layout: notesPages < 2 ? "only one Notes page" : through.length ? `the art shows through ${through.join(", ")}` : `ok (${count} boxes, ${notesPages} pages)` });
+    await c.close();
+  }
+  // The blank sheet file carries none of the app's stylesheet, so these pages are held to the app's own blank, element by element.
+  const boxes = sel => [...document.querySelectorAll("#printSheet .p-page")].filter(p => p.matches(sel)).flatMap(p => [...p.querySelectorAll("*")].filter(n => n.getClientRects().length && !n.closest(".p-head")).map(n => {
+    const b = n.getBoundingClientRect(), at = p.getBoundingClientRect();
+    return `${p.classList[1]} ${n.getAttribute("class") || n.tagName} ${Math.round(b.left - at.left)},${Math.round(b.top - at.top)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+  }));
+  const c = await browser.newContext({ viewport: { width: 816, height: 1056 } });
+  const page = await c.newPage(); await page.goto(pathToFileURL(file).href); await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => { document.getElementById("printSheet").innerHTML = window.renderPrintView(null, "portrait"); return document.fonts.ready; });
+  const app = await page.evaluate(boxes, PS3_PAGES);
+  const other = await c.newPage(), blankFile = join(dirname(file), "blank-pages.html");
+  writeFileSync(blankFile, buildBlankSheetHtml());
+  await other.goto(pathToFileURL(blankFile).href); await other.emulateMedia({ media: "print" });
+  await other.evaluate(() => document.fonts.ready);
+  const got = await other.evaluate(boxes, PS3_PAGES), off = got.filter((x, i) => x !== app[i]);
+  rows.push({ width: "print", screen: "PS3: the blank sheet file's new pages are the app's blank", ok: got.length === app.length && !off.length,
+    layout: got.length !== app.length ? `${got.length} elements, the app has ${app.length}` : off.length ? `${off.length} differ: ${off.slice(0, 3).join("; ")}` : "ok" });
+  await c.close();
 }
 // Z1 (Decision 320): the TAG's Scan button. jsdom has no layout, so this is where "a flip moves nothing" is held: the label's,
 // the number's, the button's and the heading's boxes are the same before and after a press, the bars are inside the page's
@@ -5034,6 +5162,7 @@ const PASSES = [
   { name: "encounterEndFloors", secs: 6, run: o => encounterEndFloors(browser, file, o.rows) },
   { name: "printFloors", secs: 6, run: o => printFloors(browser, file, o.rows) },
   { name: "printFront", secs: 6, run: o => printFront(browser, file, o.rows) },
+  { name: "printPages", secs: 12, run: o => printPages(browser, file, o.rows) },
   { name: "tagScanFloors", parts: SCAN_WIDTHS, secs: 4, run: (o, z) => tagScanFloors(browser, file, o.rows, [z]) },
   { name: "nightFloors", parts: NIGHT_WIDTHS, secs: 4, run: (o, z) => nightFloors(browser, file, o.rows, [z]) },
   { name: "tableBeatFloors", parts: NIGHT_WIDTHS, secs: 9, run: (o, z) => tableBeatFloors(browser, file, o.rows, [z]) },

@@ -418,8 +418,8 @@ test("CH2a: print gives chrome a page of its own", () => {
   const app = openSheet(ch, "main");
   const pages = html => { const box = app.doc.createElement("div"); box.innerHTML = html; return [...box.querySelectorAll(".p-page")]; };
   const pg = pages(app.window.renderPrintView(activeChar(app)));
-  assert.equal(pg.length, 5, "front, Skills, Loadout, Cybernetics, Archetype");
-  const cy = pg[3];
+  assert.equal(pg.length, 7, "front, Skills, Loadout, Traits and Milestones, Notes, Cybernetics, Archetype");
+  const cy = pg[5];
   assert.ok(cy.classList.contains("p-cyber"));
   // Decision 416: Integrating passes, so the page has the NCI's full numbers and the pencil list says it's integrating.
   assert.match(cy.textContent, /Class II NCI · EMS \d+ · Aux \d+ · Firewall \d+ · NSB \+\d+% · SAN cost 2/);
@@ -429,9 +429,9 @@ test("CH2a: print gives chrome a page of its own", () => {
   assert.deepEqual(names, ["Pain inhibitor", "Cyber arm", "\u2192 Blade housing"], "locations in the data's order, a Mod under its Frame");
   assert.match(cy.textContent, /SAN cost 3/);
   assert.ok(pg[2].classList.contains("p-loadout"), "Loadout stays the third page");
-  assert.match(pg[4].textContent, /Baseline Traits/, "the archetype page is still last");
-  // The blank sheet and a character with none have four pages, as before.
-  assert.equal(pages(app.window.renderPrintView(null)).length, 4);
-  assert.equal(pages(app.window.renderPrintView(lockedCharacter())).length, 4);
+  assert.match(pg[6].textContent, /Baseline Traits/, "the archetype page is still last");
+  // The blank sheet and a character with none have six pages: no Cybernetics.
+  assert.equal(pages(app.window.renderPrintView(null)).length, 6);
+  assert.equal(pages(app.window.renderPrintView(lockedCharacter())).length, 6);
   assert.deepEqual(app.errors, []);
 });

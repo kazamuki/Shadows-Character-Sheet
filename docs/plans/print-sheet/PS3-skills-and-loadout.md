@@ -206,7 +206,7 @@ N+1. **The printed Loadout page is weapons, armor and gear: each armor piece has
 - **Timers:** four lines, each with "What" and "Rounds left".
 
 **Health Levels, on the front page** (PQ30). The card keeps its size and place, and every row is where the blank has it, a Vampire's included.
-- "Withering (HP)" beside HP now, always blank, and a line at the foot: "**Massive:** write M in the next level. It's gone." When `painLadder` has an `only`, it says "last" in place of "next". Read `only`, never the archetype.
+- "Withering (HP)" beside HP now, always blank, and a line at the foot: "**Massive:** write M in the level you're on." When `painLadder` has an `only`, it says "write M in the last level. It's gone." Read `only`, never the archetype.
 
 **Defense loses nothing, now or between the two parts.** Its card doesn't change size, so the heaviest armor prints there as it does on `main`. An armor too long for it still ends in "…", as it does today, and Part B's Loadout is where that prints in full.
 
@@ -243,7 +243,7 @@ In `tests/smoke-sheet-print.test.mjs`:
 9. **`PS3 9: every trait and Milestone you have prints once`**, with its picks and notes, no `description`, and no ". ·" anywhere on the sheet.
 10. **`PS3 10: every word of the notes prints, once, in order`**: 40 paragraphs, with note lists in three categories, over several pages.
 11. **`PS3 11: a list that runs on keeps its name`**: each extra page has the character's name, the TAG, and "page 2".
-12. **`PS3 12: Massive and Withering have a place in Health Levels`**, blank and filled, for a hurt character too. The M goes in the next level, or the last when `painLadder` has an `only`; and in the engine file, for no traits, Pain Tolerance, Terminal Disease and a Vampire, with every mix of Massive levels and emptied ones, the box that rule puts you on shows the penalty `painState` gives.
+12. **`PS3 12: Massive and Withering have a place in Health Levels`**, blank and filled, for a hurt character too. The M goes in the level you're on, or the last when `painLadder` has an `only`; and in the engine file, for no traits, Pain Tolerance, Terminal Disease and a Vampire, with every mix of Massive levels and emptied ones, the box that rule puts you on shows the penalty `painState` gives.
 
 **Part B**, same file:
 13. **`PS3 13: an armor piece's Features print in full`**: the longest armor with four upgrades, every one named, worn and carried.

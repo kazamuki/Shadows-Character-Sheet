@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { boot, stored } from "./harness.mjs";
 import { Engine, D, openSheet, GM_ON, tableCard, clickIn } from "./smokekit.mjs";
 import { ps1Kit, subjectOf } from "./ps1kit.mjs";
+import { readFileSync } from "node:fs";
 
 const ps1 = ps1Kit(Engine, D, subjectOf(Engine, D));
 const json = v => JSON.stringify(v);
@@ -31,8 +32,12 @@ test("PS1 8: each printed number is the sheet's own, rested", () => {
   for (const base of [named("Dex"), named("Hollis"), wolf]) {
     const ch = ps1.wreck(ps1.kit(base)), r = Engine.restedCopy(ch), page = docOf(render(ch));
     assert.ok(Engine.painState(ch).level > Engine.painState(r).level, "the fixture isn't in Pain");
-    const skills = new Map([...page.querySelectorAll("table.p-skilltable tbody tr:not(.p-cat)")].map(tr => [tr.children[0].textContent, tr.children[3].textContent]));
-    for (const s of D.skills) assert.equal(skills.get(s.name), app.window.eval(`checkText(${json(Engine.skillLine(r, s.id))}, "")`), `${ch.identity.name}: ${s.name}`);
+    const skills = new Map([...page.querySelectorAll("table.p-sum tbody tr")].map(tr => [tr.children[0].textContent, tr.children[1].textContent]));
+    // The TOTAL column: an untrained Skill leaves it to write in (Decision 419).
+    for (const s of D.skills) {
+      const line = Engine.skillLine(r, s.id);
+      assert.equal(skills.get(s.name), line.trained ? app.window.eval(`checkText(${json(line)}, "")`).replace(/^1d10/, "") : "", `${ch.identity.name}: ${s.name}`);
+    }
     const weapons = rows(tableAfter(page, "Weapons"));
     const lines = [...Engine.naturalAttacks(r).lines, ...r.weapons.map((w, i) => Engine.weaponLine(r, i)).filter(Boolean)];
     for (const l of lines) {
@@ -375,15 +380,15 @@ test("PS1 B: the Skills card's line on Pain, with and without Pain that stays", 
 
 test("PS1 B: every page says which it is, in the words the pencil list uses", () => {
   const names = html => [...docOf(html).querySelectorAll(".p-page")].map(p => p.querySelector(".p-pagename").textContent);
-  assert.equal(json(names(render(null))), json(["Front page", "Skills", "Loadout", "Archetype"]));
+  assert.equal(json(names(render(null))), json(["Front page", "Skills", "Loadout", "Traits and Milestones", "Notes", "Archetype"]));
   for (const base of [...ps1.sample(), ...ps1.each()]) {
     const ch = ps1.wreck(ps1.kit(base)), got = names(render(ch));
     const arch = Engine.archetypeContent(ch).name;
-    assert.equal(json(got), json(["Front page", "Skills", "Loadout", ...(got.length === 5 ? ["Cybernetics"] : []), arch]), ch.identity.name);
+    assert.equal(json(got), json(["Front page", "Skills", "Loadout", "Traits and Milestones", "Notes", ...(got.length === 7 ? ["Cybernetics"] : []), arch]), ch.identity.name);
     const heads = app.window.eval(`Engine.pencilList(${json(ch)}).map(l => printPageNames(${json(ch)})[l.page])`);
     assert.ok(heads.length, ch.identity.name);
     // wreck() gives everyone chrome trackers; one with no chrome has no page for them, and no real character gets those lines.
-    for (const h of heads) if (h !== "Cybernetics" || got.length === 5) assert.ok(got.includes(h), `${ch.identity.name}: no page is called ${h}`);
+    for (const h of heads) if (h !== "Cybernetics" || got.length === 7) assert.ok(got.includes(h), `${ch.identity.name}: no page is called ${h}`);
   }
   // And the dialog's headings are those names.
   const a = openSheet(ps1.wreck(ps1.kit(named("Hollis"))), "main");
@@ -404,4 +409,205 @@ test("PS1 B: Features has ruled lines to write on, the same blank and filled", (
     assert.equal(box.querySelectorAll(".p-frules i").length, 4);
     assert.ok(box.querySelector(".p-line"));
   }
+});
+
+// ── PS3 part A (Decision 419): the Skills page's sum, Massive and Withering, traits, Milestones and notes ──
+const pages = (html, kind) => [...docOf(html).querySelectorAll(kind ? `.p-page.${kind}` : ".p-page")];
+const skillRows = html => new Map(pages(html, "p-skills")[0].querySelectorAll("table.p-sum tbody tr").length ?
+  [...pages(html, "p-skills")[0].querySelectorAll("table.p-sum tbody tr")].map(tr => {
+    const td = [...tr.children];
+    return [td[0].textContent, { total: td[1].textContent, primary: td[2].textContent, synergy: td[3].textContent, rank: td[4].textContent, mods: td[5].textContent }];
+  }) : []);
+// "+8 +1d4" is a number and its dice; "−1 +1d4" too. An empty cell is nothing.
+const readNum = t => { const m = String(t).replace(/−/g, "-").match(/^\s*([+-]?\d+)(?!d)/); return m ? Number(m[1]) : 0; };
+const readDice = t => (String(t).match(/\d+d\d+/g) || []).join(" ");
+const subject = subjectOf(Engine, D);
+const trait = (id, rank = 1, notes = "") => ({ id, rank, notes, selections: {} });
+const mk = (arch, f) => { const ch = subject({ bod: 8 }); ch.identity.archetype = arch; f(ch); return Engine.migrate(ch); };
+
+test("PS3 6: the printed sum is the engine's", () => {
+  const medic = mk("professional", c => { c.advantages = [trait("field-medic")]; c.disadvantages = [trait("terminal-disease")]; c.skills.medical = { rank: 4, ipe: 0 }; });
+  for (const ch of [named("Dex"), named("Hollis"), medic, ...ps1.each()]) {
+    const r = Engine.restedCopy(ps1.wreck(ps1.kit(ch))), got = skillRows(render(ps1.wreck(ps1.kit(ch))));
+    assert.equal(got.size, D.skills.length);
+    for (const s of D.skills) {
+      const x = Engine.skillSum(r, s.id), row = got.get(s.name), what = `${ch.identity.name}: ${s.name}`, dice = x.kickers.map(k => k.die).join(" ");
+      assert.equal(readNum(row.primary), x.primary.value, what);
+      assert.equal(readDice(row.mods), dice, what);
+      if (x.trained) {
+        assert.equal(readNum(row.total), x.total, what);
+        assert.equal(readNum(row.synergy), x.synergy.mod, what);
+        assert.equal(readNum(row.rank), x.rank, what);
+        assert.equal(readNum(row.primary) + readNum(row.synergy) + readNum(row.rank) + readNum(row.mods), readNum(row.total), what);
+        assert.equal(readDice(row.total), dice, what);
+      } else {
+        assert.equal(row.total, "", what);
+        assert.equal(row.synergy, "", what);
+        assert.equal(row.rank, "", what);
+        // The reminder is true: Primary plus Mods is what the app rolls, Kicker Die and all.
+        assert.equal(readNum(row.primary) + readNum(row.mods), x.total, what);
+      }
+    }
+  }
+  const row = skillRows(render(medic)).get("Medical");
+  assert.equal(readDice(row.total), "1d4");
+  assert.equal(readDice(row.mods), "1d4");
+  assert.equal(pages(render(null), "p-skills")[0].querySelector(".p-synnote").textContent, "Untrained? Roll your Primary, plus any Mods.");
+  for (const [name, x] of skillRows(render(null))) assert.equal(x.total + x.primary + x.synergy + x.rank + x.mods, "", name);
+  // The front page's Combat Skills keep their totals, trained or not.
+  const dex = Engine.restedCopy(named("Dex"));
+  const cells = [...front(named("Dex")).querySelectorAll(".p-skillcell")].map(c => [c.querySelector(".p-label").textContent, c.querySelector(".p-line").textContent]);
+  for (const s of D.skills.filter(x => x.category === "combat")) assert.ok(cells.find(c => c[0] === s.name)[1], `${s.name}: no total on the front`);
+  assert.equal(cells.length, D.skills.filter(x => x.category === "combat").length, dex.identity.name);
+});
+
+test("PS3 6b: every category has a place on the Skills page", () => {
+  const css = readFileSync(new URL("../src/styles/print.css", import.meta.url), "utf8");
+  for (const c of new Set(D.skills.map(s => s.category))) assert.match(css, new RegExp(`\\.p-k-${c}\\b`), `${c} has no place in print.css`);
+});
+
+test("PS3 7: maneuvers print for a style you have", () => {
+  const ch = mk("professional", c => { c.skills["martial-arts"] = { rank: 4, ipe: 0 }; });
+  const r = Engine.addPickInPlay(ch, "skill", "martial-arts", "style", D.skills.find(s => s.id === "martial-arts").styles[0].id);
+  assert.ok(r.ok, r.why);
+  const line = c => pages(render(c), "p-skills")[0].querySelector(".p-man");
+  const want = Engine.maneuverChecks(Engine.restedCopy(ch), "martial-arts");
+  assert.ok(want.length);
+  assert.equal(line(ch).querySelector(".p-line").textContent, want.map(m => `${m.name} +${m.check}`).join(" · "));
+  for (const none of [null, mk("professional", () => {})]) {
+    assert.equal(line(none).querySelector(".p-label").textContent, "Maneuvers:");
+    assert.equal(line(none).querySelector(".p-line").textContent, "");
+  }
+});
+
+// Every line of the pencil list that says Front page or Skills has a labeled place on that page.
+const PLACES = [
+  ["front", /^Current HP$/, p => p.querySelector(".p-hpnow .p-label")], ["front", /^Massive damage$/, p => p.querySelector(".p-hkey")],
+  ["front", /^Withering damage$/, p => p.querySelector(".p-h-with .p-label")], ["front", /^Pain Level$/, p => p.querySelector(".p-tk")],
+  ["front", /^Condition$|^Dying|Failed|Stabil|^Counter$/i, p => p.querySelector(".p-c-conditions")], ["front", /^LUCK$|^SAN$/, p => p.querySelector(".p-pools")],
+  ["skills", /./, p => p.querySelector(".p-k-track")],
+];
+test("PS3 8: every pencil line has a labeled place", () => {
+  const ch = ps1.wreck(ps1.kit(named("Hollis"))), html = render(ch);
+  const byPage = { front: pages(html, "p-front")[0], skills: pages(html, "p-skills")[0] };
+  const lines = Engine.pencilList(ch).filter(l => l.page === "front" || l.page === "skills");
+  assert.ok(lines.some(l => l.page === "skills" ), "no timer line");
+  for (const l of lines) {
+    const hit = PLACES.find(([page, what]) => page === l.page && (what.test(l.what) || l.page === "front" && l.what === "Dying"));
+    const known = hit || (l.page === "front" && D.conditions.some(c => c.counter && c.counter.label === l.what) ? PLACES[4] : null);
+    assert.ok(known, `${l.page}: ${l.what} has no place named here`);
+    assert.ok(known[2](byPage[l.page]), `${l.page}: ${l.what} has no place on the page`);
+  }
+});
+
+test("PS3 9: every trait and Milestone you have prints once", () => {
+  const ch = mk("professional", c => {
+    c.advantages = D.advantages.map(t => trait(t.id, t.maxRank || 1, `note-${t.id}`));
+    c.disadvantages = D.disadvantages.map(t => trait(t.id, t.maxRank || 1));
+    c.disadvantages.find(t => t.id === "enemies").selections = { detail: "The Red Hand Gang." };
+    // A pick whose words the trait's own line already has, and one the line is written around.
+    c.disadvantages.find(t => t.id === "minor-insanity").selections = { detail: "paranoia" };
+    c.advantages.find(t => t.id === "immunity").selections = { detail: "Wolfsbane" };
+    c.progression.milestonePoints = 30;
+    c.progression.milestones = { minor: [{ id: "skilled" }], major: D.milestones.majorGeneral.slice(0, 2).map(m => ({ id: m.id })) };
+  });
+  const html = render(ch), got = pages(html, "p-traits").concat(pages(html, "p-traitsmore"));
+  const rowsOfTraits = got.flatMap(p => [...p.querySelectorAll("table.p-ttable tbody tr:not(.p-blank)")]);
+  assert.equal(rowsOfTraits.length, D.advantages.length + D.disadvantages.length);
+  const names = rowsOfTraits.map(tr => tr.children[0].textContent);
+  assert.deepEqual([...names].sort(), [...D.advantages, ...D.disadvantages].map(t => t.name).sort());
+  const text = got.map(p => p.textContent).join(" ");
+  assert.equal(text.split("The Red Hand Gang").length, 2, "a pick prints once");
+  const line = name => rowsOfTraits.find(tr => tr.children[0].textContent === name).children[2].textContent;
+  assert.ok(line("Minor Insanity").endsWith("paranoia"), line("Minor Insanity"));
+  assert.equal(line("Immunity").split("Wolfsbane").length, 2, line("Immunity"));
+  assert.equal(text.split("note-nine-lives").length, 2, "a note prints once");
+  for (const t of [...D.advantages, ...D.disadvantages]) if (t.description && t.description.length > 120) assert.ok(!text.includes(t.description.slice(0, 120)), `${t.id}: its description printed`);
+  assert.ok(!docOf(html).textContent.includes(". ·"), "a joined part kept its full stop");
+  const ladder = got.flatMap(p => [...p.querySelectorAll(".p-rung")]).map(li => li.textContent);
+  for (const m of [D.milestones.minorShared.find(x => x.id === "skilled"), ...D.milestones.majorGeneral.slice(0, 2)])
+    assert.equal(ladder.filter(t => t.includes(m.name)).length, 1, m.name);
+});
+
+test("PS3 9b: a Milestone past the rungs you've reached prints once, marked +", () => {
+  const extra = D.milestones.majorGeneral.slice(0, 7), ch = mk("professional", c => {
+    c.progression.milestonePoints = 5; c.progression.milestones = { minor: [{ id: "skilled" }], major: extra.map(m => ({ id: m.id })) };
+  });
+  const got = pages(render(ch), "p-traits"), rungs = got.flatMap(p => [...p.querySelectorAll(".p-rung")]);
+  for (const m of extra) {
+    const hit = rungs.filter(li => li.querySelector(":scope > div b") && li.querySelector(":scope > div b").textContent === m.name);
+    assert.equal(hit.length, 1, m.name);
+    assert.equal(hit[0].querySelector(".p-at b").textContent, "+", m.name);
+  }
+  assert.match(got[0].querySelector(".p-key").textContent, /\+ from a trait or your GM/);
+});
+
+test("PS3 10b: a category's heading is never the last line of a Notes page", () => {
+  for (let lines = 10; lines < 32; lines++){
+    const ch = mk("professional", c => {
+      c.noteCards = [{ title: "First", category: "Aa", tags: [], text: Array.from({ length: lines }, (_, i) => `Line ${i}`).join("\n") },
+        { title: "Second", category: "Bb", tags: [], text: "Its text." }];
+    });
+    for (const p of pages(render(ch), "p-notespage")) assert.equal([...p.querySelectorAll(".p-ntext p")].at(-1).className, "", `${lines} lines`);
+  }
+});
+
+test("PS3 10: every word of the notes prints, once, in order", () => {
+  const word = i => `w${i}x`;
+  let n = 0;
+  const para = count => Array.from({ length: count }, () => word(n++)).join(" ");
+  const ch = mk("professional", c => {
+    const card = (title, category) => ({ title: `T${title}`, category, tags: [], text: Array.from({ length: 5 }, () => para(30)).join("\n") });
+    c.noteCards = [card("a", "Leads"), card("b", "Leads"), card("c", "Table"), card("d", "")];
+    c.notes = Array.from({ length: 20 }, () => para(30)).join("\n");
+  });
+  const got = pages(render(ch), "p-notespage");
+  assert.ok(got.length > 1, "it fits on one page");
+  const text = got.map(p => [...p.querySelectorAll(".p-ntext p")].map(e => e.textContent).join(" ")).join(" ");
+  assert.deepEqual(text.match(/w\d+x/g), Array.from({ length: n }, (_, i) => word(i)));
+  // A word longer than a page breaks and loses nothing.
+  const long = mk("professional", c => { c.notes = "W".repeat(5000); });
+  assert.equal(pages(render(long), "p-notespage").map(p => p.querySelector(".p-ntext").textContent).join(""), "W".repeat(5000));
+});
+
+test("PS3 11: a list that runs on keeps its name", () => {
+  const ch = mk("arcanist", c => {
+    c.identity.name = "Runs On"; c.meta.id = "TAG-AAAA-BBBB-CCCC";
+    c.advantages = D.advantages.map(t => trait(t.id)); c.disadvantages = D.disadvantages.map(t => trait(t.id));
+    c.notes = Array.from({ length: 200 }, (_, i) => `Line ${i}`).join("\n"); c.progression.milestonePoints = 72;
+  });
+  const html = render(ch), extra = pages(html).filter(p => /, page [2-9]/.test(p.querySelector(".p-pagename").textContent));
+  assert.ok(extra.length >= 3, `${extra.length} extension pages`);
+  for (const p of extra) {
+    assert.equal(p.querySelector(".p-who").textContent, "Runs On");
+    assert.ok(p.querySelector(".p-intake"), p.querySelector(".p-pagename").textContent);
+    assert.match(p.querySelector(".p-pagename").textContent, /^(Traits and Milestones|Notes), page \d$/);
+  }
+  assert.ok(extra.some(p => p.querySelector(".p-pagename").textContent === "Traits and Milestones, page 2"));
+  assert.ok(extra.some(p => p.querySelector(".p-pagename").textContent === "Notes, page 2"));
+});
+
+test("PS3 12: Massive and Withering have a place in Health Levels", () => {
+  const vampire = mk("vampire", c => { c.archetypeChoices.specialization = ["draugur"]; });
+  const hurt = ps1.wreck(ps1.kit(named("Hollis")));
+  for (const ch of [null, named("Dex"), hurt, vampire]) {
+    const box = front(ch).querySelector(".p-c-health");
+    const label = box.querySelector(".p-h-with .p-label").textContent;
+    assert.equal(label, "Withering (HP)");
+    assert.equal(box.querySelector(".p-h-with .p-line").textContent, "", "always blank");
+    assert.equal(box.querySelector(".p-hkey").textContent, ch && ch.identity.archetype === "vampire" ? "Massive: write M in the last level. It's gone." : "Massive: write M in the level you're on.");
+  }
+  assert.ok(front(vampire).querySelector(".p-only"));
+});
+
+test("PS3: a hostile note, trait note, Milestone and weapon print as text", () => {
+  const bad = '<img src=x onerror="window.pwned=1">';
+  const ch = mk("professional", c => {
+    c.advantages = [trait("nine-lives", 1, bad)];
+    c.progression.milestonePoints = 10; c.progression.milestones = { minor: [], major: [{ id: "mm-abcdefgh", custom: true, name: bad, benefit: bad }] };
+    c.noteCards = [{ title: bad, category: bad, tags: [bad], text: bad }]; c.notes = bad;
+  });
+  const page = docOf(render(ch));
+  assert.equal(page.querySelector("img"), null);
+  for (const cls of [".p-ttable", ".p-ladder", ".p-ntext"]) assert.ok(page.querySelector(cls).textContent.includes("<img"), cls);
 });

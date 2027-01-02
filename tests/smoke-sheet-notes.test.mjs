@@ -164,23 +164,25 @@ test("324: the printed sheet lists the notes before the free notes", () => {
   const app = openSheet(noted(), "main");
   app.window.print = () => {};
   app.click("[data-menu-toggle]"); app.click("[data-print]");
-  const p = app.$("#printSheet .p-ncards"), free = app.$("#printSheet .p-notes.small");
-  assert.ok(p, "the notes print");
-  assert.ok(p.compareDocumentPosition(free) & 4, "before the free notes");
-  assert.deepEqual([...p.querySelectorAll(".p-ncat")].map(x => x.textContent), ["Leads", "Table", "No category"]);
-  assert.ok(/Ibarra/.test(p.textContent) && /Owes me\./.test(p.textContent) && /lead, debt/.test(p.textContent));
-  assert.equal(free.textContent, "Owes Ivo a favour.");
+  // On the Notes page (Decision 419): the listed notes by category, then the free notes, a line of text on each rule.
+  const lines = [...app.doc.querySelectorAll("#printSheet .p-notespage .p-ntext p")];
+  assert.ok(lines.length, "the notes print");
+  assert.deepEqual(lines.filter(x => x.className === "p-nh").map(x => x.textContent), ["Leads", "Table", "No category"]);
+  const all = lines.map(x => x.textContent).join("\n");
+  assert.ok(/Ibarra/.test(all) && /Owes me\./.test(all) && /lead, debt/.test(all));
+  assert.equal(lines.at(-1).textContent, "Owes Ivo a favour.", "the free notes come last");
   // A sheet with no listed notes prints as it did.
   const bare = openSheet(lockedCharacter(), "main"); bare.window.print = () => {};
   bare.click("[data-menu-toggle]"); bare.click("[data-print]");
-  assert.equal(bare.$("#printSheet .p-ncards"), null);
+  assert.equal(bare.$("#printSheet .p-nh"), null);
+  assert.equal(bare.$("#printSheet .p-nt"), null);
   // One category still names itself; a list with none prints no heading.
   const printed = cards => {
     const ch = lockedCharacter();
     for (const c of cards) Engine.addNoteCard(ch, c);
     const one = openSheet(ch, "main"); one.window.print = () => {};
     one.click("[data-menu-toggle]"); one.click("[data-print]");
-    return [...one.$("#printSheet .p-ncards").querySelectorAll(".p-ncat")].map(x => x.textContent);
+    return [...one.doc.querySelectorAll("#printSheet .p-nh")].map(x => x.textContent);
   };
   assert.deepEqual(printed([{ title: "Ibarra", category: "Leads" }, { title: "The cord", category: "Leads" }]), ["Leads"]);
   assert.deepEqual(printed([{ title: "Ibarra" }, { title: "The cord" }]), []);
