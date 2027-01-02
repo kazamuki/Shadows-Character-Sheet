@@ -185,7 +185,7 @@ Each is *Rule or shape*, with its own work order and the loop in [`../WORK-ORDER
 2. **The mechanical and single-use chrome an Arcanist can use,** as a clear list, with everything that needs Energy, and so an NCI, locked out. The order checks what the chrome picker already does.
 3. **Bioluminescence's trigger and Elemental Blood's element** are picked once and kept with the Aberration, and the sheet and the printout name them. That moves the save file's shape.
 4. **Elemental Blood's element** comes from the Elements domain: Fire, Lightning, Water, Air or Earth, on a d10 with two numbers each. Water covers cold. Today it's a 1d3 of Fire, Cold and Lightning. Bioluminescence keeps the book's 1d4.
-5. **The Werewolf's EMP vulnerability is named EM Pulse.** Its id stays.
+5. **The Werewolf's EMP vulnerability is named EM Pulse.** Its id stays. The app's other EMPs wait for the next CRB sync, as W220 (PQ37).
 6. **A 10 on a Spellcraft roll** is a Hit and another roll, and adds no +1x of its own. Today the app adds it (`overflowX.perTen`), and the book says so. This goes further than AE7's "explosions only past TH" ([`magic-glow-up-v2.md`](magic-glow-up-v2.md) §1), so AE7 changes with it (PQ32).
 
 **Left for Deighton, not in PS5 unless he answers first:** being knocked out ends a Werewolf's form (F51). Ken would go with the book.
@@ -234,6 +234,10 @@ For Deighton and Scott, and nothing here waits on them:
 - **PQ31:** do the two new pages print when they're empty? **Ken, 2027-01-01: yes,** until PS4's dialog lets you leave them off. The sheet goes from 4 pages to 6.
 - **PQ32:** does a 10 on a Spellcraft roll still add +1x? **Ken, 2027-01-01: no,** it's a Hit and another roll. The book and the app change; Deighton should hear it, since his review of the magic revision has explosions past TH.
 - **PQ33:** which elements can Elemental Blood be? **Ken, 2027-01-01: the Elements domain's five.** The book changes.
+- **PQ35:** who decides Bioluminescence's trigger and Elemental Blood's element? **Ken, 2027-01-01: a roll or a choice.** The player presses the one they rolled or the GM named, now or later.
+- **PQ36:** does the cast panel's 10s box stay? **Ken, 2027-01-01: no.**
+- **PQ37:** do the app's other EMPs become EM pulse now? **Ken, 2027-01-01: not yet.** He has changed most of them in the CRB, and the mirror hasn't been synced since 2026-12-18. It's W220.
+- **PQ38:** can an Arcanist have electronics that cost no Energy? **Ken, 2027-01-01: yes.**
 - **PQ34:** what do AP 2 and AP 3 do? **Left open** (Ken, 2027-01-01). Plain AP already ignores all RES, and Bestial Blessings gives claws plain AP, so "pierces 2" would add nothing to them.
 - **PQ19:** which Stats share a color? **Ken, 2026-12-31: Deighton's four groups**, in place of PQ3's three: Physical BOD, REF, MOB, TOL; Mental INT, TECH, SAN; Social COOL, MAG; Spiritual EMP, WILL, LUCK. The order on the page doesn't move.
 - **Extension page names:** the spells extension page is the **Grimoire** (Deighton; Ken, 2026-12-31), no extension page says "More" (Ken), and the gear one matches the Loadout page (Ken).

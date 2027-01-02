@@ -2,7 +2,7 @@
 
 **Plan:** [print-sheet-scotts-look](../print-sheet-scotts-look.md), session PS5. Its §7 ("PS5, in full") and §9 (PQ32, PQ33). The words: [`short-lines-draft.json`](short-lines-draft.json).
 
-**Status:** **awaiting Ken's approval.** Drafted 2027-01-01 by Claude (Opus). Four questions, each with a default (§4).
+**Status:** **awaiting Ken's approval.** Drafted 2027-01-01 by Claude (Opus). Its four questions are answered: Ken took every default (§4).
 **It goes before PS2,** whose archetype pages print what this puts in the app.
 
 **One PR, built as four commits.** The whole change is small, and PS2 waits for all of it. Two parts would mean two reviews and two game-data bumps, and nothing would start sooner. Each commit stands alone, so the reviewer can take them one at a time.
@@ -15,7 +15,7 @@
 - **The chrome gate is already built** (Decision 347). Of the Body Shop's 93 parts, an Arcanist may have the 58 with Energy 0. The 35 with Energy above 0 are refused, and so is an NCI, each with the reason. All 58 were installed on one Arcanist (Frames first): none was refused, and none read as needing an NCI. A file holding an NCI plays as if it weren't there. So only the *list* is missing (§9).
 - **No catalog part is marked single-use.** That rule is reached only by a part the player writes in.
 - **Some of the 58 are electronics,** not mechanical: HUD / Marquee, STEM Port, U-Commlink, Ad Hoc Override, Data Spike. Energy decides today, as Ken's ruling puts it. 0470 is looser: "almost all passive cyberware runs off the body", but without an NCI hardware is "mechanical or good for a single use" (PQ38).
-- **The app has no Arcanist vulnerabilities at all,** and two of 0411's three traits. Nothing in these five touches a flag Deighton owes, so nothing opens one.
+- **The app has no Arcanist vulnerabilities at all,** and two of 0411's three traits. None of the five answers a flag Deighton owes, so nothing opens or closes. Spending past zero TOL does cause a Cascade (0411, Cosmic Intervention); F58 asks only how bad it is.
 - **Vulnerabilities print and show by themselves** once they're in the data. No renderer changes.
 - **Permanent Aberrations don't print anywhere today,** though the plan's §4 says they do. The Arcanist's page with a place for them is PS2's. PS5 gives PS2 the pick to print, and the pencil list names a temporary one's.
 - **Nothing reads the old 1d3.** It's only words in Elemental Blood's description. No code halves damage by element, `damageTypes` has Elemental and no Fire or Water, and a spell's damage is Elemental whatever its Glyph. So there's no saved "Cold" but what a player typed in a note, and notes aren't touched.
@@ -88,12 +88,14 @@ N+2. **For a body that takes only unpowered chrome, the Body Shop opens on the p
 
 ## 4. Questions for Ken
 
-| # | Question | Default, and why |
+**Ken, 2027-01-01:** "For PQ35, 36 and 38, I like the defaults. on PQ37, is that update part of the CRB catch up? I think I went through and did most of the EMP >> EM Pulse in the CRB, but I likely have not done a sync since then. I guess that can be a wishlist/open item until it is ready"
+
+| # | Question | Answer |
 |---|---|---|
-| **PQ35** | Who decides Bioluminescence's trigger and Elemental Blood's element: a roll, or a choice? | **Either.** The app shows each option with its die numbers, and the player presses the one they rolled or the GM named. "Pick later" is there too. The app never rolls, and the GM runs Cascades |
-| **PQ36** | The cast panel asks for Hits, Duds and 10s. Once a 10 adds nothing, does the 10s box stay? | **It goes.** One less thing to count on every cast, and nothing would read it |
-| **PQ37** | Should other places that say EMP for a pulse change now, or wait for the book? They are the Enforcer's Hardened, the Forge Fang's Drone Pack, three Vocab entries (System Failure and two beside it), Electric damage's note and Pulse Shielding. | **They wait.** Most are quoted from the book, and tests check four of them against it. Your catch-up list already has the book's side. The vulnerability changes now, its name and its first sentence. The printed short lines already say EM pulse |
-| **PQ38** | Can an Arcanist have the Energy 0 electronics: HUD / Marquee, STEM Port, U-Commlink, Ad Hoc Override, Data Spike? | **Yes.** Your rule is Energy, they cost none, and the app allows them today. If not, we need a list of which ones from you |
+| **PQ35** | Who decides Bioluminescence's trigger and Elemental Blood's element: a roll, or a choice? | **Answered: either.** The app shows each option with its die numbers, and the player presses the one they rolled or the GM named. "Pick later" is there too. The app never rolls, and the GM runs Cascades |
+| **PQ36** | The cast panel asks for Hits, Duds and 10s. Once a 10 adds nothing, does the 10s box stay? | **Answered: it goes.** One less thing to count on every cast, and nothing would read it |
+| **PQ37** | Should other places that say EMP for a pulse change now, or wait for the book? They are the Enforcer's Hardened, the Forge Fang's Drone Pack, three Vocab entries (System Failure and two beside it), Electric damage's note and Pulse Shielding. | **Answered: they wait,** as W220, until the book's new words are synced. Most are quoted from the book, and tests check four of them against it. Ken has changed most of them in the CRB already; the mirror is from 2026-12-18. The vulnerability changes now, its name and its first sentence. The printed short lines already say EM pulse |
+| **PQ38** | Can an Arcanist have the Energy 0 electronics: HUD / Marquee, STEM Port, U-Commlink, Ad Hoc Override, Data Spike? | **Answered: yes.** Ken's rule is Energy, they cost none, and the app allows them today |
 
 **Settled here, so you can object:**
 - **The pick can be changed later,** on Trackers, as its own Undo step. A wrong press shouldn't mean removing the Aberration.
@@ -134,7 +136,7 @@ N+2. **For a body that takes only unpowered chrome, the Body Shop opens on the p
 - The archetype pages, where an Aberration prints, and the `short` lines (PS2).
 - A release.
 - Elemental Blood halving a hit, and Battle Hardened (W132). Both still wait.
-- The rest of AE7. The EMP names and quotes the book still has (PQ37).
+- The rest of AE7. The app's other EMP names and quotes (PQ37): that's W220, after the next CRB sync.
 - The mirror in `private/crb`: never edited here.
 
 ## 8. The shapes
@@ -171,7 +173,7 @@ The names are the word list's own, so PS2 can put them in `<trigger>` and `<elem
 
 - **Resonance.** "When you cast, aetheric radiation shows: light, vapor, a shift in the air, or a change in what's around you. What it looks like, and how strong it is, is yours alone."
 - **Exhaustion.** "Every Rupture drains your TOL by the degree of the failure. At 0 TOL you are Exhausted and can't make Spellcraft rolls. Recovery takes 1 hour of uninterrupted rest or meditation per point of TOL. An interrupted hour doesn't count."
-- **Rupture and Cascade.** "A Rupture that pushes you past zero TOL becomes a Cascade: Spirit backlash, temporary or permanent Aberrations, or a connection to magic burned out until a quest or ritual restores it. Permanent Aberrations can't be bought off with IP."
+- **Rupture and Cascade.** "Go past zero TOL, by a Rupture or by spending it, and it becomes a Cascade: Spirit backlash, temporary or permanent Aberrations, or a connection to magic burned out until a quest or ritual restores it. Permanent Aberrations can't be bought off with IP."
 - **Resonance and Exposure.** "Every spell leaves Resonance in the air and on you. Charging a spell gathers visible Aether that anyone in the room can read. Loud work brings the Watchers, the Unseen Court, or worse."
 - **Mortal Flesh and Chrome.** "You are still human: no supernatural regeneration, and no immunity to pain. An NCI would cut your channel to the Aether, so you can't have one, or any chrome that needs Energy. Mechanical and single-use chrome is fine."
 
@@ -244,7 +246,7 @@ In the smoke files:
 - **41 pin the character schema's number,** or are the sample table, which step 3 rebuilds: 40 lines in `engine.test.mjs`, 3 in `hostile.test.mjs` and 1 in `smoke-sheet-play-hits.test.mjs` say `"0.51"`. Those asserts can hide a later one in the same test, so run each again after the number moves.
 - **Five are the 10s:** `AE3: every outcome…`, `AE3: overflowX is read…` (most of it goes), `AE3: 0480's two worked casts…` (test 8), `AE8: Something else makes an Artifact` and `SM5 13: a Manifest with 10s has a tier…`.
 - **One is the name:** `R15: Werewolf form is the book's…` expects `EMP@forge-fang`.
-- **The other four came from trying PQ37's wider change:** `CRB 0412, Enforcer…`, `E8 3…`, `CH4 18…` and `R15: every Innate and Origin power…`. **With the default, these must not break.**
+- **The other four came from trying PQ37's wider change:** `CRB 0412, Enforcer…`, `E8 3…`, `CH4 18…` and `R15: every Innate and Origin power…`. **PQ37's answer leaves those words alone, so these must not break.**
 
 Taking the 10s box away will break more: the tests that type in it (`smoke-sheet-play-hits.test.mjs`, near 2204, 2533 and 2954) and `AE3: more dice than the pool is a note…`. The one-press picker test near 608 should still pass, since it picks Night Eyes.
 
@@ -256,7 +258,7 @@ The `close-the-session` skill, *Rule or shape*:
   - **The Sheet, New:** "**Bioluminescence and Elemental Blood remember what you got.** Pick the trigger or the element when you add one, or later on Trackers."
   - **The Sheet, Improved:** "**An Arcanist's Body Shop opens on the chrome they can use.** Untick the box to see the rest." and "**An Arcanist's Resonance and four vulnerabilities are on the Character tab.**"
   - **The Sheet, Fixed:** "**A 10 on a Spellcraft roll no longer adds +1x.** It's a Hit and another roll, so the cast panel asks only for Hits and Duds.", "**Elemental Blood is Fire, Lightning, Water, Air or Earth,** on a d10." and "**The Forge Fang's EMP vulnerability is now EM Pulse.** EMP is Empathy."
-- **The plan:** PS5's row says built, and PS2's no longer waits on it. PQ35 to PQ38 go in §9.
+- **The plan:** PS5's row says built, and PS2's no longer waits on it. Its §9 has PQ35 to PQ38 already.
 - **`short-lines-draft.json`:** the five `arcanist-book-only-…` lines have `data: null` until this lands. They get their new paths, and the notes that say "the app still" go.
 - **W132's Plan line:** the book has named the elements; what's missing is a hit that says which one it is.
 - STATE, a log entry, a `shipped.md` row.
