@@ -210,6 +210,16 @@ Casting a charged spell would show next round's effect as a pending line in the 
 
 Per-scene costs and uses ("1 SFR per scene", Refuel at the end of the scene, the once-per-scene Werewolf talent) stay text outside an encounter. A scene the sheet knows on its own would clear them too.
 
+**W220 — The app says EM pulse, once the book does.** *Ken, PQ37, 2027-01-01 · 💡 · Content · raised 2027-01-01*\
+**Plan:** set aside by the [print plan](plans/print-sheet-scotts-look.md) (PQ37) until the CRB mirror is next synced (the last is 2026-12-18, `0d2b683`). Then: change the app's remaining EMP-for-a-pulse names to EM pulse in the book's new words, and update the four tests that compare them with it. That plan's PS5 does the Forge Fang's vulnerability first
+
+EMP is Empathy, so a player who reads "EMP Vulnerable" can take it for the Stat. Ken has changed most of it in the CRB, which isn't synced yet. What the app still says:
+- **Text quoted from the book:** the Enforcer's Hardened, the Forge Fang's Drone Pack, and Vocab's System Failure, Standby and EMS entries.
+- **Its own text:** Electric damage's note, Pulse Shielding.
+- **Names:** the EMP tag on weapons and spells, EMP Tip, and EMP Shielding, which the Chrome card also prints.
+
+*To respect:* ids never change, and the tag's and EMP Shielding's ids are the words on screen, so those need a display name. The four tests are `CRB 0412, Enforcer: Duty Grade…`, `R15: every Innate and Origin power…`, `E8 3: a term's quoted rule…` and `CH4 18: the Lexicon's words…`. Where the synced book still says EMP, leave the app's quote and keep it on [crb-catch-up](plans/crb-catch-up.md).
+
 **W217 — A check's dice and TN with traits, chrome and low SAN worked in.** *Claude, from SM2 · 💡 · Rule or shape · raised 2026-12-24*\
 **Plan:** none yet
 
@@ -1138,7 +1148,7 @@ Both are "once per day", which EN4 left as text: the sheet doesn't know a day, a
 
 ## 2. Notes for whoever picks these up
 
-- **Next free number: W220.** Everything above is open. What was built is in
+- **Next free number: W221.** Everything above is open. What was built is in
   [`log/wishes-granted.md`](log/wishes-granted.md).
 - **The primitives worth reusing.** A modal (`openModal`, Decision 111) for
   anything that takes the screen; a popover (`openPopover`, Decision 119)

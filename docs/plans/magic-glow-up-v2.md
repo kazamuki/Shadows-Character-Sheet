@@ -17,7 +17,7 @@ AE7 keeps its old id, so a citation still lands. New questions are `AEQ`_n_, fro
 
 | # | Session | What | Tier | Waits on |
 |---|---|---|---|---|
-| **AE7** | **The book's revision, as data** | TN −1 (Superior's per the call); `X1` / `X2` / `X+`, with every X adding; explosions only past TH; healing in Health (closes F57); the healing spells' roles; the full X+ pass on every spell; Concentration's text; the Charging cap per the call; Alchemy's prose fix | Content (*Rule or shape* for the engine's explosion switch) | Part 1 of the Magic & Spell Revision Checklist signed off (**Deighton, Bill**), then **Ken's** 0480 and Appendix edits in the mirror |
+| **AE7** | **The book's revision, as data** | TN −1 (Superior's per the call); `X1` / `X2` / `X+`, with every X adding; a 10 adds no +1x (Ken, 2027-01-01; PS5 of the [print plan](print-sheet-scotts-look.md) takes it out of the app, so nothing is left to do here but match the book); healing in Health (closes F57); the healing spells' roles; the full X+ pass on every spell; Concentration's text; the Charging cap per the call; Alchemy's prose fix | Content | Part 1 of the Magic & Spell Revision Checklist signed off (**Deighton, Bill**), then **Ken's** 0480 and Appendix edits in the mirror |
 
 One game-data bump. The overflow keys aren't stored on characters, so renaming them needs no migration. Rules text is cross-checked
 against the refreshed mirror, and the CRB's worked examples are pinned in `rules.test.mjs`. **Its order is written once the mirror
