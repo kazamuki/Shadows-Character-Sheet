@@ -4869,7 +4869,7 @@ function pNaturalRows(ch){
   const n = Engine.naturalAttacks(ch);
   if (!n.lines.length) return [];
   const rows = n.heading ? [{ heading:n.heading, note:[n.each, n.rules].filter(Boolean).join(" ") }] : [];
-  return rows.concat(n.lines.map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
+  return rows.concat(n.lines.map(w=>({ name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"",
     features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
@@ -4884,14 +4884,14 @@ function pWeaponRows(ch){
 }
 // The archetype's weapons that aren't natural (the Draugur's Ancient Weapon), as Main lists them after the group.
 function pOwnWeaponRows(ch){
-  return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
+  return Engine.archetypeWeapons(ch).filter(w=>!w.kind).map(w=>({ name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:"", rof:"", capacity:"", features:pFeatures(w.tags, w.conditional), special:pFeatures(w.tags),
     notes:pJoin([w.from, w.rank!=null?`rank ${w.rank}`:"", w.skill, ...w.extra, w.off ? w.offText : ""]) }));
 }
 // Chrome weapons that aren't natural, as Main lists them: after the group and the archetype's weapons (Decision 358).
 function pChromeRows(ch){
-  return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ tight:true, name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
+  return Engine.chromeAttacks(ch).filter(w=>!w.kind).map(w=>({ name:w.name, attack:w.attack==null?"":"1d10"+bonusText(w.attack, ""),
     damage: w.damage!=null ? String(w.damage)+(w.damageFormula?` (${w.damageFormula})`:"") : (w.damageFormula||""),
     range:w.range||"", rof:w.rof||"", capacity:w.capacity||"", features:pFeatures(w.tags, []), special:pFeatures(w.tags),
     notes:pJoin(chromeSubParts(w, true)) }));

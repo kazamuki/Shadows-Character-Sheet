@@ -121,7 +121,7 @@ body:has(#printSheet .p-page){ margin:0; padding:0; min-height:0; background:#ff
 #printSheet table.p-table tr{ break-inside:avoid }
 #printSheet table.p-table tr.p-cat td{ font-weight:700; color:var(--p-violet) }
 #printSheet table.p-table tr.p-cat .p-small{ display:inline; margin-left:6px; font-weight:400; font-size:8.5px; line-height:1.1; color:#000; vertical-align:baseline }
-/* Lines the sheet fills in itself (the natural group, the archetype's weapon) need no room to write on, so they sit tighter than the blanks: the group fits where the blank rows were. */
+/* Lines the sheet fills in itself (the archetype page's traits and powers) need no room to write on, so they sit tighter than the blanks. */
 #printSheet table.p-table tr.p-tight .p-line{ line-height:1.1 }
 #printSheet table.p-table tr.p-tight td{ line-height:1.1; height:auto }
 

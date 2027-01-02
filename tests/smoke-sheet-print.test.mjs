@@ -661,6 +661,21 @@ test("PS3 14: everything carried prints once", () => {
   loadout(html).forEach((p, i) => assert.equal(p.querySelector(".p-pagename").textContent, i ? `Loadout, page ${i + 1}` : "Loadout"));
 });
 
+// The front page's Attacks name these too, so a look at the whole sheet can't tell when Loadout loses them.
+test("PS3 14b: a chrome weapon, and a gear item's own note, are on Loadout", () => {
+  const ch = mk("professional", c => { c.gear = [{ id: D.equipment[0].id, qty: 1, notes: "Cracked screen" }]; });
+  ch.trackers.credits.current = 90000;
+  assert.ok(Engine.installCyberware(ch, { category: "nci", class: "class-ii" }).ok);
+  const arm = Engine.installCatalog(ch, "arm-hand-replacement", { side: "left", sanCost: 3 });
+  assert.ok(arm.ok, arm.why);
+  assert.ok(Engine.installCatalog(ch, "nimbus-laz-cannon", { frame: arm.rid }).ok);
+  const html = render(ch), laz = written(html, "p-wtable").find(tr => /^Nimbus Laz Cannon/.test(tr.cells[0].textContent));
+  assert.ok(laz, "the chrome weapon");
+  assert.match(laz.cells[3].textContent, /50m/);
+  assert.match(laz.cells[6].textContent, /Chrome · left arm/);
+  assert.equal(written(html, "p-gtable")[0].cells[2].textContent, "Cracked screen");
+});
+
 // Where parts are joined, each but the last drops its own full stop.
 test("PS3 15b: Loadout's joined words keep one full stop, the last one's", () => {
   const ch = mk("professional", c => {

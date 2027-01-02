@@ -1578,8 +1578,7 @@ const weaponChar = () => {
 };
 // Two floors, on Main at the phone widths and at 1024: the page doesn't scroll sideways with that table in it, and a weapon's tag is
 // underlined as a term is (text-decoration, no border), which jsdom can't read.
-// L4: the natural group prints on the Loadout page, where the blank rows were, so no character's printout gains a sheet. (The page
-// holds about five weapon rows: a Draugur with two carried weapons spills to another sheet, as six carried weapons did before L4.) The
+// L4: the natural group prints on the Loadout page, in rows the blanks give up (Decision 420), so no character's printout gains a sheet. The
 // budgets are the pages `main` printed for each (Letter landscape, the app's own print view through Chromium's PDF).
 // PS1 B: printed as a player prints (the stylesheet's own page, background graphics off), in portrait and in landscape.
 async function printFloors(browser, file, rows) {
