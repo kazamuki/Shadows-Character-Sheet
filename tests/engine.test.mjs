@@ -21378,6 +21378,13 @@ test("PS3 4: an archetype's Major, a general one, a written-in one and one with 
   assert.ok(g.text.startsWith(general.benefit), g.text);
   assert.equal(words(take("professional", { id: "no-such-major" }), "no-such-major").name, "no-such-major");
 
+  // One whose rule isn't settled says so on paper too, in the player's words and never the maintainer's.
+  const open = D.milestones.majorGeneral.find(m => m.playerNote);
+  assert.ok(open, "no Major has a playerNote");
+  const o = words(take("professional", { id: open.id }), open.id);
+  assert.ok(o.text.endsWith(open.playerNote), o.text);
+  if (open.flagNote) assert.ok(!o.text.includes(open.flagNote), o.text);
+
   const minor = ps3.pro(); minor.progression.milestonePoints = 5; minor.progression.milestones.minor = [{ id: "skilled" }];
   const k = words(Engine.migrate(minor), "skilled");
   assert.deepEqual([k.name, k.text], ["Skilled", ""]);

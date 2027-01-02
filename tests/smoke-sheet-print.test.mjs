@@ -523,6 +523,19 @@ test("PS3 9: every trait and Milestone you have prints once", () => {
     assert.equal(ladder.filter(t => t.includes(m.name)).length, 1, m.name);
 });
 
+test("PS3 9b: a Milestone past the rungs you've reached prints once, marked +", () => {
+  const extra = D.milestones.majorGeneral.slice(0, 7), ch = mk("professional", c => {
+    c.progression.milestonePoints = 5; c.progression.milestones = { minor: [{ id: "skilled" }], major: extra.map(m => ({ id: m.id })) };
+  });
+  const got = pages(render(ch), "p-traits"), rungs = got.flatMap(p => [...p.querySelectorAll(".p-rung")]);
+  for (const m of extra) {
+    const hit = rungs.filter(li => li.querySelector(":scope > div b") && li.querySelector(":scope > div b").textContent === m.name);
+    assert.equal(hit.length, 1, m.name);
+    assert.equal(hit[0].querySelector(".p-at b").textContent, "+", m.name);
+  }
+  assert.match(got[0].querySelector(".p-key").textContent, /\+ from a trait or your GM/);
+});
+
 test("PS3 10: every word of the notes prints, once, in order", () => {
   const word = i => `w${i}x`;
   let n = 0;
