@@ -97,12 +97,12 @@ test("W157: print strikes RES for a scrapped body piece, on Defense and the Armo
   const sheet = boot({ storage: { "shadows.active.v1": { ch, section: "main" } } });
   sheet.$$("#main button").find(b => /Open sheet/.test(b.textContent)).click();
   const covered = sheet.window.eval("Engine.armorState(S.ch).worn.coverage.length");
-  // Defense by its class, the Armor table by its Worn heading. RES is the second cell of one, the third of the other.
+  // Defense by its class, the Armor table by its Worn heading. RES is the second cell of one, the fourth of the other.
   const res = () => {
     fire(sheet, "beforeprint");
     const table = has => sheet.$$("#printSheet table").find(t => has([...t.querySelectorAll("th")].map(h => h.textContent)));
     const cells = (t, i) => [...t.querySelectorAll("tbody tr")].map(r => r.cells[i]).filter(td => td && /^\+\d+$/.test(td.textContent.trim()));
-    return { defense: cells(sheet.$("#printSheet table.p-deftable"), 1), armor: cells(table(h => h.includes("Worn")), 2) };
+    return { defense: cells(sheet.$("#printSheet table.p-deftable"), 1), armor: cells(table(h => h.includes("Worn")), 3) };
   };
   const struck = tds => tds.filter(td => td.classList.contains("p-res-off")).length;
   const check = (what, want) => {

@@ -146,7 +146,7 @@ N+1. **The printed Loadout page is weapons, armor and gear: each armor piece has
 | What changes | True today (where) | True after | Readers, renders, text that points at it |
 |---|---|---|---|
 | Weapons | Columns from `GEAR_COLS`; Features cut from Notes | Weapon, Check, Damage, Range, RoF, Shots, Features and notes | `GEAR_COLS` has other readers, so print gets its own list. The natural group's heading and its rule stay (290), and so do the marks a power adds (292) |
-| Shots | The capacity, "12" | "__ / 12" for a catalog gun with a count; the capacity as typed for a custom one | `weaponLine().rounds`. The pencil list's "rounds" line has its place now. The front's Attacks keep the plain number |
+| Shots | The capacity, "12" | "__ / 12" for a catalog gun with a count, and for a written-in one whose rounds the app counts (Ken, after review); any other written-in capacity as typed | `weaponLine().rounds`. The pencil list's "rounds" line has its place now. The front's Attacks keep the plain number |
 | Armor | One row a piece, no Features (`pArmorRows`) | Two lines a piece: Armor, Worn, PROT, RES, DUR now / max; then Features with upgrades and your notes | `armorState().pieces[].features` and `.upgrades`. Scrap's strike through RES stays (`p-res-off`), and so does "scrap" |
 | Gear | Under Armor | Beside Armor in landscape, under it in portrait | `pGearRows`. Charges stay "__/5 charges" |
 | The front's "the rest on Loadout" | True | Still true | `pAttacks` |

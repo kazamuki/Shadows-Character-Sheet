@@ -25,7 +25,7 @@ Four versions move independently — app, game data, character schema, ruleset. 
 for each are in `CLAUDE.md`; current values are in `docs/STATE.md` and the app prints its
 own in the footer.
 
-## [Unreleased] — app 0.130.0
+## [Unreleased] — app 0.131.0
 
 ### The Sheet
 
@@ -35,6 +35,7 @@ own in the footer.
 #### Improved
 - **The printed Skills page shows how each total adds up,** with your Combat Maneuvers and a place for timers. Skills you haven’t trained have room to write in the numbers when you do.
 - **Massive and Withering damage have places to mark on the printed Health Levels.**
+- **The printed Loadout has room.** Every armor Feature prints in full, guns have a place to write rounds left, and a long list goes on to a second page with your name on it.
 - **Armor has Durability now, not Integrity.** INT means Intelligence and nothing else. Your armor and its numbers haven’t changed.
 
 #### Look and feel
