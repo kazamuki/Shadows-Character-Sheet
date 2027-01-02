@@ -7609,7 +7609,7 @@ entry's name because the pack lives outside the table (Decisions 178, 182).
      - **Rejected:** a Features column (a piece can have several Features and four upgrades, too long for a narrow cell); printing rounds left (it passes, 416).
      - **Replaces:** nothing. Extends 418.
      - **Revisit if:** a real character's Loadout runs on without carrying a great deal.
-     - **Built:** app 0.131.0; no game-data or schema move; log entry 2027-01-01 (PS3 B).
+     - **Built:** app 0.131.0; no game-data or schema move; PR #599, log entry 2027-01-01 (PS3 B).
 
 ## 5. Open Flags
 
