@@ -1,7 +1,7 @@
 # Plan — The print sheet in Scott's look
 
-**Status:** rewritten 2026-12-31 for the **whole sheet** (Ken). It was a front-page restyle, proposed 2026-09-26 and never built. Ken settled Conditions, what prints and one page per archetype the same day (§9), and said to merge the plan and draft PS1's order. **The design is settled** (2027-01-01). Ken and Deighton said on part 2.5 of the team's page to build from it, with no notes, and all three picked **both portrait and landscape** (PQ23). Ken approved PS1's order the same day. Nothing in §9 is open. Each session is built only once Ken approves its order. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4.
-**Sessions:** PS1–PS4 (§7). **Questions:** `PQ`_n_ (§9).
+**Status:** rewritten 2026-12-31 for the **whole sheet** (Ken). It was a front-page restyle, proposed 2026-09-26 and never built. Ken settled Conditions, what prints and one page per archetype the same day (§9), and said to merge the plan and draft PS1's order. **The design is settled** (2027-01-01). Ken and Deighton said on part 2.5 of the team's page to build from it, with no notes, and all three picked **both portrait and landscape** (PQ23). Ken approved PS1's order the same day. The one thing open in §9 is what AP 2 and AP 3 do (PQ34), and nothing waits on it. Each session is built only once Ken approves its order. Nothing here is a decision until the session that builds it numbers it in `SCHEMA.md` §4.
+**Sessions:** PS1–PS5 (§7). **Questions:** `PQ`_n_ (§9).
 **Covers:** Decision 94's open item (portrait or landscape: now both, and drawing from Scott's finished sheet), and the spells the printed sheet leaves out (§2).
 **Sources:** Scott's sheets, in the team's `Core Rule Book/Character Sheets` folder, not checked in: the 2022 PDFs (Arcanist, Professional, Cyborg, Custom) and the 2026-09-23 SVGs (`landscape_2…10`, which add Vampire, Werewolf, Human and a Power Armor spread). `src/styles/print.css`; `renderPrintView` and its helpers in `src/ui/sheet.js`. Decisions 89, 94, 96, 135, 137, 153, 283, 290, 313, 320, 324.
 **The mocks:** [`mock-filled.pdf`](print-sheet/mock-filled.pdf), six pages from the sample table's Dex (Werewolf), Juno (Arcanist) and Hollis (Professional, an Enforcer given eight parts of chrome for the mock) through the app's own engine, and [`mock-blank.pdf`](print-sheet/mock-blank.pdf), the blank sheet with each archetype's page and the six extension pages. They're pictures to build towards, not code. The silhouettes are left out of the checked-in copies until PQ2 clears.
@@ -96,8 +96,8 @@ A Werewolf prints in Human form, with the form's changes on the archetype page. 
 
 | Page | What's on it | New on paper |
 |---|---|---|
-| **Front** | Stats, Character Info, Combat Skills as one strip, Attacks (four lines), Conditions, Health Levels, Defense | Attacks on the front; color badges; a small box on each Health Level for **the one you're on** (PQ4), and the **Pain penalty at each one** (Scott: that's what his −1, −2 mean) |
-| **Skills** | Combat, Utility and General as Scott's sum: TOTAL = Primary + Synergy + Rank + Mods; What Conditions Do. Stat badges sit at the **left** of their column, so a number has room beside them (Ken, 2026-12-31) | The sum, and the Condition effects |
+| **Front** | Stats, Character Info, Combat Skills as one strip, Attacks (four lines), Conditions, Health Levels, Defense | Attacks on the front; color badges; a small box on each Health Level for **the one you're on** (PQ4), and the **Pain penalty at each one** (Scott: that's what his −1, −2 mean); places for Massive and Withering damage in Health Levels (PQ30) |
+| **Skills** | Combat, Utility and General as Scott's sum: TOTAL = Primary + Synergy + Rank + Mods, and an untrained Skill prints its Primary and Mods only, with the rest to write in (PQ29); What Conditions Do; timers. Stat badges sit at the **left** of their column, so a number has room beside them (Ken, 2026-12-31) | The sum, and the Condition effects |
 | **Loadout** | Weapons across the top, Armor, then Gear right beside it (Ken, 2026-12-31) | A place to write current Durability (DUR, PQ17); room, since the traits have moved out |
 | **Traits and Milestones** | One standard page for everyone (PQ12): the Milestones ladder on the left, in the same place whatever you play, an archetype's own milestones on it with the rest. Advantages and Disadvantages on the right (Scott) | Milestones; room for traits |
 | **Notes** | A blank box for sketches and maps, and a lined box, both solid white (Ken) | Room to write |
@@ -108,7 +108,7 @@ A Werewolf prints in Human form, with the form's changes on the archetype page. 
 
 **The digital sheet's tabs were a guide, not a rule** (Ken, 2026-12-31). They helped with what sits together, like traits with Milestones; where Scott's layout reads better on paper, his wins. So Trackers has no page of its own: what you mark in play is on the front.
 
-**The whole sheet, with Ken and Scott's feedback in, is drawn** in [`mock-pages-2-filled.pdf`](print-sheet/mock-pages-2-filled.pdf) and [`mock-pages-2-blank.pdf`](print-sheet/mock-pages-2-blank.pdf). They replace the older mocks. Portrait is in [`mock-portrait-filled.pdf`](print-sheet/mock-portrait-filled.pdf) and [`mock-portrait-blank.pdf`](print-sheet/mock-portrait-blank.pdf). The same pages are on the team's page, part 2.5. **Not drawn in portrait yet:** the extension pages, which PS3's order draws first.
+**The whole sheet, with Ken and Scott's feedback in, is drawn** in [`mock-pages-2-filled.pdf`](print-sheet/mock-pages-2-filled.pdf) and [`mock-pages-2-blank.pdf`](print-sheet/mock-pages-2-blank.pdf). They replace the older mocks. Portrait is in [`mock-portrait-filled.pdf`](print-sheet/mock-portrait-filled.pdf) and [`mock-portrait-blank.pdf`](print-sheet/mock-portrait-blank.pdf). The same pages are on the team's page, part 2.5. **Not drawn in portrait yet:** the Grimoire, Powers and Cybernetics extension pages, which PS2's order draws first.
 
 **What the mock measured** (CSS px; a page is 1056 × 816, content inside 24): the front page's right column is 150 info, 106 combat, 166 attacks, 112 Conditions and 198 for Health and Defense, with 10 between. The tightest cards have 2–6px spare. **Treat the front page as full, as Decision 96 did.**
 
@@ -126,9 +126,15 @@ A Werewolf prints in Human form, with the form's changes on the archetype page. 
 
 **The words are the sheet's own** (Ken and Scott, 2026-12-31): the app stays full, the paper is a reminder, and you go back to the book for the rest. Scott's model is about five words: "Pain Immunity: No Pain except the Sun and Heart". So `short` lines are written for **every** feature, power and vulnerability, not only the ten that ran long. His examples come from an older sheet, so each is checked against today's book: today's entry, for one, is about ordinary damage and Withering.
 
-**What the new mocks measured:** every bloodline and pack fits at every power level, with its own powers and the longest others a new character can take. The tightest is a Draugur at the top level, with no blank row left. Powers bought in play run on (§5). That's with short lines for every Vampire and Werewolf power. **Claude drafted them; Ken edits and Deighton reads them** (PQ10).
+**What the new mocks measured:** every bloodline and pack fits at every power level, with its own powers and the longest others a new character can take. The tightest is a Draugur at the top level, with no blank row left. Powers bought in play run on (§5). That's with short lines for every Vampire and Werewolf power. **Claude drafted them and Ken edited them** (PQ10).
 
-**The words are settled in two steps** (Ken, 2026-12-31). First the length and style, which the team's second page asks everyone. Then a **word list**: every short line beside its full text, by archetype, each marked good or needing a change, with room for a better version. Ken edits it, then Deighton checks the rules. The style is agreed (all three, 2027-01-01), so the list is next, and it has to be done before PS2. About 65 are drafted, in [`short-lines-draft.json`](print-sheet/short-lines-draft.json): 45 powers, and 20 features and vulnerabilities. Still to write: the Upyr, Draugur and Werewolf pack traits, the Arcanist origins and the Professional Tweaks. The steps for casting and for running chrome go on the list too.
+**The words are settled in two steps** (Ken, 2026-12-31). First the length and style, which the team's second page asks everyone. Then a **word list**: every short line beside its full text, by archetype, each marked good or needing a change, with room for a better version. **The words are final** (Ken, 2027-01-01): he went through all 211 on [the review page](https://claude.ai/artifact/Y1bmFpHPo7rqAE6ZBuY1iL) and didn't wait for Scott or Deighton. They're in [`short-lines-draft.json`](print-sheet/short-lines-draft.json), by row id, and PS2 reads them from there:
+
+- **`print: "full"`** prints the full text: every Tweak and Chi ability, Built to Last, Odin's Aegis, Refuel and what a Cascade does.
+- **`<trigger>` and `<element>`** stand for what this character has (Bioluminescence, Elemental Blood). Not picked yet, they print a blank to write in.
+- **The Professional's page** gets a small Advancement note with the normal IP rate, beside Focused Skills' own.
+- **Milestones stay off the list:** their page has room for their own text.
+- **Thirteen lines touch a flag Deighton still owes,** and print meanwhile. So do AP 2 and AP 3, which Ken left open.
 
 The team's first page keeps the older layouts and everyone's notes; the second has these.
 
@@ -155,7 +161,7 @@ The team's first page keeps the older layouts and everyone's notes; the second h
 
 **Short text alone doesn't save the Vampire.** With every power also cut to one line it was still over by up to 163px, so the page needs the room, not only fewer words. With no ladder, the last case fits too once a power's text is 190 characters or less; 8 of its 22 powers are longer today.
 
-**`short`** is an optional line on a feature, vulnerability or power, as Conditions already have, and print uses it when it's there. The sheet keeps the full text. The mocks carry **drafts** (§6 says which). They're rules text, so they're checked against the CRB, Ken edits them and Deighton reads them before they're data (PQ10). Code never trims a sentence.
+**`short`** is an optional line on a feature, vulnerability or power, as Conditions already have, and print uses it when it's there. The sheet keeps the full text. The mocks carry early drafts; the final words are in the list (§6). They're rules text, so they were checked against the CRB, and Ken edited them. Code never trims a sentence.
 
 **The guard:** a phone-check pass prints every archetype, origin and power level and fails if one runs over. Adding a part that breaks the page breaks the build.
 
@@ -168,20 +174,31 @@ Each is *Rule or shape*, with its own work order and the loop in [`../WORK-ORDER
 | # | Session | What lands | Waits on |
 |---|---|---|---|
 | **PS1** | The rested copy (part A), then the look and the front page (part B). [Order approved](print-sheet/PS1-rested-copy-and-front-page.md) | A: the rested copy and the pencil list (§4), and a Werewolf's form on the archetype page. B: §3 on **every** page (cards, background, headings, identity strip, no bars or frame), the new front page, written-in Conditions with What Conditions Do on the Skills page, `group` on stats | **Built:** part A (Decision 416, app 0.128.2) and part B (Decision 418, app 0.129.0) |
-| **PS2** | The archetype pages | The three kinds of page in one format, *Traits and Milestones* and Notes (PQ12), Cybernetics down the body with how it runs (PQ18), a print renderer per panel type, spells with Overflow, `short` lines, silhouettes, the one-page guard | PS1; the `short` lines, agreed on the word list (PQ10, §6) |
-| **PS3** | Skills and Loadout | The sum, Loadout's cards with gear by the armor, the extension pages used as continuations; W119's maneuver line if it fits | PS1 |
+| **PS3** | Skills and Loadout, with the traits and notes pages. [Order approved](print-sheet/PS3-skills-and-loadout.md) | A: the sum on Skills, W119's maneuver line and timers, *Traits and Milestones* and *Notes* (PQ28), Massive and Withering in Health Levels (PQ30). B: Loadout's cards with gear by the armor. A long list goes on to a second copy of its page | **Built:** part A (Decision 419, app 0.130.0, #598) and part B (Decision 420, app 0.131.0, #599) |
+| **PS5** | What the word list found in the app (below). Built before PS2, whose pages read it | The Arcanist's missing trait and vulnerabilities, the picks for two Aberrations, the chrome an Arcanist can use, EM Pulse, and a 10 that adds no +1x | Its order |
+| **PS2** | The archetype pages | The three kinds of page in one format (PQ12), Cybernetics down the body with how it runs (PQ18), a print renderer per panel type, spells with Overflow, `short` lines, silhouettes, the Grimoire, Powers and Cybernetics extension pages, the one-page guard | PS5; the `short` lines, settled (§6) |
 | **PS4** | The print dialog | The three choices, what to include, the blank sheet's archetype, blank extension pages, and Noir | PS2 and PS3 |
+
+**PS5, in full** (Ken, 2027-01-01: part of this plan, as its own order). It comes before PS2 so the archetype pages print what the app holds:
+
+1. **The Arcanist's Resonance trait and four vulnerabilities** (Exhaustion, Rupture and Cascade, Resonance and Exposure, Mortal Flesh and Chrome) go in the data, as the Werewolf's and Vampire's are. They're in `0411` and the app has none. Mortal Flesh follows Ken's 2026-12-18 ruling: no NCI, and mechanical and single-use chrome is fine.
+2. **The mechanical and single-use chrome an Arcanist can use,** as a clear list, with everything that needs Energy, and so an NCI, locked out. The order checks what the chrome picker already does.
+3. **Bioluminescence's trigger and Elemental Blood's element** are picked once and kept with the Aberration, and the sheet and the printout name them. That moves the save file's shape.
+4. **Elemental Blood's element** comes from the Elements domain: Fire, Lightning, Water, Air or Earth, on a d10 with two numbers each. Water covers cold. Today it's a 1d3 of Fire, Cold and Lightning. Bioluminescence keeps the book's 1d4.
+5. **The Werewolf's EMP vulnerability is named EM Pulse.** Its id stays.
+6. **A 10 on a Spellcraft roll** is a Hit and another roll, and adds no +1x of its own. Today the app adds it (`overflowX.perTen`), and the book says so. This goes further than AE7's "explosions only past TH" ([`magic-glow-up-v2.md`](magic-glow-up-v2.md) §1), so AE7 changes with it (PQ32).
+
+**Left for Deighton, not in PS5 unless he answers first:** being knocked out ends a Werewolf's form (F51). Ken would go with the book.
 
 - **Every session builds its pages both ways up** (§3), from one set of HTML.
 - **PS1 restyles every page**, not only the front, so the sheet is one set after each session and can ship at any point with no switch.
 - **The rested copy goes first**, as PS1's part A and its own PR, because every page reads it, and it fixes a wrong number on today's sheet.
-- **PS2 comes before Skills and Loadout** because a missing spell list is a hole, and those two only look dated.
 - **Until PS4**, a character prints with everything that carries over except history and the session log, and the blank sheet keeps one general archetype page.
 - **The silhouettes hold nothing up.** They sit behind the cards and land with PS2 (PQ2 is answered).
 
 **What each order settles:**
 - **PS1:** superseding Decision 94 (the frame, bars, chamfer and spine, and landscape only) and 96's print paragraph (the tick list), both in part. Every `trackers` and `panelData` field sorted into §4's table, chrome's and the Vampire's Code among them. Whether `print.css`'s `@page` change leaves the GM's table pages and the skims' sheet alone (Decisions 304 and 415 have named pages). Safari and Firefox, at least by eye.
-- **PS2:** what a limited effect prints ("Vanish, 2 a session" with boxes to tick). How a power list continues before PS3 builds the rest of the extension pages.
+- **PS2:** what a limited effect prints ("Vanish, 2 a session" with boxes to tick). How a power list continues, with PS3's page-filling helper.
 - **PS3:** the engine reader for the sum. `skillLine().breakdown` already has the parts, but print may not add them up itself (Decision 89), so the engine returns Mods.
 - **PS4:** superseding Decision 153's one general blank page (XQ4), in part. The dialog's words.
 
@@ -211,6 +228,13 @@ For Deighton and Scott, and nothing here waits on them:
 - **PQ22:** the Professional's page. **Ken and Deighton, 2027-01-01: as drawn,** from Ken's and Scott's notes: a bigger Tweak, Focused Skills with rank and total, three lines of Natural Advantages, no Notes, and *Contacts and relationships* to write in (Scott).
 - **The Notes page** is one blank box and one lined box, solid white behind (Ken and Deighton).
 - **PQ5:** should the live sheet's stat icons take the group colors? Not in this plan: the default, which nobody objected to.
+- **PQ28:** may PS3 also build *Traits and Milestones* and *Notes*? **Ken, 2027-01-01: yes.** PS2 keeps the archetype pages, Cybernetics, and the Grimoire, Powers and Cybernetics extension pages.
+- **PQ29:** how does an untrained Skill print? **Ken, 2027-01-01: blank,** but for its Primary and any Mods. TOTAL, Synergy and Rank are lines to write on, with a reminder: "Untrained? Roll your Primary, plus any Mods." The front page's Combat Skills keep their totals.
+- **PQ30:** where do you write Massive damage, Withering damage and timers? **Ken, 2027-01-01:** timers on the Skills page, the other two in Health Levels. An M goes in each Health Level that Massive takes, and Withering (HP) has its own box.
+- **PQ31:** do the two new pages print when they're empty? **Ken, 2027-01-01: yes,** until PS4's dialog lets you leave them off. The sheet goes from 4 pages to 6.
+- **PQ32:** does a 10 on a Spellcraft roll still add +1x? **Ken, 2027-01-01: no,** it's a Hit and another roll. The book and the app change; Deighton should hear it, since his review of the magic revision has explosions past TH.
+- **PQ33:** which elements can Elemental Blood be? **Ken, 2027-01-01: the Elements domain's five.** The book changes.
+- **PQ34:** what do AP 2 and AP 3 do? **Left open** (Ken, 2027-01-01). Plain AP already ignores all RES, and Bestial Blessings gives claws plain AP, so "pierces 2" would add nothing to them.
 - **PQ19:** which Stats share a color? **Ken, 2026-12-31: Deighton's four groups**, in place of PQ3's three: Physical BOD, REF, MOB, TOL; Mental INT, TECH, SAN; Social COOL, MAG; Spiritual EMP, WILL, LUCK. The order on the page doesn't move.
 - **Extension page names:** the spells extension page is the **Grimoire** (Deighton; Ken, 2026-12-31), no extension page says "More" (Ken), and the gear one matches the Loadout page (Ken).
 - **PQ12:** where do milestones go? **Ken and Scott, 2026-12-31: a standard page,** with Advantages and Disadvantages moved onto it (Scott).
@@ -224,7 +248,7 @@ For Deighton and Scott, and nothing here waits on them:
 - **PQ7:** do printed totals include Pain and Conditions? **Ken, 2026-12-31: no. Print the data about the character and nothing passing; paper tracks the rest** (§4).
 - **PQ8:** what does the blank sheet's archetype page show? **Ken, 2026-12-31: every place on the blank sheet is labeled, and each archetype has one page.** So the blank prints the page of the archetype you pick in the dialog.
 - **PQ9:** the dialog's choices. **Ken, 2026-12-31: yes**, Milestones and IP; Çredits and CRANK; Notes; History; Session log, with the first three on. Plus blank extension pages. Later that day he took SAN out and set the three choices that lead the dialog (§4).
-- **PQ10:** who writes the shorter lines? **Ken, 2026-12-31: Claude drafts them, Ken edits, Deighton reads them.**
+- **PQ10:** who writes the shorter lines? **Ken, 2026-12-31: Claude drafts them, Ken edits, Deighton reads them.** On 2027-01-01 Ken went ahead without Deighton's read (§6).
 - **PQ11:** may a grown character's powers or spells run on to a second page? **Ken, 2026-12-31: yes, that list only.**
 - **PQ14:** do armor damage and used charges print? **Ken, 2026-12-31: no, armor can be repaired.** They're blanks, and the pencil list has the numbers (§4). His note on the mocks adds SAN.
 - **PQ15, PQ16, PQ24:** the four attacks on the front start with what you carry, PS1's part A is built first, and portrait prints by default. **Ken, 2027-01-01,** approving [PS1's order](print-sheet/PS1-rested-copy-and-front-page.md) (§4).

@@ -1,71 +1,1678 @@
 {
- "powers": {
-  "Bestial Blessings": "Claws: BOD+3 damage, AP, +2 MOB to climb. Lost if Stunned or knocked out.",
-  "Vitality Surge": "Fast Action: heal up to rank HL a round. Never Withering.",
-  "Preternatural Speed": "+2 MOB, +2 Dodge and Parry, one more movement action.",
-  "Cursed Evolution": "Drink 1 HL from a Vampire, win opposed WILL Essence: gain their bloodline.",
-  "Shadow Play (Masked)": "Illusion within WILL meters, 1 hour per WILL. WILL Essence TN 8, TH rank sees through it.",
-  "Nightmare Echo (Masked)": "Your bite: WILL Essence TN 8, TH rank + 1, or −1 combat checks and −5% SAN checks, 1d4 hours.",
-  "Veil of Night (Masked)": "Darkness within 20m: +2 Stealth, aura hidden. True Faith and magical light pierce it.",
-  "Bone Spines (Unmasked)": "One encounter: +3 melee damage, +5 in a grapple.",
-  "Monstrous Maw (Unmasked)": "1 round: bite +10 damage, AP 3. Against no armor it severs a limb.",
-  "Rending Claws (Unmasked)": "Claws this round: +2 damage per rank, Bleeding for rank rounds.",
-  "Icebound Resilience": "3 rounds: +2 BOD, +2 REF, +1 Natural Armor. Resist cold, knockdown, slowing.",
-  "Iron Hide": "Natural Armor equal to rank + 1.",
-  "Rend and Tear": "Claws and fangs: AP 2, Bleeding 2 rounds. A kill refunds the SFR.",
-  "Cold Embrace": "Enemies within 3m: BOD Essence TN 8, TH rank each round, or Pain equal to rank.",
-  "Nightmare Visage": "Enemies within 5m: WILL Essence TN 9, TH rank, or Frightened 1 round.",
-  "Red Mist": "1 minute of mist: immune to Physical, slip through gaps, can't attack. Sunlight still burns.",
-  "Battleborn Instinct": "With the Ancient Weapon: +2 combat checks, one more attack a round, for WILL rounds.",
-  "Deathless Resilience": "No bleeding, air or fear. At 0 Health, not from Withering: rise with 1 HL.",
-  "Blood of Valhalla": "+2 melee damage, heal rank HL a round. After: −4 combat, 1d4 rounds.",
-  "Odin's Aegis": "One Elemental, Spirit or Aether attack: less BOD bonus + 2 × rank.",
-  "Spectral Veil": "Immune to Physical, walk through walls, +2 Stealth. Ancient Weapon only.",
-  "Hel's Dread": "Living within 3m: WILL Essence TN 9, TH rank, or −3 combat checks.",
-  "Predator's Mark": "One target: +1 melee attacks. Regain 2 SFR when it's down.",
-  "Primal Leap": "Leap BOD × 2 meters across, or BOD up.",
-  "Scent Tracking": "+2 Tracking within a mile.",
-  "Pheromone Aura": "+2 Intimidation.",
-  "Ferocious Howl": "Allies within 20m: +1 Hit on WILL Essence, 1 round.",
-  "Apex Fury": "Shifted under the night sky: +2 REF, BOD and MOB for the encounter.",
-  "Moonlit Vitality": "Under the night sky: +1 more SFR every 10 minutes.",
-  "Ancestral Wisdom": "+3 Occult Lore on supernatural matters.",
-  "Ancestral Dominance": "Within 10m: WILL Essence TN 8, TH 2, or Frightened for 1 minute.",
-  "Spirit Pack": "Wolves for recon: unseen by mortals, pass through walls, immune to Physical. Allies for Pack Mentality.",
-  "Shield of the Tribe": "Take a Close ally's hit for them, damage −2.",
-  "Predator's Allure": "+2 Persuasion or Seduction within 10m.",
-  "Instinctive Awareness": "+2 Intuition to sense threats or moods within 10m.",
-  "Predator's Silence": "+2 Stealth.",
-  "Shadow Pack": "Wolves for ambush: +2 to attacks in darkness. Bright light dissolves them.",
-  "The Passenger's Eyes": "See Unbodied spirits and sense where the veil is thin. They know you see them.",
-  "Let It Loose": "Claws and fangs deal Spirit damage, not Physical, and can strike the Unbodied.",
-  "Steel Fangs": "Bite: +2 damage and AP, until retracted or the scene ends.",
-  "Serrated Claws": "Claws cause Bleeding for rank rounds, until retracted or the scene ends.",
-  "Seta-16 Surge": "Once an encounter: regain rank × 3 SFR. After it, one withdrawal step until a night's rest.",
-  "Drone Pack": "Wolf drones: Natural Armor 1, EMP Vulnerable. Destroyed ones cost Çredits.",
-  "Combat Analytics": "Scan a target you see: learn its defenses, immunities and vulnerabilities. +1 to attack it, this scene.",
-  "Null Field": "Absorbs 5 Elemental, Spirit or Aether damage, until used up or the scene ends."
+ "about": "The print sheet's short lines, final wording: Ken went through all of them on the review page and settled the last questions on 2027-01-01. Keyed by the row id the page uses. `print: \"full\"` means the full text prints, not the `short` line. `<trigger>` and `<element>` stand for what this character has. `data` says where the full text lives in shadows-data.js (null: only in the book, until PS5). `flag.for` is who a rules question still waits on, and the line can print meanwhile; \"Settled\" means already ruled, and the book has yet to catch up.",
+ "checkedAgainst": {
+  "gameData": "0.77",
+  "drafted": "2027-01-01",
+  "settled": "2027-01-01"
  },
- "featuresAndVulnerabilities": {
-  "Supernatural": "SFR fuels your powers. Universal Advantages only.",
-  "Pain Immunity": "No Pain, except from sunlight.",
-  "Sanguine Harvest": "Drain a grappled or helpless target: 1 HL a full turn, for SFR.",
-  "Fangs of the Fallen": "Bite: Melee, BOD+3. A mortal you feed on: opposed WILL Essence, or they obey you.",
-  "Sunlight and UV": "1d4 Withering a round. Heals only naturally.",
-  "Consecration": "Blessed weapons: Withering. Holy ground: WILL Essence TN 8, TH 2 to cross, and 1d4 Withering.",
-  "Staking": "Through the heart: paralyzed until it's out.",
-  "Day Rest": "Sleep by day, somewhere dark. Miss it: lose half your RoU, plus 2, in SFR.",
-  "Blood Frenzy": "SFR at RoU or less: WILL Essence TN 7, TH 1. Fail: you attack the nearest living thing.",
-  "Feral Instincts": "+2 Awareness by sight, smell or hearing.",
-  "Regeneration": "Shifted: 1 HL a round. Never Withering.",
-  "Pack Mentality": "+1 in melee against a target an ally is also attacking.",
-  "Silver": "Withering. Half your HL in Withering ends the form.",
-  "Feral Mind": "Shifted: no TECH-based skills.",
-  "Call of the Wild": "An unmet Need brings withdrawal.",
-  "EMP": "TECH Essence TN 8, TH 2, or 1d4 rounds of DeSync on chrome and its powers.",
-  "Aetheric Attunement": "You notice active magic in range. +5 to identify it within WILL meters.",
-  "Arcane Conduit": "You cast on Aether, not SFR.",
-  "Focused Skills": "Cheaper to train, and past the campaign's cap.",
-  "Natural Advantages": "Free, from your profession's list."
+ "count": 211,
+ "lines": {
+  "arcanist-trait-aetheric-attunement": {
+   "group": "Arcanist",
+   "section": "Features",
+   "name": "Aetheric Attunement",
+   "short": "You notice active magic in range. +5 to identify or detect it within WILL meters.",
+   "leftOut": "“In range” means the range of your Awareness checks.",
+   "data": "arcanist.baselineTraits.aetheric-attunement"
+  },
+  "arcanist-trait-arcane-conduit": {
+   "group": "Arcanist",
+   "section": "Features",
+   "name": "Arcane Conduit",
+   "short": "You can cast spells. SFR is not needed.",
+   "data": "arcanist.baselineTraits.arcane-conduit"
+  },
+  "arcanist-book-numbers": {
+   "group": "Arcanist",
+   "section": "Origin: Book",
+   "name": "Spells and Mastery",
+   "short": "Improvised spells: +1 TH. Mastery: 25 IP × TH.",
+   "leftOut": "Starting spells (+3), which only matter while you build.",
+   "data": "arcanist.origin.book.masteryIpPerTH"
+  },
+  "arcanist-book-ritual-work": {
+   "group": "Arcanist",
+   "section": "Origin: Book",
+   "name": "Ritual work",
+   "short": "Enchantment: 1 free hour of extended time.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F59): does the free hour count toward your rank's limit on extended time, or sit on top of it? The app counts it inside the limit. The line doesn't say either way."
+   },
+   "data": "arcanist.book.features.Ritual work"
+  },
+  "arcanist-book-between-the-lines": {
+   "group": "Arcanist",
+   "section": "Origin: Book",
+   "name": "Between the Lines",
+   "short": "Copying a Spell from another's grimoire: if the first attempt Fizzles, try once more.",
+   "data": "arcanist.book.features.Between the Lines"
+  },
+  "arcanist-blood-numbers": {
+   "group": "Arcanist",
+   "section": "Origin: Blood",
+   "name": "Spells and Mastery",
+   "short": "Improvised spells: −1 TH. Mastery: 35 IP × TH.",
+   "leftOut": "Starting spells (−2), which only matter while you build.",
+   "data": "arcanist.origin.blood.masteryIpPerTH"
+  },
+  "arcanist-blood-ritual-work": {
+   "group": "Arcanist",
+   "section": "Origin: Blood",
+   "name": "Ritual work",
+   "short": "Once-Living and Inorganic Durable Talismans: +1 charge.",
+   "data": "arcanist.blood.features.Ritual work"
+  },
+  "arcanist-blood-feel-the-flow": {
+   "group": "Arcanist",
+   "section": "Origin: Blood",
+   "name": "Feel the Flow",
+   "short": "Improvised Overflow: you choose the effect.",
+   "leftOut": "The list to choose from: damage, targets, range, area or duration.",
+   "data": "arcanist.blood.features.Feel the Flow"
+  },
+  "arcanist-bound-numbers": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Spells and Mastery",
+   "short": "Mastery: 30 IP × TH.",
+   "leftOut": "Bound changes nothing about starting or Improvised spells.",
+   "data": "arcanist.origin.bound.masteryIpPerTH"
+  },
+  "arcanist-bound-cosmic-intervention": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Cosmic Intervention",
+   "short": "Spend TOL to ask your patron to intervene.",
+   "leftOut": "That it counts as a voluntary Rupture.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F58): the book doesn't say how big a Cascade a patron's price sets off. The app uses the TOL you spent. The line only says there is one."
+   },
+   "data": "arcanist.bound.features.Cosmic Intervention"
+  },
+  "arcanist-bound-nudge": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Intervention: Nudge",
+   "short": "2 TOL: +3 on your next Skill Check, or force a reroll, or fully recharge a Talisman.",
+   "data": "arcanist.origin.bound.interventions.nudge"
+  },
+  "arcanist-bound-aid": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Intervention: Aid",
+   "short": "4 TOL: +3 Hits on an Essence Check or Spellcraft roll, yours or an ally's.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F58): is Aid paid before or after you roll? The app says before. The line doesn't say."
+   },
+   "data": "arcanist.origin.bound.interventions.aid"
+  },
+  "arcanist-bound-act": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Intervention: Act",
+   "short": "6 TOL: clear an obstacle, make an opening, or turn a success into more.",
+   "data": "arcanist.origin.bound.interventions.act"
+  },
+  "arcanist-bound-command": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Intervention: Command",
+   "short": "8 TOL: the impossible happens. A major shift in the story.",
+   "data": "arcanist.origin.bound.interventions.command"
+  },
+  "arcanist-bound-save": {
+   "group": "Arcanist",
+   "section": "Origin: Bound",
+   "name": "Intervention: Save",
+   "short": "10 TOL: you or an ally comes back from Death. Always a Cascade.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F58): Save always sets off a Cascade, but how big isn't written. The app adds 10."
+   },
+   "data": "arcanist.origin.bound.interventions.save"
+  },
+  "arcanist-aberration-arcane-fortitude": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Arcane Fortitude",
+   "short": "+2 TOL.",
+   "data": "arcanist.specialization.arcane-fortitude"
+  },
+  "arcanist-aberration-unshakable-mind": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Unshakable Mind",
+   "short": "+10% on Sanity Breaker Checks (max 95%).",
+   "data": "arcanist.specialization.unshakable-mind"
+  },
+  "arcanist-aberration-thaumaturgical-sight": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Thaumaturgical Sight",
+   "short": "You see the resonance a spell leaves. +2 Occult Lore Check to analyze magic.",
+   "data": "arcanist.specialization.thaumaturgical-sight"
+  },
+  "arcanist-aberration-aethereal-link": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Aethereal Link",
+   "short": "Hear animals' thoughts within WILL meters. Talk to one: WILL Essence TN 9, TH 1, while you concentrate.",
+   "data": "arcanist.specialization.aethereal-link"
+  },
+  "arcanist-aberration-resonant-whispers": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Resonant Whispers",
+   "short": "Touch a talisman or artifact for a minute: +3 Occult Lore on its properties. Everyone sees and hears it.",
+   "data": "arcanist.specialization.resonant-whispers"
+  },
+  "arcanist-aberration-aetheric-magnetism": {
+   "group": "Arcanist",
+   "section": "Unique Aberrations",
+   "name": "Aetheric Magnetism",
+   "short": "Breaker Check under 35%: a small boon, or +1 General and Utility Skills for the Encounter.",
+   "data": "arcanist.specialization.aetheric-magnetism"
+  },
+  "arcanist-cascade-bioluminescence": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Bioluminescence",
+   "short": "Part of you glows <trigger>. Once lit, you can't put it out.",
+   "data": "aberrations.bioluminescence",
+   "note": "The 1d4 is rolled once and the trigger is then fixed, so the line prints the one this character has: during or after spellcasting; at will; in darkness; under emotional or physical stress. Not picked: a blank to write in. The app needs a pick for it (PS5)."
+  },
+  "arcanist-cascade-dense-frame": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Dense Frame",
+   "short": "+2 dice against being pushed, shoved or knocked Prone. You sink, and can't swim.",
+   "data": "aberrations.dense-frame"
+  },
+  "arcanist-cascade-elemental-blood": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Elemental Blood",
+   "short": "Half damage from <element>. Anyone who hits you unarmed or in melee takes ½ SP <element>.",
+   "data": "aberrations.elemental-blood",
+   "note": "Ken, 2027-01-01: the element comes from the Elements domain (Fire, Lightning, Water, Air, Earth), on a d10 so each has two numbers; Water covers cold. The app and the book still say 1d3: Fire, Cold, Lightning (PS5). Not picked: a blank to write in."
+  },
+  "arcanist-cascade-fast-metabolism": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Fast Metabolism",
+   "short": "Rest heals you twice as fast. Drugs and toxins last half as long, good ones too.",
+   "leftOut": "That you recover from conditions more quickly, which has no number.",
+   "data": "aberrations.fast-metabolism"
+  },
+  "arcanist-cascade-fine-bristles": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Fine Bristles",
+   "short": "Sense movement and presence within 3m, whatever the light.",
+   "data": "aberrations.fine-bristles"
+  },
+  "arcanist-cascade-heterochromia": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Heterochromia",
+   "short": "Mismatched eyes. Anyone who knows the signs knows you.",
+   "leftOut": "“Entirely cosmetic”.",
+   "data": "aberrations.heterochromia"
+  },
+  "arcanist-cascade-light-frame": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Light Frame",
+   "short": "Falls do half damage. Pushes and blasts move you twice as far.",
+   "data": "aberrations.light-frame"
+  },
+  "arcanist-cascade-medium": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Medium",
+   "short": "You see spirits and, with effort, talk to them. Things notice.",
+   "data": "aberrations.medium"
+  },
+  "arcanist-cascade-mimetic-skin": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Mimetic Skin",
+   "short": "Your skin never stops blending in. +3 Stealth Checks when not wearing heavy armor.",
+   "data": "aberrations.mimetic-skin"
+  },
+  "arcanist-cascade-nocturnal": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Nocturnal",
+   "short": "Dim or Dark: +1 to all checks. Bright: −1.",
+   "data": "aberrations.nocturnal"
+  },
+  "arcanist-cascade-ozone-trail": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Ozone Trail",
+   "short": "You carry a scent people remember. Anything that tracks by scent finds you easily.",
+   "data": "aberrations.ozone-trail"
+  },
+  "arcanist-cascade-static-charge": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Static Charge",
+   "short": "Your touch shorts simple electronics, your own unshielded gear too.",
+   "leftOut": "“Non-hardened”, and that it happens whether you mean it or not.",
+   "data": "aberrations.static-charge"
+  },
+  "arcanist-cascade-thought-projection": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Thought Projection",
+   "short": "Your surface thoughts leak to the Aether-sensitive nearby. You can't stop it, or know what got out.",
+   "data": "aberrations.thought-projection"
+  },
+  "arcanist-cascade-unreflected": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Unreflected",
+   "short": "Cameras, mirrors and recordings barely catch you.",
+   "leftOut": "That people who watch you in a mirror find it unsettling.",
+   "data": "aberrations.unreflected"
+  },
+  "arcanist-cascade-voltivorous": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Voltivorous",
+   "short": "Electrical damage heals you for half. A day without absorbing 5: no TOL back until you do.",
+   "data": "aberrations.voltivorous"
+  },
+  "arcanist-cascade-beacon": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Beacon",
+   "short": "Spirits, supernaturals and casters sense you from a distance, without trying.",
+   "data": "aberrations.beacon"
+  },
+  "arcanist-cascade-drained": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Drained",
+   "short": "−2 maximum TOL.",
+   "data": "aberrations.drained"
+  },
+  "arcanist-cascade-glossolalia": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Glossolalia",
+   "short": "No one understands your speech, even you. Writing works. Any Dud in an Evocation: the GM twists the spell.",
+   "data": "aberrations.glossolalia"
+  },
+  "arcanist-cascade-hemophiliac": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Hemophiliac",
+   "short": "Every wound bleeds until treated.",
+   "data": "aberrations.hemophiliac"
+  },
+  "arcanist-cascade-marked": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Marked",
+   "short": "A mark you can't fully hide. −2 Deception and Disguise to pass as ordinary.",
+   "data": "aberrations.marked"
+  },
+  "arcanist-cascade-paranoia": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Paranoia",
+   "short": "Always on edge. Trust comes hard.",
+   "data": "aberrations.paranoia"
+  },
+  "arcanist-cascade-phantom-pain": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Phantom Pain",
+   "short": "Always 1 Pain Level higher.",
+   "data": "aberrations.phantom-pain"
+  },
+  "arcanist-cascade-slow-tide": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Slow Tide",
+   "short": "TOL comes back 1 for every 2 hours of rest.",
+   "data": "aberrations.slow-tide"
+  },
+  "arcanist-cascade-tremor": {
+   "group": "Arcanist",
+   "section": "Permanent Aberrations, from a Cascade",
+   "name": "Tremor",
+   "short": "−1 die on Enchantment and Alchemy.",
+   "data": "aberrations.tremor"
+  },
+  "arcanist-book-only-resonance": {
+   "group": "Arcanist",
+   "section": "In the book, not in the app",
+   "name": "Resonance (trait)",
+   "short": "Your magic shows: light, vapor, a shift in the air.",
+   "data": null,
+   "source": "The book in brief, 0411",
+   "full": "Aetheric radiation from your spellcraft shows itself as light, vapor, a shift in the atmosphere or a change around you. Its nature and strength are unique to each caster."
+  },
+  "arcanist-book-only-exhaustion": {
+   "group": "Arcanist",
+   "section": "In the book, not in the app",
+   "name": "Exhaustion",
+   "short": "At 0 TOL you can't cast. 1 hour's unbroken rest gives back 1.",
+   "data": null,
+   "source": "The book in brief, 0411",
+   "full": "Every Rupture drains TOL by its degree. At 0 TOL you are Exhausted and can’t make Spellcraft rolls. Each point takes 1 hour of uninterrupted rest or meditation; an interrupted hour doesn’t count."
+  },
+  "arcanist-book-only-rupture-and-cascade": {
+   "group": "Arcanist",
+   "section": "In the book, not in the app",
+   "name": "Rupture and Cascade",
+   "short": "A Rupture past zero TOL causes a Cascade.",
+   "data": null,
+   "source": "The book in brief, 0411",
+   "full": "Push past zero TOL and a Cascade breaks through: Spirit backlash, temporary or permanent Aberrations, or your magic burned out until a quest or ritual restores it. IP can’t buy off a permanent Aberration."
+  },
+  "arcanist-book-only-resonance-and-exposure": {
+   "group": "Arcanist",
+   "section": "In the book, not in the app",
+   "name": "Resonance and Exposure",
+   "short": "Spells leave aetheric resonance in the air and on you. Charging a spell gathers visible Aether anyone can see.",
+   "data": null,
+   "source": "The book in brief, 0411",
+   "full": "Every spell leaves Resonance in the air and on the caster, and Charging gathers visible Aether where the whole room can read it."
+  },
+  "arcanist-book-only-mortal-flesh": {
+   "group": "Arcanist",
+   "section": "In the book, not in the app",
+   "name": "Mortal Flesh and Chrome",
+   "short": "No regeneration, no Pain immunity, and no NCI.",
+   "data": null,
+   "source": "The book in brief, 0411",
+   "full": "Still human: no supernatural regeneration and no immunity to pain. Cybernetics are out of reach as well.",
+   "note": "The app lists this with the other vulnerabilities in PS5, which also lists the mechanical and single-use chrome an Arcanist can use."
+  },
+  "professional-trait-focused-skills": {
+   "group": "Professional",
+   "section": "Features",
+   "name": "Focused Skills",
+   "short": "IP: 3 × current rank. Max rank goes past the campaign's cap.",
+   "leftOut": "How far past: the Focused Skill Max Bonus, 1 to 4 by power level.",
+   "data": "professional.baselineTraits.focused-skills",
+   "note": "The Professional's page also gets an Advancement note with the normal rate, 5 × current rank (Ken)."
+  },
+  "professional-trait-natural-advantages": {
+   "group": "Professional",
+   "section": "Features",
+   "name": "Natural Advantages",
+   "short": "Free ranks for selected advantages.",
+   "leftOut": "How many (2 to 5 by power level) and the five to pick from.",
+   "data": "professional.baselineTraits.natural-advantages"
+  },
+  "professional-tweak-cleaner": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Cleaner: Vanish",
+   "short": "+1d6 on Stealth. REF bonus times a session, a Stealth check just succeeds.",
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.cleaner.tweak",
+   "print": "full"
+  },
+  "professional-tweak-enforcer": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Enforcer: Duty Grade",
+   "short": "An NCI, free. Once on each of your turns: +1d4, called before you roll, on a check your chrome is working in. Resist EM pulses and hardware failure on BOD, not TECH, if you like.",
+   "leftOut": "The examples: an arm blade, an optical implant, a SMARTlink.",
+   "flag": {
+    "for": "Settled",
+    "why": "Three things the book still has to catch up on: its Energy clause (you dropped it), that the NCI is Class I, and “EMP”, which is now “EM pulse” because EMP is Empathy. The line follows all three rulings."
+   },
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.enforcer.tweak",
+   "print": "full"
+  },
+  "professional-tweak-fence": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Fence: Concierge",
+   "short": "Take 5 on Persuasion over prices. +1d4 to appraise. Streetwise 20+: the GM gives you 1 secret, and 1 more per 5 over, 3 at most.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F45): which Skill does an appraisal use? The app leaves it to the GM, and so does the line."
+   },
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.fence.tweak",
+   "print": "full"
+  },
+  "professional-tweak-jack-of-all-trades": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Jack of All Trades: Master of None",
+   "short": "Once an encounter: +1d4 on as many Skills as your INT bonus, locked in until it ends. Every Skill is Focused through rank 4: IP 3 × rank, then 5 ×.",
+   "leftOut": "That it doesn't raise a Skill's starting cap, which only matters while you build.",
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.jack-of-all-trades.tweak",
+   "print": "full"
+  },
+  "professional-tweak-mercenary": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Mercenary: Battle Hardened",
+   "short": "Immune to one: Dazed, Knocked Down, Agony or Sickened. Surprised or Ambushed: +3 to your next combat action. Another immunity in place of a Major, 3 at most.",
+   "flag": {
+    "for": "Deighton",
+    "why": "None of the four names is on today's Conditions list. It has Agonized, Prone, Stunned and Disoriented, but no Dazed, Knocked Down, Agony or Sickened. What should a Mercenary be immune to? The line keeps the book's words."
+   },
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.mercenary.tweak",
+   "print": "full"
+  },
+  "professional-tweak-slayer": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Slayer: Hunter's Calling",
+   "short": "+1d6 in combat against the supernatural, and on Occult Lore and Tracking on the hunt. WILL Essence against psychic, magical or supernatural attacks, Opposed or Extended: automatic Hits equal to EMP bonus.",
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.slayer.tweak",
+   "print": "full"
+  },
+  "professional-tweak-true-warrior": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "True Warrior: Power Style",
+   "short": "Chi = TOL. WILL Essence TN 8, TH 1 per ability, to start or switch. Costs of all running can't pass TOL. Fail: none until you pass. Held by concentration.",
+   "leftOut": "That in combat you get one try a turn.",
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.true-warrior.tweak",
+   "print": "full"
+  },
+  "professional-chi-iron-shirt": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Iron Shirt",
+   "short": "Chi 2: Natural Armor, BOD bonus + 1.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Iron Shirt",
+   "print": "full"
+  },
+  "professional-chi-unwavering-focus": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Unwavering Focus",
+   "short": "Chi 3: +1d4 on Focused Skills.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Unwavering Focus",
+   "print": "full"
+  },
+  "professional-chi-fleet-of-foot": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Fleet of Foot",
+   "short": "Chi 3: double Run, Sprint and Jump.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Fleet of Foot",
+   "print": "full"
+  },
+  "professional-chi-wind-dancing-defense": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Wind Dancing Defense",
+   "short": "Chi 4: +1d6 on Dodge in combat.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Wind Dancing Defense",
+   "print": "full"
+  },
+  "professional-chi-death-touch": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Death Touch",
+   "short": "Chi 4: Martial Arts are AP, without a melee weapon.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Death Touch",
+   "print": "full"
+  },
+  "professional-chi-flying-talons": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Power Style: Flying Talons",
+   "short": "Chi 5: once a turn, 3 attacks with your style's thrown weapons, as a burst.",
+   "note": "Part of the True Warrior’s Tweak, which the plan prints in full.",
+   "data": "professional.specialization.true-warrior.tweak.benefits.Flying Talons",
+   "print": "full"
+  },
+  "professional-tweak-wheelman": {
+   "group": "Professional",
+   "section": "Tweaks",
+   "name": "Wheelman: Stunt Driver",
+   "short": "Driving: Boost for 1 LUCK, Explode for 2. Pilot explodes on 9 or 10. First stunt of your turn doesn't use your stunt action, or Take 6 on your next Pilot instead. REF Essence to drive: 1 automatic Hit.",
+   "leftOut": "That a mech counts as a vehicle.",
+   "note": "The plan prints the Tweak in full. This is the short version, if you’d rather have it.",
+   "data": "professional.specialization.wheelman.tweak",
+   "print": "full"
+  },
+  "vampire-trait-supernatural": {
+   "group": "Vampire",
+   "section": "Features",
+   "name": "Supernatural",
+   "short": "SFR fuels your powers, up to RoU a round. Universal Advantages only.",
+   "data": "vampire.baselineTraits.supernatural"
+  },
+  "vampire-trait-pain-immunity": {
+   "group": "Vampire",
+   "section": "Features",
+   "name": "Pain Immunity",
+   "short": "No Pain from normal damage. Only the sun or Withering is felt.",
+   "flag": {
+    "for": "Deighton",
+    "why": "The book says sunlight is the one pain left. The app counts Pain from every kind of Withering, holy weapons included, because it can't tell them apart. Is it only sunlight? The line follows the book."
+   },
+   "data": "vampire.baselineTraits.pain-immunity"
+  },
+  "vampire-trait-sanguine-harvest": {
+   "group": "Vampire",
+   "section": "Features",
+   "name": "Sanguine Harvest",
+   "short": "Bite someone grappled or helpless who can bleed: 1 HL a full turn, for SFR.",
+   "leftOut": "The rate, which is on the Thirst card.",
+   "data": "vampire.baselineTraits.sanguine-harvest"
+  },
+  "vampire-trait-fangs-of-the-fallen": {
+   "group": "Vampire",
+   "section": "Features",
+   "name": "Fangs of the Fallen",
+   "short": "Melee Bite for BOD+3. Feed on a mortal: they become suggestible if they lose an opposed WILL Essence check.",
+   "leftOut": "The bite dulls pain and closes within the hour; the victim's +1 Hit against disease and poison for 24 hours; no feeding effects on supernaturals.",
+   "data": "vampire.baselineTraits.fangs-of-the-fallen"
+  },
+  "vampire-vulnerability-sunlight": {
+   "group": "Vampire",
+   "section": "Vulnerabilities",
+   "name": "Sunlight and UV",
+   "short": "Direct sun: 1d4 Withering a round. UV weapons: Withering. Only heals naturally; SFR can't help.",
+   "data": "vampire.vulnerabilities.sunlight"
+  },
+  "vampire-vulnerability-consecration": {
+   "group": "Vampire",
+   "section": "Vulnerabilities",
+   "name": "Consecration",
+   "short": "Blessed weapons: Withering. Holy ground: WILL Essence TN 8, TH 2 to cross, and 1d4 Withering on entering.",
+   "leftOut": "That a crucifix alone does nothing.",
+   "data": "vampire.vulnerabilities.consecration"
+  },
+  "vampire-vulnerability-staking": {
+   "group": "Vampire",
+   "section": "Vulnerabilities",
+   "name": "Staking",
+   "short": "Anything through the heart: paralyzed until it's out.",
+   "data": "vampire.vulnerabilities.staking"
+  },
+  "vampire-vulnerability-day-rest": {
+   "group": "Vampire",
+   "section": "Vulnerabilities",
+   "name": "Day Rest",
+   "short": "Rest each day somewhere dark and secure, helpless. Miss it: lose half your RoU, plus 2, in SFR.",
+   "leftOut": "That it doesn't rise from day to day.",
+   "flag": {
+    "for": "Settled",
+    "why": "The book still says the cost grows each day you skip. Deighton ruled on 2026-10-10 that it's half your RoU plus 2 and doesn't rise. The app and the line follow the ruling."
+   },
+   "data": "vampire.vulnerabilities.day-rest"
+  },
+  "vampire-vulnerability-blood-frenzy": {
+   "group": "Vampire",
+   "section": "Vulnerabilities",
+   "name": "Blood Frenzy",
+   "short": "SFR at RoU or less: WILL Essence TN 7, TH 1. Pass: an hour's delay, +1 TH each time. Fail: at fresh blood, you drain the nearest living thing, friend or foe.",
+   "leftOut": "How it ends: SFR above twice your RoU and WILL Essence TN 8, TH 2 each round, or you're restrained, or knocked out.",
+   "data": "vampire.vulnerabilities.blood-frenzy"
+  },
+  "vampire-strigoi-masked-and-unmasked": {
+   "group": "Vampire",
+   "section": "Bloodline: Strigoi",
+   "name": "Masked and Unmasked",
+   "short": "Masked powers fool the mind. Unmasked ones are your body. Use an Unmasked one and every Masked one ends.",
+   "data": "vampire.strigoi.features.Masked and Unmasked"
+  },
+  "vampire-strigoi-glamour": {
+   "group": "Vampire",
+   "section": "Bloodline: Strigoi",
+   "name": "Glamour",
+   "short": "Shadow Play on yourself alone costs its rank in SFR.",
+   "leftOut": "“Appearance, voice and scent”.",
+   "data": "vampire.strigoi.features.Glamour"
+  },
+  "vampire-strigoi-every-mind-at-the-table": {
+   "group": "Vampire",
+   "section": "Bloodline: Strigoi",
+   "name": "Every Mind at the Table",
+   "short": "Masked powers work on supernatural minds too.",
+   "data": "vampire.strigoi.features.Every Mind at the Table"
+  },
+  "vampire-upyr-frozen-fire": {
+   "group": "Vampire",
+   "section": "Bloodline: Upyr",
+   "name": "Frozen Fire",
+   "short": "SFR at half or less: damaging bloodline powers +2 damage, Nightmare Visage +1 TH.",
+   "leftOut": "That Frenzy checks work as normal.",
+   "data": "vampire.upyr.features.Frozen Fire"
+  },
+  "vampire-upyr-built-to-last": {
+   "group": "Vampire",
+   "section": "Bloodline: Upyr",
+   "name": "Built to Last",
+   "short": "Iron Hide and Icebound Resilience don't stack.",
+   "leftOut": "That you can hold both.",
+   "flag": {
+    "for": "Settled",
+    "why": "The book says to choose one. Deighton ruled on 2026-10-10 that an Upyr holds both and they just don't stack. The line follows the ruling."
+   },
+   "data": "vampire.upyr.features.Built to Last",
+   "print": "full",
+   "note": "Full text, because the line never said what the two powers do. Each has its own line once it's bought."
+  },
+  "vampire-draugur-the-ancient-weapon": {
+   "group": "Vampire",
+   "section": "Bloodline: Draugur",
+   "name": "The Ancient Weapon",
+   "short": "Fast Action: banish it, or call it to your hand from anywhere. Not while your Code is broken.",
+   "data": "vampire.draugur.features.The Ancient Weapon"
+  },
+  "vampire-draugur-the-code": {
+   "group": "Vampire",
+   "section": "Bloodline: Draugur",
+   "name": "The Code",
+   "short": "Three tenets: the Hunt, the Bond, the Word.",
+   "leftOut": "What each one covers. The tenets themselves are written beside it.",
+   "data": "vampire.draugur.features.The Code"
+  },
+  "vampire-draugur-acting-on-the-code": {
+   "group": "Vampire",
+   "section": "Bloodline: Draugur",
+   "name": "Acting on the Code",
+   "short": "Follow a tenet when it comes up: Battleborn Instinct, Blood of Valhalla and Hel's Dread +1 for the scene.",
+   "flag": {
+    "for": "Deighton",
+    "why": "“+1 to their effect” doesn't say which number. Battleborn's is clear enough, but is it Valhalla's damage or its healing, and Hel's Dread's TH or its penalty? The line keeps it as open as the book does."
+   },
+   "data": "vampire.draugur.features.Acting on the Code"
+  },
+  "vampire-draugur-breaking-the-code": {
+   "group": "Vampire",
+   "section": "Bloodline: Draugur",
+   "name": "Breaking the Code",
+   "short": "+1 TH on every Essence check until you make amends.",
+   "leftOut": "That the GM has to agree to the amends.",
+   "data": "vampire.draugur.features.Breaking the Code"
+  },
+  "vampire-thirst-feeding": {
+   "group": "Vampire",
+   "section": "The Thirst",
+   "name": "Feeding",
+   "short": "Each HL you drain: 3 SFR fresh, 2 SFR stored. Stored only fills you up to half your max SFR.",
+   "leftOut": "That a victim at 0 HL dies unless stabilized.",
+   "data": "vampire.coreMechanic.panels.thirst.kinds"
+  },
+  "vampire-thirst-a-day-unfed": {
+   "group": "Vampire",
+   "section": "The Thirst",
+   "name": "A day unfed",
+   "short": "A full day unfed: lose half your RoU in SFR.",
+   "data": "vampire.coreMechanic.panels.thirst.unfed"
+  },
+  "vampire-power-bestial-blessings": {
+   "group": "Vampire",
+   "section": "Innate powers",
+   "name": "Bestial Blessings",
+   "short": "Claws: BOD+3, AP, +2 MOB to climb. They retract if you're Stunned or knocked out.",
+   "data": "vampire.powers.bestial-blessings"
+  },
+  "vampire-power-vitality-surge": {
+   "group": "Vampire",
+   "section": "Innate powers",
+   "name": "Vitality Surge",
+   "short": "Fast Action: heal up to rank HL a round. Never Withering. Rank 5 regrows limbs.",
+   "data": "vampire.powers.vitality-surge"
+  },
+  "vampire-power-preternatural-speed": {
+   "group": "Vampire",
+   "section": "Innate powers",
+   "name": "Preternatural Speed",
+   "short": "+2 MOB, +2 Dodge and Parry, one extra movement action a turn. No stacking with other speed powers.",
+   "data": "vampire.powers.preternatural-speed"
+  },
+  "vampire-power-cursed-evolution": {
+   "group": "Vampire",
+   "section": "Innate powers",
+   "name": "Cursed Evolution",
+   "short": "Drink 1 HL or more from another Vampire + win opposed WILL Essence: their bloodline's powers open to your IP. One bloodline only. Not with Pure Blooded.",
+   "data": "vampire.powers.cursed-evolution"
+  },
+  "vampire-power-shadow-play": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Shadow Play (Masked)",
+   "short": "Illusion within WILL meters, real to every sense, 1 hour per WILL. Scrutiny: WILL Essence TN 8, TH rank.",
+   "data": "vampire.powers.shadow-play"
+  },
+  "vampire-power-nightmare-echo": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Nightmare Echo (Masked)",
+   "short": "Your bite: WILL Essence TN 8, TH rank + 1, or −1 combat checks and −5% SAN checks for 1d4 hours.",
+   "data": "vampire.powers.nightmare-echo"
+  },
+  "vampire-power-veil-of-night": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Veil of Night (Masked)",
+   "short": "Darkness within 20m: +2 Stealth. Your aura hides: WILL Essence TN 8, TH rank + 1 to find it. True Faith and magical light pierce it.",
+   "data": "vampire.powers.veil-of-night"
+  },
+  "vampire-power-bone-spines": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Bone Spines (Unmasked)",
+   "short": "For the encounter: +3 melee damage, +5 grappling.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F55): is the +5 instead of the +3, or on top of it, and does rank add to it? The line can be read both ways, like the book."
+   },
+   "data": "vampire.powers.bone-spines"
+  },
+  "vampire-power-monstrous-maw": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Monstrous Maw (Unmasked)",
+   "short": "1 round: bite +10 damage, AP 3. A hit on no armor severs a limb (Maimed).",
+   "flag": {
+    "for": "Ken",
+    "why": "Left open by Ken, 2027-01-01: what an AP number does. It can't just mean \"ignores that much RES\", because plain AP ignores all of it and Bestial Blessings already gives claws plain AP. The line prints the number as the book does."
+   },
+   "data": "vampire.powers.monstrous-maw"
+  },
+  "vampire-power-rending-claws": {
+   "group": "Vampire",
+   "section": "Strigoi powers",
+   "name": "Rending Claws (Unmasked)",
+   "short": "Bestial Blessings claws, this round: +2 damage per rank, Bleeding for rank rounds.",
+   "data": "vampire.powers.rending-claws"
+  },
+  "vampire-power-icebound-resilience": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Icebound Resilience",
+   "short": "3 rounds: +2 BOD, +2 REF, +1 Natural Armor. Resist extreme cold, knockdown and slowing.",
+   "data": "vampire.powers.icebound-resilience"
+  },
+  "vampire-power-iron-hide": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Iron Hide",
+   "short": "Natural Armor: rank + 1.",
+   "data": "vampire.powers.iron-hide"
+  },
+  "vampire-power-rend-and-tear": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Rend and Tear",
+   "short": "Claws and fangs: AP 2, Bleeding 2 rounds. A kill refunds this use's SFR.",
+   "flag": {
+    "for": "Ken",
+    "why": "Left open by Ken, 2027-01-01: what an AP number does. It can't just mean \"ignores that much RES\", because plain AP ignores all of it and Bestial Blessings already gives claws plain AP. The line prints the number as the book does."
+   },
+   "data": "vampire.powers.rend-and-tear"
+  },
+  "vampire-power-cold-embrace": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Cold Embrace",
+   "short": "Enemies within 3m, each round: BOD Essence TN 8, TH rank, or rank Pain Levels. Not True Faith or Vampires.",
+   "data": "vampire.powers.cold-embrace"
+  },
+  "vampire-power-nightmare-visage": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Nightmare Visage",
+   "short": "Enemies within 5m: WILL Essence TN 9, TH rank, or Frightened 1 round. Resist it once, immune for the encounter.",
+   "data": "vampire.powers.nightmare-visage"
+  },
+  "vampire-power-red-mist": {
+   "group": "Vampire",
+   "section": "Upyr powers",
+   "name": "Red Mist",
+   "short": "1 minute of mist: immune to Physical, slip through gaps, can't attack. Sunlight, Elemental, Spirit and Aether still hurt.",
+   "data": "vampire.powers.red-mist"
+  },
+  "vampire-power-battleborn-instinct": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Battleborn Instinct",
+   "short": "With an Ancient Weapon, WILL rounds: +2 combat checks, 1 extra attack a round. Ends if you're immobilized or incapacitated.",
+   "data": "vampire.powers.battleborn-instinct"
+  },
+  "vampire-power-deathless-resilience": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Deathless Resilience",
+   "short": "Always: no bleeding, no need for air, no fear. Reaction at 0 Health, unless it was Withering: rise with 1 HL.",
+   "data": "vampire.powers.deathless-resilience"
+  },
+  "vampire-power-blood-of-valhalla": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Blood of Valhalla",
+   "short": "+2 melee damage, heal rank HL a round, never Withering. No Vitality Surge while active. After: −4 combat actions for 1d4 rounds, and no restart until then.",
+   "data": "vampire.powers.blood-of-valhalla"
+  },
+  "vampire-power-odins-aegis": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Odin's Aegis",
+   "short": "One Elemental, Spirit or Aether attack: damage less BOD bonus + 2 × rank. Nothing against Physical.",
+   "data": "vampire.powers.odins-aegis",
+   "print": "full"
+  },
+  "vampire-power-spectral-veil": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Spectral Veil",
+   "short": "Immune to Physical, through walls, +2 Stealth. Touch and attack with your Ancient Weapon only. Sunlight, Elemental, Spirit and Aether still hurt.",
+   "data": "vampire.powers.spectral-veil"
+  },
+  "vampire-power-hels-dread": {
+   "group": "Vampire",
+   "section": "Draugur powers",
+   "name": "Hel's Dread",
+   "short": "Living within 3m: WILL Essence TN 9, TH rank, or −3 combat checks until they pass it at the end of a later turn. Not the undead or fear-immune.",
+   "data": "vampire.powers.hels-dread"
+  },
+  "werewolf-trait-supernatural": {
+   "group": "Werewolf",
+   "section": "Features",
+   "name": "Supernatural",
+   "short": "SFR fuels your powers, up to RoU a round. Universal Advantages only.",
+   "data": "werewolf.baselineTraits.supernatural"
+  },
+  "werewolf-trait-feral-instincts": {
+   "group": "Werewolf",
+   "section": "Features",
+   "name": "Feral Instincts",
+   "short": "+2 Awareness by sight, smell or hearing. Always on.",
+   "data": "werewolf.baselineTraits.feral-instincts"
+  },
+  "werewolf-trait-regeneration": {
+   "group": "Werewolf",
+   "section": "Features",
+   "name": "Regeneration",
+   "short": "Shifted: 1 HL a round. Never Withering.",
+   "leftOut": "That in human form you heal like anyone else.",
+   "data": "werewolf.baselineTraits.regeneration"
+  },
+  "werewolf-trait-pack-mentality": {
+   "group": "Werewolf",
+   "section": "Features",
+   "name": "Pack Mentality",
+   "short": "+1 Melee and Martial Arts, Close range, against a target an ally is also attacking Close. Always on.",
+   "leftOut": "That summons, minions and constructs count as allies.",
+   "data": "werewolf.baselineTraits.pack-mentality"
+  },
+  "werewolf-vulnerability-silver": {
+   "group": "Werewolf",
+   "section": "Vulnerabilities",
+   "name": "Silver",
+   "short": "Withering: only heals naturally. Half your HL in Withering ends the form.",
+   "data": "werewolf.vulnerabilities.silver"
+  },
+  "werewolf-vulnerability-feral-mind": {
+   "group": "Werewolf",
+   "section": "Vulnerabilities",
+   "name": "Feral Mind",
+   "short": "Shifted: no TECH-based skills.",
+   "data": "werewolf.vulnerabilities.feral-mind"
+  },
+  "werewolf-vulnerability-call-of-the-wild": {
+   "group": "Werewolf",
+   "section": "Vulnerabilities",
+   "name": "Call of the Wild",
+   "short": "Each day your Need goes unmet: one withdrawal step.",
+   "data": "werewolf.vulnerabilities.call-of-the-wild"
+  },
+  "werewolf-vulnerability-emp": {
+   "group": "Werewolf",
+   "section": "Vulnerabilities",
+   "name": "EM Pulse",
+   "short": "TECH Essence TN 8, TH 2, or 1d4 rounds of DeSync on all your chrome and its powers.",
+   "leftOut": "The list: CyberWolf Protocol, Steel Fangs, Serrated Claws, Combat Analytics, Null Field.",
+   "data": "werewolf.vulnerabilities.emp",
+   "note": "Prints as EM Pulse. The app renames it in PS5; its id stays."
+  },
+  "werewolf-trueborn-shifting": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Shifting",
+   "short": "WILL Essence TN 7, TH 1. Shift back at will.",
+   "data": "werewolf.trueborn.features.Shifting"
+  },
+  "werewolf-trueborn-refuel": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Refuel",
+   "short": "Outdoors at night: 1 SFR per 10 minutes.",
+   "data": "werewolf.trueborn.features.Refuel",
+   "print": "full"
+  },
+  "werewolf-trueborn-need": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Need",
+   "short": "1 hour of moonlit time a day.",
+   "data": "werewolf.trueborn.features.Need"
+  },
+  "werewolf-trueborn-starter": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Moonsworn",
+   "short": "Shifted, outdoors after dark: +1 REF, +1 BOD, +1 Hit on Essence to resist magic and the supernatural.",
+   "leftOut": "That smog and cloud don't matter.",
+   "data": "werewolf.trueborn.starterPower"
+  },
+  "werewolf-trueborn-withdrawal-1": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Withdrawal, step 1",
+   "short": "Moonsworn's bonuses fade.",
+   "data": "werewolf.trueborn.withdrawal.steps.0"
+  },
+  "werewolf-trueborn-withdrawal-2": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Withdrawal, step 2",
+   "short": "SFR won't refill above half.",
+   "data": "werewolf.trueborn.withdrawal.steps.1"
+  },
+  "werewolf-trueborn-withdrawal-3": {
+   "group": "Werewolf",
+   "section": "Origin: Trueborn",
+   "name": "Withdrawal, step 3",
+   "short": "Shifting back: WILL Essence TN 7, TH 2. When wounded: the same, or shift.",
+   "data": "werewolf.trueborn.withdrawal.steps.2"
+  },
+  "werewolf-wildblood-shifting": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Shifting",
+   "short": "WILL Essence TN 7, TH 2. Shift back at will.",
+   "data": "werewolf.wildblood.features.Shifting"
+  },
+  "werewolf-wildblood-refuel": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Refuel",
+   "short": "In a wild place: 1 SFR per 10 minutes.",
+   "leftOut": "Examples of a wild place: a park, a riverbank, an overgrown lot.",
+   "data": "werewolf.wildblood.features.Refuel"
+  },
+  "werewolf-wildblood-need": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Need",
+   "short": "1 hour in a wild place a day.",
+   "data": "werewolf.wildblood.features.Need"
+  },
+  "werewolf-wildblood-starter": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Aspect of the Beast",
+   "short": "When you shift, roll 1d6 for your spirit, or pay 2 SFR to choose. 2 SFR swaps it any time.",
+   "data": "werewolf.wildblood.starterPower"
+  },
+  "werewolf-aspect-1": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "1: Rougarou (Louisiana French)",
+   "short": "+2 Melee attacks, +2 Intimidation.",
+   "data": "werewolf.wildblood.starterPower.rows.1"
+  },
+  "werewolf-aspect-2": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "2: Vilkacis (Latvian)",
+   "short": "+2 Stealth. Mimic any voice you've heard.",
+   "data": "werewolf.wildblood.starterPower.rows.2"
+  },
+  "werewolf-aspect-3": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "3: Faoladh (Irish)",
+   "short": "+2 Natural Armor, +2 Medical.",
+   "data": "werewolf.wildblood.starterPower.rows.3"
+  },
+  "werewolf-aspect-4": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "4: Cŵn Annwn (Welsh)",
+   "short": "+2 MOB, +2 Tracking.",
+   "data": "werewolf.wildblood.starterPower.rows.4"
+  },
+  "werewolf-aspect-5": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "5: Amarok (Inuit)",
+   "short": "+2 BOD, +2 Martial Arts attacks.",
+   "data": "werewolf.wildblood.starterPower.rows.5"
+  },
+  "werewolf-aspect-6": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "6: Ōkami (Japanese)",
+   "short": "+2 REF, +2 Combat Sense.",
+   "data": "werewolf.wildblood.starterPower.rows.6"
+  },
+  "werewolf-wildblood-withdrawal-1": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Withdrawal, step 1",
+   "short": "+1 TN on WILL and COOL Essence checks.",
+   "data": "werewolf.wildblood.withdrawal.steps.0"
+  },
+  "werewolf-wildblood-withdrawal-2": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Withdrawal, step 2",
+   "short": "Wounded or cornered: WILL Essence TN 7, TH 2, or shift. You can't pay to choose the spirit.",
+   "data": "werewolf.wildblood.withdrawal.steps.1"
+  },
+  "werewolf-wildblood-withdrawal-3": {
+   "group": "Werewolf",
+   "section": "Origin: Wildblood",
+   "name": "Withdrawal, step 3",
+   "short": "Nightfall: WILL Essence TN 7, TH 2, or the spirit takes you into the wild, shifted, until dawn.",
+   "data": "werewolf.wildblood.withdrawal.steps.2"
+  },
+  "werewolf-forge-fang-shifting": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Shifting",
+   "short": "Costs 1 HL, as Withering. Shift back: WILL Essence TN 7, TH 2.",
+   "data": "werewolf.forge-fang.features.Shifting"
+  },
+  "werewolf-forge-fang-refuel": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Refuel",
+   "short": "A Seta-16 dose: RoU in SFR, at the end of the scene.",
+   "data": "werewolf.forge-fang.features.Refuel"
+  },
+  "werewolf-forge-fang-need": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Need",
+   "short": "A Seta-16 dose a day.",
+   "data": "werewolf.forge-fang.features.Need"
+  },
+  "werewolf-forge-fang-starter": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "CyberWolf Protocol",
+   "short": "Lab chrome. Works in both forms.",
+   "data": "werewolf.forge-fang.starterPower"
+  },
+  "werewolf-protocol-corporate-conditioning": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Corporate Conditioning",
+   "short": "+1 Hit on WILL Essence against fear or mind control.",
+   "data": "werewolf.forge-fang.starterPower.rows.Corporate Conditioning"
+  },
+  "werewolf-protocol-adaptive-skeleton": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Adaptive Skeleton",
+   "short": "2 SFR: +2 BOD, +2 REF, Natural Armor 2 until the scene ends.",
+   "data": "werewolf.forge-fang.starterPower.rows.Adaptive Skeleton"
+  },
+  "werewolf-protocol-active-camouflage": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Active Camouflage",
+   "short": "2 SFR: +2 Stealth, unseen by electronics. Ends when you attack.",
+   "data": "werewolf.forge-fang.starterPower.rows.Active Camouflage"
+  },
+  "werewolf-forge-fang-withdrawal-1": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Withdrawal, step 1",
+   "short": "−1 RoU.",
+   "data": "werewolf.forge-fang.withdrawal.steps.0"
+  },
+  "werewolf-forge-fang-withdrawal-2": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Withdrawal, step 2",
+   "short": "SFR won't refill above half.",
+   "data": "werewolf.forge-fang.withdrawal.steps.1"
+  },
+  "werewolf-forge-fang-withdrawal-3": {
+   "group": "Werewolf",
+   "section": "Origin: Forge Fang",
+   "name": "Withdrawal, step 3",
+   "short": "Wounded: WILL Essence TN 7, TH 2, or shift, and no shifting back until dosed. Any damage DeSyncs one active augmentation.",
+   "data": "werewolf.forge-fang.withdrawal.steps.2"
+  },
+  "werewolf-shift-changing": {
+   "group": "Werewolf",
+   "section": "The Shift",
+   "name": "Changing",
+   "short": "Takes 1 round, no SFR. Fail the check: try next turn. Botch: wait 1d4 turns.",
+   "data": "werewolf.coreMechanic.description"
+  },
+  "werewolf-shift-ending": {
+   "group": "Werewolf",
+   "section": "The Shift",
+   "name": "Ending",
+   "short": "Ends when you shift back, get knocked out, or take half your HL in Withering.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F51): being knocked out ends the form in the book, but the app doesn't end it or stop Regeneration for you. Is the book right as written?"
+   },
+   "data": "werewolf.coreMechanic.description"
+  },
+  "werewolf-shift-powers": {
+   "group": "Werewolf",
+   "section": "The Shift",
+   "name": "Powers and the form",
+   "short": "Innate and Origin powers need the form, except CyberWolf Protocol. None may cost more than your RoU.",
+   "leftOut": "How sustained powers are paid, and the three ways SFR comes back.",
+   "data": "werewolf.coreMechanic.description"
+  },
+  "werewolf-power-predators-mark": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Predator's Mark",
+   "short": "One target you sense: +1 melee attacks until it's out of the fight or the encounter ends. Take it out: +2 SFR.",
+   "data": "werewolf.powers.predators-mark"
+  },
+  "werewolf-power-primal-leap": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Primal Leap",
+   "short": "Leap BOD × 2 meters across, or BOD meters up.",
+   "data": "werewolf.powers.primal-leap"
+  },
+  "werewolf-power-scent-tracking": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Scent Tracking",
+   "short": "+2 Tracking creatures within a mile.",
+   "data": "werewolf.powers.scent-tracking"
+  },
+  "werewolf-power-pheromone-aura": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Pheromone Aura",
+   "short": "+2 Intimidation.",
+   "data": "werewolf.powers.pheromone-aura"
+  },
+  "werewolf-power-ferocious-howl": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Ferocious Howl",
+   "short": "Allies within 20m: +1 Hit on WILL Essence, 1 round.",
+   "data": "werewolf.powers.ferocious-howl"
+  },
+  "werewolf-pack-wolves": {
+   "group": "Werewolf",
+   "section": "Innate powers",
+   "name": "Summoned wolves",
+   "short": "Each has 1 HL. Claw +5 Melee, 5 damage. Bite +3 Melee, 8 damage. Arrives within 10m, stays 1 minute.",
+   "data": "werewolf.powersText"
+  },
+  "werewolf-power-apex-fury": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Apex Fury",
+   "short": "Shifted under the night sky: +2 REF, BOD and MOB for the encounter.",
+   "data": "werewolf.powers.apex-fury"
+  },
+  "werewolf-power-moonlit-vitality": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Moonlit Vitality",
+   "short": "Under the night sky: +1 more SFR every 10 minutes.",
+   "data": "werewolf.powers.moonlit-vitality"
+  },
+  "werewolf-power-ancestral-wisdom": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Ancestral Wisdom",
+   "short": "+3 Occult Lore on the supernatural.",
+   "data": "werewolf.powers.ancestral-wisdom"
+  },
+  "werewolf-power-ancestral-dominance": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Ancestral Dominance",
+   "short": "Targets within 10m: WILL Essence TN 8, TH 2, or Frightened 1 minute.",
+   "data": "werewolf.powers.ancestral-dominance"
+  },
+  "werewolf-power-spirit-pack": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Spirit Pack",
+   "short": "Scouts: unseen by mortals, through walls, immune to Physical, and you share their senses. They don't attack, but count for Pack Mentality.",
+   "data": "werewolf.powers.spirit-pack"
+  },
+  "werewolf-power-shield-of-the-tribe": {
+   "group": "Werewolf",
+   "section": "Trueborn powers",
+   "name": "Shield of the Tribe",
+   "short": "Close ally hit: take it for them, 2 less damage.",
+   "data": "werewolf.powers.shield-of-the-tribe"
+  },
+  "werewolf-power-predators-allure": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "Predator's Allure",
+   "short": "+2 Persuasion or Seduction within 10m.",
+   "data": "werewolf.powers.predators-allure"
+  },
+  "werewolf-power-instinctive-awareness": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "Instinctive Awareness",
+   "short": "+2 Intuition to sense threats or a target's mood within 10m.",
+   "data": "werewolf.powers.instinctive-awareness"
+  },
+  "werewolf-power-predators-silence": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "Predator's Silence",
+   "short": "+2 Stealth.",
+   "data": "werewolf.powers.predators-silence"
+  },
+  "werewolf-power-shadow-pack": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "Shadow Pack",
+   "short": "Ambushers: +2 attacks in darkness. Bright light dissolves them.",
+   "data": "werewolf.powers.shadow-pack"
+  },
+  "werewolf-power-the-passengers-eyes": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "The Passenger's Eyes",
+   "short": "See Unbodied spirits, and sense where the veil is thin. They know you see them.",
+   "data": "werewolf.powers.the-passengers-eyes"
+  },
+  "werewolf-power-let-it-loose": {
+   "group": "Werewolf",
+   "section": "Wildblood powers",
+   "name": "Let It Loose",
+   "short": "Claws and fangs deal Spirit, not Physical, and strike the Unbodied.",
+   "data": "werewolf.powers.let-it-loose"
+  },
+  "werewolf-power-steel-fangs": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Steel Fangs",
+   "short": "Bite: +2 damage and AP, until retracted or the scene ends. Pay again to extend again.",
+   "data": "werewolf.powers.steel-fangs"
+  },
+  "werewolf-power-serrated-claws": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Serrated Claws",
+   "short": "Claws: Bleeding for rank rounds, until retracted or the scene ends. Pay again to extend again.",
+   "data": "werewolf.powers.serrated-claws"
+  },
+  "werewolf-power-seta-16-surge": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Seta-16 Surge",
+   "short": "Once an encounter: regain rank × 3 SFR. When it ends: one withdrawal step, and no dose clears it before a night's rest.",
+   "data": "werewolf.powers.seta-16-surge"
+  },
+  "werewolf-power-drone-pack": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Drone Pack",
+   "short": "Drones: Natural Armor 1, EM pulse Vulnerable. Power down when time's up. Destroyed ones cost Çredits.",
+   "flag": {
+    "for": "Settled",
+    "why": "The app and the book still say “EMP Vulnerable”. The line uses “EM pulse”, as the team agreed."
+   },
+   "data": "werewolf.powers.drone-pack"
+  },
+  "werewolf-power-combat-analytics": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Combat Analytics",
+   "short": "Scan a target you see: learn its defenses, immunities and vulnerabilities. +1 to attack it this scene.",
+   "data": "werewolf.powers.combat-analytics"
+  },
+  "werewolf-power-null-field": {
+   "group": "Werewolf",
+   "section": "Forge Fang powers",
+   "name": "Null Field",
+   "short": "Absorbs up to 5 Elemental, Spirit or Aether damage, until used up or the scene ends.",
+   "data": "werewolf.powers.null-field"
+  },
+  "casting-charge": {
+   "group": "Casting a spell",
+   "section": "Steps",
+   "name": "1. Charge",
+   "short": "A Standard Action a turn: TN −1 to the Spellcraft check each charge, 3 turns at most, never under TN 5. Damage that lands: WILL Essence TN 8, TH 2, or you lose it.",
+   "leftOut": "That a Counterspell breaks it too, and that defending doesn't.",
+   "data": "spellcraftRules.charging"
+  },
+  "casting-pool": {
+   "group": "Casting a spell",
+   "section": "Steps",
+   "name": "2. Pool",
+   "short": "Roll d10s: Evocation rank. Add Enchantment for a Talisman, Alchemy for an Artifact.",
+   "data": "spellcraftRules.rollNote"
+  },
+  "casting-roll": {
+   "group": "Casting a spell",
+   "section": "Steps",
+   "name": "3. Roll",
+   "short": "TN or more: a Hit. 10: a Hit, and roll another. 1: a Dud. Hits less Duds are net Hits, against the TH.",
+   "data": "spellcraftRules.rollNote"
+  },
+  "casting-overflow": {
+   "group": "Casting a spell",
+   "section": "What the roll means",
+   "name": "Overflow",
+   "short": "For each net Hit above the TH: x factor (1x, 2x, etc.).",
+   "leftOut": "That the GM decides an Improvised spell's Overflow.",
+   "data": "spellcraftRules.outcomes.overflow",
+   "note": "Ken, 2027-01-01: a 10 is a Hit and another roll, and adds no +1x of its own. The app and the book still add it (PS5)."
+  },
+  "casting-manifest": {
+   "group": "Casting a spell",
+   "section": "What the roll means",
+   "name": "Manifest",
+   "short": "Net Hits = TH. The Spell is formed.",
+   "data": "spellcraftRules.outcomes.manifest"
+  },
+  "casting-fizzle": {
+   "group": "Casting a spell",
+   "section": "What the roll means",
+   "name": "Fizzle",
+   "short": "Net Hits < TH, and Duds ≤ Hits. Nothing happens.",
+   "data": "spellcraftRules.outcomes.fizzle"
+  },
+  "casting-rupture": {
+   "group": "Casting a spell",
+   "section": "What the roll means",
+   "name": "Rupture",
+   "short": "Duds > Hits. Lose the difference in TOL.",
+   "leftOut": "That it sets a spell you're formalizing back by 1 cast.",
+   "data": "spellcraftRules.outcomes.rupture"
+  },
+  "casting-cascade": {
+   "group": "Casting a spell",
+   "section": "What the roll means",
+   "name": "Cascade",
+   "short": "A Rupture takes TOL below 0. Roll 1d10 + Duds minus Hits:",
+   "data": "spellcraftRules.outcomes.cascade",
+   "print": "full"
+  },
+  "casting-cascade-cosmetic-mutation": {
+   "group": "Casting a spell",
+   "section": "Cascade Table",
+   "name": "3–4: Cosmetic Mutation",
+   "short": "A visible change, until TOL is full.",
+   "data": "cascadeTable.rows.cosmetic-mutation"
+  },
+  "casting-cascade-backlash": {
+   "group": "Casting a spell",
+   "section": "Cascade Table",
+   "name": "5–6: Backlash",
+   "short": "Spirit damage equal to your Spell Power.",
+   "data": "cascadeTable.rows.backlash"
+  },
+  "casting-cascade-temporary-aberration": {
+   "group": "Casting a spell",
+   "section": "Cascade Table",
+   "name": "7–8: Temporary Aberration",
+   "short": "Roll an Aberration. 8 hours.",
+   "data": "cascadeTable.rows.temporary-aberration"
+  },
+  "casting-cascade-permanent-aberration": {
+   "group": "Casting a spell",
+   "section": "Cascade Table",
+   "name": "9–11: Permanent Aberration",
+   "short": "Roll an Aberration, Good counts as Neutral. Only a quest or ritual lifts it.",
+   "data": "cascadeTable.rows.permanent-aberration"
+  },
+  "casting-cascade-burned-out": {
+   "group": "Casting a spell",
+   "section": "Cascade Table",
+   "name": "12+: Burned Out",
+   "short": "No casting until a major quest or ritual restores you.",
+   "data": "cascadeTable.rows.burned-out"
+  },
+  "casting-exhausted": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Exhausted",
+   "short": "TOL 0 or less: no Spellcraft rolls. Each hour of unbroken rest gives back 1 TOL.",
+   "data": "spellcraftRules.exhaustion"
+  },
+  "casting-concentration": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Concentration",
+   "short": "Each spell you hold takes 1 die from every Essence roll. Hold up to your Evocation rank. Drop one any time.",
+   "leftOut": "That damage, a Shock or going down calls for a WILL Essence check, and the GM decides.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F43): the TN and TH of the check that keeps a held spell. Also, the book still sets aside dice equal to the spell's TH; Deighton ruled on 2026-10-10 that it's one die each. The line follows the ruling."
+   },
+   "data": "spellcraftRules.concentration"
+  },
+  "casting-spell-attack": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Spell Attack",
+   "short": "Aimed at a target: 1d10 + Evocation rank + REF + WILL against its defenses.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Still open (F64): do Pain and Conditions lower a Spell Attack? The app leaves both out, and the line doesn't say."
+   },
+   "data": "spellcraftRules.spellAttack"
+  },
+  "casting-spell-power": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Spell Power",
+   "short": "SP: Evocation rank + WILL.",
+   "data": "spellcraftRules.spellPower"
+  },
+  "casting-sovereign-soul": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Sovereign Soul",
+   "short": "Into a living body. Unconscious ally: +1 TH. Unwilling: +5 TH.",
+   "data": "spellcraftRules.sovereignSoul"
+  },
+  "casting-voice": {
+   "group": "Casting a spell",
+   "section": "Good to know",
+   "name": "Voice",
+   "short": "You need your voice. Gagged, silenced, underwater or in vacuum: no casting.",
+   "data": "spellcraftRules.castingRequiresVoice"
+  },
+  "chrome-capacity": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "1. Add it up",
+   "short": "Add up the Energy of every powered part that's on. Passive parts cost nothing.",
+   "data": null,
+   "source": "The book in brief, 0470",
+   "full": "Total the Energy cost of every active system. Passive hardware costs 0 Energy and is always online."
+  },
+  "chrome-inside": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "2. Inside your limit",
+   "short": "At or under your TOL now: no cost.",
+   "data": "gameTerms.energy-capacity"
+  },
+  "chrome-overdraw": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "3. Over it",
+   "short": "Over it: lose 1 TOL for each point over, at the end of the round.",
+   "data": "gameTerms.overdraw"
+  },
+  "chrome-power-down": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "Powering down",
+   "short": "Turn parts on or off for free. Off before you act: no bill this round.",
+   "flag": {
+    "for": "Settled",
+    "why": "The book reads as if you can fire, power down and pay nothing. Deighton's ruling (2026-12-18): a part that was on when you acted is billed. The line follows the ruling."
+   },
+   "data": null,
+   "source": "The book in brief, 0470, with Deighton’s ruling",
+   "full": "Turning a system on or off is free and takes no action. At the end of the round, a system is billed if it was on when you acted that round."
+  },
+  "chrome-zero": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "4. TOL at 0",
+   "short": "TOL at 0 and still running: BOD Essence TN 8, TH the TOL you just lost. Pass: still live. Fail: you're on Aux.",
+   "flag": {
+    "for": "Settled",
+    "why": "The book says “prior turn” where the ruling is “prior round”. The line says “just lost”, which fits the ruling."
+   },
+   "data": "cyberwareRules.exhaustionRoll",
+   "source": "The book in brief, 0470",
+   "full": "When Exhaustion takes TOL to 0 and you keep running powered chrome, roll a BOD Essence Check (TN 8), TH equal to the Exhaustion just suffered. Pass: your systems stay live. Fail: Auxiliary Power takes over as your capacity."
+  },
+  "chrome-aux": {
+   "group": "Running chrome",
+   "section": "A round over TOL",
+   "name": "5. Over again, on Aux",
+   "short": "On Aux, Aux is your limit. Go over: BOD Essence TN 8, the new loss added to the last TH. Fail: System Failure.",
+   "data": "cyberwareRules.exhaustionRoll",
+   "source": "The book in brief, 0470",
+   "full": "Auxiliary Power replaces your TOL as your Energy limit. Each time you suffer Exhaustion on Aux, roll another BOD Essence Check (TN 8), adding the new Exhaustion to the last TH. Failure is a System Failure."
+  },
+  "chrome-aux-ends": {
+   "group": "Running chrome",
+   "section": "Good to know",
+   "name": "Getting off Aux",
+   "short": "Rest 1 hour for 1 TOL. Aux ends when TOL is back to your Aux value.",
+   "data": null,
+   "source": "The book in brief, 0470",
+   "full": "Aux stands in until you rest long enough to recover TOL equal to your Aux base, at 1 hour of uninterrupted rest per point of TOL."
+  },
+  "chrome-em-pulse": {
+   "group": "Running chrome",
+   "section": "Good to know",
+   "name": "EM pulse",
+   "short": "EM pulse: EMS drops by 1 and stops it. At 0 EMS: System Failure check.",
+   "leftOut": "That EMS comes back 1 an hour after the encounter, and what happens with no NCI.",
+   "data": null,
+   "source": "The book in brief, 0470",
+   "full": "With at least 1 point of EMS left, the EMS absorbs the pulse and drops by 1. At 0 EMS, roll for System Failure. With no NCI, mechanical chrome ignores it and unused one-time parts are fried. EMS comes back 1 an hour once the encounter ends."
+  },
+  "chrome-hijack": {
+   "group": "Running chrome",
+   "section": "Good to know",
+   "name": "Hijacking",
+   "short": "Hijacked: opposed Essence TN 8, Firewall dice. You win ties.",
+   "data": null,
+   "source": "The book in brief, 0470",
+   "full": "An Opposed Essence Check (TN 8): dice equal to your NCI’s Firewall against the attacker’s Hijack pool. The defender wins ties."
+  },
+  "chrome-integration": {
+   "group": "Running chrome",
+   "section": "Good to know",
+   "name": "Integration",
+   "short": "New powered parts draw double Energy: 1 session, 2 for a Replacement. A new NCI: half strength, 2 sessions.",
+   "leftOut": "Calibrating in Downtime (Cybernetics, Difficulty 15) to cut a session.",
+   "flag": {
+    "for": "Deighton",
+    "why": "Half strength for a new NCI is Ken's ruling, and it's waiting on your OK. The book has the NCI draw double Energy, but an NCI has no Energy to double."
+   },
+   "data": "gameTerms.integration"
+  },
+  "chrome-system-failure": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "The check",
+   "short": "Roll d% at or under SAN now + NSB, 95 at most. Over: roll 1d100 below.",
+   "leftOut": "That Pain and EMP Shielding change the number.",
+   "data": "cyberwareRules.breakerCap",
+   "source": "The book in brief, 0470",
+   "full": "Roll a Sanity Breaker Check: d% at or under your current SAN + your NCI’s Neurostatic Buffer, never above 95%. On a Break, roll 1d100 on the System Failure table."
+  },
+  "chrome-failure-spike-cleared": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "1–15: Spike Cleared",
+   "short": "Nothing happens.",
+   "data": "cyberwareRules.systemFailure.rows.spike-cleared"
+  },
+  "chrome-failure-power-instability": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "16–30: Power Instability",
+   "short": "−1 combat checks, 2 rounds.",
+   "data": "cyberwareRules.systemFailure.rows.power-instability"
+  },
+  "chrome-failure-limb-desync": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "31–50: Limb DeSync",
+   "short": "One chrome limb DeSynced, its parts dead, 2 rounds.",
+   "leftOut": "How to pick it: the hit location, or at random.",
+   "data": "cyberwareRules.systemFailure.rows.limb-desync"
+  },
+  "chrome-failure-power-short": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "51–70: Power Short",
+   "short": "Damage equal to Aux. Armor doesn't help.",
+   "data": "cyberwareRules.systemFailure.rows.power-short"
+  },
+  "chrome-failure-sensor-drop": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "71–85: Sensor Drop",
+   "short": "Audio, Awareness and Combat Sense bonuses from chrome: Standby, 2 rounds.",
+   "data": "cyberwareRules.systemFailure.rows.sensor-drop"
+  },
+  "chrome-failure-cascade-errors": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "86–90: Cascade Software Errors",
+   "short": "−3 to all checks, 1d4 rounds.",
+   "data": "cyberwareRules.systemFailure.rows.cascade-errors"
+  },
+  "chrome-failure-io-feedback": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "91–95: I/O Feedback Loop",
+   "short": "3 rounds: −1 to all rolls (Disoriented), −2 more with chrome, and one active part a round drops to Standby.",
+   "data": "cyberwareRules.systemFailure.rows.io-feedback"
+  },
+  "chrome-failure-total-shutdown": {
+   "group": "Running chrome",
+   "section": "System Failure",
+   "name": "96–100: Total System Shutdown",
+   "short": "Helpless for 1d4 rounds.",
+   "data": "cyberwareRules.systemFailure.rows.total-shutdown"
+  }
  }
 }
