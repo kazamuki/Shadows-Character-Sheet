@@ -1816,6 +1816,11 @@ function printPageCases() {
       c.weapons = Array.from({ length: 6 }, () => ({ custom: true, name: "MMMM WWWW MMMM", type: "WWWWWWWWWW", damage: "WWWWWWWW", range: "WWWWWWWW", rof: "WWWW", capacity: "WWWWWWWW", features: "MW".repeat(40), notes: "W".repeat(200) }));
       c.armor = Array.from({ length: 4 }, () => ({ custom: true, slot: "body", worn: true, name: "MMMM WWWW MMMM WWWW", prot: "WWWWWWWW", upgrades: [], notes: "WM".repeat(80) + " \u65E5\u672C\u8A9E".repeat(30) }));
       c.gear = Array.from({ length: 12 }, () => ({ custom: true, name: "MMMM WWWW MMMM WWWW", type: "WWWWWWWWWWWWWWWWWWWWWWWWW", notes: "MW".repeat(60) + " \uD83D\uDE00".repeat(30) })); })],
+    // Every page full of real rows whose names set their height, so a column that drifts narrower, or a name left out of the count, runs over.
+    ["long names", plain("arcanist", c => { const long = "THE DOCK CREW'S SAWED OFF FROM LAST FRIDAY NOON ";
+      c.weapons = Array.from({ length: 24 }, () => ({ custom: true, name: long.repeat(2), notes: "" }));
+      c.armor = Array.from({ length: 12 }, () => ({ custom: true, slot: "body", worn: false, name: long.repeat(3), upgrades: [], notes: "" }));
+      c.gear = Array.from({ length: 40 }, () => ({ custom: true, name: long.repeat(2), type: "", notes: "" })); })],
     ["the widest letters", plain("arcanist", c => { c.advantages = [{ id: "nine-lives", rank: 1, notes: "WM".repeat(1000) }]; c.notes = "W".repeat(3000);
       c.noteCards = [{ title: "MMMM WWWW ".repeat(20), category: "WWWW", tags: ["WWWW"], text: "\u65E5\u672C\u8A9E".repeat(300) + " \uD83D\uDE00".repeat(200) }];
       c.progression.milestonePoints = 20; c.progression.milestones = { minor: [], major: [{ id: "mm-abcdefgh", custom: true, name: "W".repeat(100), benefit: "Very long words go here. ".repeat(80) }] }; })]];
