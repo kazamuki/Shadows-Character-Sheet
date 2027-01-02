@@ -2,7 +2,7 @@
 
 **Plan:** [print-sheet-scotts-look](../print-sheet-scotts-look.md), session PS5. Its §7 ("PS5, in full") and §9 (PQ32, PQ33). The words: [`short-lines-draft.json`](short-lines-draft.json).
 
-**Status:** **awaiting Ken's approval.** Drafted 2027-01-01 by Claude (Opus). Its four questions are answered: Ken took every default (§4).
+**Status:** **approved by Ken, 2027-01-01,** with the Cascade text in §9. Drafted 2027-01-01 by Claude (Opus). Its four questions are answered: Ken took every default (§4).
 **It goes before PS2,** whose archetype pages print what this puts in the app.
 
 **One PR, built as four commits.** The whole change is small, and PS2 waits for all of it. Two parts would mean two reviews and two game-data bumps, and nothing would start sooner. Each commit stands alone, so the reviewer can take them one at a time.
