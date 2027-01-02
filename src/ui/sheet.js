@@ -4814,9 +4814,9 @@ function pHealthHtml(ch){
     `<div class="p-hx"><div class="p-hlbands">${cells}</div><div class="p-hb">` +
     box("Health Levels", hp&&hp.levels) + box("HP per Level", hp&&hp.hpPer) + box("Total HP", hp&&hp.total) + box("HP now", null, "p-hpnow") +
     box("Withering (HP)", null, "p-h-with") +
-    // A level lost to Massive counts toward Pain like an emptied one, so it's marked in the next box. Pain that's Withering's alone
+    // A level lost to Massive counts toward Pain like an emptied one, so it's marked in the level you're on. Pain that's Withering's alone
     // doesn't move with it, so there it goes in the last (Decision 419, PQ30).
-    `</div><p class="p-hkey"><b>Massive:</b> write M in the ${ladder.only ? "last" : "next"} level. It's gone.</p></div>`;
+    `</div><p class="p-hkey"><b>Massive:</b> write M in ${ladder.only ? "the last level. It's gone." : "the level you're on."}</p></div>`;
 }
 // Pain that never goes away is in the totals already, and the paper says so.
 function pPainNote(ch){

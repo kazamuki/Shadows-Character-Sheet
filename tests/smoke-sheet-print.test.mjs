@@ -595,7 +595,7 @@ test("PS3 12: Massive and Withering have a place in Health Levels", () => {
     const label = box.querySelector(".p-h-with .p-label").textContent;
     assert.equal(label, "Withering (HP)");
     assert.equal(box.querySelector(".p-h-with .p-line").textContent, "", "always blank");
-    assert.equal(box.querySelector(".p-hkey").textContent, `Massive: write M in the ${ch && ch.identity.archetype === "vampire" ? "last" : "next"} level. It's gone.`);
+    assert.equal(box.querySelector(".p-hkey").textContent, ch && ch.identity.archetype === "vampire" ? "Massive: write M in the last level. It's gone." : "Massive: write M in the level you're on.");
   }
   assert.ok(front(vampire).querySelector(".p-only"));
 });

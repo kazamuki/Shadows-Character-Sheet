@@ -21408,7 +21408,7 @@ test("PS3 5: skillSum and milestoneLadder are total and write nothing", () => {
 });
 
 test("PS3 12: a level lost to Massive is marked where its Pain is right", () => {
-  // The order's rule: the M goes in the next Health Level, or the last for a character whose Pain is Withering's alone.
+  // The order's rule: the M goes in the Health Level you're on, or the last for a character whose Pain is Withering's alone.
   const mk = f => { const ch = subject({ bod: 8 }); ch.identity.archetype = "professional"; f(ch); return Engine.migrate(ch); };
   const who = { none: mk(() => {}), tolerant: mk(c => c.advantages = [{ id: "pain-tolerance", rank: 1, notes: "" }]),
     sick: mk(c => c.disadvantages = [{ id: "terminal-disease", rank: 1, notes: "" }]), vampire: mk(c => { c.identity.archetype = "vampire"; c.archetypeChoices.specialization = ["strigoi"]; }) };
