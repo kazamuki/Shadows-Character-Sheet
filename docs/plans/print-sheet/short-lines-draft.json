@@ -372,7 +372,7 @@
    "group": "Arcanist",
    "section": "In the book, not in the app",
    "name": "Rupture and Cascade",
-   "short": "A Rupture past zero TOL causes a Cascade.",
+   "short": "Going past zero TOL causes a Cascade.",
    "data": null,
    "source": "The book in brief, 0411",
    "full": "Push past zero TOL and a Cascade breaks through: Spirit backlash, temporary or permanent Aberrations, or your magic burned out until a quest or ritual restores it. IP can’t buy off a permanent Aberration."
